@@ -9,6 +9,8 @@
 #define DECT2_SDRPLAY_CALL DECT2_CALL
 #include "sdrplay_api_min.h"
 #include "dect2/fastscan/radio_caps.h"
+#include "dect2/dsp/exact_resampler.h"
+#include "dect2/source/offset_tune.h"
 #include <chrono>
 #include <condition_variable>
 #include <memory>
@@ -190,9 +192,11 @@ static const LnaBand kLnaRspDx[] = {
     {420e6, 28, {0, 3, 6, 9, 12, 15, 18, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84}},
     {1000e6, 21, {0, 7, 10, 13, 16, 19, 22, 25, 31, 34, 37, 40, 43, 46, 49, 52, 55, 58, 61, 64, 67}},
     {1e12, 19, {0, 5, 8, 11, 14, 17, 20, 32, 35, 38, 41, 44, 47, 50, 53, 56, 59, 62, 65}}};
+static const LnaBand kLnaRspDxHdr[] = {{1e12, 22, {0, 3, 6, 9, 12, 15, 18, 21, 24, 25, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60}}};   // RSPdx HDR mode
 
-static void lnaTable(unsigned char hw, const LnaBand*& first, size_t& count, bool hiZ = false) {
+static void lnaTable(unsigned char hw, const LnaBand*& first, size_t& count, bool hiZ = false, bool hdr = false) {
     if (hiZ && (hw == sp::kRsp2 || hw == sp::kRspDuo)) { first = kLnaHiZ; count = 1; return; }
+    if (hdr && (hw == sp::kRspDx || hw == sp::kRspDxR2)) { first = kLnaRspDxHdr; count = 1; return; }
     switch (hw) {
     case sp::kRsp1: first = kLnaRsp1; count = 3; return;
     case sp::kRsp1B: first = kLnaRsp1B; count = 4; return;
@@ -201,9 +205,9 @@ static void lnaTable(unsigned char hw, const LnaBand*& first, size_t& count, boo
     default: first = kLnaRsp1A; count = 4; return;   // RSP1A, RSPduo (the same table) and models newer than this code
     }
 }
-static const LnaBand& lnaBand(unsigned char hw, double hz, bool hiZ = false) {
+static const LnaBand& lnaBand(unsigned char hw, double hz, bool hiZ = false, bool hdr = false) {
     const LnaBand* t; size_t n;
-    lnaTable(hw, t, n, hiZ);
+    lnaTable(hw, t, n, hiZ, hdr);
     for (size_t i = 0; i < n; i++) if (hz < t[i].upToHz) return t[i];
     return t[n - 1];
 }
@@ -222,11 +226,12 @@ static int sdrplayMaxGain(unsigned char hw, bool hiZ = false) {
 }
 // linearity: the same total, but the LNA takes the reduction first (the largest LNA reduction that leaves the IF stage at its minimum reduction or
 // more): a strong signal reaches the mixer and the ADC through less gain. Auto gain asks for it near strong neighbours / after an overload.
-static void sdrplayGain(unsigned char hw, double hz, double gainDb, int& lnaState, int& gRdB, bool hiZ = false, bool linearity = false) {
+// The RSPdx's HDR mode has its own LNA table (the same 60 dB at most): the gain scale stays the one of the normal mode.
+static void sdrplayGain(unsigned char hw, double hz, double gainDb, int& lnaState, int& gRdB, bool hiZ = false, bool linearity = false, bool hdr = false) {
     const int gMax = sdrplayMaxGain(hw, hiZ);
     const int g = (int)std::lround(std::min<double>(gMax, std::max(0.0, gainDb)));
     const int reduce = gMax - g + kGrIfMin;   // total gain reduction wanted
-    const LnaBand& b = lnaBand(hw, hz, hiZ);
+    const LnaBand& b = lnaBand(hw, hz, hiZ, hdr);
     int pick = -1;
     if (linearity) {
         for (int k = 0; k < b.n; k++)
@@ -247,10 +252,10 @@ void sdrplayGainSplitForTest(unsigned char hw, double hz, double gainDb, bool li
 }
 
 // A gain stage the user set by hand ("lnastate" = the LNA state, "ifgr" = the IF gain reduction, -1 or absent: follow the gain slider)
-static void sdrplayStageOverride(unsigned char hw, double hz, const TuneSettings& s, int& lnaState, int& gRdB, bool hiZ = false) {
+static void sdrplayStageOverride(unsigned char hw, double hz, const TuneSettings& s, int& lnaState, int& gRdB, bool hiZ = false, bool hdr = false) {
     const int l = (int)std::lround(atof(radioOption(s, "lnastate", "-1").c_str()));
     const int g = (int)std::lround(atof(radioOption(s, "ifgr", "-1").c_str()));
-    if (l >= 0) lnaState = std::min(l, lnaBand(hw, hz, hiZ).n - 1);
+    if (l >= 0) lnaState = std::min(l, lnaBand(hw, hz, hiZ, hdr).n - 1);
     if (g >= 0) gRdB = std::min(kGrIfMax, std::max(kGrIfMin, g));
 }
 
@@ -428,14 +433,16 @@ protected:
             while (dec < 32 && want * dec < 2e6 - 1) dec *= 2;
             double fs = std::max(2e6, want * dec);
             scan_ = s.scanMode;   // a scanner wants the widest hop: zero IF (the only mode with the 8 MHz filter); the user's low-IF choice returns when the radio is opened normally
-            const std::string lowIf = scan_ ? std::string("zero") : radioOption(s, "lowif", "zero");
+            hdrPlan_ = wantsHdrPlan(s);   // HDR works only on the low IF 1620 kHz plan (sdrplay_api_min.h), whatever "lowif" says
+            const std::string lowIf = scan_ ? std::string("zero") : hdrPlan_ ? std::string("1620") : radioOption(s, "lowif", "zero");
             // at 450 kHz the filter sets the output rate (issue #860), so it is chosen here and stays until the next start
             const sp::Bw_MHzT ifBw = lowIf != "450" ? sp::BW_0_200 : want > 500e3 + 1 ? sp::BW_0_600 : sdrplayBandwidth(s.bandwidthMhz * 1e6, s.basebandFilterHz, want, tuneOffsetHz(s));
-            const sp::LowIfPlan plan = sp::lowIfPlan(lowIf == "450" ? 450 : lowIf == "1620" ? 1620 : lowIf == "2048" ? 2048 : 0, want, ifBw);
+            const sp::LowIfPlan plan = sp::lowIfPlan(lowIf == "450" ? 450 : lowIf == "1620" ? 1620 : lowIf == "2048" ? 2048 : 0, hdrPlan_ ? sp::kHdrApiRate : want, ifBw);
             lowIfBw_ = sp::BW_Undefined;
             if (plan.ifType != sp::IF_Zero) {
                 fs = plan.fsHz; dec = plan.decimation; lowIfBw_ = plan.bw;
                 fprintf(stderr, "SDRplay: low IF %d kHz, ADC %.0f MS/s, decimation %d, output %.0f kS/s\n", (int)plan.ifType, fs / 1e6, dec, plan.outRate / 1e3);
+                if (hdrPlan_) fprintf(stderr, "SDRplay: HDR mode: the tuner on the nearest HDR frequency, the stream shifted and decimated here to %.0f kS/s\n", sp::hdrOutRate(want) / 1e3);
                 fflush(stderr);
             }
             if (params_->devParams) params_->devParams->fsFreq.fsHz = fs;
@@ -458,7 +465,15 @@ protected:
             } else if ((dev_.hwVer == sp::kRspDx || dev_.hwVer == sp::kRspDxR2) && params_->devParams) {
                 params_->devParams->rspDxParams.antennaSel = port_ == 2 ? sp::RspDx_ANTENNA_C : port_ == 1 ? sp::RspDx_ANTENNA_B : sp::RspDx_ANTENNA_A;
             }
-            rate_ = plan.ifType != sp::IF_Zero ? plan.outRate : fs / dec;
+            rate_ = hdrPlan_ ? sp::hdrOutRate(want) : plan.ifType != sp::IF_Zero ? plan.outRate : fs / dec;
+            if (hdrPlan_) {   // (the stream is stopped here: the callback's state can be reset)
+                hdrRs_.configure(sp::kHdrApiRate, rate_);
+                hdrRs_.reset();
+                hdrMix_ = OffsetMixer();
+                hdrShiftNow_ = 0;
+                hdrShift_ = 0;
+                hdrOut_.reserve(conv_.size());
+            }
             requested_ = s.sampleRate;
             checkRate(s.sampleRate, err);
         }
@@ -475,12 +490,16 @@ protected:
         const double fMin = dev_.hwVer == sp::kRsp1 ? 10e3 : 1e3;
         const double f = std::max(0.0, s.centerHz);
         if (f < fMin || f > 2e9) addNote(err, std::string(dev_.hwVer == sp::kRsp1 ? "the SDRplay RSP1 is" : "SDRplay RSPs are") + " specified for " + (dev_.hwVer == sp::kRsp1 ? "10 kHz" : "1 kHz") + " to 2 GHz; the driver may not reach " + std::to_string((long long)std::llround(f / 1e3)) + " kHz or the signal may be weak or absent");
-        if (std::fabs(f - ch.tunerParams.rfFreq.rfHz) > 0.5) { ch.tunerParams.rfFreq.rfHz = f; why |= sp::Update_Tuner_Frf; }
+        // HDR mode: the tuner on the nearest HDR frequency, the stream callback shifts the rest (a retune inside its zone moves only the shift)
+        const bool hdr = hdrActive(s, f);
+        const double rf = hdr ? sp::hdrLoHz(f) : f;
+        if (hdrPlan_) hdrShift_ = f - rf;
+        if (std::fabs(rf - ch.tunerParams.rfFreq.rfHz) > 0.5) { ch.tunerParams.rfFreq.rfHz = rf; why |= sp::Update_Tuner_Frf; }
         // scan mode hops send only the frequency: the gain stays what the radio opened with (a different LNA state per band would be a second update)
         int lna = ch.tunerParams.gain.LNAstate, gr = ch.tunerParams.gain.gRdB;
         if (fastscan::sdrplayHopUpdatesGain(live, scan_)) {
-            sdrplayGain(dev_.hwVer, f, s.gainDb, lna, gr, port_ == 2, sdrplayLinearity(s));
-            sdrplayStageOverride(dev_.hwVer, f, s, lna, gr, port_ == 2);
+            sdrplayGain(dev_.hwVer, f, s.gainDb, lna, gr, port_ == 2, sdrplayLinearity(s), hdr);
+            sdrplayStageOverride(dev_.hwVer, f, s, lna, gr, port_ == 2, hdr);
         }
         if (lna != ch.tunerParams.gain.LNAstate || gr != ch.tunerParams.gain.gRdB) {
             ch.tunerParams.gain.LNAstate = (unsigned char)lna;
@@ -601,6 +620,14 @@ private:
         return false;
     }
 
+    // The RSPdx's HDR mode (issue #790) runs on a plan of its own, set when the stream starts: an RSPdx asked for HDR, opened below 2 MHz
+    // and not by a scanner. Going below 2 MHz, or turning HDR on, outside that plan restarts the stream; above 2 MHz the plan stays, HDR off.
+    bool wantsHdrPlan(const TuneSettings& s) const {
+        return sdrplayIsDx(dev_.hwVer) && !s.scanMode && radioFlag(s, "hdr") && s.centerHz < kHdrBelowHz;
+    }
+    bool needsRestart(const TuneSettings& s) const override { return !hdrPlan_ && wantsHdrPlan(s); }
+    bool hdrActive(const TuneSettings& s, double f) const { return hdrPlan_ && radioFlag(s, "hdr") && f < kHdrBelowHz; }
+
     // The radio settings (TuneSettings::radio): frequency correction, the notch filters, the RSPdx's HDR mode. Each field is written, with its
     // update flag, only when it differs from what the parameters hold: a setting the user never touched leaves the API's default alone.
     void radioSettings(const TuneSettings& s, double f, unsigned int& why, unsigned int& why1) {
@@ -632,12 +659,14 @@ private:
             if (dp) {
                 put(dp->rspDxParams.rfNotchEnable, rf, why1, sp::Update_RspDx_RfNotchControl);
                 put(dp->rspDxParams.rfDabNotchEnable, dab, why1, sp::Update_RspDx_RfDabNotchControl);
-                const bool hdr = radioFlag(s, "hdr") && f < kHdrBelowHz;
+                const bool hdr = hdrActive(s, f);
                 put(dp->rspDxParams.hdrEnable, hdr, why1, sp::Update_RspDx_HdrEnable);
-                if (hdr) {   // its own filter follows the channel, not the API's last value (issue #790)
+                if (hdr) {   // its own filter follows the channel, not the API's last value (issue #790), measured from the tuner, before the shift
                     double offHz = 0;
                     { auto it = s.radio.find("tune_offset_hz"); if (it != s.radio.end()) offHz = atof(it->second.c_str()); }
-                    const sp::RspDx_HdrModeBwT hb = sp::hdrBandwidth(s.bandwidthMhz * 1e6 + 2 * std::fabs(offHz), s.basebandFilterHz, rate_);
+                    const double lo = ch.tunerParams.rfFreq.rfHz;
+                    const double filterHz = s.basebandFilterHz > 0 ? s.basebandFilterHz + 2 * std::fabs(f - lo) : 0;
+                    const sp::RspDx_HdrModeBwT hb = sp::hdrBandwidth(s.bandwidthMhz * 1e6 + 2 * std::fabs(f - offHz - lo), filterHz, sp::kHdrApiRate);
                     if (ch.rspDxTunerParams.hdrBw != hb) { ch.rspDxTunerParams.hdrBw = hb; why1 |= sp::Update_RspDx_HdrBw; }
                 }
             }
@@ -670,14 +699,25 @@ private:
         const float k = 1.0f / 32768.0f;
         // samples taken while the API says the converter is overloaded: after the radio's own filter and decimation a strong signal outside
         // the stream clips the ADC and leaves no sample near full scale, so only this report lets the gain meter / Auto Gain see it
-        if (self->overloaded_.load(std::memory_order_relaxed)) self->overSamples_.fetch_add(numSamples, std::memory_order_relaxed);
+        if (self->overloaded_.load(std::memory_order_relaxed))   // (counted at the rate delivered: the HDR plan decimates here)
+            self->overSamples_.fetch_add(self->hdrPlan_ ? (uint64_t)std::llround(numSamples * self->rate_ / sp::kHdrApiRate) : numSamples, std::memory_order_relaxed);
         while (numSamples) {
             const unsigned int m = std::min<unsigned int>(numSamples, (unsigned int)self->conv_.size());
             cf32* o = self->conv_.data();
             for (unsigned int i = 0; i < m; i++) o[i] = cf32(xi[i] * k, xq[i] * k);
-            self->push(o, m);
+            if (self->hdrPlan_) self->pushHdr(o, m);
+            else self->push(o, m);
             xi += m; xq += m; numSamples -= m;
         }
+    }
+    // HDR plan: the API delivers 2 MS/s centred on the HDR tuner frequency; shifted to the frequency asked for, then decimated
+    void pushHdr(cf32* p, size_t n) {
+        const double shift = hdrShift_.load(std::memory_order_relaxed);
+        if (shift != hdrShiftNow_) { hdrMix_.set(shift, sp::kHdrApiRate); hdrShiftNow_ = shift; }
+        hdrMix_.mix(p, n);
+        hdrOut_.clear();
+        hdrRs_.process(p, n, hdrOut_);
+        push(hdrOut_.data(), hdrOut_.size());
     }
     // the RSPduo's tuner 2 on its own: the API may deliver it through either callback, so both convert
     static void DECT2_CALL streamB(short* xi, short* xq, sp::StreamCbParamsT* p, unsigned int n, unsigned int reset, void* ctx) { streamA(xi, xq, p, n, reset, ctx); }
@@ -702,6 +742,12 @@ private:
 
     bool scan_ = false;   // opened by a scanner (TuneSettings::scanMode)
     sp::Bw_MHzT lowIfBw_ = sp::BW_Undefined;   // the filter class a low IF mode forces (BW_Undefined: zero IF)
+    bool hdrPlan_ = false;              // the stream runs on the HDR plan (changed only while it is stopped)
+    std::atomic<double> hdrShift_{0};   // HDR plan: the frequency asked for minus the tuner's, set by configure()
+    double hdrShiftNow_ = 0;            // (the callback's copy)
+    OffsetMixer hdrMix_;
+    ExactResampler hdrRs_;
+    std::vector<cf32> hdrOut_;
     std::string serial_;
     int port_ = 0;   // antenna input: RSPduo tuner 1/2/tuner 1 Hi-Z, RSP2 A/B/Hi-Z, RSPdx A/B/C
     DeviceInfo info_;

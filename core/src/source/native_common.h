@@ -471,7 +471,7 @@ public:
         if (!open_) { last_ = s; lastGen_++; return true; }   // the radio is away: it gets the new settings when it is back
         if (!canRetune(s, err)) return false;   // refuse shared-resource conflicts before interrupting a working stream
         const bool rateChange = s.sampleRate > 0 && std::fabs(s.sampleRate - requested_) > 1.0;
-        if (rateChange && restartForRate()) {   // most radios change their sample rate only while not streaming
+        if ((rateChange && restartForRate()) || needsRestart(s)) {   // most radios change their sample rate only while not streaming
             stopStream();
             if (open_ && !configure(s, err, false)) {
                 if (resumeAfterConfigureFailure()) startStream();
@@ -505,6 +505,8 @@ protected:
     // true inside an openDevice() of the stream thread's reopen once stop() was asked for: the open should give up
     bool openCancelled() const { return reopening_.load() && !run_.load(); }
     virtual bool restartForRate() const { return true; }
+    // a change other than the sample rate that the radio takes only with the stream stopped: retune() restarts it as for a new rate
+    virtual bool needsRestart(const TuneSettings&) const { return false; }
     virtual bool waitForStreamStart(std::string&) { return true; }
     virtual bool canRetune(const TuneSettings&, std::string&) { return true; }
     // Only a driver that restored its unchanged configuration may resume after refusing a retune.
