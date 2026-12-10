@@ -3,6 +3,7 @@
 
 // SDRplay IF filter choice: a narrow channel tuned off the radio's centre must lie inside the filter (issue #199).
 #include "../../core/src/source/sdrplay_api_min.h"
+#include <cmath>
 #include <cstdio>
 #include <string>
 using namespace dect2::sdrplay;
@@ -46,6 +47,24 @@ int main() {
         CHECK(hdrBandwidth(1.6e6, 0, 8e6) == RspDx_HDRMODE_BW_1_700);
         CHECK(hdrBandwidth(1.6e6, 0, 1e6) == RspDx_HDRMODE_BW_0_500);   // not wider than the rate
         CHECK(hdrBandwidth(10e3, 450e3, 2e6) == RspDx_HDRMODE_BW_0_500);   // the app's filter counts
+    }
+    {   // the RSPdx's HDR mode tunes the nearest listed frequency (issue #790), and the window stays within +-900 kHz of it
+        const size_t n = sizeof kHdrLoHz / sizeof kHdrLoHz[0];
+        for (size_t i = 0; i < n; i++) {
+            CHECK(hdrLoHz(kHdrLoHz[i]) == kHdrLoHz[i]);
+            if (i + 1 < n) {
+                const double mid = (kHdrLoHz[i] + kHdrLoHz[i + 1]) / 2;
+                CHECK(hdrLoHz(mid) == kHdrLoHz[i] && hdrLoHz(mid + 1) == kHdrLoHz[i + 1]);   // a tie goes to the lower
+            }
+        }
+        CHECK(hdrLoHz(1e3) == 135e3 && hdrLoHz(77.5e3) == 135e3 && hdrLoHz(1188e3) == 1125e3 && hdrLoHz(2e6) == 1900e3);
+        int outside = 0;
+        for (double rate : {1e6, 500e3, 250e3})
+            for (double f = 1e3; f <= 2e6; f += 500)
+                if (std::fabs(f - hdrLoHz(f)) + rate / 2 > 900e3) outside++;
+        CHECK(outside == 0);
+        CHECK(hdrOutRate(256e3) == 500e3 && hdrOutRate(250e3) == 250e3 && hdrOutRate(1e6) == 1e6 && hdrOutRate(2e6) == 1e6);
+        CHECK(hdrOutRate(62.5e3) == 62.5e3 && hdrOutRate(10e3) == 62.5e3);
     }
     {   // an API older than 3.15 does not list the RSPdx-R2 (issue #790): the hint says to update it, and still says "lists none"
         const std::string old = noRadioHint(3.11f), cur = noRadioHint(3.15f);

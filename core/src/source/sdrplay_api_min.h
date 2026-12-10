@@ -421,5 +421,24 @@ inline LowIfPlan lowIfPlan(int ifKhz, double wantRate, Bw_MHzT zeroIfBw) {
     p.outRate = base / p.decimation;
     return p;
 }
+
+// The RSPdx's HDR mode (issue #790; API spec 3.15, HDR mode): the API takes it only with the tuner on one of these frequencies and with the
+// low IF 1620 kHz plan (ADC 6 MHz, 1.536 MHz filter, 2 MS/s out); off the list the stations move, at another ADC rate the stream breaks up.
+// The driver tunes the listed frequency nearest to the one asked for (a tie goes to the lower) and shifts the stream there itself. Up to 1 MS/s
+// out, the window then stays within +-900 kHz of the tuner, the flat part of the 2 MS/s stream (measured on an RSPdx with API 3.15).
+constexpr double kHdrLoHz[] = {135e3, 175e3, 220e3, 250e3, 340e3, 475e3, 516e3, 875e3, 1125e3, 1900e3};
+constexpr double kHdrApiRate = 2e6;
+inline double hdrLoHz(double hz) {
+    double best = kHdrLoHz[0];
+    for (double f : kHdrLoHz)
+        if ((f > hz ? f - hz : hz - f) < (best > hz ? best - hz : hz - best)) best = f;
+    return best;
+}
+// The rate the driver delivers in HDR mode: 2 MS/s divided by a power of two, the lowest not below wantRate, from 1 MS/s down to 62.5 kS/s
+inline double hdrOutRate(double wantRate) {
+    double r = kHdrApiRate / 2;
+    while (r > kHdrApiRate / 32 && r / 2 >= wantRate - 1) r /= 2;
+    return r;
+}
 }   // namespace sdrplay
 }   // namespace dect2
