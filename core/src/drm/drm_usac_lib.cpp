@@ -181,20 +181,20 @@ void UsacLib::rescan() { gGen++; gLibCrashed = false; }
 void UsacLib::setSharedForTest(const UsacLib& l) { std::lock_guard<std::mutex> lk(gSharedMu); gShared = l; gSharedGen = gGen.load(); }
 uint64_t UsacLib::generation() { return gGen.load(); }
 
-bool UsacSession::open(const std::vector<uint8_t>& asc) {
+bool UsacSession::open(const std::vector<uint8_t>& config, int transport) {
     close();
     err_ = 0; step_ = "";
-    if (!lib_.ok() || asc.empty()) return false;
+    if (!lib_.ok() || config.empty()) return false;
     if (gLibCrashed) { step_ = "crashed earlier"; err_ = -2; return false; }
     bool made = false;
-    if (!guarded([&] { h_ = lib_.open(0 /* TT_MP4_RAW */, 1); made = true; })) made = false;
+    if (!guarded([&] { h_ = lib_.open(transport, 1); made = true; })) made = false;
     if (!made || !h_) {
         h_ = nullptr;
         if (!made) { gLibCrashed = true; step_ = "aacDecoder_Open crashed"; err_ = -2; DIAG(417582, "The libfdk-aac library crashed while creating a decoder, so it is not used again; xHE-AAC falls back to another decoder."); return false; }
         step_ = "aacDecoder_Open"; err_ = -1; DIAG_DEBUG(892325, "The libfdk-aac decoder could not create a decoder instance, so xHE-AAC is not decoded with it."); return false;
     }
-    uint8_t* conf[1] = {const_cast<uint8_t*>(asc.data())};
-    const unsigned len[1] = {(unsigned)asc.size()};
+    uint8_t* conf[1] = {const_cast<uint8_t*>(config.data())};
+    const unsigned len[1] = {(unsigned)config.size()};
     int e = 0;
     if (!guarded([&] { e = lib_.configRaw(h_, conf, len); })) {
         // the instance is in an unknown state after a fault: it is left alone (a leak of one decoder) and the library is not used again
