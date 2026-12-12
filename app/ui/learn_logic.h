@@ -126,6 +126,7 @@ inline const char* radioBlurb(const std::string& board, const std::string& name)
         {"hpsdr2", N_("ANAN or OpenHPSDR Protocol 2 radio (ANAN-7000DLE, 8000DLE, G2) on the network. Receive only.")},
         {"kiwi", N_("KiwiSDR: a short-wave receiver somewhere on the internet, shared by its owner.")},
         {"spyserver", N_("SpyServer: a radio shared by another computer over the network.")},
+        {"simtx", N_("SimTX: the radio signals a SimTX game server simulates at your station's place in its world, over the internet. Receive only.")},
         {"openwebrx", N_("OpenWebRX: a receiver shared on a web page by its owner, used through its address.")},
         {"spectran", N_("Aaronia Spectran V6: a real-time spectrum analyser radio, up to 6 GHz or more with the wide models, with a very wide view. Receive only.")},
         {"rsa", N_("Tektronix RSA306: a real-time spectrum analyser on USB 3, 9 kHz to 6.2 GHz. Needs Tektronix's RSA API library. Receive only.")},

@@ -8776,6 +8776,7 @@ Spreading factor	扩频因子
 Spreading factors, last 24 h: %s	扩频因子，最近 24 小时：%s
 Spreads the levels apart (above 1) or together (below 1) around the middle (double click: 1)	以中间值为中心拉开（大于 1）或压缩（小于 1）电平（双击：1）
 SpyServer: a radio shared by another computer over the network.	SpyServer：另一台计算机通过网络共享的电台。
+SimTX: the radio signals a SimTX game server simulates at your station's place in its world, over the internet. Receive only.	SimTX：SimTX 游戏服务器在其世界中您电台所在位置模拟的无线电信号，经由互联网传送。仅接收。
 Square: relays or routes. Ringed red: if it fails, nodes lose their way to the root (white ring). Line colour: link SNR. Thin: only named by a route. ? : the relay byte fitted several nodes.	方块：中继或路由。红环：若失效，节点将失去到根节点（白环）的通路。线色：链路 SNR。细线：仅在路由中提及。?：中继字节匹配多个节点。
 Squawk	应答机编码
 Squawk and category	应答机编码和类别

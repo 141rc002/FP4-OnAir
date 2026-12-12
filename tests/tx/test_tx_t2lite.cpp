@@ -168,7 +168,11 @@ void limits(const TxModeSpec& mode, const std::vector<TxParamDef>& rows) {
     v["dvb.bw"] = 4;
     r = request(rows, v);
     p = t2TxPlan(r.synth.tx, 1.7);
-    CHECK(p.shortened && p.frameSec <= 0.25 + 1e-9, "long frame not shortened (%.3f s)", p.frameSec);
+    CHECK(!p.shortened && p.frameSec > 0.25, "an asked-for long frame is sent as asked (%.3f s)", p.frameSec);   // the row: "a longer one is sent as asked"
+    v["t2.frameSyms"] = 0;   // the automatic length, timed at 8 MHz, is cut to 250 ms at 1.7 MHz (cl. 8.3.1)
+    r = request(rows, v);
+    p = t2TxPlan(r.synth.tx, 1.7);
+    CHECK(p.shortened && p.frameSec <= 0.25 + 1e-9, "automatic long frame not shortened (%.3f s)", p.frameSec);
 }
 
 void roundTrip(const std::vector<TxParamDef>& rows, const char* name, const Set& s, int ti, double bw, int baseLite) {
@@ -231,7 +235,8 @@ void resampled(const TxModeSpec& mode, const std::vector<TxParamDef>& rows) {
     auto gen = makeTxGenerator(mode, r, 2e6, err);
     CHECK(gen != nullptr, "2 Msps: %s", err.c_str());
     if (!gen) return;
-    CHECK(r.fileNote.find("held to") == std::string::npos, "cap note on an uncapped signal: %s", r.fileNote.c_str());
+    const bool capped = t2TxPlan(r.synth.tx, 1.7).capped;   // 40 QPSK blocks are more than 2^18 time-interleaver cells: held to 32 (annex I.8)
+    CHECK((r.fileNote.find("held to") != std::string::npos) == capped, "cap note %s the plan (capped %d): %s", capped ? "missing for" : "without", capped, r.fileNote.c_str());
     std::mutex mu;
     int ok = 0, bad = 0;
     T2Receiver rx;
