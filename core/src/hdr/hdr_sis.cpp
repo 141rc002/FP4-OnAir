@@ -246,7 +246,7 @@ SisEncoder::SisEncoder(const SisConfig& c) {
         size_t at = 0;
         for (int f = 0; f < frames; f++) {
             auto& b = add(kNames);
-            put(b, 0, 1); put(b, (uint32_t)f, 4);
+            put(b, (uint32_t)f, 4); put(b, 0, 1);
             if (f == 0) { put(b, (uint32_t)enc, 3); put(b, c.fmSuffix ? 1 : 0, 1); put(b, frames == 2 ? 1 : 0, 1); }
             else put(b, 0, 5);
             putBytes(b, t, at, 6);
@@ -258,7 +258,7 @@ SisEncoder::SisEncoder(const SisConfig& c) {
         size_t at = 0;
         for (int f = 0; f < frames; f++) {
             auto& b = add(kNames);
-            put(b, 1, 1); put(b, (uint32_t)f, 4);
+            put(b, (uint32_t)f, 4); put(b, 1, 1);
             if (f == 0) { put(b, (uint32_t)enc, 3); put(b, 0, 3); put(b, (uint32_t)t.size(), 7); }
             else put(b, 0, 5);
             putBytes(b, t, at, f == 0 ? 5 : 6);
@@ -454,8 +454,8 @@ void SisDecoder::textMessage(const uint8_t* p) {
 }
 
 void SisDecoder::nameOrSlogan(const uint8_t* p) {
-    const bool slogan = p[0] != 0;
-    const int frame = (int)get(p, 1, 4);
+    const int frame = (int)get(p, 0, 4);   // the frame number comes first, then the name / slogan flag
+    const bool slogan = p[4] != 0;
     std::vector<uint8_t> t;
     if (slogan) {
         if (frame == 0) {

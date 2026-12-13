@@ -6,6 +6,7 @@
 #include "dect2/hdr/hdr_fec.h"
 #include "dect2/hdr/hdr_framing.h"
 #include "dect2/hdr/hdr_l2_frame.h"
+#include "dect2/hdr/hdr_sis.h"
 #include <cstdio>
 #include <vector>
 using namespace dect2::hdr;
@@ -84,7 +85,35 @@ static void blocks(int perMarker) {
     CHECK(took == sub.size() + 25 && got == want, "%d blocks a marker: %zu bytes taken, %zu of %zu data bytes", perMarker, took, got.size(), want.size());
 }
 
+// The short name and the slogan share message 8: frame number (4 bits), name / slogan flag, then the fields of that frame. A sender and a receiver
+// with the same mistake agree with each other, so the bits themselves are checked here.
+static void nameFields() {
+    const auto bits = [](const uint8_t* p, int at, int n) { int v = 0; for (int i = 0; i < n; i++) v = v << 1 | p[at + i]; return v; };
+    SisConfig c;
+    c.name = "OnAir HD"; c.slogan = "The best of radio";   // 8 characters: 2 frames; 17: 3 frames
+    SisEncoder e(c);
+    SisDecoder d;
+    HdrTelemetry t;
+    int seen = 0;
+    for (int i = 0; i < 12; i++) {
+        uint8_t b[80];
+        e.next(b);
+        CHECK(d.push(b), "PDU %d: the checksum", i);
+        if (bits(b, 2, 4) != 8) continue;
+        const int frame = bits(b, 6, 4), slogan = b[10];
+        seen |= 1 << (frame + (slogan ? 4 : 0));
+        if (!slogan && frame == 0) CHECK(bits(b, 11, 3) == 0 && bits(b, 15, 1) == 1 && bits(b, 16, 8) == 'O', "the name's first frame");
+        if (!slogan && frame == 1) CHECK(bits(b, 16, 8) == 'H', "the name's second frame");
+        if (slogan && frame == 0) CHECK(bits(b, 17, 7) == 17 && bits(b, 24, 8) == 'T', "the slogan's first frame");
+        if (slogan && frame == 1) CHECK(bits(b, 16, 8) == 'e', "the slogan's second frame");
+    }
+    CHECK(seen == 0x73, "frames seen %02X", seen);
+    d.fill(t);
+    CHECK(t.stationName == "OnAir HD" && t.slogan == "The best of radio", "name '%s' slogan '%s'", t.stationName.c_str(), t.slogan.c_str());
+}
+
 int main() {
+    nameFields();
     frame(146176, 116183, 1248, 24, 144887);   // FM P1
     frame(4608, 127, 184, 24, 4359);           // FM P3 and P4 (MP3, MP11)
     frame(2304, 127, 88, 24, 2151);            // FM P3 (MP2)
