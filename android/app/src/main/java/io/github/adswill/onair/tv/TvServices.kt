@@ -70,6 +70,91 @@ class TvMux(val packets: Long, val network: String, val tsid: Int, val services:
     }
 }
 
+/** One entry from the ATSC 3.0 Low-Level Signaling Service List Table (SLT, A/331). */
+class Atsc3Service(
+    val id: Int,
+    val major: Int,
+    val minor: Int,
+    val name: String,
+    val category: Int,
+    val protocol: Int,
+    val hidden: Boolean,
+) {
+    /** Only ROUTE (1) and MMTP (2) services deliver media streams the receiver can demux. */
+    val playable: Boolean get() = protocol == 1 || protocol == 2
+    val channelLabel: String get() = if (major > 0 || minor > 0) "$major.$minor" else ""
+    val protocolLabel: String
+        get() = when (protocol) {
+            1 -> "ROUTE"
+            2 -> "MMTP"
+            else -> "-"
+        }
+    val categoryLabel: String
+        get() = when (category) {
+            1 -> "TV"
+            2 -> "Radio"
+            3 -> "App"
+            4 -> "Guide"
+            5 -> "Alerts"
+            6 -> "DRM"
+            else -> "?"
+        }
+    val title: String
+        get() {
+            val ch = channelLabel
+            val base = name.ifBlank { "Service $id" }
+            return if (ch.isNotBlank()) "$ch $base" else base
+        }
+    val chipLabel: String
+        get() {
+            val tag = if (playable) protocolLabel else categoryLabel
+            val hid = if (hidden) " (hidden)" else ""
+            return "$title$hid [$tag]"
+        }
+}
+
+/** Snapshot of ATSC 3.0 receiver signaling from [TvNative.nativeAtsc3Services]. */
+class Atsc3Mux(
+    val active: Boolean,
+    val locked: Boolean,
+    val selectedId: Int,
+    val ready: Boolean,
+    val services: List<Atsc3Service>,
+) {
+    val selected: Atsc3Service? get() = services.firstOrNull { it.id == selectedId }
+
+    companion object {
+        val empty = Atsc3Mux(false, false, -1, false, emptyList())
+
+        /** Reads the JSON of nativeAtsc3Services; [empty] when it cannot. */
+        fun parse(json: String): Atsc3Mux {
+            val root = UpdateLogic.parseJson(json) as? Map<*, *> ?: return empty
+            fun Map<*, *>.i(k: String, def: Int = 0) = (this[k] as? Double)?.toInt() ?: def
+            fun Map<*, *>.s(k: String) = this[k] as? String ?: ""
+            fun Map<*, *>.b(k: String) = this[k] as? Boolean ?: false
+            val list = (root["services"] as? List<*>)?.mapNotNull { sv ->
+                val m = sv as? Map<*, *> ?: return@mapNotNull null
+                Atsc3Service(
+                    id = m.i("id"),
+                    major = m.i("major"),
+                    minor = m.i("minor"),
+                    name = m.s("name"),
+                    category = m.i("category"),
+                    protocol = m.i("protocol"),
+                    hidden = m.b("hidden"),
+                )
+            } ?: emptyList()
+            return Atsc3Mux(
+                active = root.b("active"),
+                locked = root.b("locked"),
+                selectedId = root.i("selected", -1),
+                ready = root.b("ready"),
+                services = list,
+            )
+        }
+    }
+}
+
 /** What the phone's decoders are (MediaCodecList on Android, a fixed list in tests). */
 fun interface DecoderCatalog {
     /** The name of a decoder for [mime] ("c2.android.avc.decoder"), or null when the phone has none. */

@@ -23,6 +23,7 @@ data class TvUiState(
     val visible: Boolean = false,
     val libraryLoaded: Boolean = true,
     val mux: TvMux = TvMux.empty,
+    val atsc3: Atsc3Mux = Atsc3Mux.empty,
     val services: List<TvService> = emptyList(),
     val selectedId: Int? = null,
     val audioPid: Int? = null,
@@ -80,6 +81,16 @@ class TvController(val catalog: DecoderCatalog = AndroidDecoderCatalog(), privat
         scope.launch { refresh() }
     }
 
+    /** Switch to an ATSC 3.0 SLT service so its ROUTE/MMTP streams replace the current transport output. */
+    fun selectAtsc3Service(id: Int) {
+        if (TvNative.loaded) {
+            try { TvNative.nativeAtsc3Select(id) } catch (e: UnsatisfiedLinkError) { AppLog.e("tv", "atsc3 select failed", e) }
+        }
+        userPickedId = null; userAudioPid = null; userSubKey = null; missingSince = 0
+        stopPlayback()
+        scope.launch { refresh() }
+    }
+
     fun selectAudio(pid: Int) {
         userAudioPid = pid
         scope.launch { refresh() }
@@ -115,13 +126,14 @@ class TvController(val catalog: DecoderCatalog = AndroidDecoderCatalog(), privat
     private fun refresh() {
         if (!TvNative.loaded) { _state.update { it.copy(libraryLoaded = false) }; return }
         val mux = try { TvMux.parse(TvNative.nativeTvServices()) } catch (e: Throwable) { AppLog.e("tv", "service list failed", e); return }
+        val atsc3 = try { Atsc3Mux.parse(TvNative.nativeAtsc3Services()) } catch (e: UnsatisfiedLinkError) { AppLog.e("tv", "atsc3 service list failed", e); Atsc3Mux.empty }
         val list = listedServices(mux)
         val chosen = pickService(list, userPickedId ?: playing?.service?.id, catalog)
         val audio = chosen?.let { pickAudio(it, catalog, languages, userAudioPid) }
         val notes = chosen?.let { playabilityNotes(it, audio, catalog) } ?: emptyList()
         val subPref = subPrefs.preferred
         val sub = chosen?.let { pickSubtitle(it.subtitleTracks, if (subPref == "-" || subPref.isBlank()) emptyList() else listOf(subPref), userSubKey) }
-        _state.update { it.copy(mux = mux, services = list, selectedId = chosen?.id, audioPid = audio?.pid, subtitleKey = sub?.key, notes = notes) }
+        _state.update { it.copy(mux = mux, atsc3 = atsc3, services = list, selectedId = chosen?.id, audioPid = audio?.pid, subtitleKey = sub?.key, notes = notes) }
         if (!_state.value.visible) return
         if (chosen == null) {
             // the service went away (another channel tuned, the receiver stopped): stop after a few seconds, not at the first gap
