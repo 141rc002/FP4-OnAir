@@ -5,6 +5,8 @@
 #include "dect2/common/thread_name.h"
 #include "dect2/tx/tx.h"
 #include "dect2/tx/tx_shape.h"
+#include "dect2/tx/tx_netsink.h"
+#include "dect2/source/offset_tune.h"
 #include "dect2/tx/tx_control.h"
 #include "dect2/common/timecompat.h"
 #include "dect2/atsc/atsc_gen.h"
@@ -113,7 +115,8 @@ std::vector<TxModeSpec> makeTxTable() {
            0, 1e6, false, 250e3),
         mk("loraaprs", "LoRa APRS", 22, "LoRa APRS frames: '<' 0xFF 0x01 + a TNC2 packet (tx_payload.cpp); no callsign: the 70 cm test scene's stations",
            "preset EU / PL / UK / 915 MHz or own SF, bandwidth, coding rate, preamble, sync word, CRC (txLoraAprsRadio)", "tests/tx/test_tx_loraaprs.cpp"),
-        mk("hdr", "HD Radio", 23, "makeHdrSynth", kOpt, kUnv),
+        mk("hdr", "HD Radio", 23, "makeHdrSynth, station and song data with filler audio packets", "waveform MP1 / MP3 / MA1 / MA3, station name, song title, artist, logo",
+           "tests/tx/test_tx.cpp (texts and logo through the receiver; sound is not encoded)"),
         mk("cdr", "CDR", 24, "makeCdrSynth", kOpt, kUnv),
         mk("pager", "Pagers (POCSAG / FLEX)", 25, "makePagerSynth, FM on a 25 kHz channel", "mix / POCSAG / FLEX, speed, polarity (pager_gen.h)", kTrip),
         mk("packet", "APRS / Packet", 26, "makePacketSynth", kOpt, kTrip),
@@ -147,7 +150,7 @@ std::vector<TxModeSpec> makeTxTable() {
         mk("mt63", "MT63", 97, "makeMt63Synth", kOpt, kUnv),
         mk("fsq", "FSQ", 115, "makeFsqSynth", kOpt, kUnv),
         mk("ifkp", "IFKP", 118, "makeIfkpSynth", kOpt, kUnv),
-        mk("cquam", "AM stereo (C-QUAM)", 109, "makeCquamSynth", kOpt, kUnv),
+        mk("cquam", "AM stereo (C-QUAM)", 109, "makeCquamTxSynth, microphone or file in stereo, or left / right test tones", kOpt, kUnv),
         mk("ardop", "ARDOP", 142, "makeArdopSynth", kOpt, kUnv),
         mk("zwave", "Z-Wave", 100, "makeZwaveSynth", kOpt, kUnv),
         mk("mscatter", "Meteor scatter", 106, "makeMscatterSynth", kOpt, kUnv),
@@ -253,7 +256,7 @@ const TxModeSpec* txModeById(const std::string& id) {
     return nullptr;
 }
 
-std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& mode, const TxRequest& r, const SynthConfig& clean, double rateHz);
+std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& mode, const TxRequest& r, const SynthConfig& clean, double rateHz, std::string& err);
 
 const TxModeSpec* txModeFor(int stdMode, int dvbVariant) {
     if (stdMode == 1) return txModeById("dvbt2");
@@ -299,7 +302,7 @@ TxPayloadKind txPayloadKind(const std::string& id) {
     if (id == "dvbt2" || id == "dvbt" || id == "atsc" || id == "atsc3" || id == "isdbt" || id == "dvbs" || id == "dtmb" || id == "dvbc" || id == "dvbc2")
         return TxPayloadKind::TvFile;
     if (id == "atv") return TxPayloadKind::AnalogTv;
-    if (id == "dab" || id == "drm" || id == "hdr" || id == "cdr") return TxPayloadKind::BroadcastAudio;
+    if (id == "dab" || id == "drm" || id == "hdr" || id == "cdr" || id == "cquam") return TxPayloadKind::BroadcastAudio;
     if (id == "ft8" || id == "ft4" || id == "wspr" || id == "ft2" || id == "jt65" || id == "jt9" || id == "q65" || id == "fst4" || id == "msk144")
         return TxPayloadKind::Ftx;
     if (id == "rtty") return TxPayloadKind::Rtty;
@@ -387,6 +390,8 @@ bool txModeNeedsAudio(const TxModeSpec& m, const TxRequest& r) {
     if (id == "qo100" && r.variant == 1) return false;
     if (id == "fm" || id == "airband" || id == "qo100") return true;
     if (id == "atv") return r.audioSrc == 0 || r.audioSrc == 1;
+    if (id == "drm") return r.audioSrc == 0 || r.audioSrc == 1;   // live sound, coded by the DRM AAC encoder
+    if (id == "cquam") return r.audioSrc == 0 || r.audioSrc == 1;   // AM stereo of the microphone or a file
     if ((id == "m17" || id == "freedv") && txCanEncodeVoice(m)) return true;
     return false;
 }
@@ -484,6 +489,18 @@ private:
     ExactResampler rs_;
     std::vector<cf32> pending_, in_buf_;
     size_t pos_ = 0;
+};
+
+// moves a generator's signal: what sits at shiftHz comes out at 0 Hz
+class ShiftGen : public TxGenerator {
+public:
+    ShiftGen(std::unique_ptr<TxGenerator> in, double shiftHz) : in_(std::move(in)) { mix_.set(shiftHz, in_->sampleRate()); }
+    double sampleRate() const override { return in_->sampleRate(); }
+    bool finished() const override { return in_->finished(); }
+    void generate(cf32* out, size_t n) override { in_->generate(out, n); mix_.mix(out, n); }
+private:
+    std::unique_ptr<TxGenerator> in_;
+    OffsetMixer mix_;
 };
 
 // Switches between the payload and an unmodulated carrier (amplitude 1.0). The change is a 512-sample raised-cosine cross-fade, not a step, so that
@@ -849,7 +866,36 @@ static std::function<void(uint8_t*)> generatorMux(const TxRequest& r, double br)
     return src;
 }
 
+// A rate below the one the mode's generator works at (SimTX set to 2700, say): the signal is made at that rate, moved to the middle, filtered and
+// resampled down, then moved back where the sink expects it. What does not fit is filtered off instead of folding back.
+static std::unique_ptr<TxGenerator> makeSlowTxGenerator(const TxModeSpec& m, const TxRequest& r, double ownHz, double rateHz, std::string& err) {
+    TxRequest q = r;
+    q.anyRate = false;
+    q.basebandSink = true;
+    std::unique_ptr<TxGenerator> g = makeTxGenerator(m, q, ownHz, err);
+    const_cast<TxRequest&>(r).fileNote = q.fileNote;
+    if (!g) return nullptr;
+    const double off = txModeTuneOffsetHz(m);
+    if (off != 0) g = std::make_unique<ShiftGen>(std::move(g), -off);
+    auto resample = [&](double to) {
+        auto rg = std::make_unique<ResampledGen>(std::move(g), to);
+        const bool ok = rg->configure();
+        g = std::move(rg);
+        return ok;
+    };
+    bool ok = true;
+    if (ownHz > 192000 && rateHz < 48000) ok = resample(48000);   // two steps: one very large ratio would need a very long filter
+    ok = ok && resample(rateHz);
+    if (!ok) { char b[160]; snprintf(b, sizeof b, "%s cannot be resampled from %.3f to %.6f Msps", m.name, ownHz / 1e6, rateHz / 1e6); err = b; return nullptr; }
+    if (off != 0) g = std::make_unique<ShiftGen>(std::move(g), off);
+    return g;
+}
+
 std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxRequest& r, double rateHz, std::string& err) {
+    if (r.anyRate && rateHz > 0) {
+        const double own = txListenerRate(0, txMinRateHz(m, r, true));   // at least 48 kHz, and at least what the mode needs
+        if (rateHz < own - 0.5) return makeSlowTxGenerator(m, r, own, rateHz, err);
+    }
     if (m.stdMode == 125) return makeKavbTxGenerator(r, rateHz > 0 ? rateHz : m.nominalRateHz, err);   // KAVB: its own video-container transmitter at the radio's rate
     if (m.stdMode == 126) return makeKappTxGenerator(r, rateHz > 0 ? rateHz : m.nominalRateHz, err);   // KAPP: its own burst transmitter at the radio's rate
     if (m.stdMode == 127) return makeKaftTxGenerator(r, rateHz > 0 ? rateHz : m.nominalRateHz, err);   // KAFT: its own file transmitter at the radio's rate
@@ -998,7 +1044,9 @@ std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxReques
     } else {
         const double rr = rateHz > 0 ? rateHz : m.nominalRateHz;
         if (const double need = txMinRateHz(m, r, r.basebandSink); need > 0 && rr < need) { char b[160]; snprintf(b, sizeof b, "%s needs at least %.3g Msps; the radio runs %.3g Msps", m.name, need / 1e6, rr / 1e6); err = b; return nullptr; }
-        auto ms = makeTxPayloadSynth(m, r, s, rr);
+        std::string payloadError;
+        auto ms = makeTxPayloadSynth(m, r, s, rr, payloadError);
+        if (!payloadError.empty()) { err = std::move(payloadError); return nullptr; }
         if (!ms && m.stdMode == 27 && txPayloadKind(m.id) == TxPayloadKind::Ftx && !txFtxMessage(r).empty()) {
             err = std::string("the message \"") + txFtxMessage(r) + "\" cannot be sent as " + m.name +
                   ": a standard callsign is a prefix, one digit and at most three letters (N0ABC, LY2XYZ), a grid has four characters (KO24), free text is at most 13 characters";
@@ -1209,7 +1257,8 @@ std::string manualRateProblem(const TxModeSpec& m, const TxRequest& r, const TxR
         return b;
     }
     const double minimum = txMinRateHz(m, r, r.basebandSink);
-    if (!r.carrierTune && rate < minimum) {
+    if (r.anyRate && rate < 100) return "TX sample rate must be at least 100 samples per second";
+    if (!r.carrierTune && !r.anyRate && rate < minimum) {
         snprintf(b, sizeof b, "%s needs at least %.6g Msps; requested TX rate is %.6g Msps", m.name, minimum / 1e6, rate / 1e6);
         return b;
     }
@@ -1278,6 +1327,7 @@ bool TxSession::start(std::unique_ptr<TxSink> sink, const TxRequest& r, const Tx
         rtPending_ = false; rtDone_ = false;
     }
     req_.basebandSink = sink_->basebandOnly();
+    req_.anyRate = sink_->anyRate();
     const std::string rateProblem = manualRateProblem(*mode, req_, lim);
     if (!rateProblem.empty()) { err = rateProblem; note("could not start: " + err); sink_.reset(); return false; }
     TxTune t = r.tune;
@@ -1354,7 +1404,8 @@ bool TxSession::start(std::unique_ptr<TxSink> sink, const TxRequest& r, const Tx
         return false;
     }
     gen_ = std::make_unique<CarrierGate>(std::move(gen_), &carrierTune_, rate_);
-    maxQ_ = std::max<size_t>(8, (size_t)(rate_ * 0.25 / kBlock));
+    block_ = rate_ < 48000 ? std::max<size_t>(256, (size_t)(rate_ * 0.5)) : kBlock;   // at most about 0.7 s a block, whatever the rate
+    maxQ_ = std::max<size_t>(8, (size_t)(rate_ * 0.25 / (double)block_));
     running_ = true;
     started_ = true;
     if (!dry_ && sink_->name() != "IQ file") {   // a real transmission: the map guard holds the uploads and remembers what was sent (net/map_guard.h)
@@ -1366,6 +1417,10 @@ bool TxSession::start(std::unique_ptr<TxSink> sink, const TxRequest& r, const Tx
     snprintf(b, sizeof b, "%s %s on %s, %.3f Msps, gain %.1f dB%s, %s", dry_ ? "TEST (no RF)" : "TRANSMITTING", mode->name, mhzText(r.tune.centerHz).c_str(), rate_ / 1e6, r.tune.gainDb, r.tune.ampOn ? " + amplifier" : "",
              r.loop ? "until stopped" : (std::to_string(r.onceSeconds).substr(0, std::to_string(r.onceSeconds).find('.') + 2) + " s, one pass").c_str());
     note(b);
+    if (req_.anyRate && rate_ < txMinRateHz(*mode, req_, true)) {
+        snprintf(b, sizeof b, "%s needs about %.0f samples per second and %.0f are sent: only what lies within %.0f Hz either side of the middle gets through, so it may not decode", mode->name, txMinRateHz(*mode, req_, true), rate_, rate_ / 2);
+        note(b);
+    }
     if (req_.carrierTune) note("CARRIER TUNE (unmodulated, for adjusting the transmission — not a message)");
     gen_t_ = dect2::namedThread("onair-txgen", [this] { generatorLoop(); });
     send_t_ = dect2::namedThread("onair-txsend", [this] { senderLoop(); });
@@ -1399,7 +1454,7 @@ void TxSession::generatorLoop() {
     uint64_t made = 0;
     try {
         while (!stop_ && !senderDone_ && made < limit) {
-            const size_t n = (size_t)std::min<uint64_t>(kBlock, limit - made);
+            const size_t n = (size_t)std::min<uint64_t>(block_, limit - made);
             std::vector<cf32> blk;
             {
                 std::lock_guard<std::mutex> lk(mu_);
@@ -1447,9 +1502,9 @@ void TxSession::generatorLoop() {
 void TxSession::senderLoop() {
     const bool rt = sink_->realtime();
     // the radio is written in pieces of about 40 ms so that Stop and a retune are heard quickly, whatever the rate
-    const size_t piece = std::max<size_t>(1024, std::min<size_t>(kBlock, (size_t)(rate_ * 0.04)));
+    const size_t piece = std::max<size_t>(std::min<size_t>(1024, (size_t)(rate_ * 0.1) + 1), std::min<size_t>(block_, (size_t)(rate_ * 0.04)));
     {   // fill the queue before the first sample goes out, so that the start is not an underrun: about 150 ms of signal (at least 4 blocks, at most half the queue)
-        const size_t need = std::min<size_t>(maxQ_ / 2 + 1, std::max<size_t>(4, (size_t)std::ceil(rate_ * 0.15 / kBlock)));
+        const size_t need = std::min<size_t>(maxQ_ / 2 + 1, std::max<size_t>(4, (size_t)std::ceil(rate_ * 0.15 / (double)block_)));
         std::unique_lock<std::mutex> lk(mu_);
         cvOut_.wait_for(lk, std::chrono::seconds(5), [&] { return stop_ || genDone_ || q_.size() >= need; });
     }
@@ -1488,7 +1543,7 @@ void TxSession::senderLoop() {
         }
         if (stop_) break;
         if (blk.empty() && !underrun) break;   // the generator is done and the queue is empty: one pass finished
-        if (underrun) { blk.assign(kBlock / 8, cf32(0.f, 0.f)); under_++; }
+        if (underrun) { blk.assign(block_ / 8, cf32(0.f, 0.f)); under_++; }
         for (size_t off = 0; off < blk.size() && !stop_; off += piece) {
             const size_t m = std::min(piece, blk.size() - off);
             std::string e;

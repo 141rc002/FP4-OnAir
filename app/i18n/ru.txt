@@ -2551,9 +2551,8 @@ colour bars	цветные полосы
 no transmitter (noise only)	нет передатчика (только шум)
 The test signal is a transmitter on the channel the radio is tuned to: FM video with a 1 kHz tone on the sound subcarrier.	Тестовый сигнал — передатчик на канале, на который настроено радио: FM-видео с тоном 1 кГц на поднесущей звука.
 5.8 / 1.2 GHz video	Видео 5,8 / 1,2 ГГц
-TX sample rate	Частота дискретизации TX
-Requested transmit IQ sample rate. For a shared RX/TX radio, set the same hardware rate on both sides. Stop transmitting before changing it.	Запрошенная частота дискретизации IQ для передачи. Если радио используется совместно для RX и TX, задайте одинаковую аппаратную частоту с обеих сторон. Перед изменением остановите передачу.
-Manual TX sample rate must be greater than zero.	Частота дискретизации TX, заданная вручную, должна быть больше нуля.
+TX sample rate	Частота дискр. TX
+Manual TX sample rate must be greater than zero.	Ручная частота дискретизации TX должна быть больше нуля.
 Data (off)	Данные (выкл.)
 Generic	Общий
 AM / airband	AM / авиасвязь
@@ -2877,7 +2876,6 @@ active	активен
 , daytime: best for radio	, дневной: лучший для радио
 not active	неактивен
 start the receiver to see the echoes	запустите приёмник, чтобы увидеть эхо
-echoes: +-500 Hz around the beacon line, the last 30 seconds (brighter = stronger over the background)	эхо: +-500 Гц вокруг линии маяка, последние 30 секунд (ярче = сильнее фона)
 beacon	маяк
 ping	пинг
 long-term spectrum around the beacon (dB over the noise)	долгосрочный спектр вокруг маяка (дБ над шумом)
@@ -3587,13 +3585,8 @@ Profile	Профиль
 FFT size	Размер FFT
 Constellation	Созвездие
 QPSK	QPSK
-Per system, set the parameters you want or leave them on Any. The list beside them shows the modes that carry the bitrate within the bandwidth at the C/N, the best first: the smallest bandwidth, then the most C/N margin. Satellite modes have a free symbol rate: their bandwidth is what the bitrate needs, their capacity what the whole bandwidth would carry. The thresholds are the ideal AWGN values of the standards (no implementation margin, phase noise or multipath): keep a few dB in hand. The DVB-T2 bitrate is the ideal cell capacity (P1/P2 symbols and signalling not deducted), so the real one is a few percent lower. DVB-T2 has a Profile: T2-Lite (EN 302 755 annex I, for simple mobile receivers) carries at most 4 Mbit/s a programme and adds the code rates 1/3 and 2/5, which have no C/N figure in the standards and are therefore never proposed.	Для каждой системы задайте нужные параметры или оставьте их на Any. Список рядом показывает режимы, которые передают битрейт в пределах полосы при этом C/N, лучшие первыми: сначала наименьшая полоса, затем наибольший запас по C/N. У спутниковых режимов символьная скорость свободная: их полоса — та, что нужна битрейту, а ёмкость — то, что передала бы вся полоса. Пороги — идеальные значения AWGN из стандартов (без запаса на реализацию, фазового шума и многолучёвости): оставьте несколько dB в запасе. Битрейт DVB-T2 — идеальная ёмкость ячеек (символы P1/P2 и сигнализация не вычтены), поэтому реальный на несколько процентов ниже. У DVB-T2 есть профиль: T2-Lite (EN 302 755, приложение I, для простых мобильных приёмников) передаёт не более 4 Mbit/s на программу и добавляет скорости кода 1/3 и 2/5, для которых в стандартах нет значения C/N, поэтому они никогда не предлагаются.
-T2-Lite does not allow these parameters (EN 302 755 annex I): no 1K or 32K FFT, no PP8, 16 200-bit FEC frames only, no code rate 4/5 or 5/6, no 256-QAM with 2/3 or 3/4.	T2-Lite не допускает эти параметры (EN 302 755, приложение I): нет FFT 1K и 32K, нет PP8, только кадры FEC по 16 200 бит, нет скоростей кода 4/5 и 5/6, нет 256-QAM с 2/3 или 3/4.
-The modes that would carry it have no C/N figure in the standards (T2-Lite code rates 1/3 and 2/5: TS 102 831 tables 44 and 45 start at 1/2), so they are not proposed.	Для режимов, которые бы его передали, в стандартах нет значения C/N (скорости кода T2-Lite 1/3 и 2/5: таблицы 44 и 45 TS 102 831 начинаются с 1/2), поэтому они не предлагаются.
-T2-Lite carries at most 4 Mbit/s for a programme (EN 302 755 annex I.10): lower the bitrate, or choose T2-Base.	T2-Lite передаёт не более 4 Mbit/s на программу (EN 302 755, приложение I.10): уменьшите битрейт или выберите T2-Base.
-A code rate of T2-Lite only (EN 302 755 annex I, table I.1): set the profile to T2-Lite or Any.	Скорость кода только для T2-Lite (EN 302 755, приложение I, таблица I.1): установите профиль T2-Lite или Any.
 T2-Lite carries at most	T2-Lite передаёт не более
-The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	Общая скорость транспортного потока: видео, аудио, таблицы и нулевые пакеты, дополняющие его до постоянной скорости. Держите её не выше полезного битрейта канала DVB: например, DVB-T 8 MHz, 64-QAM, скорость кода 2/3, защитный интервал 1/4 передаёт около 19,9 Mbit/s; QPSK 1/2 — около 5 Mbit/s. Для DVB-T2-Lite держите её не выше 4 Mbit/s — это максимум, который может передавать программа T2-Lite (передатчик тогда сообщит точную скорость). Auto берёт оценку справа плюс небольшой запас.
+The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	Общая скорость транспортного потока: видео, звук, таблицы и нулевые пакеты, дополняющие его до постоянной скорости. Она не должна превышать полезный битрейт линии DVB, например DVB-T 8 МГц, 64-QAM, кодовая скорость 2/3, защитный интервал 1/4 передаёт около 19.9 Мбит/с; QPSK 1/2 — около 5 Мбит/с. Для DVB-T2-Lite — не более 4 Мбит/с, это предел программы T2-Lite (передатчик затем сообщит точную скорость). Auto использует оценку справа с небольшим запасом.
 Enjoying OnAir SDR? A star on GitHub helps others find it. Thank you!	Нравится OnAir SDR? Звезда на GitHub поможет другим его найти. Спасибо!
 Star on GitHub	Звезда на GitHub
 Maybe later	Может, позже
@@ -4998,7 +4991,10 @@ One WAV file per transmission, for every channel of the span: time, channel and 
 MDC-1200 is the 1200 bit/s data burst of Motorola radios that sends the unit ID when the key is pressed or released. Any FM carrier in the span is followed; the ID appears in the list below. FleetSync (Kenwood) has its own mode.	MDC-1200 — это пакет данных 1200 бит/с у радио Motorola, который отправляет ID абонента при нажатии или отпускании кнопки. Отслеживается любая несущая FM в полосе; ID появляется в списке ниже. FleetSync (Kenwood) имеет свой режим.
 FleetSync is the 1200 bit/s data burst of Kenwood radios that sends the fleet and unit number at the start of a transmission (FleetSync and FleetSync II). Any FM carrier in the span is followed; each burst appears in the list below. Only the fleet and unit number are decoded: the message type, status text and position bits of the burst are shown as raw words because their layout is not published.	FleetSync — пакет данных 1200 бит/с у радио Kenwood, который в начале передачи отправляет номер парка и абонента (FleetSync и FleetSync II). Отслеживается любая несущая FM в полосе; каждый пакет появляется в списке ниже. Декодируются только номер парка и абонента: тип сообщения, текст статуса и биты позиции пакета показаны как сырые слова, так как их разметка не опубликована.
 Finds wireless microphone transmitters: wide FM carriers (about 40 to 200 kHz) in the UHF bands of your region, and narrow FM ones (25 kHz channels) in the VHF bands 169 - 171, 173.8 - 175.0 and 174 - 216 MHz. Pick a band to tune the radio to it. Click a candidate to listen. Many systems compress the audio (companding), which sounds harsh and breathing without the matching expander; digital systems show as wide carriers that are not FM.	Находит передатчики беспроводных микрофонов: широкие несущие FM (около 40–200 kHz) в диапазонах UHF вашего региона и узкие FM (каналы 25 kHz) в диапазонах VHF 169–171, 173.8–175.0 и 174–216 MHz. Выберите диапазон, чтобы настроить на него радио. Нажмите на кандидата, чтобы послушать. Многие системы сжимают звук (компандирование): без парного экспандера он звучит резко и «дышит»; цифровые системы видны как широкие несущие, которые не FM.
-Automatic: the strongest open channel plays. Click a channel in the list to listen to it.	Автоматически: играет самый сильный открытый канал. Нажмите канал в списке, чтобы его послушать.
+Automatic: the tuned frequency plays when it is open, else the strongest open channel. Click a channel in the list to listen to it.	Автоматически: играет настроенная частота, когда она открыта, иначе самый сильный открытый канал. Щёлкните канал в списке, чтобы слушать его.
+Automatic: the tuned frequency, else the strongest open channel	Автоматически: настроенная частота, иначе самый сильный открытый канал
+DMR voice needs the AMBE+2 codec that you install (docs/CODECS.md).	Для голоса DMR нужен кодек AMBE+2, который вы устанавливаете сами (docs/CODECS.md).
+encrypted (silent)	зашифровано (без звука)
 Listen on	Слушать на
 On the air at minutes	В эфире в минутах
 past the hour (5 minute slots, UTC)	после часа (слоты по 5 минут, UTC)
@@ -6866,7 +6862,6 @@ Skip the ones I have	Пропустить уже имеющиеся
 Replace mine with the file's	Заменить мои данными из файла
 Fill in what mine is missing	Дополнить то, чего не хватает в моих
 Could not read 	Не удалось прочитать 
-Reads OnAir SDR memories (JSON or CSV), SDR++ Frequency Manager, SDR# frequency lists, CHIRP CSV, plain frequency CSV files or 'frequency,name' lines. You see what is new and what you have already before anything is added.	Читает память OnAir SDR (JSON или CSV), SDR++ Frequency Manager, списки частот SDR#, CHIRP CSV, простые CSV с частотами или строки 'frequency,name'. Перед добавлением вы видите, что новое, а что уже есть.
 Export as...	Экспорт как...
 Writes the memories of the lists that are switched on. CHIRP and SDR# files keep repeater offsets, tones and the demodulator; OnAir SDR files keep everything.	Записывает память включённых списков. Файлы CHIRP и SDR# сохраняют сдвиги ретрансляторов, тоны и демодулятор; файлы OnAir SDR сохраняют всё.
 lines had no frequency and are left out	строк без частоты пропущено
@@ -7509,3 +7504,7 @@ RadioReference...	RadioReference...
 Save the list from radioreferenceuk.co.uk as a CSV file, then load it here.	Save the list from radioreferenceuk.co.uk as a CSV file, then load it here.
 User name	User name
 ZIP code	ZIP code
+Transverter offset	Смещение трансвертера
+The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.	Радио передаёт на показанной частоте минус это смещение, для трансвертера или повышающего конвертера после радио. 0: без изменений.
+radio transmits at %.6f MHz	радио передаёт на %.6f МГц
+The radio would have to transmit at %.6f MHz, which it cannot do. Check the frequency and the transverter offset.	Радио пришлось бы передавать на %.6f МГц, что невозможно. Проверьте частоту и смещение трансвертера.

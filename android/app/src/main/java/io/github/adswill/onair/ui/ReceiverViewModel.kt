@@ -217,6 +217,8 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun drmSlide(lastSeq: Long) = repo.drmSlide(lastSeq)
     suspend fun drmJournaline(id: Int) = repo.drmJournaline(id)
     suspend fun drmServices() = repo.drmServices()
+    suspend fun drmAlert() = repo.drmAlert()
+    suspend fun drmText() = repo.drmText()
     suspend fun drmSelect(id: Int) = repo.drmSelect(id)
     fun setGeneral(demod: Demod, squelch: Boolean, squelchAuto: Boolean, squelchDb: Float) = repo.setGeneral(demod, squelch, squelchAuto, squelchDb)
 
@@ -236,6 +238,8 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     fun setHideUnused(on: Boolean) = uiStore.update { it.copy(hideUnused = on) }
     fun setOnlyCapable(on: Boolean) = uiStore.update { it.copy(onlyCapable = on) }
     fun setCentreTuning(on: Boolean) = uiStore.update { it.copy(centreTuning = on) }
+    fun setSpectrumControls(on: Boolean) = uiStore.update { it.copy(spectrumControls = on) }
+    fun setLandscapeSplit(f: Float) = uiStore.update { it.copy(landscapeSplit = f.coerceIn(0.3f, 0.8f)) }
     fun setStepHz(hz: Double) = uiStore.update { it.copy(stepHz = hz) }
     fun setDiscovery(on: Boolean) = uiStore.update { it.copy(discoveryOptIn = on) }
     fun setTypeLook(l: TypeLook) = uiStore.update { it.copy(typeLook = l) }

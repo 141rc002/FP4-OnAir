@@ -1,4 +1,5 @@
 // DVB-S2 frame receiver, see dvbs_s2rx.h.
+#include "dect2/common/platform.h"
 #include "dect2/common/thread_name.h"
 #include "dvbs_s2rx.h"
 #include "dvbs_vlsnr.h"
@@ -167,7 +168,7 @@ struct S2Rx::Impl {
     S2Stats st;
     uint64_t statSyms = 0;
     uint64_t seqNext = 0;
-    int plN = 0;
+    int plN = 0, plNDetected = 0;
 
     // Loop noise bandwidths (times the symbol period). The data loop is narrow: with decisions on noisy symbols a wide loop slips cycles, which costs
     // more than the phase noise of an LNB. The frequency is found before the loop starts (acquire), so it only has to follow drift. Known symbols
@@ -215,11 +216,11 @@ struct S2Rx::Impl {
         tail.clear(); tailing = false;
         vl = false; vlIdx = -1; vlShift = vlShiftHint; vlAcc[0] = vlAcc[1] = cf32(0.f, 0.f);
         lastHeaderL = 0;
-        plN = o.plCode_.load() < 0 ? 0 : o.plCode_.load();
+        plN = o.plCode_.load() < 0 ? plNDetected : o.plCode_.load();
         rn = &s2ScramblingRn(plN);
         cellRing.assign(2048, cf32()); cellPos = 0; cellCount = 0;
         { std::lock_guard<std::mutex> lk(statMu); cellSnap.clear(); phaseSnap = 0; lockSnap = false; }
-        { std::lock_guard<std::mutex> lk(statMu); st = S2Stats(); }
+        { std::lock_guard<std::mutex> lk(statMu); st = S2Stats(); st.plScramblingCode = plN; }
         // the first header is at the start: set its parameters from the hunt (the PLS is decoded again as the symbols come in)
         L = 90;
         pilotAcc = cf32(0.f, 0.f);
@@ -867,8 +868,23 @@ struct S2Rx::Impl {
     }
 
     S2HuntResult acquire(const S2HuntResult& h, const cf32* win, size_t n) {
+        plNDetected = 0;
         if (h.headers < 2 || h.firstPos + 90 >= n) return h;
         plN = o.plCode_.load() < 0 ? 0 : o.plCode_.load();
+        if (o.plCode_.load() < 0 && h.pilots && !o.sfPil_.load()) {
+            const int L0 = s2PlsFrameSymbols(s2PlsValue(h.modcod, h.shortFrame, true));
+            if (L0 > 90 && h.firstPos + (size_t)L0 <= n) {
+                std::vector<cf32> fr((size_t)L0);
+                if (h.inverted) for (int i = 0; i < L0; i++) fr[(size_t)i] = std::conj(win[h.firstPos + (size_t)i]);
+                else            std::copy_n(win + h.firstPos, L0, fr.data());
+                const int det = s2DetectPlCodeFromPilots(fr.data(), L0, h.phi);
+                if (det >= 0) {
+                    plN = plNDetected = det;
+                    if (det != 0) log("DVB-S2: PL scrambling code " + std::to_string(det) + " detected");
+                }
+            }
+        }
+        { std::lock_guard<std::mutex> lk(statMu); st.plScramblingCode = plN; }
         S2HuntResult r;
         if (acquireVl(h, win, n, r)) return r;
         if (acquireByHeaders(h, win, n, r)) return r;
@@ -996,7 +1012,7 @@ struct S2Rx::Impl {
         stopWorkers();
         stopFlag = false;
         const unsigned hw = std::max(1u, std::thread::hardware_concurrency());
-        const unsigned n = std::max(1u, std::min(6u, hw > 2 ? hw - 2 : 1u));
+        const unsigned n = (unsigned)dect2::fecWorkers((int)std::max(1u, std::min(6u, hw > 2 ? hw - 2 : 1u)));
         for (unsigned i = 0; i < n; i++) workers.emplace_back(dect2::namedThread("onair-dvbs-w", [this] { workerLoop(); }));
         maxQueue = 2 * n + 2;
     }
@@ -1075,6 +1091,7 @@ struct S2Rx::Impl {
     }
 
     void workerLoop() {
+        dect2::fecWorkerPriority();
         std::vector<float> llr, dlAll;
         std::vector<uint8_t> hard, bb, hardAll, okAll;
         std::vector<int> itAll;
@@ -1150,7 +1167,7 @@ struct S2Rx::Impl {
     uint8_t prevCrc = 0;
     bool havePrevCrc = false;
     double pendingSyms = 0;
-    int isiFirst = -1;
+    int isiFirst = -1, isiLastSel = -1;
     std::vector<uint8_t> outPk;
     bool roLow = false;
     static constexpr int kRelocks = 3;
@@ -1247,10 +1264,9 @@ struct S2Rx::Impl {
             return;
         }
         if (!h.sis) {
-            const int want = o.isiSel_.load() >= 0 ? o.isiSel_.load() : isiFirst;
             if (isiFirst < 0 && o.isiSel_.load() < 0) isiFirst = h.isi;
             const int sel = o.isiSel_.load() >= 0 ? o.isiSel_.load() : isiFirst;
-            (void)want;
+            if (sel != isiLastSel) { isiLastSel = sel; haveCarry = false; carry.clear(); havePrevCrc = false; }
             { std::lock_guard<std::mutex> lk(statMu); st.isi = sel; }
             if (h.isi != sel) { std::lock_guard<std::mutex> lk(statMu); st.otherIsi++; return; }
         } else { std::lock_guard<std::mutex> lk(statMu); st.isi = -1; }
@@ -1315,7 +1331,7 @@ void S2Rx::start(const S2HuntResult& h, const cf32* win, size_t n) {
     stop();
     I.startWorkers();
     I.roLow = false;
-    I.carry.clear(); I.haveCarry = false; I.havePrevCrc = false; I.pendingSyms = 0; I.isiFirst = -1;
+    I.carry.clear(); I.haveCarry = false; I.havePrevCrc = false; I.pendingSyms = 0; I.isiFirst = -1; I.isiLastSel = -1;
     I.seqNext = 0; I.nextOut = 0; I.results.clear();
     inverted_ = h.inverted;
     lost_ = false;

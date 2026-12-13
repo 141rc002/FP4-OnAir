@@ -16,6 +16,7 @@
 #include "dect2/fm/fm_tel.h"
 #include "dect2/cdr/cdr_tel.h"
 #include "dect2/dtmb/dtmb_tel.h"
+#include "dect2/atsc3/atsc3_rx.h"
 #include "dect2/engine/engine.h"
 #include <cstdio>
 #include <ctime>
@@ -808,9 +809,31 @@ void genericResults(Out& o, const RxTelemetry& rx) {
     // DRM: why there is no sound (e.g. a phone without an xHE-AAC decoder) is on the card list, past the generic cards' cap
     if (rx.standard == 11 && !rx.drm.audioInfo.empty()) o.card("Audio", cell(rx.drm.audioInfo));
 }
+
+void atsc3Cards(Out& o, const RxTelemetry& rx, const dect2::Atsc3Telemetry* a3) {
+    tvCards(o, rx);
+    if (!a3) return;
+    o.card("Frames ok / fail", std::to_string(a3->frames) + " / " + std::to_string(a3->framesFailed));
+    o.card("Baseband packets", std::to_string(a3->bbPackets) + " (" + std::to_string(a3->bbBad) + " bad)");
+    o.card("Link layer", std::to_string(a3->alpPackets) + " ALP, " + std::to_string(a3->udp) + " UDP, " +
+                           std::to_string(a3->llsTables) + " LLS, " + std::to_string(a3->routeObjects) + " ROUTE");
+    o.card("SLT services", std::to_string(a3->services.size()));
+    if (a3->selected >= 0) {
+        std::string sel = "#" + std::to_string(a3->selected);
+        for (const auto& s : a3->services) {
+            if (s.serviceId == a3->selected && !s.shortName.empty()) {
+                sel = s.shortName + " (" + sel + ")";
+                break;
+            }
+        }
+        o.card("Selected service", sel + (a3->serviceReady ? " - receiving" : " - waiting"));
+    }
+    if (a3->alpCompressedIp > 0)
+        o.card("Compressed IP (ROHC)", std::to_string(a3->alpCompressedIp) + " packets (unsupported)");
+}
 } // namespace
 
-std::string resultsJson(const RxTelemetry& rx, bool running, const dect2::DabEnsemble* dabEns, const dect2::SampleLoss* loss, int cdrListen) {
+std::string resultsJson(const RxTelemetry& rx, bool running, const dect2::DabEnsemble* dabEns, const dect2::SampleLoss* loss, int cdrListen, const dect2::Atsc3Telemetry* atsc3) {
     Out o;
     std::string extra;
     switch (rx.standard) {
@@ -826,6 +849,7 @@ std::string resultsJson(const RxTelemetry& rx, bool running, const dect2::DabEns
     case 56: general(o, rx.general); extra = ",\"general\":{\"demod\":" + std::to_string(rx.general.demod) + ",\"squelchOpen\":" + (rx.general.squelchOpen ? "true" : "false") +
                                        ",\"levelDb\":" + jsonNum(rx.general.levelDb) + ",\"audioDb\":" + jsonNum(rx.general.audioDb) + ",\"squelchDb\":" + jsonNum(rx.general.squelchDb) + "}"; break;
     case 0: case 1: case 2: case 7: case 8: case 41: tvCards(o, rx); break;
+    case 4: atsc3Cards(o, rx, atsc3); break;
     case 23: cdrResults(o, rx.cdr, cdrListen, extra); break;
     case 3: dab(o, rx.dab, dabEns); break;
     case 10: dmr(o, rx.dmr); break;

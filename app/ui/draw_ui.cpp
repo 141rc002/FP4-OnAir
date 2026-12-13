@@ -8,6 +8,7 @@
 #include <unistd.h>
 #endif
 #include "app.h"
+#include "ui/input_guard.h"
 #include "ui/ui2_internal.h"
 #include "adsb/adsb_map.h"
 #include "ui/contrast.h"
@@ -29,6 +30,7 @@
 #include "top_row.h"
 #include "dect2/codec/codec_guard.h"
 #include "input_map.h"
+#include "../ext/extension.h"
 
 bool gIdentifyDev = false;   // --identify
 
@@ -132,7 +134,7 @@ static void classicTopBar(App& a, ImVec2 disp) {
     const ImVec2 sw0 = ImGui::GetCursorScreenPos();
     // the right-hand buttons: laid out by toprow::layout (ui/top_row.h) from the widths they had last frame, never on top of the mode
     // selector or of each other (a button drawn over another gets no clicks: #139, #424)
-    enum { BRadio, BSupport, BUpdate, BClear, BLang, BServer, BNewUi, BTouch, BTour, BCount };
+    enum { BRadio, BExt, BSupport, BUpdate, BClear, BLang, BServer, BNewUi, BTouch, BTour, BCount };
     static float sW[BCount] = {};   // each button's width as drawn last frame
     static float sRowW = 0;         // all of them with their spacing: the mode selector keeps that much room
     const float sp = ImGui::GetStyle().ItemSpacing.x;
@@ -151,11 +153,11 @@ static void classicTopBar(App& a, ImVec2 disp) {
     const char* langName = L[0].name;
     for (int i = 0; i < nl; i++) if (!strcmp(i18n::current(), L[i].code)) langName = L[i].name;
     auto est = [&](const char* t) { return ImGui::CalcTextSize(t, nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2; };
-    const float guess[BCount] = {est(tr("Radio settings*")), est(tr("Support")), est("v" ONAIR_VERSION), est(tr("Clear all##clearall")), est(langName),
+    const float guess[BCount] = {est(tr("Radio settings*")), 80 * gUi, est(tr("Support")), est("v" ONAIR_VERSION), est(tr("Clear all##clearall")), est(langName),
                                  est(tr("Server")), est(tr("New interface")), est(tr("Touch")), est(tr("Tour"))};
     std::vector<int> ids;
     std::vector<float> w;
-    for (int k = 0; k < BCount; k++) { if (k == BRadio && !radio) continue; ids.push_back(k); w.push_back(sW[k] > 0 ? sW[k] : guess[k]); }
+    for (int k = 0; k < BCount; k++) { if ((k == BRadio && !radio) || (k == BExt && !ext::hasTopBar())) continue; ids.push_back(k); w.push_back(sW[k] > 0 ? sW[k] : guess[k]); }
     const std::vector<toprow::Place> pl = toprow::layout(w, leftEnd, lineStart, right, sp, 12 * gUi);
     float rowW = 0;
     for (size_t i = 0; i < ids.size(); i++) {
@@ -163,6 +165,7 @@ static void classicTopBar(App& a, ImVec2 disp) {
         ImGui::BeginGroup();
         switch (ids[i]) {
         case BRadio: radioSettingsUi(a, false); break;
+        case BExt: ext::topBar(); break;
         case BSupport: supportButton(); break;
         case BUpdate: updateButton(a); break;
         case BClear: clearAllButtonAt(a, false); break;
@@ -234,6 +237,7 @@ static void classicShell(App& a, ImVec2 disp) {
 
 // the windows over the interface (passes, images, scanner, tours, feeds, map, rotator) and the per-frame ticks of the shared services
 static void floatingWindows(App& a, ImVec2 disp) {
+    ui::closeStrayModals();   // #590: a modal drawn at a few pixels would swallow every click behind it (the wizard "reacts to hover, ignores clicks")
     passesWindow(a);
     soundCuesTick(a);
     schedulerWindow(a);
@@ -296,6 +300,8 @@ static void floatingWindows(App& a, ImVec2 disp) {
     integrationsWindow(a);
     txTick(a);
     autodetTick(a);
+    bandPlanTick(a);
+    stationGpsTick(a);
     shareTick(a);
     midiTick(a);
     remoteApiTick(a);
@@ -372,6 +378,7 @@ void drawUI(App& a, ImVec2 disp, bool draw) {
     dockFrameBegin(a);   // View > Docking: the placement hook (ui2_dock.cpp)
     videoOnlyKeys(a);
     if (a.videoOnly) { videoOnlyWindow(a, disp); return; }
+    fmTmcWindow(a);   // #838: the full-size traffic messages window, when opened
     applyUiTheme(a);
     if (modeacFullMap(a, disp) || adsbFullMap(a, disp)) return;   // the ADS-B map popped out over the whole window (in Mode A/C too, #235)
     if (adsbmap::fullDraw(&a, a.family, disp)) return;   // any other map screen: the tab it is on over the whole window (the "full screen" button on the map)
@@ -391,6 +398,17 @@ void drawUI(App& a, ImVec2 disp, bool draw) {
             if (ImGui::Button(tr("Switch back to Classic"))) { a.uiTheme = 1; a.lookNotice = false; plat::prefs().setB("lookNoticeDone", true); savePrefs(a); }
             ImGui::SameLine();
             if (ImGui::Button(tr("Dismiss"))) { a.lookNotice = false; plat::prefs().setB("lookNoticeDone", true); }
+        }
+        ImGui::End();
+    }
+    if (a.layoutNotice && !a.lookNotice && !a.touchUi) {   // 5.2, one-time, non-blocking: the layout changed to Receiver
+        ImGui::SetNextWindowPos(ImVec2(disp.x - 12 * gUi, disp.y - 48 * gUi), ImGuiCond_Always, ImVec2(1, 1));
+        ImGui::SetNextWindowBgAlpha(0.95f);
+        if (ImGui::Begin("##layoutnotice", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav)) {
+            ImGui::TextUnformatted(tr("New layout: the spectrum in the middle, the decoder on the right. View > Layout has the others."));
+            if (ImGui::Button(tr("Go back to the old layout"))) { a.layoutUnified = false; a.uniSide = 0; a.layoutNotice = false; savePrefs(a); }
+            ImGui::SameLine();
+            if (ImGui::Button(tr("Keep it"))) a.layoutNotice = false;
         }
         ImGui::End();
     }

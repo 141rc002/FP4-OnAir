@@ -22,6 +22,7 @@
 #include "canvas/canvas.h"
 #include "ui/tour_logic.h"
 #include "ui/setup_logic.h"
+#include "ui/ui_guard_logic.h"
 #include "ui/start_open_logic.h"
 #include "dect2/source/iq_file.h"
 #include "panels/gallery.h"
@@ -56,10 +57,25 @@ void startApp(App& app, int argc, char** argv) {
     stationloc::migrate();   // #453: the older per-screen positions fold into the one station location before any screen reads them
     loadPrefs(app);
     modeVisibilityLoad(app);   // Modes shown has a file of its own that settings.conf resets do not touch
-    if (failedStarts == 1) {
-        app.newUi = !app.newUi;
-        guardNote = std::string("OnAir SDR did not finish starting last time, so it opens with the ") + (app.newUi ? "new" : "classic")
-                  + " interface this time. The other one is under View (new interface) or the \"New interface\" button (classic).";
+    if (argc == 1) {   // the interface after an unfinished start, and back once an update came (ui/ui_guard_logic.h, #827)
+        uiguard::State g;
+        g.newUi = app.newUi;
+        g.flipVer = plat::prefs().getS("uiGuardVer", "");
+        g.flipTo = plat::prefs().getB("uiGuardTo", false);
+        g.fix827Done = plat::prefs().getB("uiFix827", false);
+        const uiguard::Note n = uiguard::decide(g, failedStarts, ONAIR_VERSION, failedStarts == 0 ? dect2::crash::lastReportHead() : std::string());
+        const bool changed = g.newUi != app.newUi;
+        app.newUi = g.newUi;
+        plat::prefs().setS("uiGuardVer", g.flipVer);
+        plat::prefs().setB("uiGuardTo", g.flipTo);
+        plat::prefs().setB("uiFix827", g.fix827Done);
+        if (n == uiguard::Note::Flipped)
+            guardNote = std::string("OnAir SDR did not finish starting last time, so it opens with the ") + (app.newUi ? "new" : "classic")
+                      + " interface this time. The other one is under View (new interface) or the \"New interface\" button (classic).";
+        else if (n == uiguard::Note::Restored && changed) {
+            savePrefs(app);
+            fprintf(stderr, "startup guard: back to the %s interface used before the crash\n", app.newUi ? "new" : "classic");
+        }
     }
     if (!guardNote.empty()) {
         fprintf(stderr, "%s\n", guardNote.c_str());
@@ -296,12 +312,14 @@ void parseDevFlags(App& app, int argc, char** argv, DevOpts& o) {
         if (std::string(argv[i]) == "--pp" && i + 1 < argc) app.tune.synth.tx.pp = atoi(argv[++i]);
         if (std::string(argv[i]) == "--ext") app.tune.synth.tx.ext = true;
         if (std::string(argv[i]) == "--hackrf") o.hackrfStart = true;
-        if (std::string(argv[i]) == "--file" && i + 1 < argc) { app.file.path = argv[++i]; app.file.centreHz = 0; app.file.sampleRate = 10e6; app.file.format = FileFormat::CS8;
+        if (std::string(argv[i]) == "--file" && i + 1 < argc) { app.file.path = argv[++i]; app.file.centreHz = 0; app.file.sampleRate = 10e6; app.file.format = guessFormat(app.file.path);
+            if (const double r = guessSampleRate(app.file.path); r > 0) app.file.sampleRate = r;
             { IqFileInfo info; std::string perr;
               if (probeIqFile(app.file.path, info, perr)) { app.file.path = info.dataPath; app.file.format = info.format; app.file.bigEndian = info.bigEndian; app.file.offsetBytes = info.offsetBytes; app.file.endBytes = info.endBytes; if (info.sampleRate > 0) app.file.sampleRate = info.sampleRate; if (info.centerHz > 0) app.freqMhz = info.centerHz / 1e6; }
               else if (!perr.empty()) fprintf(stderr, "%s\n", perr.c_str()); }
             o.fileStart = true; o.hackrfStart = true; o.autostart = true; }
         if (std::string(argv[i]) == "--play" && i + 1 < argc) app.playReq = atoi(argv[++i]);
+        if (std::string(argv[i]) == "--tvdata" && i + 1 < argc) tvDataInspectorDev(argv[++i]);   // dev: the Data / Interactive window open on a service: id[:carousel file[:view 0-2]] (screenshots)
         if (std::string(argv[i]) == "--lna" && i + 1 < argc) app.tune.lnaDb = atoi(argv[++i]);
         if (std::string(argv[i]) == "--vga" && i + 1 < argc) app.tune.vgaDb = atoi(argv[++i]);
         if (std::string(argv[i]) == "--amp") app.tune.ampOn = true;

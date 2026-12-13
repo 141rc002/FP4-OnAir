@@ -68,7 +68,7 @@ private val foxMarks = mutableStateListOf<FoxMark>()
  * Fox hunt: the tuned channel's level big and live, a beep that rises in pitch and rate with it, the trail on a map coloured by
  * strength, "mark strongest", a bearing from turning in place, an overload hint and CSV/GPX export. The trail, GPS and compass are the
  * ones of the walk-around DF panel ([WalkSession], [startSensors]). GPS and compass run only while this screen is open and started.
- * Untested on a phone (see docs/PATHWAY.md).
+ * Untested on a phone.
  */
 @Composable
 fun FoxHuntScreen(vm: ReceiverViewModel, modifier: Modifier = Modifier) {

@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // DAB / DAB+ audio: superframe assembly (Reed-Solomon, firecode, access units) and decoding with FFmpeg.
+#include "dect2/common/file_done.h"
+#include "dect2/common/u8file.h"
 #include "dect2/codec/codec_paths.h"
 #include "dect2/dab/dab.h"
 #include "dect2/common/endian.h"
@@ -267,8 +269,11 @@ struct DabAudio::Impl {
             avformat_free_context(rec.oc);
             rec.oc = nullptr;
         }
+        const bool audio = rec.active && !rec.path.empty(), log = rec.log != nullptr;
         if (rec.f) { std::fclose(rec.f); rec.f = nullptr; }
         if (rec.log) { std::fclose(rec.log); rec.log = nullptr; }
+        if (audio) dect2::filedone::done(rec.path, "audio");
+        if (log) dect2::filedone::done(rec.path.substr(0, rec.path.rfind('.')) + ".txt", "log");
         rec.active = false;
         rec.muxOpen = false;
     }
@@ -725,12 +730,12 @@ bool DabAudio::startRecording(const std::string& base, DabRecFormat fmt, bool dl
     const char* ext = fmt == DabRecFormat::Wav ? ".wav" : I.dabPlus ? ".m4a" : ".mp2";
     I.rec.path = base + ext;
     if (fmt == DabRecFormat::Wav || !I.dabPlus) {
-        I.rec.f = std::fopen(I.rec.path.c_str(), "wb");
+        I.rec.f = u8fopen(I.rec.path, "wb");
         if (!I.rec.f) return fail(DIAG_TEXT(814769, "The recording file %s could not be created (%s), so nothing is recorded.", I.rec.path.c_str(), std::strerror(errno)));
         if (fmt == DabRecFormat::Wav) I.wavHeader(0);
     }
     if (dlLog) {
-        I.rec.log = std::fopen((base + ".txt").c_str(), "wb");
+        I.rec.log = u8fopen(base + ".txt", "wb");
         if (!I.rec.log) DIAG_DEBUG(763692, "The dynamic label log %s.txt could not be created (%s), so the recording goes on without it.", base.c_str(), std::strerror(errno));
     }
 

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 #include <functional>
+#include "dect2/net/netgate.h"
 #include "dect2/common/diag.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/dsp/sample_convert.h"
@@ -352,15 +353,27 @@ protected:
 
 // ---------------------------------------------------------------- file
 
+// 64-bit seek: fseek takes a long, 32 bits on Windows, so an offset past 2 GiB wrapped
+bool seek64(FILE* f, uint64_t off) {
+#ifdef _WIN32
+    return _fseeki64(f, (__int64)off, SEEK_SET) == 0;
+#else
+    return fseeko(f, (off_t)off, SEEK_SET) == 0;
+#endif
+}
+
 class FileSource : public PacedSource {
 public:
     FileSource(std::string path, FileFormat fmt, double rate, bool loop, uint64_t off, uint64_t end, bool be)
         : path_(std::move(path)), fmt_(fmt), fileRate_(rate), loop_(loop), off_(off), end_(end), be_(be) {}
-    ~FileSource() override { stop(); if (f_) fclose(f_); }
+    ~FileSource() override { stop(); }
+    void stop() override { PacedSource::stop(); closeFile(); }   // the thread is joined first: it reads f_
+    void closeFile() { if (f_) { fclose(f_); f_ = nullptr; } }
 
 protected:
     double effectiveRate(const TuneSettings&) override { return fileRate_; }
     bool prepare(const TuneSettings&, std::string& err) override {
+        closeFile();   // a restart without stop() must not leak the old handle
 #ifdef _WIN32
         {   // the path is UTF-8 (file dialog): fopen would read it in the ANSI code page and fail on names outside it
             const int n = MultiByteToWideChar(CP_UTF8, 0, path_.c_str(), -1, nullptr, 0);
@@ -372,12 +385,12 @@ protected:
         const int fdNum = parseFdPath(path_);
         if (fdNum >= 0) {   // a descriptor the host already opened: use a copy of it, never reopen the path (permission denied on Android, #546)
             const int d = dup(fdNum);
-            if (d >= 0) { f_ = fdopen(d, "rb"); if (!f_) close(d); else fseek(f_, 0, SEEK_SET); }
+            if (d >= 0) { f_ = fdopen(d, "rb"); if (!f_) close(d); else seek64(f_, 0); }
         }
         if (!f_) f_ = fopen(path_.c_str(), "rb");
 #endif
         if (!f_) { DIAG_ERROR(759483, "The IQ file %s could not be opened (%s), so the file source stays closed.", path_.c_str(), strerror(errno)); err = "cannot open " + path_ + ": " + strerror(errno); return false; }
-        if (off_ && fseek(f_, (long)off_, SEEK_SET) != 0) { DIAG_ERROR(859954, "The IQ file %s could not be positioned at its start offset, so the file source stays closed.", path_.c_str()); err = "cannot seek in " + path_; return false; }
+        if (off_ && !seek64(f_, off_)) { DIAG_ERROR(859954, "The IQ file %s could not be positioned at its start offset, so the file source stays closed.", path_.c_str()); err = "cannot seek in " + path_; return false; }
         pos_ = off_;
         return true;
     }
@@ -392,7 +405,7 @@ protected:
             return g;
         };
         size_t got = rd();
-        if (got == 0 && loop_) { fseek(f_, (long)off_, SEEK_SET); pos_ = off_; got = rd(); }
+        if (got == 0 && loop_) { seek64(f_, off_); pos_ = off_; got = rd(); }
         // one loop per format (the format switch per sample kept the loops from vectorising); the same arithmetic as before: x / 128 and
         // x / 32768 are exact as multiplications, the cu8 / cu16 divisions are kept as divisions
         const uint8_t* r = raw_.data();
@@ -623,6 +636,7 @@ std::vector<DeviceInfo> listHackrfDevices(std::string& err) {
             std::string tail = d.serial.size() > 8 ? d.serial.substr(d.serial.size() - 8) : d.serial;
             d.name = d.board + " (" + tail + ")";
             d.settings = {ppmSetting(0.1), hackrfFilterSetting()};
+            d.minRateHz = 2e6; d.maxRateHz = 20e6;   // as OnAir's own USB driver lists it (hackrf_usb.cpp): hackrf_set_sample_rate takes 2 to 20 Msps
             out.push_back(d);
         }
         hackrf_device_list_free(l);
@@ -756,12 +770,31 @@ static bool isAorIqName(const std::string& path) {
     return n.rfind("iqdatiq", 0) == 0 && n.size() > 4 && n.compare(n.size() - 4, 4, ".bin") == 0;
 }
 
+// By the extension (any case); a name that says nothing (.iq, .raw, .bin, .dat) may carry the format as a word ("..._cs16.iq", gqrx's "_fc.raw")
 FileFormat guessFormat(const std::string& path) {
-    auto ends = [&](const char* e) { size_t n = strlen(e); return path.size() >= n && path.compare(path.size() - n, n, e) == 0; };
-    if (ends(".cu8") || ends(".u8")) return FileFormat::CU8;
-    if (ends(".cs16") || ends(".ci16") || ends(".s16")) return FileFormat::CI16;
-    if (ends(".cf32") || ends(".fc32") || ends(".cfile")) return FileFormat::CF32;
+    std::string n = path.substr(path.find_last_of("/\\") == std::string::npos ? 0 : path.find_last_of("/\\") + 1);
+    for (auto& c : n) c = (char)tolower((unsigned char)c);
+    const size_t dot = n.find_last_of('.');
+    const std::string ext = dot == std::string::npos ? std::string() : n.substr(dot + 1);
+    auto byWord = [](const std::string& w, FileFormat& f) {
+        if (w == "cu8" || w == "u8") f = FileFormat::CU8;
+        else if (w == "cs8" || w == "ci8" || w == "sc8" || w == "s8") f = FileFormat::CS8;
+        else if (w == "cs16" || w == "ci16" || w == "sc16" || w == "s16" || w == "c16") f = FileFormat::CI16;
+        else if (w == "cu16") f = FileFormat::CU16;
+        else if (w == "cf32" || w == "fc32" || w == "cfile" || w == "fc") f = FileFormat::CF32;
+        else return false;
+        return true;
+    };
+    FileFormat f = FileFormat::CS8;
+    if (ext != "fc" && byWord(ext, f)) return f;
     if (isAorIqName(path)) return FileFormat::CF32;   // AOR's ariq_rcv writes float32 I/Q
+    size_t end = dot == std::string::npos ? n.size() : dot;
+    while (end > 0) {   // the words of the name, last first
+        const size_t cut = n.find_last_of("_-. ", end - 1);
+        const size_t from = cut == std::string::npos ? 0 : cut + 1;
+        if (byWord(n.substr(from, end - from), f)) return f;
+        end = cut == std::string::npos ? 0 : cut;
+    }
     return FileFormat::CS8;
 }
 

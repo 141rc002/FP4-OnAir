@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
+#include "../ui/view_switch.h"
 #include "map/my_location.h"
 #include "adsb/adsb_map.h"
 #include "app.h"

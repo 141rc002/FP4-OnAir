@@ -10,7 +10,7 @@ The user guides and notes that live in the repository. The same text is on the [
 - Settings and keys: [SETTINGS.md](SETTINGS.md), [CONTROLS.md](CONTROLS.md), [SIMPLE-ADVANCED.md](SIMPLE-ADVANCED.md).
 - Voice codecs and optional libraries (you install them): [CODECS.md](CODECS.md), [OPTIONAL-LIBRARIES.md](OPTIONAL-LIBRARIES.md), [USERLIBS-3.8.md](USERLIBS-3.8.md).
 - Share, serve and automate: [HOST-A-RECEIVER.md](HOST-A-RECEIVER.md), [headless-server.md](headless-server.md), [REMOTE-API.md](REMOTE-API.md), [MCP.md](MCP.md), [INTEGRATIONS.md](INTEGRATIONS.md), [plugins.md](plugins.md).
-- What changed in each release: [CHANGELOG-4.1.md](CHANGELOG-4.1.md) (release notes: [RELEASE-NOTES-4.1.0.md](RELEASE-NOTES-4.1.0.md)), [CHANGELOG-4.0.md](CHANGELOG-4.0.md), [CHANGELOG-3.9.md](CHANGELOG-3.9.md), [CHANGELOG-3.8.md](CHANGELOG-3.8.md) and the older `CHANGELOG-*.md` files. Dated files such as `*-3.7.md`, `*-3.8.md`, `*-3.9.md`, `*-4.0.md`, `*-4.1.md`, `ISSUES-*` and `PATHWAY.md` describe the version in their name.
+- What changed in each release: [CHANGELOG-4.1.md](CHANGELOG-4.1.md), [CHANGELOG-4.0.md](CHANGELOG-4.0.md), [CHANGELOG-3.9.md](CHANGELOG-3.9.md), [CHANGELOG-3.8.md](CHANGELOG-3.8.md) and the older `CHANGELOG-*.md` files. Dated files such as `*-3.7.md`, `*-3.8.md`, `*-3.9.md`, `*-4.0.md`, `*-4.1.md` describe the version in their name.
 
 The table below is the list of topic pages.
 
@@ -51,7 +51,6 @@ The table below is the list of topic pages.
 | [PACKS.md](PACKS.md) | Data packs (work without internet) | View > Data packs lists data you can download once and then use offline: |
 | [pass-scheduler.md](pass-scheduler.md) | Pass scheduler | The Passes window (View > Passes) can take satellite passes by itself: |
 | [passive-radar.md](passive-radar.md) | Passive radar (View > Passive radar) | Detects aircraft from the echoes of a transmitter that already exists (an FM or DVB-T station), with no transmitter of your own. |
-| [PATHWAY.md](PATHWAY.md) | PATHWAY.md | New mode fpv (family 101, active 102, std 103): |
 | [plugins.md](plugins.md) | Plugins | Plugins let other people add decoders ("modes") and actions to OnAir without rebuilding it. |
 | [position-estimation.md](position-estimation.md) | Aircraft position estimation | One estimator serves ADS-B, UAT, ACARS, VDL2 and HFDL (`core/include/dect2/track/`, `core/src/track/`, test `tests/track/test_track.cpp`). |
 | [protocol-lab.md](protocol-lab.md) | Protocol lab | View > Protocol lab... |
@@ -88,6 +87,7 @@ The table below is the list of topic pages.
 | [crossfire.md](crossfire.md) | TBS Crossfire | 868 / 915 MHz RC link identified from its 150 Hz hop pattern: band, packet rate, hop channels, level (identification only; simulated signals). |
 | [sidewalk.md](sidewalk.md) | Amazon Sidewalk | Sub-GHz 50 kbit/s FSK: beacons and message headers on every 200 kHz channel at once, payloads encrypted (simulated signals). |
 | [thuraya.md](thuraya.md) | Thuraya | GMR-1 satellite phone downlink, 1525 - 1559 MHz: every carrier of a spot beam, system information, paging, assignments, cell broadcast, clear call setup (simulated signals). |
+| [dtr.md](dtr.md) | Motorola DTR | 900 MHz FHSS hop follower: which of the 10 hopsets are active, dwell, hop rate, channel order (simulated signals). |
 | [p3i.md](p3i.md) | PilotAware P3i | 869.525 MHz 2-FSK traffic awareness: ICAO address, position, altitude, speed and track on a table and map (simulated signals). |
 | [dvbnip.md](dvbnip.md) | DVB-NIP | Native IP over DVB-S2 (ETSI TS 103 876): announcement channel, service lists, files you can save (ROUTE, IPv6 and DASH playback not covered; simulated signals). |
 | [whart.md](whart.md) | WirelessHART | Industrial 2.4 GHz mesh: networks, devices, packet types and advertisements from the headers (payloads encrypted; simulated signals). |
@@ -136,7 +136,6 @@ The table below is the list of topic pages.
 | [PERFORMANCE-POWER.md](PERFORMANCE-POWER.md) | Idle and background power use |
 | [PERFORMANCE.md](PERFORMANCE.md) | Performance and power (0.3.0 work, branch perf-ui-030) |
 | [PRESETS.md](PRESETS.md) | Per-mode presets |
-| [RELEASE_PIPELINE_PLAN.md](RELEASE_PIPELINE_PLAN.md) | Release pipeline plan (goal: "release <version>" to public in 2 hours or less) |
 | [REMOTE-API.md](REMOTE-API.md) | Remote control API |
 | [ROS.md](ROS.md) | ROS: what is publicly known, and what OnAir does with it |
 | [RTLSDR-V4L.md](RTLSDR-V4L.md) | RTL-SDR Blog V4 Lite (V4L) |
@@ -186,7 +185,6 @@ The table below is the list of topic pages.
 | File | Topic |
 |---|---|
 | [ANDROID-PLAYER-4.1.md](ANDROID-PLAYER-4.1.md) | Android player: analogue TV, full screen, touch size |
-| [BUGS2-4.1.md](BUGS2-4.1.md) | Bug fixes 4.1: #496, #495, #491, #488, #470 |
 | [CPU-4.1.md](CPU-4.1.md) | CPU per second of signal, every mode |
 | [GSC-4.1.md](GSC-4.1.md) | Golay paging (GSC) |
 | [MODEBUILDER-PLOTS-4.1.md](MODEBUILDER-PLOTS-4.1.md) | Mode Builder Signal tab plots |
@@ -275,7 +273,5 @@ The table below is the list of topic pages.
 | [ATSC-PERF-3.9.md](ATSC-PERF-3.9.md) | ATSC CPU (ATSC-X86-3.9.md for x86) |
 | [QA-SWEEP-3.9.md](QA-SWEEP-3.9.md) | All-modes QA sweep and CPU per mode |
 | [FUZZ-3.9.md](FUZZ-3.9.md) | Fuzzing every decoder |
-| [WORKSBUT-A-3.9.md](WORKSBUT-A-3.9.md) | Issue follow-ups A (WORKSBUT-B-3.9.md: B) |
-| [FIXES-3.9.md](FIXES-3.9.md) | Fixes in 3.9 (FIXES2-3.9.md, SARSAT-CPU-3.9.md) |
 
 The release text is [CHANGELOG-3.0.md](CHANGELOG-3.0.md) (generated by `tools/release/gen_changelog.py`); the new strings for the translation pass are in [I18N-NEW-STRINGS-3.0.md](I18N-NEW-STRINGS-3.0.md).

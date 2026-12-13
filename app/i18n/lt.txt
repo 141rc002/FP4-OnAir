@@ -2569,8 +2569,7 @@ no transmitter (noise only)	nėra siųstuvo (tik triukšmas)
 The test signal is a transmitter on the channel the radio is tuned to: FM video with a 1 kHz tone on the sound subcarrier.	Bandomasis signalas yra siųstuvas kanale, prie kurio suderintas radijas: FM vaizdas su 1 kHz tonu garso paneštinėje.
 5.8 / 1.2 GHz video	5,8 / 1,2 GHz vaizdas
 TX sample rate	TX diskretizavimo dažnis
-Requested transmit IQ sample rate. For a shared RX/TX radio, set the same hardware rate on both sides. Stop transmitting before changing it.	Prašomas siuntimo IQ diskretizavimo dažnis. Jei radijas bendras RX ir TX, abiejose pusėse nustatykite tą patį aparatinį dažnį. Prieš keisdami sustabdykite siuntimą.
-Manual TX sample rate must be greater than zero.	Rankiniu būdu nustatytas TX diskretizavimo dažnis turi būti didesnis už nulį.
+Manual TX sample rate must be greater than zero.	Rankinis TX diskretizavimo dažnis turi būti didesnis už nulį.
 Data (off)	Duomenys (išjungta)
 Generic	Bendras
 AM / airband	AM / aviacija
@@ -2894,7 +2893,6 @@ active	aktyvus
 , daytime: best for radio	, dieną: geriausias radijui
 not active	neaktyvus
 start the receiver to see the echoes	paleiskite imtuvą, kad matytumėte aidus
-echoes: +-500 Hz around the beacon line, the last 30 seconds (brighter = stronger over the background)	aidai: +-500 Hz aplink švyturio liniją, paskutinės 30 sekundžių (šviesiau = stipriau už foną)
 beacon	švyturys
 ping	pingas
 long-term spectrum around the beacon (dB over the noise)	ilgalaikis spektras aplink švyturį (dB virš triukšmo)
@@ -3625,13 +3623,8 @@ Profile	Profilis
 FFT size	FFT dydis
 Constellation	Konsteliacija
 QPSK	QPSK
-Per system, set the parameters you want or leave them on Any. The list beside them shows the modes that carry the bitrate within the bandwidth at the C/N, the best first: the smallest bandwidth, then the most C/N margin. Satellite modes have a free symbol rate: their bandwidth is what the bitrate needs, their capacity what the whole bandwidth would carry. The thresholds are the ideal AWGN values of the standards (no implementation margin, phase noise or multipath): keep a few dB in hand. The DVB-T2 bitrate is the ideal cell capacity (P1/P2 symbols and signalling not deducted), so the real one is a few percent lower. DVB-T2 has a Profile: T2-Lite (EN 302 755 annex I, for simple mobile receivers) carries at most 4 Mbit/s a programme and adds the code rates 1/3 and 2/5, which have no C/N figure in the standards and are therefore never proposed.	Kiekvienai sistemai nustatykite norimus parametrus arba palikite juos ties Any. Šalia esantis sąrašas rodo režimus, kurie su šiuo C/N perduoda bitų spartą juostos plotyje, geriausius pirmus: mažiausias juostos plotis, tada didžiausia C/N atsarga. Palydovinių režimų simbolių sparta laisva: jų juostos plotis yra toks, kokio reikia bitų spartai, o talpa – tai, ką perduotų visas juostos plotis. Slenksčiai yra idealios standartų AWGN vertės (be realizacijos atsargos, fazinio triukšmo ar daugiakelio sklidimo): pasilikite kelis dB atsargos. DVB-T2 bitų sparta yra ideali ląstelių talpa (P1/P2 simboliai ir signalizacija neatimti), todėl tikroji keliais procentais mažesnė. DVB-T2 turi profilį: T2-Lite (EN 302 755 I priedas, paprastiems mobiliesiems imtuvams) perduoda ne daugiau kaip 4 Mbit/s vienai programai ir prideda kodo spartas 1/3 ir 2/5, kurioms standartuose nėra C/N vertės, todėl jos niekada nesiūlomos.
-T2-Lite does not allow these parameters (EN 302 755 annex I): no 1K or 32K FFT, no PP8, 16 200-bit FEC frames only, no code rate 4/5 or 5/6, no 256-QAM with 2/3 or 3/4.	T2-Lite neleidžia šių parametrų (EN 302 755 I priedas): nėra 1K ar 32K FFT, nėra PP8, tik 16 200 bitų FEC kadrai, nėra kodo spartos 4/5 ar 5/6, nėra 256-QAM su 2/3 ar 3/4.
-The modes that would carry it have no C/N figure in the standards (T2-Lite code rates 1/3 and 2/5: TS 102 831 tables 44 and 45 start at 1/2), so they are not proposed.	Režimai, kurie ją perduotų, standartuose neturi C/N vertės (T2-Lite kodo spartos 1/3 ir 2/5: TS 102 831 lentelės 44 ir 45 prasideda nuo 1/2), todėl jie nesiūlomi.
-T2-Lite carries at most 4 Mbit/s for a programme (EN 302 755 annex I.10): lower the bitrate, or choose T2-Base.	T2-Lite vienai programai perduoda ne daugiau kaip 4 Mbit/s (EN 302 755 I.10 priedas): sumažinkite bitų spartą arba pasirinkite T2-Base.
-A code rate of T2-Lite only (EN 302 755 annex I, table I.1): set the profile to T2-Lite or Any.	Tik T2-Lite kodo sparta (EN 302 755 I priedas, I.1 lentelė): nustatykite profilį T2-Lite arba Any.
-T2-Lite carries at most	T2-Lite perduoda daugiausia
-The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	Bendra transporto srauto sparta: vaizdas, garsas, lentelės ir tušti paketai, kurie jį užpildo iki pastovios spartos. Laikykite ją ne didesnę už DVB ryšio grynąją bitų spartą, pvz., DVB-T 8 MHz, 64-QAM, kodo sparta 2/3, apsauginis intervalas 1/4 perduoda apie 19,9 Mbit/s; QPSK 1/2 – apie 5 Mbit/s. DVB-T2-Lite atveju laikykite ją ne didesnę kaip 4 Mbit/s – tiek daugiausia gali perduoti T2-Lite programa (siųstuvas tada nurodo tikslią spartą). Auto naudoja dešinėje esantį įvertį su nedidele atsarga.
+T2-Lite carries at most	T2-Lite perduoda ne daugiau kaip
+The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	Bendra transporto srauto sparta: vaizdas, garsas, lentelės ir tušti paketai, papildantys jį iki pastovios spartos. Ji neturi viršyti DVB ryšio grynosios bitų spartos, pvz., DVB-T 8 MHz, 64-QAM, kodo sparta 2/3, apsauginis intervalas 1/4 perduoda apie 19.9 Mbit/s; QPSK 1/2 – apie 5 Mbit/s. DVB-T2-Lite atveju neviršykite 4 Mbit/s – tiek daugiausia gali perduoti T2-Lite programa (siųstuvas tada nurodo tikslią spartą). Auto naudoja dešinėje pateiktą įvertį su nedidele atsarga.
 Enjoying OnAir SDR? A star on GitHub helps others find it. Thank you!	Patinka OnAir SDR? Žvaigždutė GitHub padeda kitiems jį rasti. Ačiū!
 Star on GitHub	Žvaigždutė GitHub
 Maybe later	Gal vėliau
@@ -5026,7 +5019,10 @@ One WAV file per transmission, for every channel of the span: time, channel and 
 MDC-1200 is the 1200 bit/s data burst of Motorola radios that sends the unit ID when the key is pressed or released. Any FM carrier in the span is followed; the ID appears in the list below. FleetSync (Kenwood) has its own mode.	MDC-1200 yra Motorola radijų 1200 bit/s duomenų impulsas, kuris siunčia įrenginio ID paspaudus ar atleidus mygtuką. Sekamas bet kuris FM nešlys intervale; ID rodomas žemiau esančiame sąraše. FleetSync (Kenwood) turi savo režimą.
 FleetSync is the 1200 bit/s data burst of Kenwood radios that sends the fleet and unit number at the start of a transmission (FleetSync and FleetSync II). Any FM carrier in the span is followed; each burst appears in the list below. Only the fleet and unit number are decoded: the message type, status text and position bits of the burst are shown as raw words because their layout is not published.	FleetSync yra Kenwood radijų 1200 bit/s duomenų impulsas, kuris perdavimo pradžioje siunčia parko ir įrenginio numerį (FleetSync ir FleetSync II). Sekamas bet kuris FM nešlys intervale; kiekvienas impulsas rodomas žemiau esančiame sąraše. Dekoduojami tik parko ir įrenginio numeriai: impulso žinutės tipas, būsenos tekstas ir padėties bitai rodomi kaip neapdoroti žodžiai, nes jų išdėstymas neskelbiamas.
 Finds wireless microphone transmitters: wide FM carriers (about 40 to 200 kHz) in the UHF bands of your region, and narrow FM ones (25 kHz channels) in the VHF bands 169 - 171, 173.8 - 175.0 and 174 - 216 MHz. Pick a band to tune the radio to it. Click a candidate to listen. Many systems compress the audio (companding), which sounds harsh and breathing without the matching expander; digital systems show as wide carriers that are not FM.	Randa belaidžių mikrofonų siųstuvus: platūs FM nešliai (apie 40–200 kHz) jūsų regiono UHF juostose ir siauri FM (25 kHz kanalai) VHF juostose 169–171, 173,8–175,0 ir 174–216 MHz. Pasirinkite juostą, kad radijas į ją perderintų. Spustelėkite kandidatą, kad klausytumėtės. Daugelis sistemų suspaudžia garsą (kompandavimas), kuris be atitinkamo išplėtiklio skamba šiurkščiai ir pulsuojančiai; skaitmeninės sistemos rodomos kaip platūs nešliai, kurie nėra FM.
-Automatic: the strongest open channel plays. Click a channel in the list to listen to it.	Automatinis: groja stipriausias atviras kanalas. Spustelėkite kanalą sąraše, kad jį klausytumėte.
+Automatic: the tuned frequency plays when it is open, else the strongest open channel. Click a channel in the list to listen to it.	Automatiškai: grojamas suderintas dažnis, kai jis atidarytas, kitaip stipriausias atidarytas kanalas. Spustelėkite kanalą sąraše, kad jo klausytumėtės.
+Automatic: the tuned frequency, else the strongest open channel	Automatiškai: suderintas dažnis, kitaip stipriausias atidarytas kanalas
+DMR voice needs the AMBE+2 codec that you install (docs/CODECS.md).	DMR balsui reikia AMBE+2 kodeko, kurį įdiegiate patys (docs/CODECS.md).
+encrypted (silent)	šifruota (nutildyta)
 Listen on	Klausytis
 On the air at minutes	Eteryje minutėmis
 past the hour (5 minute slots, UTC)	po valandos (5 minučių lizdai, UTC)
@@ -7756,7 +7752,6 @@ When this is on, positions decoded from the signals you receive are sent to map.
 A ship list or coast station list as CSV / TXT / TSV (for example from yaddnet.org, saved by you): MMSI, name, call sign, country, and for coast stations latitude and longitude, or a position in degrees and minutes. Delimiter and columns are found automatically; the list is merged into the local table.	Laivų arba pakrantės stočių sąrašas CSV / TXT / TSV formatu (pvz., iš yaddnet.org, išsaugotas jūsų): MMSI, pavadinimas, pozyvinis, šalis, o pakrantės stotims – platuma ir ilguma arba padėtis laipsniais ir minutėmis. Skirtukas ir stulpeliai nustatomi automatiškai; sąrašas sujungiamas su vietine lentele.
 Slides the whole picture sideways, wrapping round, like the phase control of other fax programs. Use it when the black bar of the left margin sits in the middle. Shown at once and applied to the PNGs you save.	Visą vaizdą pastumia į šonus, apvyniodamas, kaip kitų faksimilės programų fazės valdiklis. Naudokite, kai kairiosios paraštės juodas ruožas atsidūrė viduryje. Rodoma iš karto ir taikoma išsaugotiems PNG.
 Tunes two minutes before each broadcast of the region or station and receives it. Charts are kept by the autosave. A chart under way is never interrupted. Tuning by hand or Stop ends it.	Prieš kiekvieną regiono ar stoties transliaciją derinasi dvi minutes ir ją priima. Diagramos išsaugomos automatiniu įrašymu. Vykstanti diagrama niekada nenutraukiama. Derinimas rankiniu būdu arba Stabdyti ją baigia.
-Reads OnAir SDR memories (JSON or CSV), SDR++ Frequency Manager, SDR# frequency lists, CHIRP CSV, plain frequency CSV files or 'frequency,name' lines. You see what is new and what you have already before anything is added.	Skaito OnAir SDR atmintis (JSON arba CSV), SDR++ dažnių tvarkyklę, SDR# dažnių sąrašus, CHIRP CSV, paprastus dažnių CSV failus ar eilutes „dažnis,pavadinimas“. Prieš ką nors pridedant matote, kas nauja ir kas jau turima.
 Semtech UDP packet forwarder: the uplinks OnAir SDR hears go to your own gateway entry on ChirpStack or The Things Network (register a gateway with the EUI below). Downlinks are never transmitted.	Semtech UDP paketų persiuntėjas: OnAir SDR girdimi aukštyn siunčiami signalai eina į jūsų vartų įrašą ChirpStack ar The Things Network (užregistruokite vartus su žemiau esančiu EUI). Žemyn siunčiami signalai niekada neperduodami.
 #name or channel name	#pavadinimas arba kanalo pavadinimas
 Waterfall and detector resolution. A larger FFT separates the echo from the beacon line more finely and shows fainter pings, a smaller one follows short pings in time more closely. Restarts the detector.	Krioklio ir detektoriaus skiriamoji geba. Didesnė FFT tiksliau atskiria aidą nuo švyturio linijos ir rodo silpnesnius signalus, mažesnė tiksliau seka trumpus impulsus laike. Detektorius paleidžiamas iš naujo.
@@ -8458,7 +8453,6 @@ bitstream to the receiver (experimental)	bitų srautas imtuvui (eksperimentinis)
 stereo, Dolby Surround matrix	stereo, Dolby Surround matrica
 stereo downmix	stereo sumažinimas
 Dolby Atmos: OnAir SDR plays the channel bed; the objects need Dolby's renderer. A receiver or soundbar renders them: Settings > Audio > Pass Dolby audio through.	Dolby Atmos: OnAir SDR atkuria kanalo pagrindą; objektams reikalingas Dolby atvaizdavimo įrankis. Juos atvaizduoja imtuvas ar garso juosta: Nustatymai > Garsas > Perduoti Dolby garsą.
-Recording from the ATSC 3.0 guide is not supported yet: record the channel from the player while it plays.	Įrašymas iš ATSC 3.0 gido dar nepalaikomas: įrašykite kanalą iš grotuvo jam grojant.
 Schedule	Tvarkaraštis
 min	min
 Open TS file...##tvopents	Atidaryti TS failą...##tvopents
@@ -8727,22 +8721,16 @@ Download and check	Parsisiųsti ir patikrinti
 Release page##avail	Leidimo puslapis##avail
 GitHub is hard to reach from some networks in China: keep the update source on Automatic and turn on 'Use the mirror when GitHub cannot be reached', so update checks and downloads keep working.	GitHub kai kuriuose tinkluose Kinijoje sunkiai pasiekiamas: palikite atnaujinimo šaltinį Automatinis ir įjunkite „Naudoti veidrodį, kai GitHub nepasiekiamas“, kad atnaujinimų tikrinimas ir parsisiuntimai veiktų.
 Clear all##clearall	Išvalyti viską##clearall
-What the link offers. The bitrate is what has to be carried: the generator's TS mux rate unless you untick it. The bandwidth is the room you have on the spectrum (a channel, a band-plan segment). The C/N is the ratio of the carrier to the noise you see on the spectrum analyser, in the same bandwidth as the signal.	Ką siūlo ryšys. Bitų srautas – tai, ką reikia perduoti: generatoriaus TS mux greitis, nebent jo atžymėsite. Juostos plotis – laisva vieta spektre (kanalas, dažnių plano atkarpa). C/N – nešlio ir triukšmo santykis, matomas spektro analizatoriuje toje pačioje juostoje kaip signalas.
-The mode with the smallest bandwidth that carries the bitrate at this C/N, over all systems and with the parameters set in their blocks; between modes of the same bandwidth, the one with the most C/N margin. Set parameters in a block (or the bandwidth) to steer it, e.g. to a system your receiver has.	Režimas su mažiausiu juostos pločiu, kuris perduoda šį bitų srautą esant šiam C/N, iš visų sistemų ir su blokuose nustatytais parametrais; tarp to paties pločio režimų – tas, kurio C/N atsarga didžiausia. Keiskite parametrus bloke (ar juostos plotį), kad jį nukreiptumėte, pvz., į sistemą, kurią priima jūsų imtuvas.
 Bitrate	Bitų srautas
 The generator's TS mux rate	Generatoriaus TS mux greitis
 No mode has these parameters.	Nė vienas režimas neturi šių parametrų.
-The C/N is too low: these parameters need at least	C/N per mažas: šiems parametrams reikia bent
 No mode with these parameters carries the bitrate within the bandwidth.	Nė vienas režimas su šiais parametrais šioje juostoje neperduoda šio bitų srauto.
 Any	Bet kuris
 All on Any	Visi – bet kuris
 Spectral efficiency	Spektrinis efektyvumas
-Available modes	Galimi režimai
 Max Mbit/s	Maks. Mbit/s
-Mbit/s	Mbit/s
 Margin dB	Atsarga dB
 Most optimal mode	Optimaliausias režimas
-No mode carries this bitrate within this bandwidth at this C/N. Allow more bandwidth, a lower bitrate or a better C/N, or leave more parameters on Any.	Nė vienas režimas šioje juostoje neperduoda šio bitų srauto esant šiam C/N. Leiskite didesnę juostą, mažesnį bitų srautą ar geresnį C/N arba palikite daugiau parametrų Bet kuris.
 Capacity in the bandwidth	Talpa juostoje
 Capacity	Talpa
 C/N needed	Reikalingas C/N
@@ -9338,3 +9326,7 @@ Open Settings	Atidaryti nustatymus
 Bigger / smaller text	Didesnis / mažesnis tekstas
 Next window	Kitas langas
 Accessibility	Prieinamumas
+Transverter offset	Transverterio poslinkis
+The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.	Radijas siunčia rodomu dažniu atėmus šį poslinkį: transverteriui ar aukštinančiam keitikliui po radijo. 0: niekas nekeičiama.
+radio transmits at %.6f MHz	radijas siunčia %.6f MHz
+The radio would have to transmit at %.6f MHz, which it cannot do. Check the frequency and the transverter offset.	Radijas turėtų siųsti %.6f MHz dažniu, o tai neįmanoma. Patikrinkite dažnį ir transverterio poslinkį.

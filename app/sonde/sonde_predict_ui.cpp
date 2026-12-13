@@ -5,6 +5,7 @@
 // with every frame, the prediction refreshed live (about once a second for the selected sonde, with its ensemble), the terrain tiles and
 // the wind forecast. Nothing goes on the network unless "Download terrain and wind forecasts" is on and Offline mode is off; terrain
 // tiles already on disk (the propagation tool's folder) are used either way.
+#include "dect2/common/incognito.h"
 #include "app.h"
 #include "../adsb/adsb_map.h"
 #include "dect2/prop/prop_terrain.h"
@@ -104,7 +105,7 @@ void wantTerrain(double lat, double lon) {
                 if (fs::exists(P(plain), ec)) f = plain;
                 else if (net) {
                     { std::lock_guard<std::mutex> l(c.mu); c.msg = "downloading terrain " + name + "..."; }
-                    if (!plat::fetchUrl(dect2::prop::demTileUrl(t.first, t.second), f, "OnAir")) { fs::remove(P(f), ec); continue; }
+                    if (!plat::fetchUrl(dect2::prop::demTileUrl(t.first, t.second), f, "OnAir")) { dect2::saveRemove(P(f), ec); continue; }
                     dl++;
                 } else continue;
             }
@@ -279,7 +280,7 @@ void sondePredict40Advanced() {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("How much the wind you measured on the way up is assumed to have changed per hour. It does not move the landing point: it widens the uncertainty circles. m/s per hour, typical 1."));
     ImGui::SetNextItemWidth(std::min(120 * gUi, ImGui::GetContentRegionAvail().x));
     ch |= ImGui::SliderInt(tr("ensemble members##sp40m"), &o.members, 0, 1000);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("How many random variations of fall rate, wind and start position are flown to draw the 50 % and 95 % circles. More is smoother but slower; 0 draws no circles. Typical 200."));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("How many random variations of fall rate, wind and start position are flown to draw the 50 and 95 percent circles. More is smoother but slower; 0 draws no circles. Typical 200."));
     {
         std::lock_guard<std::mutex> l(T().mu);
         if (!T().msg.empty()) ImGui::TextDisabled("%s", T().msg.c_str());
@@ -288,7 +289,7 @@ void sondePredict40Advanced() {
     if (!st.empty()) ImGui::TextDisabled("%s", st.c_str());
     if (ImGui::TreeNode(trw("How the prediction works##sp40help"))) {
         ImGui::PushTextWrapPos(std::min(430 * gUi, ImGui::GetContentRegionAvail().x));
-        ImGui::TextWrapped("%s", tr("While the sonde climbs, its own track is cut into 200 m layers and the wind of each layer is measured from how far it drifted. After the burst, the fall rate is fitted to the measured descent (a parachute falls faster in thin air), and the wind it drifts in now, from the newest fixes, replaces the ascent wind in the layers just below it, fading with depth. Climb rate, fall rate and drift are averaged over the \"landing average\" window (default 10 s), not taken from two neighbouring fixes. If the ascent was missed, an optional forecast fills the gaps. The path is then flown down to the ground, which is read from the terrain tiles if downloaded, else from the ground height you set. The circles come from flying a few hundred varied copies: half of them land inside the 50 % circle, 95 % inside the larger one."));
+        ImGui::TextWrapped("%s", tr("While the sonde climbs, its own track is cut into 200 m layers and the wind of each layer is measured from how far it drifted. After the burst, the fall rate is fitted to the measured descent (a parachute falls faster in thin air), and the wind it drifts in now, from the newest fixes, replaces the ascent wind in the layers just below it, fading with depth. Climb rate, fall rate and drift are averaged over the \"landing average\" window (default 10 s), not taken from two neighbouring fixes. If the ascent was missed, an optional forecast fills the gaps. The path is then flown down to the ground, which is read from the terrain tiles if downloaded, else from the ground height you set. The circles come from flying a few hundred varied copies: half of them land inside the 50 percent circle, 95 percent inside the larger one."));
         ImGui::PopTextWrapPos();
         ImGui::TreePop();
     }

@@ -3,6 +3,7 @@
 
 // Radiosonde screens: the map with every sonde's track and a balloon marker, the table of sondes heard, the detail of the selected one
 // (all fields, altitude and temperature plots, calibration progress), the carriers the search found in the band, and the test signal options.
+#include "dect2/common/incognito.h"
 #include "dect2/sonde/sonde_profile.h"
 #include <fstream>
 #include <filesystem>
@@ -442,7 +443,7 @@ void detailCard(const App& a) {
     kv("humidity", txt(s.hasHumidity, "%.0f %%", s.humidity));
     kv("pressure", txt(s.hasPressure, "%.1f hPa", s.pressureHpa));
     kv("battery", txt(sp && s.batteryV >= 0, "%.1f V", s.batteryV));
-    if (sp && s.burstKillS >= 0) snprintf(b, sizeof b, "%d min", s.burstKillS / 60); else snprintf(b, sizeof b, "-");
+    if (sp && s.burstKillS >= 0) snprintf(b, sizeof b, "%d:%02d", s.burstKillS / 60, s.burstKillS % 60); else snprintf(b, sizeof b, "-");
     kv("kill timer", b);
     if (sp && s.hasPos && s.hasVel && s.vSpeed < -1.0) {   // a falling sonde: where it should land and how far that is from you
         const dect2::SondeLanding ld = landing(s);
@@ -471,7 +472,7 @@ void detailCard(const App& a) {
         auto put = [&](const char* ext, const std::string& body) {
             const std::string p = saveFileDialog((s.serial + ext).c_str());
             if (p.empty()) return;
-            std::ofstream o(std::filesystem::path(reinterpret_cast<const char8_t*>(p.c_str())), std::ios::binary);
+            dect2::SaveStream o(std::filesystem::path(reinterpret_cast<const char8_t*>(p.c_str())), std::ios::binary);
             o << body;
             tnote = o ? std::string("saved ") + p : std::string("could not write ") + p;
             if (!o) DIAG(481207, "The radiosonde file could not be written (%s).", p.c_str());

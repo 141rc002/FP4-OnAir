@@ -99,7 +99,7 @@ extern int gWinX, gWinY, gWinW, gWinH;
 // One subtitle service of the playing programme: a DVB subtitling stream (EN 300 743) or a teletext subtitle page (EN 300 706)
 struct SubOpt {
     bool ttx = false;
-    bool cc = false;                  // CEA-608 / 708 closed captions carried in the video (ATSC 1.0 and 3.0, US cable): drawn as text
+    bool cc = false;          // CEA-608/708 closed captions carried in the video (ATSC 1.0 and 3.0, US cable), drawn as text
     int pid = 0, comp = 0, anc = 0;   // DVB: composition / ancillary page id; teletext: comp = page number
     std::string lang, key, label;
     bool fallback = false;            // teletext without a subtitling entry: page 888, else 777
@@ -161,7 +161,7 @@ using SavedChannel = plat::Channel;
 // parts of the window the tour points at
 enum WizTarget { TgNone = 0, TgSwitch, TgToolbar, TgMain, TgRight, TgConst, TgCount };
 
-constexpr int kNumFamilies = 912;   // App::family runs from 0 to kNumFamilies - 1
+constexpr int kNumFamilies = 914;   // App::family runs from 0 to kNumFamilies - 1
 constexpr int kShortwaveFamily = 212;   // Shortwave (engine standard 213): the general receiver with one-click HF decoders
 // The two modes that listen with the General receiver's screen (app/general): the General receiver and Shortwave
 inline bool isGeneralFamily(int f) { return f == 55 || f == kShortwaveFamily; }
@@ -183,7 +183,7 @@ struct App {
     int creditsTab = 0;         // 0 Contributors, 1 Projects and licences (the tab the Credits window opens on)
     bool voiceKeysOpen = false;     // the Voice keys window (Tools menu, the "encrypted: add your key" buttons; app/keys)
     bool voiceCodecsOpen = false;   // the Voice codecs overview window (Help menu)
-    bool hardwareOpen = false;      // Help > Hardware: this computer, the requirements and the media support (panels/hardware_ui.cpp)
+    bool hardwareOpen = false;      // Help > Hardware window (hardwareWindow, panels/hardware_ui.cpp)
     bool creditsOpen = false;   // the Credits window (Help menu, the "by: ..." button)
     bool backupOpen = false;    // Tools > Backup and restore (app/panels/backup_ui.cpp)
     bool galleryOpen = false;           // the picture gallery (View > Images)
@@ -206,7 +206,7 @@ struct App {
     bool signalCheckOpen = false;       // the Signal check card under the mode action row (app/panels/signal_check_ui.cpp)
     bool doctorOpen = false;            // the Reception Doctor window (View > Reception doctor; app/panels/doctor_ui.cpp)
     bool stationHealthOpen = false;     // the station health report window (View > Station health; app/panels/station_health_ui.cpp)
-    bool voiceScoutOpen = false;
+    bool voiceScoutOpen = false;        // the Voice Scout window
     bool sweepOpen = false;             // the sweep scanner window (View > Sweep scanner)
     bool scannerOpen = false;           // the scanner window (View > Scanner, highly experimental)
     bool schedulerOpen = false;         // Tools > Scheduler: timed and satellite-pass jobs that tune, record and restore (app/panels/scheduler_ui.cpp)
@@ -260,29 +260,27 @@ struct App {
     std::vector<RigModelInfo> hamlibModels;   // Hamlib's model list, loaded the first time the window opens
     std::vector<SerialPortInfo> hamlibPorts;  // serial ports found when the window opened or Refresh was pressed
     bool hamlibWasOpen = false;
-    uint64_t iqStreamChange = 0;          // IQ stream: the change of the sender's frequency that was last taken over into the frequency box
-    uint64_t hamlibRigSeq = 0;            // the last rig-side change applied to the frequency and mode boxes
-    bool hamlibLinkWas = true;            // the CAT link state last logged
-    char hamlibAddPath[256] = "";
-    char hamlibAddLabel[128] = "";
-    char hamlibAddAudio[128] = "";         // AudioIn id (empty = CAT only, silence IQ)
-    struct NetProbe { std::atomic<bool> done{false}; bool ok = false; std::string err; NetRadio radio; };
-    std::shared_ptr<NetProbe> netAddProbe;   // a connection test running on a worker thread
+    uint64_t iqStreamChange = 0;   // the sender's last frequency change taken into the frequency box
+    uint64_t hamlibRigSeq = 0;     // last rig-side change applied to the frequency and mode boxes
+    bool hamlibLinkWas = true;     // CAT link state last logged
+    char hamlibAddPath[256] = "", hamlibAddLabel[128] = "", hamlibAddAudio[128] = "";   // add dialog; audio = AudioIn id (empty: CAT only, silence IQ)
+    struct NetProbe { std::atomic<bool> done{false}; bool ok = false; std::string err; NetRadio radio; };   // a connection test on a worker thread
+    std::shared_ptr<NetProbe> netAddProbe;
     bool netAddOpen = false;
-    // radio groups (synthetic wideband, synth_group.h): prefs "synthGroups", listed by refreshDevices; the "Group radios" window
+    // radio groups: a synthetic wideband radio from several devices (pref "synthGroups")
     std::vector<SynthGroupDef> synthGroups;
-    bool groupOpen = false;
-    int groupEdit = -1;                   // the saved group being edited, -1 = a new one
+    bool groupOpen = false;        // the "Group radios" window
+    int groupEdit = -1;            // saved group being edited, -1 = new
     char groupName[64] = "";
-    double groupCenterMhz = 100.0, groupSpanMhz = 8.0, groupRateMsps = 0;   // rate 0 = automatic
-    std::vector<int> groupPick;           // indices into devices, in frequency order (lowest slice first)
+    double groupCenterMhz = 100.0, groupSpanMhz = 8.0, groupRateMsps = 0;   // 0 = automatic rate
+    std::vector<int> groupPick;    // device indices in frequency order, lowest slice first
     int netAddType = NetRadio::RtlTcp;
     char netAddHost[128] = "";
     int netAddPort = 1234;
-    char netAddRemote[256] = "";   // SoapyRemote: the server radio to ask for ("mirisdr", "driver=sdrplay,serial=1")
-    int netAddIqType = 0;          // IQ stream: 0 = packets with a header, else 1 + IqStreamRaw::Type of a stream without one
-    double netAddIqRateKhz = 2000; // ... its sample rate
-    int netAddIqSkip = 0;          // ... bytes to leave out in front
+    char netAddRemote[256] = "";   // SoapyRemote: server radio name or "driver=sdrplay,serial=1"
+    int netAddIqType = 0;          // IQ stream: 0 = packets with a header, else 1 + IqStreamRaw::Type
+    double netAddIqRateKhz = 2000;
+    int netAddIqSkip = 0;          // bytes to skip in front
     char netAddPass[128] = "";     // KiwiSDR: the receiver's password (blank: none); wiped after the radio is added, never logged
     // "Find KiwiSDR": the public list, downloaded only when the user clicks (kiwiFindWindow, toolbar_rig.cpp)
     struct KiwiFetch { std::atomic<bool> done{false}; bool ok = false; std::string err; std::vector<KiwiServer> list; };
@@ -292,10 +290,9 @@ struct App {
     char kiwiFilter[64] = "";
     char kiwiListUrl[256] = "";
     std::string netAddErr;
-    // a search for Hermes Lite 2 radios (a discovery broadcast) running on a worker thread, and what the last one found
-    struct NetDiscovery { std::atomic<bool> done{false}; std::vector<FoundNetRadio> found; };
+    struct NetDiscovery { std::atomic<bool> done{false}; std::vector<FoundNetRadio> found; };   // Hermes Lite 2 search on a worker thread
     std::shared_ptr<NetDiscovery> netDiscovery;
-    std::vector<FoundNetRadio> netFound;
+    std::vector<FoundNetRadio> netFound;   // the last result
     bool netSearched = false;
     int devIdx = 0;
     TuneSettings tune;
@@ -333,6 +330,7 @@ struct App {
     std::string modeGroupsOpen;   // the mode list groups left unfolded, by name, separated by |
     int uiVariant = 0;        // layout of the new interface: 0 sidebar (the default), 1 scope, 2 tiles, 3 faceplate, 4-6 scope children, 7 panel
     bool lookNotice = false;  // 3.2: moved from the old default look to Dev A: a one-time notice with a way back (not saved; "lookNoticeDone" is)
+    bool touchNarrow = false; // 5.2: touchUi is on only because the window is narrow (touch_logic.h narrowTouch); not saved, off again when wide
     bool touchUi = false;     // the touch interface (ui/touch.h): big targets, a bottom dock, full-screen picker and sheets; Settings > Touch interface, --touch
     float touchScale = 1.35f; // the touch interface's own text scale, on top of uiTextScale: 1.0 .. 2.0
     int touchSize = 2;        // the touch interface's control size (#139): 0 Small .. 4 Extra large, 2 = the size it always had (ui/touch_logic.h)
@@ -341,9 +339,11 @@ struct App {
     int uiTheme = 3;          // its palette: 0 terminal, 1 instrument, 2 mono, 3 Dev A (graphite), 4 Dev B (terminal green)
     int devViewMenu = 0;          // dev: --viewmenu (1) or --viewmenu2 (2, with the Layout submenu): a hidden shot with the View menu open
     bool kitGallery = false;      // dev: --kitgallery
-    bool layoutUnified = false;   // Settings > Display > Layout: Unified = spectrum and waterfall always above the decoded views (main_tabs.cpp); off = Classic tabs
+    bool layoutUnified = true;    // Settings > Display > Layout: Unified = spectrum and waterfall always above the decoded views (main_tabs.cpp); off = Classic tabs
     bool sideCollapsed = false;   // Unified layout: the left controls panel is a thin icon rail
-    int uniSide = 0;              // Unified layout on a wide window: 0 automatic, 1 spectrum above, 2 spectrum on the left
+    int uniSide = 3;              // Unified layout on a wide window: 0 automatic, 1 spectrum above, 2 spectrum on the left, 3 Receiver (5.2 default: spectrum in the
+                                  // middle, the decoded views and the mode's list in one column on the right; spectrum above on a narrow window)
+    bool layoutNotice = false;    // 5.2: an older install moved to the Receiver layout: a one-time notice with a way back (not saved; "layout52" is)
     std::string uniSplit;         // Unified layout: per mode "family=share,collapsed;..." (remembered splitter positions)
     bool fitPanels = true;        // View > Fit panels to their content: the sidebar layout sizes the list and the lower row to what they show (ui/overview_layout.h)
     std::string panelSizes;       // per mode "family=rightW,bottomH;..." in unscaled points (0 = automatic): the sizes dragged in that layout
@@ -351,12 +351,12 @@ struct App {
     int dtmbBwMhz = 8;        // DTMB channel width: 8 MHz (China, Hong Kong), 6 MHz (Cuba)
     bool dtmbAuto = true;     // DTMB: the channel width is measured from the spectrum; picking one below turns it off
     int isdbtBwMhz = 0;       // ISDB-T channel width: 6 MHz (Japan, the Americas), 7, 8 MHz (the Maldives); 0 = automatic
-    bool atvFm = false;       // analog TV: FM video as analog FPV links send it (20 Msps), not the amplitude modulated broadcast signal
+    bool atvFm = false;       // analog TV is FM video as analog FPV links send it (20 Msps), not amplitude-modulated broadcast
     int atvNbtv = 0;          // analog TV: 0 television, 1 NBTV / mechanical TV on AM, 2 the same on narrow FM (the audio is the picture)
-    int atvNbtvLines = 32;    // NBTV / mechanical: lines (24 .. 240) and pictures a second; 32 at 12.5 is the NBTVA standard
+    int atvNbtvLines = 32;    // NBTV / mechanical: lines (24 .. 300) and pictures a second; 32 at 12.5 is the NBTVA standard
     float atvNbtvFps = 12.5f;
     bool identifyTool = false;   // the Identify tool (key I): a click or a drag on the spectrum identifies the signal instead of tuning (never saved)
-    bool wideFollow = false;  // a trunking follower runs the whole-span bank for its granted channels only (Engine::setWideFollow); set by the mode, every frame
+    bool wideFollow = false;  // a trunking follower runs the whole-span bank for its granted channels only (Engine::setWideFollow); the mode sets it every frame
     bool wideDecode = false;  // "Whole span": decode every carrier in the visible span, not only the tuned one (only for modes that opt in: modeSupportsWide)
     uint64_t wideFamMask = 0; // the switch per mode family (bit = family); wideDecode is the current mode's bit
     uint64_t wideFamMaskHi[2] = {0, 0};   // the same for families 64-127 and 128-191 (wideFamOn / setWideFam read and write all three)
@@ -400,7 +400,7 @@ struct App {
     bool signallabOpen = false;    // Tools > Signal Lab: blind analysis of an unknown digital signal, stage by stage, with a bit viewer (signallab_ui.cpp)
     bool modeBuilderOpen = false;  // Tools > Mode Builder: decoders built from a JSON definition (modebuilder_ui.cpp)
     bool txStudioOpen = false;     // Tools > TX studio: make, measure, decode-check and save a transmit signal without a radio (tx_studio.cpp)
-    bool videoGenOpen = false;     // Tools > Digital video generator: camera / picture / video file to a .ts file or a UDP / RTP stream (videogen_ui.cpp)
+    bool videoGenOpen = false;     // Tools > Digital video generator (videogen_ui.cpp)
     bool pluginsOpen = false;      // View > Plugins: the plugin manager (plugin/plugin_app.cpp)
     bool automationOpen = false;   // View > Automations: rules and scripts (automation_ui.cpp)
     dect2::FeedConfig feeds;  // the data feeds out (all off by default), saved with the preferences
@@ -411,20 +411,20 @@ struct App {
     bool lightUi = false;     // View > Light: every colour drawn with its lightness turned over (dark on white), hues kept (main.cpp)
     int family = 68;           // 68 DVB, 1 ATSC, 2 DAB, 3 ATSC 3.68, 4 ISDB-T, 5 FM, 6 DVB-S/S2, 7 DTMB, 8 analog TV, 9 DMR, 168 DRM, 11 ADS-B, 12 GNSS, 13 radiosonde, 14 AIS, 15 marine, 16 ACARS, 17 Inmarsat-C, 18 Inmarsat Aero, 19 Iridium, 268 mesh, 21 HD Radio, 22 CDR, 23 pagers, 24 APRS / packet, 25 HF digital, 26 airband, 27 VDL Mode 2, 28 ISM sensors, 368 VOR / ILS, 31 M17, 33 D-STAR, 34 CW, 35 HFDL, 36 PSK31, 37 JS8Call, 42 spectrum analyser, 38 NXDN, 468 DVB-C, 45 dPMR, 44 Orbcomm, 43 Mode S uplink, 46 TETRA, 49 HF ALE, 47 MAC, 48 radio astronomy, 568 P25, 51 Bluetooth LE, 52 ionospheric sounders, 53 QO-16868, 54 Wi-Fi networks, 55 general receiver, 61 CubeSat telemetry, 64 HRPT / AHRPT (6 and up: see ModeUi; engine standard code = family + 2)
     int sub = 0;              // 1 .. kNumSubModes: the protocol entry (dect2::subModes() index + 1) of HF digital, mesh, pagers, marine or VOR / ILS; 0 none
-    std::deque<float> dabSnrH, dabFicH, dabCfoH, dabCirH;
-    std::deque<float> dabBufH, dabRsH, dabAuH;   // of the selected service: they restart when another one is selected
+    std::deque<float> dabSnrH, dabFicH, dabCfoH, dabCirH, dabBufH, dabRsH, dabAuH;   // history; the last three are of the selected service and restart when another is selected
     int dabHistSub = -2;
-    // announcements (EN 300 401 8.1.6): switch to the sub-channel that carries one while it lasts
-    bool dabAnnOn = true; unsigned dabAnnMask = 0x3F;   // types 0..5: alarm, road traffic, transport, warning, news, weather
-    int dabUserSub = -1;                                // the sub-channel the user chose (what is played when there is no announcement)
-    bool dabAnnActive = false, dabAnnSuspended = false; // switched to an announcement; the user went back to the service until it ends
+    // announcements (EN 300 401 8.1.6): switch to the sub-channel carrying one while it lasts
+    bool dabAnnOn = true;
+    unsigned dabAnnMask = 0x3F;    // types 0..5 = alarm, road traffic, transport, warning, news, weather
+    int dabUserSub = -1;           // sub-channel the user chose
+    bool dabAnnActive = false, dabAnnSuspended = false;   // suspended = the user went back until it ends
     int dabAnnSub = -1, dabAnnType = -1;
-    double dabAnnLastSwitch = -1e9;                     // time of the last switch to or from an announcement: at most one every 5 s
+    double dabAnnLastSwitch = -1e9;   // at most one switch every 5 s
     bool dabPrefsLoaded = false;
-    int dabRecFmt = 0; bool dabRecLog = true;           // recording: 0 WAV, 1 as broadcast
+    int dabRecFmt = 0;             // recording: 0 WAV, 1 as broadcast
+    bool dabRecLog = true;
     std::string dabRecErr;
-    // following: when the signal is lost, the service is looked for on the other frequencies the FIC lists for its ensemble (FIG 0/21) and for the
-    // other ensembles that carry it (FIG 0/24)
+    // following: on signal loss look for the service on the other frequencies the FIC lists (FIG 0/21) and other ensembles carrying it (FIG 0/24)
     bool dabFollow = false;
     std::vector<std::pair<double, uint16_t>> dabAlts;   // MHz, ensemble id
     double dabAltStamp = 0, dabLostSince = 0, dabFollowT0 = 0;
@@ -443,7 +443,7 @@ struct App {
     bool pagerNarrow = false;  // pagers: 12.5 kHz channel filter instead of 25 kHz (saved as pagerNarrow)
     bool packetNarrow = false; // APRS / packet: 12.5 kHz channel filter instead of 25 kHz (saved as packetNarrow)
     int fmRegion = 0;         // RDS meanings: 0 Auto (odd tenths of a MHz = RBDS), 1 RDS (Europe), 2 RBDS (US); saved as fmRegion
-    int fmChanKhz = 0;        // FM channel filter: 0 = automatic (the receiver's standard 220 kHz), else a manual width of 100 to 300 kHz
+    int fmChanKhz = 0;        // FM channel filter: 0 = automatic (standard 220 kHz), else manual width 100..300 kHz
     struct DabScan {
         bool running = false; int idx = -1; double t0 = 0, lockT = 0, savedFreq = 218.64;
         struct Res { std::string name, label, stations; double mhz = 0; bool found = false; float snr = 0; };
@@ -453,9 +453,8 @@ struct App {
         bool running = false; int phase = 0; int idx = -1; double t0 = 0, savedFreq = 100.0; uint64_t seq0 = 0, rxSeq0 = 0;   // seq0: spectrum frame, rxSeq0: receiver report at the moment of tuning; phase 0 surveys the band, phase 1 checks each candidate
         double scanLoMhz = 87.0, scanHiMhz = 108.0; int surveyHops = 11;   // scan range (MHz), fixed for the run from preferences
         std::vector<double> cand;
-        std::vector<std::string> psSeq; double psT = 0;   // the names the station sent on this channel, in order, and when the last new one came
-        // rt: radio text; psText: the names of a station whose name changes (a scrolling name), in order; pi: programme identification
-        struct Res { std::string name, pty; double mhz = 0; bool found = false, stereo = false, rds = false; float snr = 0; std::string rt, psText; int pi = 0; bool tp = false; };
+        std::vector<std::string> psSeq; double psT = 0;   // the names the station sent on this channel, in order; time of the last new one
+        struct Res { std::string name, pty; double mhz = 0; bool found = false, stereo = false, rds = false; float snr = 0; std::string rt, psText; int pi = 0; bool tp = false; };   // rt radio text; psText names of a station whose name scrolls, in order; pi programme identification; tp traffic programme
         std::vector<Res> results;
     } fmScan;
     std::vector<FmSavedStation> fmSaved;   // stations the user saved by hand, kept in the preferences between sessions
@@ -513,7 +512,7 @@ struct App {
     int ghostAutoH = 6;        // a rolling snapshot every this many hours while receiving (0 = off)
     int ghostKeep = 28;        // how many snapshots the rolling set keeps
     bool specNfMarker = false; // the noise-floor line with its level on the spectrum
-    int specWheelAction = 0;  // 0: VFO band tunes, elsewhere zoom; 1: tune anywhere; 2: zoom anywhere
+    int specWheelAction = 0;  // mouse wheel on the spectrum: 0 tunes in the VFO band and zooms elsewhere, 1 tunes anywhere, 2 zooms anywhere
     bool specSmoothZoom = true;// the wheel zoom eases in over a few frames
     int specSnapHz = 0;        // a click tunes to a multiple of this (0: the mode's own step)
     bool wfLowPass = false;    // the waterfall's 2D noise reduction (off by default)
@@ -789,7 +788,8 @@ std::string adsbDistText(double nm);               // adsb_ui.cpp: a distance in
 const char* adsbDistUnit();                         // its unit
 double receiverAltitudeM();                         // its height above sea level, metres (0 until set)
 void setReceiverAltitudeM(App& a, double m);        // adsb_ui.cpp: set it (saved; the sonde screens, the uploads and the ADS-B planner use it)
-bool sondeChasePosition(double& lat, double& lon, double& altM);   // sonde_chase_ui.cpp: the live GPS position of a moving receiver (chase car), false without a fix
+bool sondeChasePosition(double& lat, double& lon, double& altM);
+void stationGpsTick(App& a);   // sonde_chase_ui.cpp, once a frame: Settings > Location > Follow a GPS receiver (#831)   // sonde_chase_ui.cpp: the live GPS position of a moving receiver (chase car), false without a fix
 void receiverLocationClear(App& a, double lat, double lon);   // adsb_ui.cpp: undo an automatic position: the old value, reported as not set
 void setReceiverLocation(App& a, double lat, double lon);   // move it (saved), e.g. View > Map's "Use as my location"
 void syncAdsbReference(App& a);                              // push antenna position into the ADS-B tracker while that mode is running
@@ -858,7 +858,7 @@ double generalApiWidthHz();
 dect2::GeneralReceiver& generalRx(App& a);          // the general receiver of the mode on screen (General: the engine's, Shortwave: the one inside its receiver)
 int generalApiDemod();                              // general_ui.cpp, for the remote API: the demodulator (GeneralDemod), set it, the squelch
 bool generalApiSetDemod(int demod);
-void generalApiSquelch(bool on, bool autoLevel, double db);
+void generalApiSquelch(bool on, bool autoLevel, double db, const std::string& tone = std::string());
 bool generalApiRecord(App& a, bool on, std::string& err);
 std::string tvRecJobsJson();                        // tvrec_ui.cpp, for the remote API: the recorder's scheduled jobs (read only)
 void generalRecallHz(App& a, double hz);          // general_ui.cpp: a memory's frequency: the dial on hz, the channel marker back on the dial              // general_ui.cpp: the general receiver's listening frequency (the dial plus its offset)
@@ -896,12 +896,7 @@ void voiceScoutWindow(App& a);
 bool voiceScoutSelectFrequency(App& a, double mhz);
 bool voiceScoutScanning();
 void voiceScoutSpectrumInteraction(App& a);
-struct VoiceScoutMarker {
-    double mhz = 0;
-    bool active = false;
-    bool selected = false;
-    int id = 0;
-};
+struct VoiceScoutMarker { double mhz = 0; bool active = false; bool selected = false; int id = 0; };
 std::vector<VoiceScoutMarker> voiceScoutMarkers();
 void sweepWindow(App& a);                          // sweep_ui.cpp: the fast sweep scanner window (a.sweepOpen)
 void scannerWindow(App& a);                        // scanner_ui.cpp: the scanner window (a.scannerOpen) and its scan loop, every frame (HIGHLY EXPERIMENTAL)
@@ -925,6 +920,10 @@ bool memoryInOwnWindow();            // the panel is set to live in its own wind
 void memorySetOwnWindow(bool out);
 bool freqdbInOwnWindow();            // the same for the Frequencies panel: freqdbWindow() draws nothing then
 void freqdbSetOwnWindow(bool out);
+bool mapInOwnWindow();               // the same for the Map: mapWindow() draws nothing then
+void mapSetOwnWindow(bool out);
+void mapPanelBody(App& a);           // map_ui.cpp: the Map's content, for a window of either kind
+void ownWindowsReset();              // View > Reset layout: every panel back into the main window, saved places forgotten
 void ownWindowFrame(App& a);         // inside the main ImGui frame: opens/closes the window and builds its interface (switches context and back)
 void ownWindowPresent();             // after the main frame: draws the window
 bool ownWindowShown();               // the window is open and not minimised
@@ -1097,9 +1096,7 @@ void autogainControl(App& a, bool vertical, bool running);   // the "Auto gain" 
 // what each does, "Reset to overall gain". True when a stage changed (the caller retunes and turns Auto off). Draws nothing for a radio with a single gain.
 bool manualStageControls(App& a, bool vertical);
 void autogainMeters(App& a);                   // the meter strip: ADC headroom bar + clip lamp, noise floor, warnings with advice
-// What to say after "ADC OVERLOAD - ": auto gain is at work, or `byHand`; plain "reduce the gain" where the gain is only a factor on
-// samples that arrive finished (a stream) and auto gain is never at work. English, for tr().
-const char* adcOverloadAdvice(const App& a, const char* byHand);
+const char* adcOverloadAdvice(const App& a, const char* byHand);   // the text after "ADC OVERLOAD - ": auto gain at work, or byHand; plain "reduce the gain" for a stream
 bool autogainStatus(App& a);                   // the progress / result line of a one-shot; true when it drew something
 // The integration API (first-run wizard, automations): how 1 = Auto, 2 = Optimise once, 3 = Safe start. False when no radio is running.
 bool autogainRun(App& a, int how);
@@ -1136,8 +1133,9 @@ void modeBuilderFrame(App& a);    // modebuilder_ui.cpp, every frame: lists the 
 void modeBuilderOpenText(const std::string& json);   // modebuilder_ui.cpp: opens the Mode Builder with this definition (Protocol lab > Export)
 bool customModeSink(const float* iq, size_t nComplex, double rate);   // modebuilder_ui.cpp: the samples of a running custom mode (true: taken)
 void txStudioWindow(App& a);   // tx_studio.cpp: Tools > TX studio (a.txStudioOpen); no radio, nothing is transmitted
+bool sstvEditorQueueDrop(int n, const char** paths);   // sstv_editor_ui.cpp: a picture dropped while the SSTV picture editor is on screen
 bool vgQueueDrop(int n, const char** paths);   // videogen_ui.cpp: files dropped on the window; true when the Digital video generator is open and took them
-void videoGenWindow(App& a);   // videogen_ui.cpp: Tools > Digital video generator (a.videoGenOpen); stands alone, no link to the receiver or transmitter
+void videoGenWindow(App& a);   // videogen_ui.cpp: stands alone, no link to receiver or transmitter
 void pluginRegister(App& a);       // plugin/plugin_app.cpp: discovery and the tunings of the plugin rows; first thing in the frame
 void pluginFrame(App& a);          // plugin/plugin_app.cpp, every frame: discovery at the first call, starts and stops the running plugin mode, ticks the host
 void pluginShutdown();             // at exit: stops the plugins and removes the crash marker
@@ -1151,6 +1149,7 @@ void wiresharkWindow(App& a);      // app/wirecap/wireshark_ui.cpp: one switch p
 void loadWiresharkPrefs(App& a);
 void saveWiresharkPrefs(const App& a);
 void echolinkWindow(App& a);       // app/echolink/echolink_ui.cpp: the EchoLink client window
+void tetraShutdown();              // tetra_ui.cpp: the TETRA voice codec plug-in is closed and its sound card stopped (the program's end, #800)
 void echolinkShutdown();           // its connection ends (BYE, log-out) and its sound cards close
 void feedsWindow(App& a);          // feeds_ui.cpp: the "Data feeds" window (View > Data feeds)
 void swarmWindow(App& a);          // swarm_ui.cpp: the "LAN swarm" window (View > LAN swarm)
@@ -1252,7 +1251,7 @@ void followBandwidth(App& a);
 void setDvbBandwidth(App& a, int idx);   // toolbar_source.cpp: the DVB-T2 / DVB-T width kBw[idx] (manual), or idx < 0 for Automatic; a running receiver follows at once
 void setIsdbtBandwidth(App& a, int mhz);  // isdbt_ui.cpp: 6, 7, 8 or 0 (automatic); a running receiver starts again with it
 const char* isdbtWidthLabel(int mhz);      // isdbt_ui.cpp: "6 MHz", "8 MHz (Maldives)", "Automatic"
-void setDtmbBandwidth(App& a, int mhz);  // dtmb_ui.cpp: 8 or 6 MHz; a running receiver starts again with it
+void setDtmbBandwidth(App& a, int mhz);   // dtmb_ui.cpp: 8 or 6 MHz; a running receiver restarts with it
 // the top bar: toolbar.cpp, toolbar_source.cpp, toolbar_rig.cpp, statusbar.cpp, mode_select.cpp
 void toolbar(App& a);
 void sourceOptions(App& a);
@@ -1395,6 +1394,7 @@ void wbDevOpen(const std::string& path, double rate, int tab);
 void wbDevSelect(double t0Sec, double t1Sec, double f0Hz, double f1Hz);
 void wbDevDemod(int kind, double baud, bool runMeasure, bool runDemod);
 void mainTabs(App& a);          // the tab bar with the tabs that fit the current mode (main.cpp)
+void decoderColumn(App& a);     // 5.2 Receiver layout: the mode's tabs without the spectrum (the shell draws it), for the right column (main_tabs.cpp)
 void drawShell2(App& a, ImVec2 disp);   // ui2.cpp: the new interface (its parts: ui2_theme.cpp, ui2_widgets.cpp, ui2_shell.cpp, ui2_faces.cpp)
 void applyUiTheme(App& a);              // ui2.cpp: classic or new colours and shapes
 // ui2_dock.cpp: docking of the new interface (View > Docking; issue #242)
@@ -1408,10 +1408,11 @@ void dockRegisterIni();                 // once, before the first per-mode layou
 // The width of the channel the mode's receiver works with: the light band on the spectrum, its edges on the waterfall. DVB-T2 / DVB-T: the
 // measured or chosen raster width; FM: the channel filter; DTMB: 8 or 6 MHz; DVB-S/S2: symbol rate x (1 + roll-off) once it is known; the
 // others: the width their standard (and receiver) fixes. settable: the user can choose it (channelWidthPopup), hasAuto: and leave it automatic.
-struct ChanWidth { double mhz = 0; bool settable = false, hasAuto = false, manual = false; };
+struct ChanWidth { double mhz = 0; bool settable = false, hasAuto = false, manual = false; bool marker = false; double centreMhz = 0; };   // centreMhz: the box's centre relative to the dial (sideband modes: half a width above / below it); marker: a thin line at the dial, no box to drag
 ChanWidth channelWidth(const App& a);
+inline double boxCentre(const App& a, const ChanWidth& cw) { return a.freqMhz + cw.centreMhz; }   // where the box sits (the dial for centred modes)
 std::string widthText(double mhz);   // "7 MHz", "1.536 MHz", "12.5 kHz"
-void channelWidthPopup(App& a);      // automatic or manual, where the mode allows it; otherwise what fixes the width
+void channelWidthPopup(App& a);      // automatic or manual where the mode allows, otherwise what fixes the width
 void panoramaStrip(App& a);                      // panorama_ui.cpp: the 5/10/20 MHz overview strip above the spectrum (#658), when it is on
 void panoramaButton(App& a, ImVec2 p, float w);  // panorama_ui.cpp: the one button that turns it on (a radio below 10 Msps only)
 void spectrumWaterfall(App& a, float& frac, bool drag);   // the spectrum on top of the waterfall, one panel
@@ -1573,6 +1574,14 @@ void tvRecShutdown(App& a);         // before the engine goes: finishes the reco
 void playerTab(App& a);
 void rightPanel(App& a);
 void tvTab(App& a);
+// carousel_view.cpp: DSM-CC carousels (files, preview, MHEG-5 scene drawing; pids: only those PIDs), the applications of an AIT, and the
+// "Data / Interactive" window of one service (its AIT and carousel streams, launch addresses, carousel files)
+void carouselView(App& a, const std::vector<int>* pids);
+void aitTableView(const TsSnapshot& ts, const dect2::AitTable& t);
+void tvDataInspectorOpen(int serviceId);
+void tvDataInspectorDev(const std::string& spec);
+void carouselViewShutdown();   // before the graphics back end shuts down
+void tvDataInspector(App& a);
 void channelDashboard(App& a);
 // scan_outputs.cpp
 void scanTab(App& a);
@@ -1597,13 +1606,14 @@ bool dabChannelCombo(App& a);
 // the channel list of the TV modes sets a.freqMhz; the scan ranges are the TV bands of the active plan for the mode (empty: use the built-in lists)
 struct TvRange { std::string label; double startMhz = 0, stopMhz = 0, stepMhz = 0, bwMhz = 0; };
 bool bandPlanPicker(App& a);
+void bandPlanTick(App& a);   // once a frame: user band plan files edited outside OnAir are read again (#895)
 bool bandPlanBoundsAt(const App& a, double hz, double& loMhz, double& hiMhz);
+std::string bandPlanActiveId(const App& a);   // the active plan's id ("none", or "" when nothing fits)
 std::vector<double> bandPlanChannels(const App& a, double loHz, double hiHz);   // the plan's channels of the current mode's bands in the range (whole-span priors)
 bool tvChannelCombo(App& a);   // tvchan_ui.cpp: the Channel selector (previous / next, plan list, region) of every TV mode; true when it changed the frequency
 void tvPlanFollowLocation();     // tvchan_ui.cpp: the setup wizard set a country: the TV channel plans follow it again
 std::vector<TvRange> tvBandRanges(App& a);
-// the FM broadcast range of the active plan, MHz: 87.5 - 108, widened to the plan's FM bands (Japan's 76 - 95, Brazil's extended FM from 76)
-void fmBandRange(const App& a, double& loMhz, double& hiMhz);
+void fmBandRange(const App& a, double& loMhz, double& hiMhz);   // FM broadcast range of the active plan in MHz: 87.5 - 108, widened to the plan's FM bands
 void dabStatus(App& a);
 void dabHistory(App& a);
 void dabPanels(App& a);
@@ -1616,7 +1626,7 @@ void dabTuneMhz(App& a, double mhz);   // dab_ui.cpp: tunes the running receiver
 bool dabLogoImage(App& a, const DabEnsemble& ens, uint32_t sid, float h);   // dab_ui.cpp: the station logo (SPI / slide show) of a service
 void dabSlideWindow(App& a);   // dab_ui.cpp (#656): the slide show picture as a window of its own, drawn every frame
 void dabSlidePanel(App& a, const DabEnsemble& ens, float maxH);   // dab_ui.cpp: the latest slide show picture with its name
-void dabAnalyzerTab(App& a);       // dab_analyzer_ui.cpp: the ensemble as a tree with details and the MSC allocation
+void dabAnalyzerTab(App& a);   // dab_analyzer_ui.cpp: the ensemble as a tree with details and MSC allocation
 void dabGuideTab(App& a);          // dab_guide_ui.cpp: the programme guide (SPI, ETSI TS 102 818 / 371)
 bool dabHasSpi(const DabEnsemble& ens);
 void dabSpiTick(App& a);           // dab_guide_ui.cpp: every frame in DAB mode: starts the collection, the cache, the logos
@@ -1624,7 +1634,7 @@ std::string dabSpiNowText(App& a, uint32_t sid);   // "title (until 21:00)   Nex
 void dabLogoSet(uint16_t eid, uint32_t sid, int w, int h, const uint32_t* rgba);   // dab_ui.cpp: gives the station logo cache a picture
 void dabJournalineTab(App& a);     // dab_ui.cpp: Journaline pages (ETSI TS 102 979)
 bool dabHasJournaline(const DabEnsemble& ens);
-void dabFicTab(App& a);            // dab_fic_ui.cpp: the FIC, FIG by FIG, as a tree
+void dabFicTab(App& a);        // dab_fic_ui.cpp: the FIC, FIG by FIG, as a tree
 void dabTransmittersTab(App& a);   // dab_tii_ui.cpp: the TII transmitters, on a map with a transmitter list
 void dabTiiCollect(App& a);        // dab_tii_ui.cpp: notes the transmitters heard (every frame, also during a band scan)
 void dabScanTab(App& a);
@@ -1641,6 +1651,7 @@ void fmScanStep(App& a);
 bool fmFrequencyCombo(App& a);
 void fmStatus(App& a);
 void fmHistory(App& a);
+void fmTmcWindow(App& a);   // fm_tmc_ui.cpp: #838 the traffic messages in a window of their own (opened from the TMC panel)
 void fmPanels(App& a);
 void fmRadioTab(App& a);
 void fmRadioPanel(App& a);

@@ -1,4 +1,5 @@
 // DVB-S/S2 receiver, see dvbs_rx.h.
+#include "dect2/common/u8file.h"
 #include "dect2/dvbs/dvbs_rx.h"
 #include "dect2/dvbs/dvbs_s2.h"
 #include "dect2/dvbs/dvbs_ip.h"
@@ -813,7 +814,7 @@ struct DvbsReceiver::Impl {
                 t.modcod = vlPlsCode(m.set);
                 t.frameSize = m.nldpc == 16200 ? 2 : m.nldpc == 64800 ? 1 : 3;
             }
-            t.plScramblingCode = plCode.load() < 0 ? 0 : plCode.load();
+            t.plScramblingCode = plCode.load() < 0 ? s.plScramblingCode : plCode.load();
             t.inverted = s2.inverted();
             t.merDb = (float)s.merDb; t.snrDb = (float)s.merDb;
             t.lockCarrier = s2.carrierLocked();
@@ -929,7 +930,7 @@ void DvbsReceiver::setSymbolDump(const std::string& path) {
     if (p_->dumpF) { fclose(p_->dumpF); p_->dumpF = nullptr; }
     p_->dumpPath.clear(); p_->dumpCount = 0;
     if (path.empty()) return;
-    p_->dumpF = fopen(path.c_str(), "wb");
+    p_->dumpF = u8fopen(path, "wb");
     if (p_->dumpF) p_->dumpPath = path;
 }
 void DvbsReceiver::setCidSearch(bool on) { p_->cidOn = on; if (!on) { std::lock_guard<std::mutex> lk(p_->cidMu); p_->cidTap.reset(); p_->cidRx.reset(); p_->cidChipRate = 0; p_->cidTel = DvbsCid(); } }
@@ -939,7 +940,7 @@ void DvbsReceiver::selectCarrier(bool on, double offsetHz) {
 void DvbsReceiver::setSymbolRate(double hz) { if (hz != p_->manualRs.load()) { p_->manualRs = hz; p_->restartReq = true; } }
 void DvbsReceiver::setStandardHint(int s) { if (s != p_->stdHint.load()) { p_->stdHint = s; p_->restartReq = true; } }
 void DvbsReceiver::setRollOff(double r) { if (r != p_->rollHint.load()) { p_->rollHint = r; p_->restartReq = true; } }
-void DvbsReceiver::setIsi(int isi) { p_->isiSel = isi; }
+void DvbsReceiver::setIsi(int isi) { p_->isiSel = isi; p_->s2.setIsi(isi); }
 void DvbsReceiver::setIpPcap(const std::string& path) {
     std::lock_guard<std::mutex> lk(p_->ipMu);
     p_->ipSink.pcap.close();
