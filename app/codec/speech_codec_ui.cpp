@@ -93,7 +93,7 @@ void setExtraFolder(const std::string& dir) {
     lastAt.clear();
 }
 
-const char* discordInviteUrl() { return "https://discord.gg/ptxkzCuzR"; }
+const char* discordInviteUrl() { return "https://on-air.dev/discord"; }
 
 const char* discordCodecLabel() { return tr("Join the Discord to get access to built codecs"); }
 

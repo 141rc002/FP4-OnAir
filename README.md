@@ -16,14 +16,14 @@ Free and open source, for macOS, Windows, Linux and Android.</p>
   <img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Android-lightgrey" alt="Platforms">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-orange" alt="License: GPL-3.0"></a>
   <a href="https://on-air.dev"><img src="https://img.shields.io/badge/website-on--air.dev-1b232b" alt="Website"></a>
-  <a href="https://discord.gg/ptxkzCuzR"><img src="https://img.shields.io/badge/chat-Discord-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
+  <a href="https://on-air.dev/discord"><img src="https://img.shields.io/badge/chat-Discord-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
 <p align="center">
   <a href="https://on-air.dev"><b>Website</b></a> &nbsp;·&nbsp;
   <a href="https://on-air.dev/docs/"><b>Docs</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/adswill/OnAir-SDR/releases/latest"><b>Download</b></a> &nbsp;·&nbsp;
-  <a href="https://discord.gg/ptxkzCuzR"><b>Discord</b></a> &nbsp;·&nbsp;
+  <a href="https://on-air.dev/discord"><b>Discord</b></a> &nbsp;·&nbsp;
   <a href="https://files.on-air.dev"><b>Signal samples</b></a> &nbsp;·&nbsp;
   <a href="https://map.on-air.dev"><b>Live map</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/adswill/OnAir-channels"><b>Channel list</b></a>
@@ -704,11 +704,11 @@ The full list: [docs/FEATURES.md](docs/FEATURES.md) and [docs/TOOLS-AND-NOTES.md
 - The wiki, a page per mode: [on-air.dev/docs](https://on-air.dev/docs/)
 
 > [!NOTE]
-> Voice codecs (AMBE, HDC and others) are patented and are not shipped. Built codecs: join the [OnAir Discord](https://discord.gg/ptxkzCuzR), where the Dropbox link with the ready-built codec files is posted. Whether you install or use them is your own responsibility; see [docs/CODECS.md](docs/CODECS.md).
+> Voice codecs (AMBE, HDC and others) are patented and are not shipped. Built codecs: join the [OnAir Discord](https://on-air.dev/discord), where the Dropbox link with the ready-built codec files is posted. Whether you install or use them is your own responsibility; see [docs/CODECS.md](docs/CODECS.md).
 
 ## Community and support
 
-- **[Discord](https://discord.gg/ptxkzCuzR)**: support, feature requests, and sharing what you receive.
+- **[Discord](https://on-air.dev/discord)**: support, feature requests, and sharing what you receive.
 - **[GitHub Issues](https://github.com/adswill/OnAir-SDR/issues)**: bug reports; see [Reporting a bug](docs/TROUBLESHOOTING.md#reporting-a-bug). Pull requests are welcome.
 - **[Signal sample library](https://files.on-air.dev)**: IQ and audio recordings of real signals.
 - **Buy me a coffee:** OnAir is free and always will be. If it is useful to you, a tip on **[Ko-fi](https://ko-fi.com/adswill)** helps keep new modes coming. Bug reports and recordings help just as much.
