@@ -87,7 +87,7 @@ uint32_t mpeg2Crc32(const uint8_t* d, size_t n) {
 
 // Self-contained ISOBMFF (fMP4) to MPEG-2 TS remuxer for platforms without FFmpeg (Android).
 struct SimpleFmp4TsMux {
-    enum class Codec { None, Hevc, H264, Aac, Ac3, Eac3 };
+    enum class Codec { None, Hevc, H264, Aac, Ac3, Eac3, Ac4 };
     struct TrexDefaults { uint32_t dur = 0, size = 0, flags = 0; };
     struct Track {
         int compId = 0;
@@ -277,6 +277,7 @@ struct SimpleFmp4TsMux {
                                     } else if (is(se, "ec-3")) {
                                         tr.codec = Codec::Eac3; tr.streamType = 0x87; tr.pesStreamId = 0xBD;
                                     } else if (is(se, "ac-4")) {
+                                        tr.codec = Codec::Ac4; tr.streamType = 0x06; tr.pesStreamId = 0xBD;
                                         sawAc4 = true;
                                     }
                                     if (tr.codec != Codec::None) break;
@@ -357,16 +358,21 @@ struct SimpleFmp4TsMux {
             pmt.push_back(tr->streamType);
             pmt.push_back((uint8_t)(0xE0 | ((tr->pid >> 8) & 0x1F)));
             pmt.push_back((uint8_t)(tr->pid & 0xFF));
-            if (tr->lang.size() == 3) {
-                pmt.push_back(0xF0); pmt.push_back(6);
-                pmt.push_back(0x0A); pmt.push_back(4);
-                pmt.push_back((uint8_t)tr->lang[0]);
-                pmt.push_back((uint8_t)tr->lang[1]);
-                pmt.push_back((uint8_t)tr->lang[2]);
-                pmt.push_back(0x00);
-            } else {
-                pmt.push_back(0xF0); pmt.push_back(0);
+            std::vector<uint8_t> esInfo;
+            if (tr->codec == Codec::Ac4) {
+                // EN 300 468 annex D.7 extension descriptor: AC-4 (tag 0x7F, ext 0x15)
+                esInfo.push_back(0x7F); esInfo.push_back(0x01); esInfo.push_back(0x15);
             }
+            if (tr->lang.size() == 3) {
+                esInfo.push_back(0x0A); esInfo.push_back(4);
+                esInfo.push_back((uint8_t)tr->lang[0]);
+                esInfo.push_back((uint8_t)tr->lang[1]);
+                esInfo.push_back((uint8_t)tr->lang[2]);
+                esInfo.push_back(0x00);
+            }
+            pmt.push_back((uint8_t)(0xF0 | ((esInfo.size() >> 8) & 0x0F)));
+            pmt.push_back((uint8_t)(esInfo.size() & 0xFF));
+            pmt.insert(pmt.end(), esInfo.begin(), esInfo.end());
         }
         const size_t secLen = (pmt.size() - 3) + 4;
         pmt[1] = (uint8_t)(0xB0 | ((secLen >> 8) & 0x0F));
@@ -524,6 +530,12 @@ struct SimpleFmp4TsMux {
         return true;
     }
 
+    static int64_t scaleTo90k(int64_t t, uint32_t ts) {
+        if (ts == 90000u) return t;
+        const int64_t q = t / (int64_t)ts, r = t % (int64_t)ts;
+        return q * 90000LL + (r * 90000LL) / (int64_t)ts;
+    }
+
     void onSegment(int compId, int gen, const std::vector<uint8_t>& seg, std::vector<uint8_t>& tsOut, int& activeStreams) {
         std::lock_guard<std::mutex> lk(smu);
         tsOut.clear();
@@ -608,8 +620,8 @@ struct SimpleFmp4TsMux {
                             bool outSync = sync;
                             appendSamplePayload(*tr, d + pos, sz, sync, sampleBuf, outSync);
                             if (!sampleBuf.empty()) {
-                                const int64_t dts90 = (int64_t)((decodeTime * 90000ULL) / tr->timescale);
-                                const int64_t pts90 = (int64_t)(((int64_t)decodeTime + cts) * 90000LL / (int64_t)tr->timescale);
+                                const int64_t dts90 = scaleTo90k((int64_t)decodeTime, tr->timescale);
+                                const int64_t pts90 = scaleTo90k((int64_t)decodeTime + cts, tr->timescale);
                                 appendPesTs(tsOut, *tr, sampleBuf.data(), sampleBuf.size(), pts90, dts90, outSync);
                             }
                         }
@@ -1434,7 +1446,7 @@ void Atsc3Remux::pushTo(int id, const std::vector<uint8_t>& data, int service) {
         if (isInit) {
             bool sawAc4 = false;
             p_->simpleMux.onInit(id, genSnap, data, sawAc4);
-            if (ac4Seen || sawAc4) {
+            if ((ac4Seen || sawAc4) && !ac4Available()) {
                 ac4NoteDropped();
                 std::lock_guard<std::mutex> lk(p_->mu);
                 if (std::find(p_->dropped.begin(), p_->dropped.end(), "AC-4") == p_->dropped.end()) p_->dropped.push_back("AC-4");
