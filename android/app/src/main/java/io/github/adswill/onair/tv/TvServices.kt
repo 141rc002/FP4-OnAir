@@ -12,7 +12,8 @@ import io.github.adswill.onair.update.UpdateLogic
  */
 
 /** One language entry of a subtitling (0x59) or teletext (0x56) descriptor; [langName] and [typeName] come from the core (isoLanguageName, subtitleTypeName). */
-class TvSubEntry(val lang: String, val langName: String, val typeName: String, val hearing: Boolean, val teletext: Boolean, val page: Int)
+class TvSubEntry(val lang: String, val langName: String, val typeName: String, val hearing: Boolean, val teletext: Boolean, val page: Int,
+                 val ancPage: Int = 0)
 
 class TvStream(val pid: Int, val streamType: Int, val codec: String, val kind: String, val lang: String, val kbps: Double, val scrambled: Boolean,
                val subs: List<TvSubEntry> = emptyList()) {
@@ -58,7 +59,7 @@ class TvMux(val packets: Long, val network: String, val tsid: Int, val services:
                     val x = st as? Map<*, *> ?: return@mapNotNull null
                     val subs = (x["subs"] as? List<*>)?.mapNotNull { e ->
                         val y = e as? Map<*, *> ?: return@mapNotNull null
-                        TvSubEntry(y.s("lang"), y.s("name"), y.s("kind"), y.b("hi"), y.b("ttx"), y.i("page"))
+                        TvSubEntry(y.s("lang"), y.s("name"), y.s("kind"), y.b("hi"), y.b("ttx"), y.i("page"), y.i("anc"))
                     } ?: emptyList()
                     TvStream(x.i("pid"), x.i("type"), x.s("codec"), x.s("kind"), x.s("lang"), (x["kbps"] as? Double) ?: 0.0, x.b("scrambled"), subs)
                 } ?: emptyList()
@@ -278,11 +279,11 @@ fun audioLabel(s: TvStream, cat: DecoderCatalog): String {
     }
 }
 
-/** One selectable subtitle track: a language entry of a stream. The phone has no subtitle renderer yet, so [supported] is false for all. */
+/** One selectable subtitle track: a language entry of a stream. DVB bitmap subtitles are rendered; teletext subtitles are not yet supported. */
 class SubtitleTrack(val pid: Int, val entry: TvSubEntry) {
     /** Stable across polls: the PID, language, page and kind. */
     val key: String get() = "$pid:${entry.lang.lowercase()}:${entry.page}:${if (entry.teletext) "t" else "d"}:${if (entry.hearing) "h" else "n"}"
-    val supported: Boolean get() = false
+    val supported: Boolean get() = !entry.teletext
 }
 
 /** The tracks of [s]: each language entry of a subtitle (DVB) or teletext stream; teletext pages that are not subtitles are left out. A stream without entries is one track. */

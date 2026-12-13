@@ -24,6 +24,10 @@ object TvNative {
     external fun nativeTvRead(buf: ByteArray, timeoutMs: Int): Int
     /** "seen\tkept\tdropped\tqueued\tstreamSeconds" */
     external fun nativeTvStats(): String
+    /** Select a DVB subtitling PID and composition/ancillary page IDs (pid -1 disables decoding). */
+    external fun nativeTvSubSelect(pid: Int, compPage: Int, ancPage: Int)
+    /** Composited DVB subtitle overlay at [clockSec]; meta (3) = {seq, width, height}. Returns 0 clear, 1 unchanged, -bytes grow, >1 bytes copied. */
+    external fun nativeTvSubFrame(clockSec: Double, meta: DoubleArray, out: ByteArray): Int
     /**
      * The newest picture of an analogue TV mode ([AnalogSource]: 0 Analog TV, 1 MAC, 2 FPV video), made by the core's receiver as on the desktop.
      * meta (6): in meta[0] the picture number shown last; out {seq, width, height, colour, untuned, field rate}. RGBA (alpha 255) into [out].

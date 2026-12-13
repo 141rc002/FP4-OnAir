@@ -3,8 +3,10 @@
 
 package io.github.adswill.onair.tv
 
+import android.graphics.Bitmap
 import android.view.Surface
 import io.github.adswill.onair.diag.AppLog
+import java.nio.ByteBuffer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,8 +28,9 @@ data class TvUiState(
     val services: List<TvService> = emptyList(),
     val selectedId: Int? = null,
     val audioPid: Int? = null,
-    /** The subtitle track chosen (by the user, else the preferred language); null = Off. The phone cannot draw it yet. */
+    /** The subtitle track chosen (by the user, else the preferred language); null = Off. */
     val subtitleKey: String? = null,
+    val subtitleBitmap: Bitmap? = null,
     val notes: List<String> = emptyList(),
     val playback: TvPlaybackStats = TvPlaybackStats(),
 ) {
@@ -44,13 +47,17 @@ class TvController(val catalog: DecoderCatalog = AndroidDecoderCatalog(), privat
     private val _state = MutableStateFlow(TvUiState(libraryLoaded = TvNative.loaded))
     val state: StateFlow<TvUiState> = _state.asStateFlow()
 
+    private data class SubStream(val pid: Int, val page: Int, val anc: Int)
+
     private val player = TvPlayer(catalog) { st -> _state.update { it.copy(playback = st) } }
     private var poll: Job? = null
+    private var subPoll: Job? = null
     private var surface: Surface? = null
     private var userPickedId: Int? = null
     private var userAudioPid: Int? = null
     /** null: the user has not chosen on this service; "": Off; else a [SubtitleTrack.key]. */
     private var userSubKey: String? = null
+    @Volatile private var activeSubStream: SubStream? = null
     private var playing: TvPlayer.Selection? = null
     private var missingSince = 0L
 
@@ -62,15 +69,21 @@ class TvController(val catalog: DecoderCatalog = AndroidDecoderCatalog(), privat
     fun setVisible(on: Boolean) {
         _state.update { it.copy(visible = on) }
         if (on) {
-            if (poll?.isActive == true) return
-            poll = scope.launch {
-                while (isActive) {
-                    refresh()
-                    delay(1000)
+            if (poll?.isActive != true) {
+                poll = scope.launch {
+                    while (isActive) {
+                        refresh()
+                        delay(1000)
+                    }
                 }
+            }
+            if (subPoll?.isActive != true) {
+                subPoll = scope.launch { runSubtitleLoop() }
             }
         } else {
             poll?.cancel(); poll = null
+            subPoll?.cancel(); subPoll = null
+            selectSubStream(null)
             stopPlayback()
         }
     }
@@ -106,10 +119,76 @@ class TvController(val catalog: DecoderCatalog = AndroidDecoderCatalog(), privat
 
     fun setVolume(v: Float, mute: Boolean) { player.volume = v.coerceIn(0f, 1f); player.muted = mute }
 
+    private fun clearSubtitleBitmap() {
+        if (_state.value.subtitleBitmap != null) _state.update { it.copy(subtitleBitmap = null) }
+    }
+
+    private fun drawSubtitleFrame(bitmaps: Array<Bitmap?>, turn: Int, buf: ByteArray, width: Int, height: Int): Int {
+        val bmp = bitmaps[turn]?.takeIf { it.width == width && it.height == height }
+            ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmaps[turn] = it }
+        bmp.copyPixelsFromBuffer(ByteBuffer.wrap(buf, 0, width * height * 4))
+        _state.update { it.copy(subtitleBitmap = bmp) }
+        return 1 - turn
+    }
+
+    private fun selectSubStream(next: SubStream?) {
+        if (next == activeSubStream) return
+        activeSubStream = next
+        if (TvNative.loaded) {
+            try {
+                if (next == null) TvNative.nativeTvSubSelect(-1, 0, 0)
+                else TvNative.nativeTvSubSelect(next.pid, next.page, next.anc)
+            } catch (e: UnsatisfiedLinkError) { AppLog.e("tv", "subtitle select failed", e) }
+        }
+        if (next == null) clearSubtitleBitmap()
+    }
+
+    private suspend fun CoroutineScope.runSubtitleLoop() {
+        val meta = DoubleArray(3)
+        var buf = ByteArray(720 * 576 * 4)
+        val bitmaps = arrayOfNulls<Bitmap>(2)
+        var turn = 0
+        var lastStream: SubStream? = null
+        while (isActive) {
+            val stream = activeSubStream
+            if (stream != lastStream) {
+                lastStream = stream
+                meta[0] = 0.0
+            }
+            val clockSec = if (TvNative.loaded && stream != null) player.currentPtsSec() else -1.0
+            if (clockSec < 0.0) {
+                meta[0] = 0.0
+                clearSubtitleBitmap()
+                delay(if (stream == null) 150 else 100)
+                continue
+            }
+            val n = try { TvNative.nativeTvSubFrame(clockSec, meta, buf) } catch (e: UnsatisfiedLinkError) {
+                AppLog.e("tv", "subtitle frame failed", e); 0
+            }
+            if (n < 0) {
+                buf = ByteArray(-n)
+                meta[0] = 0.0
+                continue
+            }
+            if (n == 0) {
+                meta[0] = 0.0
+                clearSubtitleBitmap()
+            } else if (n > 1) {
+                val w = meta[1].toInt()
+                val h = meta[2].toInt()
+                if (w > 0 && h > 0 && n >= w * h * 4 && activeSubStream == stream) {
+                    turn = drawSubtitleFrame(bitmaps, turn, buf, w, h)
+                }
+            }
+            delay(100)
+        }
+    }
+
     private fun stopPlayback() {
         playing = null
+        selectSubStream(null)
         player.stop()
-        _state.update { it.copy(playback = TvPlaybackStats()) }
+        _state.update { it.copy(playback = TvPlaybackStats(), subtitleBitmap = null) }
     }
 
     private fun refresh() {
@@ -121,6 +200,8 @@ class TvController(val catalog: DecoderCatalog = AndroidDecoderCatalog(), privat
         val notes = chosen?.let { playabilityNotes(it, audio, catalog) } ?: emptyList()
         val subPref = subPrefs.preferred
         val sub = chosen?.let { pickSubtitle(it.subtitleTracks, if (subPref == "-" || subPref.isBlank()) emptyList() else listOf(subPref), userSubKey) }
+        val nextSub = sub?.takeIf { it.supported }?.let { SubStream(it.pid, it.entry.page, it.entry.ancPage) }
+        selectSubStream(nextSub)
         _state.update { it.copy(mux = mux, services = list, selectedId = chosen?.id, audioPid = audio?.pid, subtitleKey = sub?.key, notes = notes) }
         if (!_state.value.visible) return
         if (chosen == null) {

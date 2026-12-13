@@ -23,6 +23,7 @@
 #include "dect2/tv/avsplus_dec.h"
 #include "dect2/tv/tv_dra.h"
 #include "dect2/tv/dvb_text.h"
+#include "dect2/tv/dvbsub.h"
 #include "jni_radio.h"
 
 using namespace dect2;
@@ -197,7 +198,8 @@ TFN(jstring, nativeTvServices)(JNIEnv* e, jobject) {
                 bool hi = false;
                 const std::string kind = subtitleTypeName(se, &hi);
                 o += std::string(k ? "," : "") + "{\"lang\":" + q(se.lang) + ",\"name\":" + q(isoLanguageName(se.lang)) + ",\"kind\":" + q(kind) +
-                     ",\"hi\":" + (hi ? "true" : "false") + ",\"ttx\":" + (se.teletext ? "true" : "false") + ",\"page\":" + std::to_string(se.page) + "}";
+                     ",\"hi\":" + (hi ? "true" : "false") + ",\"ttx\":" + (se.teletext ? "true" : "false") + ",\"page\":" + std::to_string(se.page) +
+                     ",\"anc\":" + std::to_string(se.ancPage) + "}";
             }
             o += "]}";
         }
@@ -287,6 +289,52 @@ TFN(jint, nativeAnalogFrame)(JNIEnv* e, jobject, jint which, jdoubleArray meta, 
     const uint8_t* src = f->rgba.data();
     for (size_t i = 0; i < bytes; i += 4) { dst[i] = (jbyte)src[i]; dst[i + 1] = (jbyte)src[i + 1]; dst[i + 2] = (jbyte)src[i + 2]; dst[i + 3] = (jbyte)0xFF; }
     e->ReleaseByteArrayElements(out, dst, 0);
+    return (jint)bytes;
+}
+
+// Select a DVB subtitling stream on the core decoder (pid -1 disables decoding).
+TFN(void, nativeTvSubSelect)(JNIEnv*, jobject, jint pid, jint compPage, jint ancPage) {
+    if (Engine* eng = onair::bridgeEngine()) eng->dvbSubtitles().setStream((int)pid, (int)compPage, (int)ancPage);
+}
+
+// Composited DVB subtitle overlay at the player's current video PTS (seconds); meta (at least 3) holds {seq, dispW, dispH}.
+// Returns 0 when nothing should be shown (meta reset), 1 when the currently displayed seq is unchanged, -(bytes needed) when out is too small,
+// or bytes copied (premultiplied RGBA matching Android ARGB_8888) when a new display set was rendered.
+TFN(jint, nativeTvSubFrame)(JNIEnv* e, jobject, jdouble clockSec, jdoubleArray meta, jbyteArray out) {
+    Engine* eng = onair::bridgeEngine();
+    if (!eng || !meta || !out || e->GetArrayLength(meta) < 3) return 0;
+    if (clockSec < 0.0) {
+        jdouble clr[3] = {0, 0, 0};
+        e->SetDoubleArrayRegion(meta, 0, 3, clr);
+        return 0;
+    }
+    jdouble m[3] = {0, 0, 0};
+    e->GetDoubleArrayRegion(meta, 0, 1, m);
+    const uint64_t lastSeq = m[0] > 0 ? (uint64_t)m[0] : 0;
+    std::shared_ptr<const DvbSubDisplay> d = eng->dvbSubtitles().displayAt((double)clockSec);
+    if (!d || d->regions.empty() || d->dispW <= 0 || d->dispH <= 0) {
+        jdouble clr[3] = {0, 0, 0};
+        e->SetDoubleArrayRegion(meta, 0, 3, clr);
+        return 0;
+    }
+    m[0] = (double)d->seq; m[1] = (double)d->dispW; m[2] = (double)d->dispH;
+    e->SetDoubleArrayRegion(meta, 0, 3, m);
+    if (d->seq != 0 && d->seq == lastSeq) return 1;
+    const uint64_t totalBytes = (uint64_t)d->dispW * (uint64_t)d->dispH * 4ULL;
+    if (totalBytes > (16ULL << 20)) return 0;
+    const size_t bytes = (size_t)totalBytes;
+    if ((size_t)e->GetArrayLength(out) < bytes) return -(jint)bytes;
+    std::vector<uint8_t> rgba;
+    dvbSubComposite(*d, rgba);
+    if (rgba.size() < bytes) return 0;
+    // Android Bitmap.Config.ARGB_8888 expects premultiplied alpha.
+    for (size_t i = 0; i < bytes; i += 4) {
+        const unsigned a = rgba[i + 3];
+        rgba[i]     = (uint8_t)((rgba[i] * a + 127) / 255);
+        rgba[i + 1] = (uint8_t)((rgba[i + 1] * a + 127) / 255);
+        rgba[i + 2] = (uint8_t)((rgba[i + 2] * a + 127) / 255);
+    }
+    e->SetByteArrayRegion(out, 0, (jsize)bytes, reinterpret_cast<const jbyte*>(rgba.data()));
     return (jint)bytes;
 }
 
