@@ -214,8 +214,7 @@ struct PagerReceiver::Impl {
     Pat flexPat[kVar];                     // FLEX sync 1 (1600 baud)
     double lockScale = 1;                  // the symbol period variant of this lock
     // peak search
-    int peakH = -1; int hold = 0, extra = 0;
-    int64_t improved = 0;                  // when one of the variants got better last
+    int peakH = -1; int hold = 0;
     Hit best[kVar];                        // per symbol period variant: its hit and the largest soft score it reached
     double top[kVar] = {};
     // lock
@@ -597,19 +596,11 @@ struct PagerReceiver::Impl {
         return r;
     }
 
-    // With a baud error the best instants of the periods lie up to a quarter of a symbol apart, after or before the nominal one's: the search goes on
-    // while one of them still improves, for at most one more symbol.
-    bool stillRising(int h) {
-        const double s = h == 3 ? 30.0 : pat[h][kNomVar].sps;
-        if (extra >= (int)s || (double)(cur - improved) > 0.2 * s) return false;
-        extra++;
-        return true;
-    }
     int holdFor(int h) const { return (int)std::ceil((h == 3 ? 30.0 : pat[h][kNomVar].sps) * 0.6); }
     void keep(const Hit& c, int h) {
         if (!c.ok) return;
         Hit& b = best[c.var];
-        if (!b.ok || hitKey(c, h) > hitKey(b, h)) { b = c; improved = cur; }
+        if (!b.ok || hitKey(c, h) > hitKey(b, h)) b = c;
         top[c.var] = std::max(top[c.var], c.score);
     }
     // The symbol period of this transmitter: the nominal one unless another matches clearly better. The score falls in proportion to the
@@ -637,7 +628,7 @@ struct PagerReceiver::Impl {
                 if (c.ok && vr == kNomVar && !best[kNomVar].ok) hold = holdFor(peakH);   // the nominal period gets its whole search window
                 keep(c, peakH);
             }
-            if (--hold <= 0 && !stillRising(peakH)) { const int hh = peakH; peakH = -1; startLock(hh, pickVariant()); }
+            if (--hold <= 0) { const int hh = peakH; peakH = -1; startLock(hh, pickVariant()); }
             return;
         }
         if (cur < 4000) return;
@@ -657,7 +648,7 @@ struct PagerReceiver::Impl {
                 keep(c, h);
             }
             if (!any) continue;
-            peakH = h; extra = 0;
+            peakH = h;
             hold = holdFor(h);
             return;
         }
