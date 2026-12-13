@@ -82,8 +82,9 @@ class TvServicesTest {
         val privAac = TvStream(1, 6, "AAC", "audio", "", 0.0, false)
         assertEquals(AudioFormat.AAC_LATM, audioFormatOf(privAac, byteArrayOf(0x56, 0xE1.toByte())))
         assertEquals(AudioFormat.AAC_ADTS, audioFormatOf(privAac, byteArrayOf(0xFF.toByte(), 0xF1.toByte())))
-        assertNull(audioFormatOf(TvStream(1, 6, "AC-4", "audio", "", 0.0, false)))
-        assertTrue(audioPlayability(TvStream(1, 6, "AC-4", "audio", "", 0.0, false), typical) is Playability.NotHandled)
+        assertEquals(AudioFormat.AC4, audioFormatOf(TvStream(1, 6, "AC-4", "audio", "", 0.0, false)))
+        assertTrue(audioPlayability(TvStream(1, 6, "AC-4", "audio", "", 0.0, false), typical) is Playability.NoDecoder)
+        assertTrue(audioPlayability(TvStream(1, 6, "MPEG-H", "audio", "", 0.0, false), typical) is Playability.NotHandled)
         assertTrue(videoPlayability(TvStream(1, 0x42, "AVS", "video", "", 0.0, false), typical) is Playability.NotHandled)
     }
 
@@ -94,6 +95,7 @@ class TvServicesTest {
         }
         val avs = TvStream(1, 0x42, "AVS", "video", "", 0.0, false)
         val ac3 = TvStream(2, 6, "AC-3", "audio", "", 0.0, false)
+        val ac4 = TvStream(3, 6, "AC-4", "audio", "eng", 0.0, false)
         assertTrue(videoPlayability(avs, withAddon()) is Playability.NotHandled)
         assertTrue(videoPlayability(avs, withAddon("ac3")) is Playability.NotHandled)   // another decoder of the add-on is no AVS+
         assertEquals(ADDON_DECODER, (videoPlayability(avs, withAddon("avsplus")) as Playability.Plays).decoder)
@@ -101,6 +103,8 @@ class TvServicesTest {
         assertTrue(audioPlayability(ac3, withAddon()) is Playability.NoDecoder)
         assertEquals(ADDON_DECODER, (audioPlayability(ac3, withAddon("ac3")) as Playability.Plays).decoder)
         assertTrue(audioPlayability(ac3, withAddon("eac3")) is Playability.NoDecoder)
+        assertTrue(audioPlayability(ac4, withAddon()) is Playability.NoDecoder)
+        assertEquals(ADDON_DECODER, (audioPlayability(ac4, withAddon("ac4")) as Playability.Plays).decoder)
         // the phone's own decoder is preferred
         assertEquals("dec.audio/ac3", (audioPlayability(ac3, object : DecoderCatalog {
             override fun decoderFor(mime: String) = "dec.$mime"
