@@ -58,6 +58,12 @@ public:
     bool playing() const;               // false while (re)buffering
     // Playback only begins once this many frames are queued (and again after an underrun).
     void setStartThreshold(int frames);
+    // A receiver's sound: while the radio delivers unevenly (BurstyInput) playback starts, and starts again, with at least
+    // BurstyInput::kStartMs queued. Not for tones, recordings or TV.
+    void setReceiveRole(bool r);
+    bool bursty() const;                // the receive role, and such a radio is open
+    // How many queued frames mean "too far behind, throw it away": `normal`, or more while bursty()
+    int catchUpFrames(int normal) const;
 
     struct Impl;
 

@@ -399,9 +399,9 @@ void CquamReceiver::feed(const cf32* x, size_t n) {
         tap(m.tapL.data(), m.tapR.data(), frames);
     }
     if (m.silent.load()) return;
-    if (!m.out) { m.out = std::make_unique<AudioOut>(); m.out->start((int)kFs); m.out->setStartThreshold((int)kFs / 10); }
+    if (!m.out) { m.out = std::make_unique<AudioOut>(); m.out->start((int)kFs); m.out->setReceiveRole(true); m.out->setStartThreshold((int)kFs / 10); }
     m.out->setVolume(m.volume.load()); m.out->setMuted(m.muted.load());
-    if (m.out->bufferedFrames() > (int)kFs / 2) m.out->flush();   // the radio's clock runs ahead of the sound card: catch up
+    if (m.out->bufferedFrames() > m.out->catchUpFrames((int)kFs / 2)) m.out->flush();   // the radio's clock runs ahead of the sound card: catch up
     if (!m.out->playing()) m.out->setStartThreshold((int)kFs / 10);
     m.out->write(m.pcm.data(), (int)frames);
 }

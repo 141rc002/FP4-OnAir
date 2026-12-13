@@ -3,6 +3,7 @@
 
 #include "audioout_impl.h"
 #include "dect2/common/diag.h"
+#include "dect2/audio/bursty_input.h"
 #include "dect2/audio/audio_rec.h"
 #include "dect2/audio/clip_ring.h"
 #include "dect2/audio/audio_mirror.h"
@@ -150,7 +151,9 @@ void AudioOut::Impl::render(float* out, uint32_t nFrames) {
     const uint64_t avail = wr - rd;
     const int C = channels;
     if (!playing) {
-        if ((int)avail >= startThreshold.load()) { playing = true; startThreshold = 38400; } // resume after an underrun once 0.8 s are buffered
+        const bool bursty = receive.load(std::memory_order_relaxed) && BurstyInput::active();
+        const int need = bursty ? std::max(startThreshold.load(), rate.load(std::memory_order_relaxed) / 1000 * BurstyInput::kStartMs) : startThreshold.load();
+        if ((int)avail >= need) { playing = true; if (!bursty) startThreshold = 38400; } // resume after an underrun once 0.8 s are buffered
     }
     uint32_t n = 0;
     if (playing) {
@@ -203,6 +206,7 @@ bool AudioOut::start(int rate, int channels) {
         }
     }
 #endif
+    p_->rate = rate;
     p_->cleanup.prepare(rate);
     p_->control.prepare(rate);
     { const int lat = AudioControlConfig::global().get().latencyMs; if (lat != 300) p_->startThreshold = std::max(480, rate / 1000 * lat); }   // the user's choice; modes that set their own threshold after start() keep it
@@ -322,5 +326,8 @@ void AudioOut::setMuted(bool m) { p_->muted = m; }
 int AudioOut::underruns() const { return p_->underruns.load(); }
 bool AudioOut::playing() const { return p_->playing.load(); }
 void AudioOut::setStartThreshold(int f) { p_->startThreshold = f; }
+void AudioOut::setReceiveRole(bool r) { p_->receive = r; }
+bool AudioOut::bursty() const { return p_->receive.load(std::memory_order_relaxed) && BurstyInput::active(); }
+int AudioOut::catchUpFrames(int normal) const { return bursty() ? std::max(normal, rate_ / 1000 * BurstyInput::kCatchUpMs) : normal; }
 
 } // namespace dect2

@@ -2167,6 +2167,9 @@ if(DECT2_BUILD_TESTS)
   add_executable(test_simtx tests/net/test_simtx.cpp)   # SimTX protocol, receiver source and station list against a fake server
   target_link_libraries(test_simtx PRIVATE dect2core)
   add_test(NAME simtx COMMAND test_simtx)
+  add_executable(test_bursty_input tests/audio/test_bursty_input.cpp)   # the larger sound buffer while a radio delivers unevenly
+  target_link_libraries(test_bursty_input PRIVATE dect2core)
+  add_test(NAME bursty_input COMMAND test_bursty_input)
   add_executable(test_hpsdr1 tests/net/test_hpsdr1.cpp)
   target_link_libraries(test_hpsdr1 PRIVATE dect2core)
   add_test(NAME native_hpsdr1 COMMAND test_hpsdr1)

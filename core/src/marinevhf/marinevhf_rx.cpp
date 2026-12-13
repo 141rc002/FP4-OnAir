@@ -408,7 +408,7 @@ struct MarineVhfReceiver::Impl {
     void audioWrite(int key, const float* x, size_t n) {
         if (silent.load()) return;
         std::lock_guard<std::mutex> lk(audioMu);
-        if (!audioOut) { audioOut = std::make_unique<AudioOut>(); audioOut->start(48000); audioOut->setStartThreshold(48000 / 4); }
+        if (!audioOut) { audioOut = std::make_unique<AudioOut>(); audioOut->start(48000); audioOut->setReceiveRole(true); audioOut->setStartThreshold(48000 / 4); }
         audioOut->setVolume(volume.load()); audioOut->setMuted(muted.load());
         if (key != lastAudioKey) { audioOut->flush(); lastAudioKey = key; }
         if (audioOut->bufferedFrames() > 48000 * 3 / 2) audioOut->flush();

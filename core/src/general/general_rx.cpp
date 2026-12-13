@@ -880,9 +880,9 @@ struct GeneralReceiver::Impl {
         pcm.clear();
         if (stereoOut) for (size_t i = 0; i < stL.size(); i++) { pcm.push_back(stL[i]); pcm.push_back(stR[i]); }
         else for (float v : aud) { pcm.push_back(v); pcm.push_back(v); }
-        if (!out) { out = std::make_unique<AudioOut>(); out->start((int)kGeneralAudioRate); out->setStartThreshold((int)kGeneralAudioRate / 10); }
+        if (!out) { out = std::make_unique<AudioOut>(); out->start((int)kGeneralAudioRate); out->setReceiveRole(true); out->setStartThreshold((int)kGeneralAudioRate / 10); }
         out->setVolume(volume.load()); out->setMuted(muted.load());
-        if (out->bufferedFrames() > (int)kGeneralAudioRate / 2) out->flush();   // the radio's clock runs ahead of the sound card: catch up
+        if (out->bufferedFrames() > out->catchUpFrames((int)kGeneralAudioRate / 2)) out->flush();   // the radio's clock runs ahead of the sound card: catch up
         if (!out->playing()) out->setStartThreshold((int)kGeneralAudioRate / 10);
         out->write(pcm.data(), (int)(pcm.size() / 2));
     }

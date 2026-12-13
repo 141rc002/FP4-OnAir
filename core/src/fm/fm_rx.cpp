@@ -421,7 +421,7 @@ struct FmReceiver::Impl {
         subs.configure(fm);
         ready = true;
         reset();
-        if (!silent && !audio) { audio = std::make_unique<AudioOut>(); audio->start(kAudioRate); audio->setStartThreshold(kAudioRate / 5); applyAudio(); }
+        if (!silent && !audio) { audio = std::make_unique<AudioOut>(); audio->start(kAudioRate); audio->setReceiveRole(true); audio->setStartThreshold(kAudioRate / 5); applyAudio(); }
     }
 
     // the channel filter, passing +-pass Hz; the last stage is down by pass + 80 kHz (190 kHz for the standard 110)
@@ -721,12 +721,14 @@ struct FmReceiver::Impl {
             }
             for (size_t i = 0; i < lr48.size(); i++) { inter[2 * i] = outL[i]; inter[2 * i + 1] = outR[i]; }
             if (audio && !lr48.empty()) {
-                // the radio's clock and the sound card's differ by a few ppm: keep the queue near 0.2 s by adding or removing one frame per block
+                // the radio's clock and the sound card's differ by a few ppm: keep the queue near 0.2 s (0.45 s with an uneven radio) by adding or
+                // removing one frame per block
                 int frames = (int)lr48.size();
                 if (audio->playing()) {
                     const int queued = audio->bufferedFrames();
-                    if (queued > 14400 && frames > 1) frames--;
-                    else if (queued < 4800 && frames > 0) { inter.push_back(inter[inter.size() - 2]); inter.push_back(inter[inter.size() - 2]); frames++; }
+                    const bool uneven = audio->bursty();
+                    if (queued > (uneven ? 28800 : 14400) && frames > 1) frames--;
+                    else if (queued < (uneven ? 14400 : 4800) && frames > 0) { inter.push_back(inter[inter.size() - 2]); inter.push_back(inter[inter.size() - 2]); frames++; }
                 }
                 audio->write(inter.data(), frames);
             }

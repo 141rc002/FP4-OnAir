@@ -794,7 +794,7 @@ struct AirbandReceiver::Impl {
         if (silent.load()) return;
         pcm.clear();
         up.process(mix.data(), n, pcm);
-        if (!audioOut) { audioOut = std::make_unique<AudioOut>(); audioOut->start(48000); audioOut->setStartThreshold(48000 / 4); }
+        if (!audioOut) { audioOut = std::make_unique<AudioOut>(); audioOut->start(48000); audioOut->setReceiveRole(true); audioOut->setStartThreshold(48000 / 4); }
         audioOut->setVolume(volume.load()); audioOut->setMuted(muted.load());
         if (audioOut->bufferedFrames() > 48000 * 3 / 2) audioOut->flush();
         audioOut->write(pcm.data(), (int)(pcm.size() / 2));

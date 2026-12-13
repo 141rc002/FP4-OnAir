@@ -5,6 +5,7 @@
 // ad-hoc site (the station's callsign and position from Settings > Location), TLS to the game server (argon.simtx.net:5556 by default).
 // A retune is one ReceiverRetune frame (about 120 ms); a new sample rate needs a new session, so the source is reopened for it.
 #include "../net/tls_stream.h"
+#include "dect2/audio/bursty_input.h"
 #include "dect2/common/diag.h"
 #include "dect2/net/simtx.h"
 #include "dect2/net/simtx_account.h"
@@ -25,6 +26,7 @@ namespace native {
 
 namespace {
 constexpr int kConnectMs = 8000;
+constexpr double kReportSec = 60;   // one line about the delivery per minute
 constexpr int kStallMs = 4000;   // no frame for this long: the session is taken as lost (the server sends a block every 40 ms at most)
 
 // a rate the server takes (24 k to 2.4 Msps, whole samples per second)
@@ -118,6 +120,8 @@ protected:
         sentRate_ = rs.sampleRate;
         lastSeq_ = 0;
         requested_ = s.sampleRate;
+        meter_.reset();
+        if (!bursty_) bursty_ = std::make_unique<BurstyInput>();
         {
             std::lock_guard<std::mutex> lk(mu_);
             if (st_) st_->setReceiveTimeout(kStallMs);
@@ -139,6 +143,7 @@ protected:
         std::lock_guard<std::mutex> lk(mu_);
         if (st_) st_->shutdown();
         st_.reset();
+        bursty_.reset();
     }
     void streamLoop() override {
         std::string body;
@@ -149,6 +154,7 @@ protected:
             if (!simtx::parseServerFrame(body, m)) break;
             if (!handle(m)) break;
         }
+        reportDelivery();
         if (run_) {
             DIAG(612904, "The connection to the SimTX server %s was lost, so the source tries to reconnect.", addr_.c_str());
             fprintf(stderr, "SimTX: lost the connection to %s\n", addr_.c_str());
@@ -167,6 +173,8 @@ private:
             if (m.sequence > 0) lastSeq_ = m.sequence;
             lastN_ = simtx::iqToComplex(m.samples, m.scale, format_, conv_);
             push(conv_.data(), lastN_);
+            meter_.add(std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(), lastN_, rate_);
+            if (meter_.seconds() >= kReportSec) reportDelivery();
             return true;
         }
         case simtx::ServerMsg::Descriptor:
@@ -186,6 +194,15 @@ private:
         default:
             return true;
         }
+    }
+    // how unevenly the blocks came: shows whether BurstyInput::kStartMs of sound is enough
+    void reportDelivery() {
+        if (meter_.blocks() > 1) {
+            fprintf(stderr, "SimTX: %zu blocks in %.0f s (%zu to %zu samples), longest gap %.0f ms, needs %.0f ms of buffer (%d ms kept)\n", meter_.blocks(), meter_.seconds(),
+                    meter_.smallest(), meter_.largest(), meter_.longestGapMs(), meter_.needMs(), BurstyInput::kStartMs);
+            fflush(stderr);
+        }
+        meter_.reset();
     }
     bool readFrame(std::string& body) {
         char b[65536];
@@ -209,6 +226,8 @@ private:
     std::string addr_;
     std::mutex mu_;
     std::unique_ptr<TlsStream> st_;
+    std::unique_ptr<BurstyInput> bursty_;
+    BurstMeter meter_;
     simtx::Framer framer_;
     std::string pending_;
     std::vector<cf32> conv_;

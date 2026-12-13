@@ -65,6 +65,7 @@ OnAir speaks SimTX protocol v25, from the [published API](https://wiki.simtx.net
 
 - **Connection:** TLS through the system's own library (Secure Transport on macOS, Schannel on Windows, OpenSSL on Linux).
 - **Receiving:** a receiver session (role 1) streams IqBlocks.
+- **Sound:** the blocks arrive unevenly, so the radio modes (FM, AM, SSB, airband and the like) keep at least 400 ms of sound queued while SimTX is the radio. Once a minute the log says how uneven the blocks were and how much buffer they needed.
 - **Station list:** a separate control session (role 4) asks for `ListStations`.
 - **Identity:** OnAir names itself honestly in the hello, as `OnAir SDR` with its version.
 
