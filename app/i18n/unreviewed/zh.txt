@@ -191,3 +191,9 @@ Station logo
 receiving, %d %%
 RDS2 applications
 RDS2 file
+No HDC encoder is installed: the sound goes out on the analog signal only, the digital programmes are silent.
+No HDC encoder is installed: MA3 has no analog sound, so nothing is heard.
+HDC encoder found: the digital programmes carry your sound
+HDC encoder not usable
+No HDC encoder: only the analog signal carries your sound.
+How to add it

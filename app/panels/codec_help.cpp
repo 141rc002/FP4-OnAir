@@ -87,7 +87,7 @@ Text textOf(CodecHelp c) {
                 "stations, program data and pictures are shown without it. When you build the HDC-patched FAAD2 yourself (the open-source nrsc5 project "
                 "publishes the patch), OnAir SDR loads it and plays the program you select (HD1, HD2 ...). Whether you may use HDC depends on the "
                 "patent and licence rules where you live, and listening to radio services is regulated in many countries: check them first. "
-                "OnAir SDR has only been tested against a stand-in library, not a real one.",
+                "OnAir SDR has only been tested against a stand-in library, not a real one. Sending HD Radio sound needs another library, an HDC encoder: see the full instructions.",
 #if defined(__APPLE__)
                 "Build it yourself (full steps in docs/CODECS.md):\n"
                 "  brew install cmake git\n  git clone https://github.com/theori-io/nrsc5\n  git clone https://github.com/knik0/faad2\n"

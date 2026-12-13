@@ -12902,3 +12902,9 @@ Station logo	电台标志
 receiving, %d %%	正在接收，%d %%
 RDS2 applications	RDS2 应用
 RDS2 file	RDS2 文件
+No HDC encoder is installed: the sound goes out on the analog signal only, the digital programmes are silent.	未安装 HDC 编码器：声音仅通过模拟信号发送，数字节目无声。
+No HDC encoder is installed: MA3 has no analog sound, so nothing is heard.	未安装 HDC 编码器：MA3 没有模拟声音，因此听不到任何声音。
+HDC encoder found: the digital programmes carry your sound	已找到 HDC 编码器：数字节目会携带您的声音
+HDC encoder not usable	HDC 编码器无法使用
+No HDC encoder: only the analog signal carries your sound.	没有 HDC 编码器：只有模拟信号携带您的声音。
+How to add it	如何添加

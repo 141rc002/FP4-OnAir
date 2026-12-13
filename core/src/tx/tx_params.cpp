@@ -507,13 +507,25 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
             amssRows(v, "cquam.stereo=1");   // both use the carrier's phase: plain AM only
         }
         else if (id == "hdr") add(v, {
-            S(SET(pick("hdr.waveform", "Waveform", "MP1 and MP3 are the hybrid FM forms (MP3 adds a third programme); MA1 is hybrid AM, MA3 all-digital AM.", 0, {"MP1 (FM)", "MP3 (FM)", "MA1 (AM)", "MA3 (AM)"}, 0, {0, 2, 1, 3}),
+            S(SET(pick("hdr.waveform", "Waveform", "MP1, MP3 and MP11 are the hybrid FM forms (MP3 adds a third programme, MP11 a fourth); MA1 is hybrid AM, MA3 all-digital AM.", 0, {"MP1 (FM)", "MP3 (FM)", "MA1 (AM)", "MA3 (AM)", "MP11 (FM)"}, 0, {0, 2, 1, 3, 4}),
                   [](TxRequest& r, double x) { r.synth.modeOpt[0] = (int)x; })),
             TT(text("hdr.name", "Station name", "The station name the receiver shows (up to 12 characters).", TxPField::Name), "MY STATION"),
             text("hdr.title", "Song title", "The title in the first programme's song data.", TxPField::Text),
             text("hdr.artist", "Artist", "The artist in the first programme's song data.", TxPField::Dest),
-            META(file("hdr.logo", "Logo image", "A PNG or JPEG of at most 64 KB, sent as the first programme's picture. Empty: the built-in logo."), "a file of the test machine; tests/tx/test_tx.cpp sends one"),
+            META(text("hdr.slogan", "Slogan", "Sent as the station's slogan and its message (up to 95 characters).", TxPField::Network), "one of many station messages, not in every probe; tests/tx/test_tx.cpp reads it back"),
+            TT(text("hdr.call", "Call sign", "The four letters of the station.", TxPField::Callsign), "KQED"),
+            META(logoFile("hdr.logo", "Logo image", "A PNG or JPEG of at most 64 KB, sent as the first programme's picture. Empty: the built-in logo."), "a file of the test machine; tests/tx/test_tx.cpp sends one"),
         });
+        if (id == "hdr") {
+            audioSource(v);
+            add(v, {
+                custom("hdr.enc", "HDC encoder", "Whether the encoder for the digital sound was found, and how to add it."),
+                META(A(W(pick("hdr.split", "Sound bit rates", "How the two FM programmes share the main channel.", 0, {"HD1 48, HD2 32 kbit/s", "HD1 64, HD2 16 kbit/s"}), "hdr.waveform=0|1|4"), TxPGroup::Audio),
+                     "only with the user-installed HDC encoder (tests/hdr/test_hdr_hdc_enc.cpp)"),
+                A(W(SET(num("hdr.digital", "Digital level", "The digital sidebands against the analog FM. -20 dB is the original level; US stations may use up to -10 dB.", "dB", -20, -20, -10, "%.0f"),
+                        [](TxRequest& r, double x) { r.synth.modeVal[0] = -(x + 20); }), "hdr.waveform=0|1|4"), TxPGroup::Modulation),
+            });
+        }
         for (auto& d : v) d.probeSec = 3.0;   // the SDC and the text come once a superframe (1.2 s)
         // CDR sends its built-in demo programme: nothing to type
         break;

@@ -117,7 +117,7 @@ std::vector<TxModeSpec> makeTxTable() {
            0, 1e6, false, 250e3),
         mk("loraaprs", "LoRa APRS", 22, "LoRa APRS frames: '<' 0xFF 0x01 + a TNC2 packet (tx_payload.cpp); no callsign: the 70 cm test scene's stations",
            "preset EU / PL / UK / 915 MHz or own SF, bandwidth, coding rate, preamble, sync word, CRC (txLoraAprsRadio)", "tests/tx/test_tx_loraaprs.cpp"),
-        mk("hdr", "HD Radio", 23, "makeHdrSynth, station and song data with filler audio packets", "waveform MP1 / MP3 / MA1 / MA3, station name, song title, artist, logo",
+        mk("hdr", "HD Radio", 23, "makeHdrSynth, station and song data, sound on the analog host and through a user-installed HDC encoder", "waveform MP1 / MP3 / MP11 / MA1 / MA3, station name, slogan, song title, artist, logo, audio",
            "tests/tx/test_tx.cpp (texts and logo through the receiver; sound is not encoded)"),
         mk("cdr", "CDR", 24, "makeCdrSynth", kOpt, kUnv),
         mk("pager", "Pagers (POCSAG / FLEX)", 25, "makePagerSynth, FM on a 25 kHz channel", "mix / POCSAG / FLEX, speed, polarity (pager_gen.h)", kTrip),
@@ -393,6 +393,7 @@ bool txModeNeedsAudio(const TxModeSpec& m, const TxRequest& r) {
     if (id == "fm" || id == "airband" || id == "qo100") return true;
     if (id == "atv") return r.audioSrc == 0 || r.audioSrc == 1;
     if (id == "drm") return r.audioSrc == 0 || r.audioSrc == 1;   // live sound, coded by the DRM AAC encoder
+    if (id == "hdr") return r.audioSrc == 0 || r.audioSrc == 1;
     if (id == "cquam") return r.audioSrc == 0 || r.audioSrc == 1;   // AM stereo of the microphone or a file
     if ((id == "m17" || id == "freedv") && txCanEncodeVoice(m)) return true;
     return false;

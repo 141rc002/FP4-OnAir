@@ -155,7 +155,8 @@ std::vector<uint8_t> audioPdu(const AudioPduSpec& s, std::vector<uint8_t>& psd) 
     int at = header + room;
     for (int i = 0; i < count; i++) {
         const int len = s.packetBytes[(size_t)i];
-        std::fill(d.begin() + at, d.begin() + at + len, s.fill);
+        if (s.packets) std::copy_n((*s.packets)[(size_t)i].begin(), len, d.begin() + at);
+        else std::fill(d.begin() + at, d.begin() + at + len, s.fill);
         d[(size_t)(at + len)] = audioCrc8(d.data() + at, (size_t)len);
         putBits(d.data() + kFixedHeader, i * lc, lc, (unsigned)(at + len));
         at += len + 1;

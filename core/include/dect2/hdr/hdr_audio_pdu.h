@@ -22,6 +22,7 @@ struct AudioPduSpec {
     int pduSeq = 0, latency = 0, seq = 0;               // seq: number of the first audio packet, 0..63
     std::vector<int> packetBytes;                       // length of each packet without its CRC byte, at most kMaxAudioPackets of them
     uint8_t fill = 0;                                   // the value of every audio byte
+    const std::vector<std::vector<uint8_t>>* packets = nullptr;   // real packets instead; packetBytes holds their lengths
     int psdRoom = 0;                                    // bytes reserved for PSD
     int blend = -1;                                     // blend control; -1: 1 (no analog delay) for the main program, 0 for the others
     int gain = 0;                                       // digital audio gain in dB, -8..6 (core stream), or the delay of another stream

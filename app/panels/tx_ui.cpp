@@ -55,6 +55,8 @@ namespace {
     N_("Logo image"),
     N_("A PNG or JPEG of at most 64 KB, sent as the first programme's picture. Empty: the built-in logo."),
     N_("The logo must be a PNG or JPEG file of at most 64 KB: the built-in logo is sent."),
+    N_("No HDC encoder is installed: the sound goes out on the analog signal only, the digital programmes are silent."),
+    N_("No HDC encoder is installed: MA3 has no analog sound, so nothing is heard."),
     N_("this mode has no transmit generator"),
     N_("TX VGA 0 to 47 dB; the +14 dB amplifier has its own switch"),
     N_("the AD9361's TX attenuation shown as a gain: -89.75 dB (least power) to 0 dB (most)"),

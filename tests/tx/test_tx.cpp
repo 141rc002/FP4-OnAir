@@ -691,13 +691,13 @@ static void hdrPayloadRoundTrips() {
         std::ofstream f(logoPath, std::ios::binary);
         f.write(reinterpret_cast<const char*>(logo.data()), (std::streamsize)logo.size());
     }
-    const struct { int opt; const char* name; } waves[] = {{0, "MP1"}, {2, "MP3"}, {1, "MA1"}, {3, "MA3"}};
+    const struct { int opt; const char* name; } waves[] = {{0, "MP1"}, {2, "MP3"}, {1, "MA1"}, {3, "MA3"}, {4, "MP11"}};
     const double rate = 2e6;
     const HdrTestContent& tc = hdrTestContent();
     for (const auto& w : waves) {
         TxRequest r;
         r.modeId = "hdr"; r.synth.modeOpt[0] = w.opt;
-        r.name = "KTEST HD"; r.text = "My Own Song"; r.dest = "The Testers"; r.file = logoPath;
+        r.name = "KTEST HD"; r.text = "My Own Song"; r.dest = "The Testers"; r.logo = logoPath; r.network = "Own words"; r.callsign = "KQED";
         std::string err;
         auto gen = makeTxGenerator(*txModeById("hdr"), r, rate, err);
         CHECK(gen != nullptr, "hdr generator: %s", err.c_str());
@@ -715,11 +715,12 @@ static void hdrPayloadRoundTrips() {
             if (!rx.telemetry(t, seq)) continue;
             seq = t.seq;
             for (const auto& p : t.programs) if (p.number == 0 && p.psdCount) { title = p.title; artist = p.artist; }
-            if (!t.stationName.empty() && !title.empty() && rx.lotBytes(tc.artPort, tc.artLot, img)) break;
+            if (!t.stationName.empty() && !t.slogan.empty() && !t.callSign.empty() && !title.empty() && rx.lotBytes(tc.artPort, tc.artLot, img)) break;
         }
         printf("  hdr %s payload: '%s', '%s' by '%s', picture %zu bytes\n", w.name, t.stationName.c_str(), title.c_str(), artist.c_str(), img.size());
         CHECK(t.modeName == w.name, "hdr: waveform %s received as %s", w.name, t.modeName.c_str());
         CHECK(t.stationName == "KTEST HD", "hdr %s: station name '%s'", w.name, t.stationName.c_str());
+        CHECK(t.slogan == "Own words" && t.callSign == "KQED", "hdr %s: slogan '%s' call sign '%s'", w.name, t.slogan.c_str(), t.callSign.c_str());
         CHECK(title == "My Own Song" && artist == "The Testers", "hdr %s: title '%s' artist '%s'", w.name, title.c_str(), artist.c_str());
         CHECK(img == logo, "hdr %s: logo %zu bytes, %zu sent", w.name, img.size(), logo.size());
     }

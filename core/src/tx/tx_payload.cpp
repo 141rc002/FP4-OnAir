@@ -14,6 +14,7 @@
 #include "dect2/cquam/cquam_gen.h"
 #include "dect2/cquam/cquam_rx.h"
 #include "dect2/hdr/hdr_gen.h"
+#include "dect2/hdr/hdr_hdc_enc.h"
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -726,7 +727,7 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         return makeDabSynth(tc, s, rate);
     }
 
-    if (m.stdMode == 23) {   // HD Radio: station name, HD1's song title and artist, and its logo; an empty field keeps the demo content
+    if (m.stdMode == 23) {   // HD Radio: the station's texts, HD1's song and logo, the sound; an empty text keeps the demo content
         constexpr size_t kLogoMax = 65536;   // the data carousel moves about 1 KB/s: a larger picture takes minutes to arrive
         // the texts go on the air as ISO-8859-1, the panel types UTF-8; what Latin-1 has not becomes '?'
         auto latin1 = [](const std::string& u, size_t max) {
@@ -743,8 +744,11 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         if (!r.name.empty()) c.name = c.longName = c.programs[0].sigName = latin1(r.name, 12);
         if (!r.text.empty()) c.programs[0].title = latin1(r.text, 120);
         if (!r.dest.empty()) c.programs[0].artist = latin1(r.dest, 120);
-        if (!r.file.empty()) {
-            std::ifstream in(std::filesystem::u8path(r.file), std::ios::binary);
+        if (r.callsign.size() >= 4) c.callSign = upper(r.callsign).substr(0, 4);
+        if (!r.network.empty()) { c.slogan = latin1(r.network, 95); c.message = c.slogan; }
+        std::string note;
+        if (!r.logo.empty()) {
+            std::ifstream in(std::filesystem::u8path(r.logo), std::ios::binary);
             std::vector<uint8_t> b(kLogoMax + 1);
             in.read(reinterpret_cast<char*>(b.data()), (std::streamsize)b.size());
             b.resize((size_t)in.gcount());
@@ -752,8 +756,25 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
             const bool jpeg = b.size() > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
             const bool ok = (png || jpeg) && b.size() <= kLogoMax;
             if (ok) { c.logo = std::move(b); c.artName = png ? "logo.png" : "logo.jpg"; }
-            const_cast<TxRequest&>(r).fileNote = ok ? "" : "The logo must be a PNG or JPEG file of at most 64 KB: the built-in logo is sent.";
+            if (!ok) note = "The logo must be a PNG or JPEG file of at most 64 KB: the built-in logo is sent.";
         }
+        const bool coder = hdr::hdcEncoderAvailable(), live = r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1);
+        c.soundSplit = (int)r.o("hdr.split", 0);
+        if (live) { auto pull = r.pullAudio; c.pull48k = [pull](float* st, int n) { pull(st, n); }; }
+        else if (r.audioSrc == 3) c.pull48k = [](float* st, int n) { std::memset(st, 0, (size_t)n * 2 * sizeof(float)); };
+        else if (r.audioSrc == 2 && coder) {
+            const double step = 2 * M_PI * (r.toneHz > 0 ? r.toneHz : 1000) / 48000;
+            c.pull48k = [step, ph = 0.0](float* st, int n) mutable {
+                for (int i = 0; i < n; i++) { st[2 * i] = st[2 * i + 1] = 0.5f * (float)std::sin(ph); ph = std::fmod(ph + step, 2 * M_PI); }
+            };
+        }
+        if (c.pull48k && r.network.empty()) c.slogan = c.message = c.name;     // the demo's texts say that there is no sound
+        if (live && !coder) {
+            if (!note.empty()) note += " ";
+            note += s.modeOpt[0] == 3 ? "No HDC encoder is installed: MA3 has no analog sound, so nothing is heard."
+                                      : "No HDC encoder is installed: the sound goes out on the analog signal only, the digital programmes are silent.";
+        }
+        const_cast<TxRequest&>(r).fileNote = note;
         return makeHdrSynth(s, rate, c);
     }
 

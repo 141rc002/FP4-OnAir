@@ -20,6 +20,7 @@
 #include "dect2/tv/ts_udp_in.h"
 #include "dect2/tv/demo_ts.h"
 #include "dect2/drm/drm_xhe_enc.h"
+#include "dect2/hdr/hdr_hdc_enc.h"
 #include "dect2/engine/updater.h"
 #include "dect2/hfdig/hfdig_freedv.h"
 #include <filesystem>
@@ -590,10 +591,31 @@ static void drmXheRow() {
     if (ImGui::Button("Look again")) dect2::xheEncoderRescan();
 }
 
+// HD Radio: is the user's HDC encoder there (it is never shipped: docs/CODECS.md)
+static void hdcEncoderRow() {
+    std::string path, problem;
+    if (dect2::hdr::hdcEncoderAvailable(&path, &problem)) { ImGui::TextColored(pal::okGreen(), "%s (%s)", tr("HDC encoder found: the digital programmes carry your sound"), path.c_str()); return; }
+    if (!problem.empty()) ImGui::TextColored(pal::warnAmber(), "%s: %s (%s)", tr("HDC encoder not usable"), problem.c_str(), path.c_str());
+    else ImGui::TextColored(pal::warnAmber(), "%s", tr("No HDC encoder: only the analog signal carries your sound."));
+    if (ImGui::Button(tr("How to add it"))) dect2::openUrl("https://github.com/adswill/OnAir-SDR/blob/main/docs/CODECS.md");
+    ImGui::SameLine();
+    const auto folders = dect2::codecFolderList();
+    if (!folders.empty()) {
+        if (ImGui::Button("Open codecs folder")) {
+            std::error_code ec;
+            std::filesystem::create_directories(std::filesystem::u8path(folders.back()), ec);
+            dect2::openUrl(folders.back());
+        }
+        ImGui::SameLine();
+    }
+    if (ImGui::Button("Look again")) dect2::hdr::hdcEncoderRescan();
+}
+
 void customRow(TxUi& s, const TxModeSpec& mode, const PDef& d, bool running) {
     const std::string k = d.key, id = mode.id ? mode.id : "";
     if (k == "audio.source") audioSourceRow(s, running);
     else if (k == "drm.xhe") drmXheRow();
+    else if (k == "hdr.enc") hdcEncoderRow();
     else if (k == "analog.voice") {
         const char* lab = std::string(s.subId) == "am" ? tr("Send the microphone or a file as AM, instead of the test signal")
                         : id == "general" ? tr("Send the microphone or a file with the generator's modulation, instead of the test signal")

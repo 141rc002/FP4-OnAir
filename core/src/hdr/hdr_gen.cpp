@@ -3,7 +3,9 @@
 #include "dect2/hdr/hdr_gen.h"
 #include "dect2/dsp/exact_resampler.h"
 #include "dect2/dsp/gen_util.h"
+#include "dect2/fm/fm_gen.h"
 #include "dect2/hdr/hdr_fec.h"
+#include "dect2/hdr/hdr_hdc_enc.h"
 #include "dect2/hdr/hdr_l2.h"
 #include "dect2/hdr/hdr_phy.h"
 #include <algorithm>
@@ -88,6 +90,7 @@ SisConfig sisConfig(const HdrTestContent& c, bool mp3, bool mp11) {
 
 struct Content {
     HdrTestContent info;
+    std::unique_ptr<HdcFeed> feed[4];   // the coded sound of each programme; empty: filler packets
     bool mp3, mp11;
     SisEncoder sis;
     std::vector<uint8_t> psd[4];
@@ -137,6 +140,38 @@ struct Content {
         for (auto& p : psd) p.push_back(0x7E);
         fixedHdlc.push_back(0x7E);
     }
+    // Codes sound from now on (when the user's encoder is there)
+    void startSound(bool am, bool ma3) {
+        if (!hdcEncoderAvailable()) return;
+        const bool split = info.soundSplit == 1;
+        const int rate[4] = {am ? 16000 : split ? 64000 : 48000, am ? (ma3 ? 18000 : 14000) : split ? 16000 : 32000, 20000, 20000};
+        for (int i = 0; i < (mp11 ? 4 : mp3 ? 3 : 2); i++) {
+            feed[i] = std::make_unique<HdcFeed>(rate[i], rate[i] < 32000 ? 1 : 2);
+            if (!feed[i]->ok()) { for (auto& f : feed) f.reset(); return; }
+        }
+    }
+    void sound(const float* st, size_t frames) { for (auto& f : feed) if (f) f->push(st, frames); }
+    // The next PDU of a programme with coded sound. The total stays inside npk packets of the longest size: what does not fit is left out.
+    std::vector<uint8_t> soundPdu(int prog, int codec, int npk, int psdRoom, int seqInFrame) {
+        std::vector<std::vector<uint8_t>> pk;
+        int left = npk * feed[prog]->maxBytes();
+        for (int i = 0; i < npk; i++) {
+            std::vector<uint8_t> v = feed[prog]->take();
+            if ((int)v.size() > left - (npk - 1 - i)) v.assign(1, 0);
+            left -= (int)v.size();
+            pk.push_back(std::move(v));
+        }
+        AudioPduSpec s;
+        s.codecMode = codec; s.program = prog; s.progType = progInfo(prog).type;
+        s.pduSeq = seqInFrame; s.seq = pktSeq[prog];
+        s.latency = 4;                  // eight packets in hand at the receiver
+        for (const auto& v : pk) s.packetBytes.push_back((int)v.size());
+        s.packets = &pk;
+        s.psdRoom = psdRoom < 0 ? 256 - audioPduHeaderBytes(s) : psdRoom;
+        topPsd(prog);
+        pktSeq[prog] = (pktSeq[prog] + npk) % 64;
+        return audioPdu(s, psd[prog]);
+    }
     void topPsd(int prog) {
         if (psd[prog].size() > 300) return;
         const HdrTestContent::Prog& p = progInfo(prog);
@@ -154,6 +189,7 @@ struct Content {
         }
     }
     std::vector<uint8_t> program(int prog, int codec, int stream, int npk, int pktBytes, int psdRoom) {
+        if (feed[prog] && stream == 0) return soundPdu(prog, codec, npk, psdRoom, npk == 32 ? pduSeq % 2 : pduSeq);
         AudioPduSpec s;
         s.codecMode = codec; s.streamId = stream; s.program = prog; s.progType = progInfo(prog).type;
         s.pduSeq = npk == 32 ? pduSeq % 2 : pduSeq; s.seq = pktSeq[prog];   // 1017s table 5-2: 0-1 for a PDU of a whole L1 frame
@@ -181,10 +217,13 @@ struct Content {
     }
     // AM P1 (one of the 8 blocks of a frame): the core streams with 4 packets each
     std::vector<uint8_t> pduAmP1() {
-        std::vector<uint8_t> o = program(0, 1, 0, 4, 24, 40);
-        const std::vector<uint8_t> b = program(1, 1, 0, 4, 12, 30);
-        o.insert(o.end(), b.begin(), b.end());
-        const int subLen = 160;
+        const bool coded = feed[0] != nullptr;      // sound fills the block: HD2 moves to P3 and the data subchannel gets slower
+        std::vector<uint8_t> o = coded ? soundPdu(0, 13, 4, 8, pduSeq) : program(0, 1, 0, 4, 24, 40);
+        if (!coded) {
+            const std::vector<uint8_t> b = program(1, 1, 0, 4, 12, 30);
+            o.insert(o.end(), b.begin(), b.end());
+        }
+        const int subLen = coded ? 40 : 160;
         topFixed((size_t)subLen);
         std::vector<uint8_t> tail;
         fixedWriter.region(subLen, 10, fixedSub, tail);
@@ -196,12 +235,18 @@ struct Content {
     }
     // FM P3 and P4 (MP3 and MP11, one of each per two blocks): HD3 and HD4 with 4 packets
     std::vector<uint8_t> pduFmPx(int prog) {
-        std::vector<uint8_t> o = program(prog, 0, 0, 4, 100, 100);
+        std::vector<uint8_t> o = program(prog, 0, 0, 4, 100, feed[prog] ? 40 : 100);
         o.resize((size_t)pduBytes(kP3LenMp3), 0);
         return o;
     }
-    // AM P3: HD1's enhanced stream (MA1 24000 bits, MA3 30000)
+    // AM P3: HD1's enhanced stream (MA1 24000 bits, MA3 30000), or HD2 when there is sound
     std::vector<uint8_t> pduAmP3(int len) {
+        if (feed[1]) {
+            std::vector<uint8_t> o = soundPdu(1, 0, 32, 64, p3Seq / 32);
+            p3Seq = (p3Seq + 32) % 64;
+            o.resize((size_t)pduBytes(len), 0);
+            return o;
+        }
         AudioPduSpec s;
         s.codecMode = 1; s.streamId = 1; s.program = 0; s.progType = info.programs[0].type;
         s.pduSeq = p3Seq / 32; s.seq = p3Seq; s.packetBytes.assign(32, 80); s.psdRoom = 0;
@@ -220,6 +265,92 @@ void pidsL1(Content& c, uint8_t* out) {
     for (int i = 0; i < 80; i++) out[((i >> 3) << 3) + 7 - (i & 7)] = f[i];
     scramble(out, 80);
 }
+
+// ---------------------------------------------------------------- the sound of the transmitter
+
+// The RDS identification of a US call sign (NRSC-4): K and W stations with four letters
+int piOfCall(const std::string& c) {
+    if (c.size() != 4 || (c[0] != 'K' && c[0] != 'W')) return 0x4A21;
+    int v = 0;
+    for (int i = 1; i < 4; i++) { if (c[(size_t)i] < 'A' || c[(size_t)i] > 'Z') return 0x4A21; v = v * 26 + c[(size_t)i] - 'A'; }
+    return v + (c[0] == 'K' ? 4096 : 21672);
+}
+
+// Takes the sound one L1 block at a time (4096 samples at 44.1 kHz, two HDC packets), so the microphone is read evenly; the encoders and the
+// analog host get the same samples.
+struct LiveSound {
+    std::function<void(float*, int)> pull;
+    ExactResampler to44;
+    double owed = 0;
+    std::vector<float> in, coded;
+    std::vector<cf32> a, b;
+    std::deque<float> host;             // stereo, 48 kHz
+    // the AM host: mono, 5 kHz, interpolated to the baseband rate
+    std::vector<float> taps, line;
+    size_t at = 0;
+    float h[4] = {};
+    double frac = 1;
+    std::unique_ptr<FmGenerator> fm;
+
+    LiveSound(const HdrTestContent& c, bool am) : pull(c.pull48k), host(9600, 0.f) {
+        to44.configure(48000, 44100);
+        if (am) {
+            constexpr int n = 95;
+            taps.resize(n); line.assign(n, 0.f);
+            double sum = 0;
+            for (int i = 0; i < n; i++) {
+                const double x = i - (n - 1) / 2.0, w = 0.42 - 0.5 * std::cos(2 * M_PI * (i + 0.5) / n) + 0.08 * std::cos(4 * M_PI * (i + 0.5) / n);
+                taps[(size_t)i] = (float)(w * (x == 0 ? 2 * 4500.0 / 48000 : std::sin(2 * M_PI * 4500.0 / 48000 * x) / (M_PI * x)));
+                sum += taps[(size_t)i];
+            }
+            for (float& t : taps) t = (float)(t / sum);
+            return;
+        }
+        FmGenConfig f;
+        f.rate = kRateFm; f.cnrDb = 200; f.preemphUs = 75;
+        f.ps = c.name; f.ps.resize(8, ' ');
+        f.rt = c.programs[0].artist + " - " + c.programs[0].title;
+        f.pi = piOfCall(c.callSign); f.pty = c.programs[0].type & 31;
+        f.pull48k = [this](float* st, int n) { for (int i = 0; i < 2 * n; i++) st[i] = next(); };
+        fm = std::make_unique<FmGenerator>(f);
+    }
+    LiveSound(const LiveSound&) = delete;
+    LiveSound& operator=(const LiveSound&) = delete;
+    float next() {
+        if (host.empty()) return 0.f;
+        const float v = host.front();
+        host.pop_front();
+        return v;
+    }
+    void block(Content& c) {
+        owed += 4096 * 48000.0 / 44100.0;
+        const int n = (int)owed;
+        owed -= n;
+        in.assign((size_t)n * 2, 0.f);
+        pull(in.data(), n);
+        host.insert(host.end(), in.begin(), in.end());
+        a.resize((size_t)n); b.clear();
+        for (size_t i = 0; i < a.size(); i++) a[i] = cf32(in[2 * i], in[2 * i + 1]);
+        to44.process(a.data(), a.size(), b);
+        coded.resize(b.size() * 2);
+        for (size_t i = 0; i < b.size(); i++) { coded[2 * i] = b[i].real(); coded[2 * i + 1] = b[i].imag(); }
+        c.sound(coded.data(), b.size());
+    }
+    float amSample() {
+        for (; frac >= 1; frac -= 1) {
+            const float l = next(), r = next();
+            line[at] = std::max(-1.f, std::min(1.f, 0.5f * (l + r)));
+            at = (at + 1) % line.size();
+            float y = 0;
+            for (size_t i = 0; i < taps.size(); i++) y += taps[i] * line[(at + i) % line.size()];
+            h[0] = h[1]; h[1] = h[2]; h[2] = h[3]; h[3] = y;
+        }
+        const float x = (float)frac;
+        frac += 48000.0 / kRateFm;
+        const float y = h[1] + 0.5f * x * (h[2] - h[0] + x * (2 * h[0] - 5 * h[1] + 4 * h[2] - h[3] + x * (3 * (h[1] - h[2]) + h[3] - h[0])));
+        return std::max(-0.95f, std::min(1.f, 0.9f * y));
+    }
+};
 
 // ---------------------------------------------------------------- the synthesizer
 
@@ -261,6 +392,7 @@ public:
             sigma2_ = psc * rate / ((kRateFm / 4096.0) * std::pow(10.0, cfg.snrDb / 10));
         }
         if (reduced_ && !ma3_) lv_.pids *= std::sqrt(std::pow(10.f, 0.7f));   // PIDS2 in its high-power configuration
+        if (info.pull48k) { c_.startSound(am_, ma3_); live_ = std::make_unique<LiveSound>(info, am_); }
         sigma_ = (float)std::sqrt(sigma2_ / 2);
         ampA_ *= (float)std::pow(10.0, cfg.modeVal[0] / 20);   // the analog host louder or quieter than nominal (the digital part stays)
     }
@@ -285,10 +417,15 @@ public:
 private:
     void produceBlock() {
         base_.clear();
+        if (live_) live_->block(c_);
         if (!am_) {
             if (blk_ == 0) fmFrame();
             tx_.block(&pm_[(size_t)blk_ * kPmBlock], mp3_ ? &px_[(size_t)blk_ * pxBlock()] : nullptr, blk_, psmi_, amp_, base_);
-            for (cf32& v : base_) {   // analog FM, a 1 kHz tone at 50 kHz deviation
+            if (live_) {
+                hostFm_.resize(base_.size());
+                live_->fm->generate(hostFm_.data(), hostFm_.size(), ampA_ / 0.3f);   // its own level is 0.3
+                for (size_t i = 0; i < base_.size(); i++) base_[i] += hostFm_[i];
+            } else for (cf32& v : base_) {   // analog FM, a 1 kHz tone at 50 kHz deviation
                 v += ampA_ * cf32((float)std::cos(aph_), (float)std::sin(aph_));
                 aph_ += 2 * M_PI * 50000.0 * std::sin(tone_) / kRateFm;
                 tone_ += 2 * M_PI * 1000.0 / kRateFm;
@@ -302,7 +439,8 @@ private:
             amTx_.block(&pl_[e], &pu_[e], &s_[e], &t_[e], &pidsW_[(size_t)blk_ * 64], blk_, lv_, base_, ma3_, reduced_);
             const float mod = ma3_ ? 0.f : 0.3f;   // MA3: the carrier without audio
             const double audio = reduced_ ? 27 * 1488375.0 / 8192 : 1000.0;
-            for (cf32& v : base_) {   // analog AM, a 1 kHz tone at 30 % modulation
+            if (live_ && !ma3_) for (cf32& v : base_) v += cf32(ampA_ * (1.f + live_->amSample()), 0.f);
+            else for (cf32& v : base_) {   // analog AM, a 1 kHz tone at 30 % modulation
                 v += cf32(ampA_ * (1.f + mod * (float)std::sin(tone_)), 0.f);
                 tone_ += 2 * M_PI * audio / kRateFm;
                 if (tone_ > 2 * M_PI) tone_ -= 2 * M_PI;
@@ -446,6 +584,8 @@ private:
     double sigma2_ = 0;
     float sigma_ = 0;
     Content c_;
+    std::unique_ptr<LiveSound> live_;
+    std::vector<cf32> hostFm_;
     FmTx tx_;
     AmTx amTx_;
     std::vector<uint8_t> pm_, px_;

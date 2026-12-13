@@ -6,7 +6,7 @@
 // makeHdrSynth(): a hybrid station with its digital sidebands, carrying station information (SIS: call sign WONR, name "OnAir HD", long
 // name, slogan, location, station message), two audio programs HD1 and HD2, program service data (title, artist, album, genre) for both,
 // the station information guide, and one large object: a small PNG logo that HD1's program data names as its album art. The audio packets
-// are filler bytes (OnAir has no HDC encoder; HDC sound is patented and not decoded either).
+// are filler bytes, unless HdrTestContent::pull48k gives sound and the user has installed an HDC encoder (hdr_hdc_enc.h).
 //
 // SynthConfig:
 //   modeOpt[0]  waveform: 0 FM hybrid MP1 (analog FM with a 1 kHz tone, primary main sidebands; P1 and PIDS),
@@ -23,6 +23,7 @@
 #pragma once
 #include "dect2/engine/mode_synth.h"
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -54,6 +55,10 @@ struct HdrTestContent {
     std::string artName = "onair_logo.png";
     int trafficPort = 0x1100;      // a station data service listed in the SIG (traffic, nothing sent on it)
     std::string trafficName = "OnAir Traffic";
+    // The transmitter's sound, 48 kHz interleaved stereo. It goes out on the analog host (FM stereo with RDS, AM; MA3 has none) and, coded with
+    // the user's HDC encoder, on every programme. AM then has HD1 on P1 (16 kbit/s) and HD2 on P3, as the stations do. Empty: the test signal.
+    std::function<void(float* stereo, int frames)> pull48k;
+    int soundSplit = 0;            // FM P1: 0 HD1 48 and HD2 32 kbit/s, 1 HD1 64 and HD2 16 kbit/s
     std::vector<uint8_t> logo;     // the picture sent as HD1's album art, PNG or JPEG; empty: the built-in one
 };
 const HdrTestContent& hdrTestContent();

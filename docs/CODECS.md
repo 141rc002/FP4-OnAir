@@ -261,6 +261,50 @@ Then open **HD Radio** and press **Look again** in the **?** popup next to the s
 - OnAir has been tested against a stand-in library, not against a real patched FAAD2 and a real station; if the real library behaves differently
   (a different file name, or a version the check refuses), please open an issue with the message the **?** popup shows.
 
+## HD Radio sound, transmit (HDC encoder): build it yourself
+
+The HD Radio transmitter sends your microphone or sound file on the analog signal without any codec. To put it on the **digital** programmes as
+well, OnAir needs an HDC encoder. It does not include one, for the same patent reasons as above. The open-source **gr-nrsc5** project uses a
+branch of fdk-aac that has one (<https://github.com/argilo/fdk-aac/tree/hdc-encoder>). Build that branch as a shared library and put it in the codecs
+folder under the name **`libfdk-aac-hdc`**, so it is not mistaken for the ordinary fdk-aac:
+
+**macOS.**
+
+```
+brew install git autoconf automake libtool
+git clone --branch hdc-encoder https://github.com/argilo/fdk-aac
+cd fdk-aac && ./autogen.sh && ./configure --enable-shared && make
+mkdir -p "$HOME/Library/Application Support/OnAir/codecs"
+cp .libs/libfdk-aac.dylib "$HOME/Library/Application Support/OnAir/codecs/libfdk-aac-hdc.dylib"
+```
+
+**Linux.**
+
+```
+sudo apt install git build-essential autoconf automake libtool
+git clone --branch hdc-encoder https://github.com/argilo/fdk-aac
+cd fdk-aac && ./autogen.sh && ./configure --enable-shared && make
+mkdir -p ~/.local/share/onair/codecs
+cp .libs/libfdk-aac.so ~/.local/share/onair/codecs/libfdk-aac-hdc.so
+```
+
+**Windows (MSYS2 / MinGW).** In the "MSYS2 MINGW64" shell:
+
+```
+pacman -S --needed git autoconf automake libtool make mingw-w64-x86_64-gcc
+git clone --branch hdc-encoder https://github.com/argilo/fdk-aac
+cd fdk-aac && ./autogen.sh && ./configure --enable-shared && make
+```
+
+Copy the `libfdk-aac-*.dll` from the `.libs` folder into `%LOCALAPPDATA%\OnAir\codecs\` as `libfdk-aac-hdc.dll`.
+
+Then press **Look again** on the HD Radio transmit page. `DECT2_HDC_ENC_PATH` can hold the full path of another file.
+
+- FM: HD1 at 48 and HD2 at 32 kbit/s, or 64 and 16 (Advanced); HD3 and HD4 (MP3, MP11) at 20 kbit/s. AM: HD1 at 16 kbit/s, HD2 at 14 (MA1) or 18 (MA3).
+  All programmes carry the same sound.
+- The digital sound arrives several seconds after the analog sound: OnAir does not delay the analog signal to match it.
+- OnAir has been tested against a stand-in library, not the real encoder or an HD Radio receiver.
+
 ## DRA+ (CDR sound)
 
 **CDR sound is silent until you install the DRA+ add-on.** CDR (China Digital Radio) codes its sound with DRA+. OnAir does not include a DRA+
