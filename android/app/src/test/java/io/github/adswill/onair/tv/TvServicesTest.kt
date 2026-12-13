@@ -149,7 +149,8 @@ class TvServicesTest {
             stream(259, 0x06, "DVB subtitles", "subtitles", "chi"), stream(260, 0x0B, "DSM-CC", "data"), stream(261, 0x05, "private", "data"))
         assertEquals(listOf(259), tvb.subtitles.map { it.pid })
         assertEquals(listOf(260), tvb.interactive.map { it.pid })
-        assertEquals("CHI - DVB subtitles - not supported yet", subtitleTrackText(tvb.subtitleTracks[0], "Unknown language", "hearing impaired", "not supported yet"))
+        assertEquals("CHI - DVB subtitles", subtitleTrackText(tvb.subtitleTracks[0], "Unknown language", "hearing impaired", "not supported yet"))
+        assertTrue(tvb.subtitleTracks[0].supported)
         assertTrue(interactiveLabel(tvb.interactive[0]).contains("not supported on this phone"))
         assertEquals("chi AC-3 (needs a decoder: this phone has none)", audioLabel(tvb.audio[0], typical))
         assertEquals("chi AC-3", audioLabel(tvb.audio[0], all.let { s -> DecoderCatalog { m -> if (m in s) "dec" else null } }))
@@ -161,14 +162,18 @@ class TvServicesTest {
     @Test fun subtitleTracksComeFromTheDescriptorsAndTheLanguageIsPicked() {
         val json = """{"packets":1,"services":[{"id":1,"name":"TVB","streams":[
             {"pid":300,"type":6,"codec":"DVB subtitles","kind":"subtitles","lang":"chs","subs":[
-              {"lang":"chs","name":"Chinese (simplified)","kind":"DVB subtitles","hi":false,"ttx":false,"page":1},
-              {"lang":"cht","name":"Chinese (traditional)","kind":"DVB subtitles","hi":true,"ttx":false,"page":2}]},
+              {"lang":"chs","name":"Chinese (simplified)","kind":"DVB subtitles","hi":false,"ttx":false,"page":1,"anc":1},
+              {"lang":"cht","name":"Chinese (traditional)","kind":"DVB subtitles","hi":true,"ttx":false,"page":2,"anc":3}]},
             {"pid":301,"type":6,"codec":"Teletext","kind":"teletext","lang":"eng","subs":[
-              {"lang":"eng","name":"English","kind":"Teletext subtitles","hi":false,"ttx":true,"page":888},
-              {"lang":"eng","name":"English","kind":"Teletext initial page","hi":false,"ttx":true,"page":100}]}]}]}"""
+              {"lang":"eng","name":"English","kind":"Teletext subtitles","hi":false,"ttx":true,"page":888,"anc":0},
+              {"lang":"eng","name":"English","kind":"Teletext initial page","hi":false,"ttx":true,"page":100,"anc":0}]}]}]}"""
         val tracks = TvMux.parse(json).services[0].subtitleTracks
         assertEquals(3, tracks.size)   // the teletext initial page is not a subtitle
-        assertEquals("Chinese (traditional) - DVB subtitles (hearing impaired) - not supported yet", subtitleTrackText(tracks[1], "?", "hearing impaired", "not supported yet"))
+        assertTrue(tracks[0].supported)
+        assertTrue(tracks[1].supported)
+        assertEquals(3, tracks[1].entry.ancPage)
+        assertEquals(false, tracks[2].supported)
+        assertEquals("Chinese (traditional) - DVB subtitles (hearing impaired)", subtitleTrackText(tracks[1], "?", "hearing impaired", "not supported yet"))
         assertEquals("English - Teletext subtitles 888 - not supported yet", subtitleTrackText(tracks[2], "?", "hearing impaired", "not supported yet"))
         assertNull(pickSubtitle(tracks, emptyList(), null))                       // nothing preferred: off
         assertEquals(tracks[0].key, pickSubtitle(tracks, listOf("zho"), null)?.key)   // CHS satisfies a preferred Chinese, normal before hearing impaired

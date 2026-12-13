@@ -83,6 +83,9 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
     @Volatile private var surfaceForStart: Surface? = null
 
     @Volatile private var lastSurface: Surface? = null
+    @Volatile private var videoPtsSec: Double = -1.0
+
+    fun currentPtsSec(): Double = videoPtsSec
 
     fun start(sel: Selection, surface: Surface?) {
         wanted = sel
@@ -112,6 +115,7 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
     /** Ends playback; never call it from the main thread. A thread that is slow to end (a long codec call) is kept so [start] waits for it. */
     fun stop() {
         running = false
+        videoPtsSec = -1.0
         thread?.let { if (it !== Thread.currentThread()) it.join(1500) }
         if (thread?.isAlive != true) thread = null
     }
@@ -218,7 +222,7 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
         releaseVideo(); releaseAudio()
         videoQueue.clear(); audioQueue.clear(); notes.clear(); avsFailures = 0
         unwrap.reset(); audioClock.reset(); wallClock.reset(); sync.reset()
-        firstVideoOutMs = 0; audioFrames = 0; vFailures = 0; aFailures = 0; width = 0; height = 0
+        firstVideoOutMs = 0; audioFrames = 0; vFailures = 0; aFailures = 0; width = 0; height = 0; videoPtsSec = -1.0
         softAudio = false; mp2.reset()
         val v = sel.service.video
         videoPid = v?.takeIf { !it.scrambled }?.pid ?: -1
@@ -378,6 +382,7 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
                     val waitMs = (a.atWallNs - nowNs) / 1_000_000
                     if (waitMs > 4) { softHeldUntilMs = SystemClock.uptimeMillis() + waitMs; return moved }
                     softFrames.removeFirst(); drawSoft(f); moved = true
+                    if (f.ptsUs != NO_PTS) videoPtsSec = f.ptsUs / 1e6
                 }
                 FrameAction.Drop -> { softFrames.removeFirst(); moved = true }
                 is FrameAction.Hold -> { softHeldUntilMs = SystemClock.uptimeMillis() + a.retryMs; return moved }
@@ -436,7 +441,11 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
             if (clock == NO_PTS) { wallClock.start(pts, nowNs); clock = pts }
             try {
                 when (val a = sync.decide(pts, clock, nowNs)) {
-                    is FrameAction.Show -> { c.releaseOutputBuffer(idx, a.atWallNs); moved = true }
+                    is FrameAction.Show -> {
+                        c.releaseOutputBuffer(idx, a.atWallNs)
+                        if (pts != NO_PTS) videoPtsSec = pts / 1e6
+                        moved = true
+                    }
                     FrameAction.Drop -> { c.releaseOutputBuffer(idx, false); moved = true }
                     is FrameAction.Hold -> { held = idx to pts; heldUntilMs = SystemClock.uptimeMillis() + a.retryMs; return moved }
                 }

@@ -152,6 +152,9 @@ object TvPanel : ModePanel {
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
+                st.subtitleBitmap?.let { bmp ->
+                    Image(bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                }
                 if (pb.shown == 0L) Text(pb.state.ifBlank { " " }, color = Color(0xFFBBBBBB), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
             }
             if (full) {
@@ -255,7 +258,7 @@ object TvPanel : ModePanel {
                             val unknown = stringResource(R.string.tv_subtitle_unknown_language)
                             val hearing = stringResource(R.string.tv_subtitle_hearing_impaired)
                             val notYet = stringResource(R.string.tv_subtitle_not_yet)
-                            for (t in tracks) Chip(subtitleTrackText(t, unknown, hearing, notYet), color = p.accent, selected = st.subtitleKey == t.key) { tv.selectSubtitle(t.key, t.entry.lang) }
+                            for (t in tracks) Chip(subtitleTrackText(t, unknown, hearing, notYet), color = if (t.supported) p.accent else p.muted, selected = st.subtitleKey == t.key) { tv.selectSubtitle(t.key, t.entry.lang) }
                             for (x in inter) Chip(interactiveLabel(x), color = p.muted)
                         }
                     }
