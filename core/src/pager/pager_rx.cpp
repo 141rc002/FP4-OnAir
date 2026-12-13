@@ -612,9 +612,10 @@ struct PagerReceiver::Impl {
             if (k != kNomVar && best[k].ok && top[k] > least) { least = top[k]; b = k; }
         Hit r = best[b];
         r.scale = kScale[b];
-        if (b != kNomVar && b > 0 && b < kVar - 1 && best[b - 1].ok && best[b + 1].ok) {
-            const double fall = top[b] - std::min(top[b - 1], top[b + 1]);
-            if (fall > 0) r.scale += 0.01 * std::max(-0.5, std::min(0.5, 0.5 * (top[b + 1] - top[b - 1]) / fall));
+        const int c = std::max(1, std::min(kVar - 2, b));   // at the end of the range: from the variant inside it
+        if (b != kNomVar && best[c - 1].ok && best[c].ok && best[c + 1].ok) {
+            const double fall = top[c] - std::min(top[c - 1], top[c + 1]);
+            if (fall > 0) r.scale = kScale[c] + 0.01 * std::max(-1.0, std::min(1.0, 0.5 * (top[c + 1] - top[c - 1]) / fall));
         }
         return r;
     }

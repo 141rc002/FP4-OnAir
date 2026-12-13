@@ -1267,7 +1267,6 @@ struct S2Rx::Impl {
             if (isiFirst < 0 && o.isiSel_.load() < 0) isiFirst = h.isi;
             const int sel = o.isiSel_.load() >= 0 ? o.isiSel_.load() : isiFirst;
             if (sel != isiLastSel) { isiLastSel = sel; haveCarry = false; carry.clear(); havePrevCrc = false; }
-            (void)want;
             { std::lock_guard<std::mutex> lk(statMu); st.isi = sel; }
             if (h.isi != sel) { std::lock_guard<std::mutex> lk(statMu); st.otherIsi++; return; }
         } else { std::lock_guard<std::mutex> lk(statMu); st.isi = -1; }
