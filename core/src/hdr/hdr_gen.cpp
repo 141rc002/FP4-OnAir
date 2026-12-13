@@ -276,7 +276,7 @@ int piOfCall(const std::string& c) {
     return v + (c[0] == 'K' ? 4096 : 21672);
 }
 
-// Takes the sound one L1 block at a time (4096 samples at 44.1 kHz, two HDC packets), so the microphone is read evenly; the encoders and the
+// Takes the sound one FM L1 block at a time (4096 samples at 44.1 kHz, two HDC packets; an AM block takes two of them), so the microphone is read evenly; the encoders and the
 // analog host get the same samples.
 struct LiveSound {
     std::function<void(float*, int)> pull;
@@ -417,7 +417,7 @@ public:
 private:
     void produceBlock() {
         base_.clear();
-        if (live_) live_->block(c_);
+        if (live_) for (int i = 0; i < (am_ ? 2 : 1); i++) live_->block(c_);   // an AM block lasts twice as long as an FM one
         if (!am_) {
             if (blk_ == 0) fmFrame();
             tx_.block(&pm_[(size_t)blk_ * kPmBlock], mp3_ ? &px_[(size_t)blk_ * pxBlock()] : nullptr, blk_, psmi_, amp_, base_);

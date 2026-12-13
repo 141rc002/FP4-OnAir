@@ -22,13 +22,13 @@ static std::unique_ptr<AudioOut::Impl> card(bool receive, int threshold) {
     p->startThreshold = threshold;
     return p;
 }
-// a delivery gap of `gapMs` every second (then the missing sound at once), 10 ms steps; returns the number of times the sound stopped
+// a delivery gap of `gapMs` at the end of every second (then the missing sound at once), 10 ms steps; returns the number of times the sound stopped
 static int dropouts(AudioOut::Impl& p, int gapMs, int seconds) {
     std::vector<float> out(2 * 480);
     int owed = 0;
     for (int step = 0; step < seconds * 100; step++) {
         owed += 480;
-        if (step % 100 >= gapMs / 10) { p.w.fetch_add((uint64_t)owed); owed = 0; }
+        if (step % 100 < 100 - gapMs / 10) { p.w.fetch_add((uint64_t)owed); owed = 0; }
         p.render(out.data(), 480);
     }
     return p.underruns.load();

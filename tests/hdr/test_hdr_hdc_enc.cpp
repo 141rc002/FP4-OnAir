@@ -80,9 +80,10 @@ int main() {
         rx.setSilent(true);
         std::mutex mu;
         std::vector<float> l, r;
+        size_t quiet = 0;
         rx.setAudioTap([&](const float* x, size_t n) {
             std::lock_guard<std::mutex> lk(mu);
-            for (size_t i = 0; i < n; i++) if (std::fabs(x[2 * i]) > 0.005f) { l.push_back(x[2 * i]); r.push_back(x[2 * i + 1]); }
+            for (size_t i = 0; i < n; i++) if (std::fabs(x[2 * i]) > 0.005f) { l.push_back(x[2 * i]); r.push_back(x[2 * i + 1]); } else quiet++;
         });
         HdrTelemetry t;
         uint64_t seq = 0;
@@ -97,10 +98,12 @@ int main() {
         for (int p = 0; p < c.programs; p++) {
             rx.setProgram(p);
             go(p ? 2.0 : 45, p ? ~0ull : 200);           // lock, then past the silence the encoders start with
-            { std::lock_guard<std::mutex> lk(mu); l.clear(); r.clear(); }
+            { std::lock_guard<std::mutex> lk(mu); l.clear(); r.clear(); quiet = 0; }
             const uint64_t lost = t.hdcLost, errors = t.hdcErrors;
             go(3, ~0ull);
             std::lock_guard<std::mutex> lk(mu);
+            const double gaps = (double)quiet / (double)std::max<size_t>(1, quiet + l.size());
+            CHECK(gaps < 0.1, "%s HD%d: %.0f %% of the sound is silence", c.name, p + 1, gaps * 100);
             const double left = median(l), right = median(r), want = std::floor(c.rate[p] * 2048 / 44100 / 8) * 10;
             printf("  %s split %d HD%d: L %.0f, R %.0f (want %.0f), decoded %llu, lost %llu\n", c.name, c.split, p + 1, left, right, want,
                    (unsigned long long)t.hdcDecoded, (unsigned long long)(t.hdcLost - lost));
@@ -134,7 +137,7 @@ int main() {
         }
         const double share = toneShare(a, 440, kRate / kDec);
         printf("  %s analog host: %.2f of the sound is the 440 Hz tone\n", wave ? "AM" : "FM", share);
-        CHECK(share > 0.5, "%s host: the tone has only %.2f of the power", wave ? "AM" : "FM", share);
+        CHECK(share > 0.8, "%s host: the tone has only %.2f of the power", wave ? "AM" : "FM", share);
     }
     return testSummary("hdr_hdc_enc");
 }
