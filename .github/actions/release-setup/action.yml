@@ -37,6 +37,19 @@ runs:
       shell: bash
       run: tools/package/collect_radio_libs_linux.sh "$GITHUB_WORKSPACE/build/radiolibs"
     # ---- macOS ----
+    # The Intel runner image of 2026-12-07 brings a Homebrew without bottles for Intel: LLVM, Qt and CMake were compiled from source and the
+    # disk image job hit its 6 hours. The formulae of 2026-08-24 still have them (what the last good Intel build, run 48008181725, installed).
+    - name: Pin Homebrew to the last formulae with Intel bottles (macOS x86_64)
+      if: inputs.plat == 'macos' && inputs.arch == 'x86_64'
+      shell: bash
+      run: |
+        set -eu
+        T="$(brew --repository)/Library/Taps/homebrew/homebrew-core"
+        rm -rf "$T"; mkdir -p "$T"; git -C "$T" init -q
+        git -C "$T" remote add origin https://github.com/Homebrew/homebrew-core
+        tools/release/retry.sh git -C "$T" fetch -q --depth 1 origin 83df2e67e3469233319a572feec4ec728c925574
+        git -C "$T" checkout -q FETCH_HEAD
+        { echo "HOMEBREW_NO_INSTALL_FROM_API=1"; echo "HOMEBREW_NO_AUTO_UPDATE=1"; echo "HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1"; echo "HOMEBREW_NO_INSTALL_UPGRADE=1"; } >> "$GITHUB_ENV"
     - name: Install dependencies (macOS)
       if: inputs.plat == 'macos'
       shell: bash
