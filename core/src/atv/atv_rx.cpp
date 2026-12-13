@@ -9,6 +9,7 @@
 #include "dect2/atv/atv_sound2.h"
 #include "dect2/atv/atv_btsc.h"
 #include "dect2/atv/atv_rx.h"
+#include "atv_dsp.h"
 #include "atv_front.h"
 #include "atv_fm.h"
 #include "atv_video.h"
@@ -23,6 +24,8 @@
 #include <mutex>
 
 namespace dect2 {
+
+using atvdsp::kPi;
 
 struct AtvReceiver::Impl {
     double fs = 0;
