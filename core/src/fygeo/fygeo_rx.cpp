@@ -150,7 +150,6 @@ struct FygeoReceiver::Impl {
     std::vector<float> acqSpec;
     int acqBlocks = 0;
     int64_t sinceAcq = 0, lowLock = 0;
-    uint64_t okAtAcq = 0;
     std::vector<double> rejected;
     std::unique_ptr<Fft> fft;
     bool wideLoop = false;                          // the carrier loop runs at its wider setting
@@ -506,7 +505,7 @@ struct FygeoReceiver::Impl {
             cfo += k * fs2 / kAcqFft / 2;
             setRot();
             resetCarrier();
-            acq = false; sinceAcq = 0; okAtAcq = svSyncs; wideLoop = false;
+            acq = false; sinceAcq = 0; wideLoop = false;
         } else rejected.clear();   // no line is left: a weak signal may have been given up too early, so each gets another turn
         std::fill(acqSpec.begin(), acqSpec.end(), 0.f);
         acqBlocks = 0;
@@ -547,9 +546,10 @@ struct FygeoReceiver::Impl {
                 }
                 lowLock = lockM < 0.03f && !synced ? lowLock + 1 : 0;
                 // never found a frame behind this line in two frame periods: try another (a DC spike or a symbol rate line; a carrier far off the
-                // centre loses one side in the filter and its symbol rate line is then the stronger one). The search starts again at the centre.
-                const bool noFrame = svSyncs == okAtAcq && (lowLock > 600000 || sinceAcq > 750000);
-                if (noFrame) { rejected.push_back(cfo); cfo = 0; setRot(); }
+                // centre loses one side in the filter and its symbol rate line is then the stronger one). The search goes on from here, not from
+                // the centre: the filter now stands closer to such a carrier and its own line shows. A preamble hit counts once its frame agreed.
+                const bool noFrame = lastHit < 0 && pending.empty() && (lowLock > 600000 || sinceAcq > 750000);
+                if (noFrame) rejected.push_back(cfo);
                 if (noFrame || lowLock > 600000) { acq = true; carrierLock = false; lowLock = 0; resetBits(); }
             }
         }
