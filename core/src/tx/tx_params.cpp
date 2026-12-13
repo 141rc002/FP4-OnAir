@@ -64,6 +64,11 @@ D file(const char* key, const char* label, const char* help) {
     d.type = TxPType::File;
     return d;
 }
+D logoFile(const char* key, const char* label, const char* help) {
+    D d = file(key, label, help);
+    d.field = TxPField::Logo;
+    return d;
+}
 D custom(const char* key, const char* label, const char* help, TxPField f = TxPField::None) {
     D d; d.key = key; d.label = label; d.help = help; d.custom = true; d.field = f; d.group = TxPGroup::Payload; d.level = TxPLevel::Simple;
     d.meta = "drawn by the mode's own widget; checked by that mode's own tests";
@@ -119,9 +124,9 @@ void audioSource(std::vector<D>& v) {
 }
 
 // the audio chain every analog voice shares (tx_voice.cpp AnalogVoice)
-void voiceAudio(std::vector<D>& v, double hp, double lp) {
+void voiceAudio(std::vector<D>& v, double hp, double lp, double lpMax = 12000) {
     add(v, {
-        A(FLD(num("audio.tone", "Test tone", "The pitch of the test tone, used when the audio input is the test tone.", "Hz", 1000, 100, 5000, "%.0f"), TxPField::ToneHz), TxPGroup::Audio),
+        A(FLD(num("audio.tone", "Test tone", "The pitch of the test tone, used when the audio input is the test tone.", "Hz", 1000, 100, std::max(5000.0, lpMax > 12000 ? lpMax : 0), "%.0f"), TxPField::ToneHz), TxPGroup::Audio),
         A(num("audio.toneLevelPct", "Test tone level", "How loud the test tone is, as a share of full audio.", "%", 50, 0, 100, "%.0f"), TxPGroup::Audio),
         A(num("audio.tone2Hz", "Second test tone", "A second tone added to the first (0 = off): a two-tone linearity test.", "Hz", 0, 0, 5000, "%.0f"), TxPGroup::Audio),
         A(flag("audio.compOn", "Speech compressor", "Evens out loud and quiet speech so the signal stays strong without over-modulating.", false), TxPGroup::Audio),
@@ -130,7 +135,7 @@ void voiceAudio(std::vector<D>& v, double hp, double lp) {
         W(A(num("audio.compMakeupDb", "Make-up gain", "Gain added after the compressor.", "dB", 0, 0, 20, "%.0f"), TxPGroup::Audio), "audio.compOn=1"),
         W(A(num("audio.compReleaseMs", "Release", "How fast the compressor lets go after a loud passage.", "ms", 200, 20, 2000, "%.0f"), TxPGroup::Audio), "audio.compOn=1"),
         A(num("audio.hpHz", "High-pass (low cut)", "Removes rumble and hum below this pitch (0 = off).", "Hz", hp, 0, 1000, "%.0f"), TxPGroup::Filters),
-        A(num("audio.lpHz", "Low-pass (audio bandwidth)", "Cuts the audio above this pitch, which sets how wide the signal is (0 = off).", "Hz", lp, 0, 12000, "%.0f"), TxPGroup::Filters),
+        A(num("audio.lpHz", "Low-pass (audio bandwidth)", "Cuts the audio above this pitch, which sets how wide the signal is (0 = off). AM is twice as wide as this.", "Hz", lp, 0, lpMax, "%.0f"), TxPGroup::Filters),
         META(A(flag("vox.on", "VOX (transmit on voice)", "The signal goes out only while there is sound on the audio input.", false), TxPGroup::Timing),
              "opens and closes with the audio level; a steady test tone keeps it open (tests/tx/test_tx_params.cpp checks it with speech gaps)"),
         W(META(A(num("vox.threshDb", "VOX threshold", "How loud the audio must be to open the VOX.", "dB", -35, -60, 0, "%.0f"), TxPGroup::Timing), "with VOX on and speech gaps only (test_tx_params)"), "vox.on=1"),
@@ -157,8 +162,40 @@ void nfmVoice(std::vector<D>& v) {
     voiceAudio(v, 300, 3000);
 }
 
+constexpr double kAmAudioMax = 20000;   // AM up to 40 kHz wide
+
+void amRows(std::vector<D>& v, const char* when) {
+    add(v, {
+        A(num("am.depthPct", "Modulation depth", "How far the audio swings the signal; more than 100 % over-modulates.", "%", 85, 0, 120, "%.0f"), TxPGroup::Modulation),
+        A(num("am.carrierLevel", "Carrier level", "The carrier as a share of full scale (at 85 % depth the peaks reach about full scale).", "", 0.55, 0.05, 1.0, "%.2f"), TxPGroup::Output),
+    });
+    if (when) for (size_t i = v.size() - 2; i < v.size(); i++) v[i].when = when;
+}
+
+// AMSS on an AM carrier (amss.h); `when`: the modulation that is plain AM
+void amssRows(std::vector<D>& v, const char* when) {
+    add(v, {
+        PROBE(W(A(flag("amss.on", "AMSS data", "Sends the station's name and ID on the AM carrier (the AM signalling system). An ordinary radio does not hear it.", false), TxPGroup::Framing), when), 1.5),
+        PROBE(W(TV(A(hexr("amss.id", "AMSS service ID", "The station's 24-bit identifier.", 0xE1C0DE, 0, 0xFFFFFF, "%06X"), TxPGroup::Framing), 0x123456), "amss.on=1"), 1.5),
+        PROBE(W(text("amss.label", "AMSS station name", "The name receivers show, up to 16 characters.", TxPField::Name), "amss.on=1"), 4),
+    });
+}
+
+// the microphone or a file as AM, for the AM broadcast entry
+void amVoice(std::vector<D>& v) {
+    audioSource(v);
+    v.push_back(HID(pick("am.type", "Type", "AM or DSB.", 0, {"AM", "DSB"})));
+    amRows(v, nullptr);
+    voiceAudio(v, 0, 10000, kAmAudioMax);
+}
+
 // "send analog NFM of the microphone or a file instead": the switch is the panel's own (it changes this table)
 void analogSwitch(std::vector<D>& v, const TxParamCtx& c) {
+    if (c.subId == "am") {
+        v.push_back(custom("analog.voice", "Send a microphone or a file", "Sends the microphone, a sound file or the test tone as AM instead of the built-in test scene."));
+        if (c.analogVoice) amVoice(v);
+        return;
+    }
     v.push_back(custom("analog.voice", "Send analog voice instead", "Sends analog NFM of the microphone or a file instead of the mode's own signal."));
     if (c.analogVoice) nfmVoice(v);
 }
@@ -461,12 +498,13 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
                 S(pick("cquam.stereo", "Stereo", "C-QUAM stereo: left and right on one AM carrier with the 25 Hz pilot; a mono radio hears both. Mono: plain AM.", 0,
                        {"C-QUAM stereo", "mono (plain AM)"})),
                 A(num("cquam.depthPct", "Modulation depth", "How far a full-scale sound swings the carrier. 90 % is usual; over 100 % the positive peaks go higher (C-QUAM allows 125 %), the negative ones are cut.", "%", 90, 10, 125, "%.0f"), TxPGroup::Modulation),
-                A(pick("cquam.bw", "Audio bandwidth", "How high the sound goes. 4.5 kHz fits the 9 kHz channels of Europe, Africa, Asia and Australia; 10 kHz is the NRSC limit of the 10 kHz channels of the Americas.", 1,
-                       {"4.5 kHz", "5 kHz", "7.5 kHz", "10 kHz"}), TxPGroup::Modulation),
+                A(pick("cquam.bw", "Audio bandwidth", "How high the sound goes. 4.5 kHz fits the 9 kHz channels of Europe, Africa, Asia and Australia; 10 kHz is the NRSC limit of the 10 kHz channels of the Americas. 15 and 20 kHz are high fidelity and 30 to 40 kHz wide on the air.", 1,
+                       {"4.5 kHz", "5 kHz", "7.5 kHz", "10 kHz", "15 kHz", "20 kHz"}), TxPGroup::Modulation),
                 A(W(num("cquam.pilotPct", "Pilot level", "The 25 Hz tone that tells a receiver the station is in stereo, in percent of the carrier. 0: no pilot, receivers stay mono.", "%", 5, 0, 10, "%.1f"), "cquam.stereo=0"), TxPGroup::Modulation),
                 A(pick("cquam.sound", "Test sound", "What is sent when the audio input is the test tone: tones on the left (440 Hz) and right (660 Hz) for a separation check.", 0,
                        {"left 440 Hz, right 660 Hz", "left only", "right only"}), TxPGroup::Audio),
             });
+            amssRows(v, "cquam.stereo=1");   // both use the carrier's phase: plain AM only
         }
         else if (id == "hdr") add(v, {
             S(SET(pick("hdr.waveform", "Waveform", "MP1 and MP3 are the hybrid FM forms (MP3 adds a third programme); MA1 is hybrid AM, MA3 all-digital AM.", 0, {"MP1 (FM)", "MP3 (FM)", "MA1 (AM)", "MA3 (AM)"}, 0, {0, 2, 1, 3}),
@@ -670,6 +708,9 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
             W(META(A(flag("bfm.ct", "Send the clock time", "Sends the computer's UTC time in the RDS clock group so radios set their clock.", false), TxPGroup::Framing),
                    "the clock group goes out at the start of each minute; tests/fm checks it"), "bfm.rds=1"),
             W(A(flag("bfm.music", "Music (not speech)", "The RDS flag for music instead of speech.", true), TxPGroup::Framing), "bfm.rds=1"),
+            A(flag("bfm.rds2", "RDS2", "Sends three more data subcarriers (66.5, 71.25 and 76 kHz) with the station name, the text and a logo. An ordinary radio ignores them.", false), TxPGroup::Framing),
+            W(A(num("bfm.rds2DevKhz", "RDS2 level", "How far each of the three RDS2 subcarriers deviates the carrier.", "kHz", 2, 0.2, 5, "%.1f"), TxPGroup::Framing), "bfm.rds2=1"),
+            W(A(logoFile("bfm.logo", "Station logo", "A small PNG or JPEG picture. 5 kB takes about 40 seconds to arrive, the limit is 160 kB."), TxPGroup::Framing), "bfm.rds2=1"),
             A(FLD(num("audio.tone", "Left test tone", "The pitch on the left channel, used when the audio input is the test tone.", "Hz", 1000, 100, 15000, "%.0f"), TxPField::ToneHz), TxPGroup::Audio),
             A(num("bfm.rightHz", "Right test tone", "The pitch on the right channel (0 = three times the left).", "Hz", 0, 0, 15000, "%.0f"), TxPGroup::Audio),
             A(num("bfm.leftAmp", "Left level", "The left test tone, as a share of full audio.", "", 0.5, 0, 1, "%.2f"), TxPGroup::Audio),
@@ -685,7 +726,7 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
             A(num("am.depthPct", "Modulation depth", "How far the audio swings the signal; more than 100 % over-modulates.", "%", 85, 0, 120, "%.0f"), TxPGroup::Modulation),
             A(num("am.carrierLevel", "Carrier level", "The carrier as a share of full scale (at 85 % depth the peaks reach about full scale).", "", 0.55, 0.05, 1.0, "%.2f"), TxPGroup::Output),
         });
-        voiceAudio(v, 0, 4500);
+        voiceAudio(v, 0, 4500, kAmAudioMax);
         break;
     case TxPayloadKind::Qo100:
         v.push_back(custom("qo100.path", "QO-100 path", "SSB of the microphone, or DATV (DVB-S/S2) of a file."));
@@ -938,6 +979,15 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
                              "sets the generator's modulation (synth.modeOpt[0]); tests/tx/test_tx_660_analog_modes.cpp checks every choice"));
         v.push_back(A(custom("scene.options", "Test scene", "This generator sends its built-in test scene; its settings are shared with the receiver's test signal (noise and offsets do not apply here)."), TxPGroup::Modulation));
         analogSwitch(v, c);
+        if (id == "general") {
+            const char* am = c.subId == "am" ? "general.mod=3|0" : "general.mod=3";
+            if (c.analogVoice && c.subId != "am") {
+                v.push_back(HID(pick("am.type", "Type", "AM or DSB.", 0, {"AM", "DSB"})));
+                amRows(v, am);
+                for (auto& d : v) if (std::string(d.key) == "audio.lpHz") d.hi = kAmAudioMax;
+            }
+            amssRows(v, am);
+        }
         break;
     }
     outputCommon(v);
@@ -1009,6 +1059,7 @@ void txParamApply(const TxParamDef& d, double v, const std::string& txt, TxReque
         case TxPField::Path: r.path = txt; break;
         case TxPField::File: r.file = txt; break;
         case TxPField::Name: r.name = txt; break;
+        case TxPField::Logo: r.logo = txt; break;
         case TxPField::Network: r.network = txt; break;
         default: break;
         }
@@ -1095,6 +1146,7 @@ void txParamsSanitize(const TxModeSpec& m, const TxParamCtx& ctx, TxRequest& r) 
     if (!has(TxPField::Path)) r.path.clear();
     if (!has(TxPField::File)) r.file.clear();
     if (!has(TxPField::Name)) r.name.clear();
+    if (!has(TxPField::Logo)) r.logo.clear();
     if (!has(TxPField::Network)) r.network.clear();
     if (!has(TxPField::Address)) r.address = 0;
     if (!has(TxPField::Lat)) r.lat = 0;

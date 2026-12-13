@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // Transmit: the list of modes OnAir can send (see tx.h for the reasoning), their generators, and the TxSession that feeds a radio.
+#include "dect2/amss/amss.h"
+#include "dect2/general/general_rx.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/tx/tx.h"
 #include "dect2/tx/tx_shape.h"
@@ -891,6 +893,22 @@ static std::unique_ptr<TxGenerator> makeSlowTxGenerator(const TxModeSpec& m, con
     return g;
 }
 
+namespace {
+// an AM signal with AMSS on its carrier (amss.h)
+class AmssSynth : public ModeSynth {
+public:
+    AmssSynth(std::unique_ptr<ModeSynth> am, const amss::AmssTxConfig& c, double rate) : am_(std::move(am)), mod_(c, rate) {}
+    double sampleRate() const override { return am_->sampleRate(); }
+    void generate(cf32* out, size_t n) override {
+        am_->generate(out, n);
+        for (size_t i = 0; i < n; i++) { const float p = (float)mod_.next(); out[i] *= cf32(std::cos(p), std::sin(p)); }
+    }
+private:
+    std::unique_ptr<ModeSynth> am_;
+    amss::AmssModulator mod_;
+};
+} // namespace
+
 std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxRequest& r, double rateHz, std::string& err) {
     if (r.anyRate && rateHz > 0) {
         const double own = txListenerRate(0, txMinRateHz(m, r, true));   // at least 48 kHz, and at least what the mode needs
@@ -1059,6 +1077,14 @@ std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxReques
         }
         if (!ms) ms = makeModeSynth(m.stdMode, s, rr);
         if (!ms) { char b[200]; snprintf(b, sizeof b, "the %s generator cannot make a signal at %.3f Msps with these options", m.name, rr / 1e6); err = b; return nullptr; }
+        // AMSS needs a plain AM carrier: the General receiver's AM, and AM stereo set to mono
+        const bool plainAm = (m.stdMode == 57 && r.synth.modeOpt[0] == GenAm) || (m.stdMode == 109 && r.o("cquam.stereo", 0) > 0.5);
+        if (plainAm && r.o("amss.on", 0) > 0.5) {
+            amss::AmssTxConfig a;
+            a.serviceId = (uint32_t)r.o("amss.id", 0xE1C0DE);
+            a.label = r.name;
+            ms = std::make_unique<AmssSynth>(std::move(ms), a, rr);
+        }
         g = std::make_unique<SynthGen>(std::move(ms), rr);
         if (const double ramp = txBurstRampSec(m.id); ramp > 0) g = std::make_unique<TxBurstShaper>(std::move(g), ramp);   // hard-keyed bursts get ramps (tx_shape.h)
         native = rr;

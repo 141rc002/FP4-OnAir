@@ -185,3 +185,9 @@ carousel file
 no readable text in this file
 service
 the carousel of this service has not been received yet
+Send the microphone or a file as AM, instead of the test signal
+The station's logo, received over RDS2.
+Station logo
+receiving, %d %%
+RDS2 applications
+RDS2 file

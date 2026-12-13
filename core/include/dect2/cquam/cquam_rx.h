@@ -45,7 +45,7 @@ public:
 
     void setChannelOffsetHz(double hz);              // the station relative to the dial (a few hundred Hz at most are pulled in by themselves)
     void setStereoMode(int m);                       // 0 automatic (the pilot decides), 1 mono, 2 stereo whatever the pilot says
-    void setWidthHz(double hz);                      // audio bandwidth of the channel filter: 3000 .. 10000 Hz (default 5000)
+    void setWidthHz(double hz);                      // audio bandwidth of the channel filter: 3000 .. 15000 Hz (default 5000)
     void setSquelch(bool on);                        // mute under a carrier-to-noise ratio of 4 dB (default on)
     void setVolume(float v);                         // 0 .. 1
     void setMuted(bool m);

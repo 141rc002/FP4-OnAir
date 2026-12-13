@@ -57,7 +57,7 @@ constexpr double kMedianToMean = 0.959;    // median / mean of an average of 8 e
 
 const double kNfmW[] = {6250, 12500, 25000};
 const double kWfmW[] = {150000, 180000, 200000};
-const double kAmW[] = {4000, 6000, 9000, 12000};
+const double kAmW[] = {4000, 6000, 9000, 12000, 20000, 30000, 44000};
 const double kSsbW[] = {1800, 2400, 2700, 3000};
 const double kCwW[] = {100, 250, 500, 1000};
 const double kDsbW[] = {3000, 5000, 6000, 9000};
@@ -188,7 +188,7 @@ const char* generalDemodName(int d) {
 const double* generalWidthPresets(int d, int& count) {
     switch (d) {
     case GenWfm: count = 3; return kWfmW;
-    case GenAm: count = 4; return kAmW;
+    case GenAm: count = 7; return kAmW;
     case GenUsb: case GenLsb: count = 4; return kSsbW;
     case GenCw: case GenCwl: count = 4; return kCwW;
     case GenDsb: count = 4; return kDsbW;
@@ -396,7 +396,8 @@ struct GeneralReceiver::Impl {
         AmProcConfig c;
         c.autoQuality = cfg.amAuto;
         c.detector = cfg.amAuto ? (cfg.amDet > 0 ? cfg.amDet : -1) : cfg.amDet;
-        c.bandwidthHz = cfg.amAuto ? cfg.amBw : (int)std::lround(cfg.width / 2);
+        // a channel wider than 20 kHz is a choice of the user: Auto quality (which stops at 10 kHz of sound) then keeps all of it
+        c.bandwidthHz = cfg.amAuto && (cfg.amBw > 0 || cfg.width <= 20000) ? cfg.amBw : (int)std::lround(cfg.width / 2);
         c.nr = cfg.amAuto ? cfg.amNr : 0;
         c.nbDb = cfg.nbOn ? (int)std::lround(cfg.nbDb) : (cfg.amAuto ? -1 : 0);
         c.notch = cfg.amAuto ? -1 : 0;

@@ -12896,3 +12896,9 @@ carousel file	轮播文件
 no readable text in this file	此文件中没有可读文本
 service	服务
 the carousel of this service has not been received yet	尚未收到此服务的轮播
+Send the microphone or a file as AM, instead of the test signal	以 AM 发送麦克风或文件，而不是测试信号
+The station's logo, received over RDS2.	通过 RDS2 接收的电台标志。
+Station logo	电台标志
+receiving, %d %%	正在接收，%d %%
+RDS2 applications	RDS2 应用
+RDS2 file	RDS2 文件

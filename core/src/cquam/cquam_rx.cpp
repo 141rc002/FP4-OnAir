@@ -111,7 +111,7 @@ struct CquamReceiver::Impl {
     }
 
     void designFir() {
-        firWidth = std::clamp(width.load(), 3000.0, 10000.0);
+        firWidth = std::clamp(width.load(), 3000.0, 15000.0);
         const int T = 191;
         const auto lp = hfdig::lowpass(T, firWidth / kFs, 7.0);
         taps.assign((size_t)T, 0.f);
@@ -350,7 +350,7 @@ void CquamReceiver::reset() { p_->resetReq = true; }
 void CquamReceiver::setLogCallback(std::function<void(const std::string&)> cb) { std::lock_guard<std::mutex> lk(p_->mu); p_->logCb = std::move(cb); }
 void CquamReceiver::setChannelOffsetHz(double hz) { p_->chanOff = hz; }
 void CquamReceiver::setStereoMode(int m) { p_->stereoMode = std::max(0, std::min(2, m)); }
-void CquamReceiver::setWidthHz(double hz) { p_->width = std::clamp(hz, 3000.0, 10000.0); p_->cfgDirty = true; }
+void CquamReceiver::setWidthHz(double hz) { p_->width = std::clamp(hz, 3000.0, 15000.0); p_->cfgDirty = true; }
 void CquamReceiver::setSquelch(bool on) { p_->sqOn = on; }
 void CquamReceiver::setVolume(float v) { p_->volume = std::max(0.f, std::min(1.f, v)); }
 void CquamReceiver::setMuted(bool m) { p_->muted = m; }
@@ -370,7 +370,7 @@ void CquamReceiver::feed(const cf32* x, size_t n) {
         double r;
         { std::lock_guard<std::mutex> lk(m.mu); r = m.rate; }
         if (!m.built || r != m.curRate) { m.curRate = r; m.build(); }
-        else if (std::fabs(std::clamp(m.width.load(), 3000.0, 10000.0) - m.firWidth) > 0.5) m.designFir();
+        else if (std::fabs(std::clamp(m.width.load(), 3000.0, 15000.0) - m.firWidth) > 0.5) m.designFir();
     }
     if (m.resetReq.exchange(false) && m.built) m.clearState();
     if (!m.built || n == 0) return;

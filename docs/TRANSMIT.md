@@ -52,7 +52,7 @@ This list is taken from the tables in `core/src/tx/tx.cpp` (`txModes()`).
 | dtmb | DTMB | 9 | makeDtmbSynth (dtmb_tx.h chain), demo programme |
 | adsb | ADS-B / Mode S | 13 | makeAdsbSynth, Mode S frames of simulated aircraft |
 | atsc3 | ATSC 3.0 | 5 | makeAtsc3Synth, in-memory test programme |
-| fm | FM broadcast | 7 | FmGenerator, stereo multiplex with RDS |
+| fm | FM broadcast | 7 | FmGenerator, stereo multiplex with RDS, and RDS2 (name, text and station logo on three more subcarriers) |
 | atv | Analog TV | 10 | makeAtvSynth, test card and sound carrier |
 | dmr | DMR | 11 | makeDmrSynth |
 | drm | DRM | 12 | makeDrmSynth |
@@ -99,7 +99,7 @@ This list is taken from the tables in `core/src/tx/tx.cpp` (`txModes()`).
 | mt63 | MT63 | 97 | makeMt63Synth |
 | fsq | FSQ | 115 | makeFsqSynth |
 | ifkp | IFKP | 118 | makeIfkpSynth |
-| cquam | AM stereo (C-QUAM) | 109 | makeCquamTxSynth: microphone or file in stereo, or left / right test tones |
+| cquam | AM stereo (C-QUAM) | 109 | makeCquamTxSynth: microphone or file in stereo, or left / right test tones; sound up to 20 kHz, AMSS when set to mono |
 | ardop | ARDOP | 109 | makeArdopSynth |
 | zwave | Z-Wave | 100 | makeZwaveSynth |
 | esubghz | Flipper Zero Sub-GHz chat | 206 | makeEsubghzTxGenerator (one plain line; encrypted lines from the mode's Chat screen) |
@@ -148,7 +148,7 @@ This list is taken from the tables in `core/src/tx/tx.cpp` (`txModes()`).
 | ble | Bluetooth LE | 53 | makeBleSynth |
 | iono | Ionospheric sounders | 54 | makeIonoSynth |
 | wifi | Wi-Fi | 56 | makeWifiSynth |
-| general | General receiver | 57 | makeGeneralSynth |
+| general | General receiver | 57 | makeGeneralSynth; as AM: sound up to 20 kHz (40 kHz on the air) and AMSS (station name and ID) |
 | rid | Drone Remote ID | 58 | makeRidSynth |
 | nr | 5G NR | 59 | makeNrSynth |
 | timesig | Time signals | 60 | makeTimeSynth |

@@ -844,8 +844,8 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         else if (r.audioSrc == 3) c.pull48k = [](float* st, int n) { std::memset(st, 0, (size_t)n * 2 * sizeof(float)); };
         c.stereo = r.o("cquam.stereo", 0) < 0.5;
         c.depth = r.o("cquam.depthPct", 90) / 100.0;
-        static const double bw[] = {4500, 5000, 7500, 10000};
-        c.audioBwHz = bw[std::clamp((int)r.o("cquam.bw", 1), 0, 3)];
+        static const double bw[] = {4500, 5000, 7500, 10000, 15000, 20000};
+        c.audioBwHz = bw[std::clamp((int)r.o("cquam.bw", 1), 0, 5)];
         c.pilotPct = r.o("cquam.pilotPct", 5);
         c.testSound = (int)r.o("cquam.sound", 0);
         return makeCquamTxSynth(c, rate);
@@ -1034,6 +1034,9 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         g.pilotPct = r.o("bfm.pilotPct", 9);
         g.rds = r.o("bfm.rds", 1) > 0.5;
         g.rdsDevKhz = r.o("bfm.rdsDevKhz", 2);
+        g.rds2 = r.o("bfm.rds2", 0) > 0.5;
+        g.rds2DevKhz = r.o("bfm.rds2DevKhz", 2);
+        if (g.rds2) g.logo = loadBin(r.logo);
         g.pty = (int)r.o("bfm.pty", 10);
         g.tp = r.o("bfm.tp", 1) > 0.5;
         g.ta = r.o("bfm.ta", 0) > 0.5;

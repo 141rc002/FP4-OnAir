@@ -32,6 +32,7 @@ char* buf(TxUi& s, dect2::TxPField f, size_t& cap) {
     case dect2::TxPField::Path: cap = sizeof s.path; return s.path;
     case dect2::TxPField::File: cap = sizeof s.file; return s.file;
     case dect2::TxPField::Name: cap = sizeof s.name; return s.name;
+    case dect2::TxPField::Logo: cap = sizeof s.logo; return s.logo;
     case dect2::TxPField::Network: cap = sizeof s.network; return s.network;
     default: cap = 0; return nullptr;
     }

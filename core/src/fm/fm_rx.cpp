@@ -660,6 +660,7 @@ struct FmReceiver::Impl {
         if (pilotLock && (unlockT >= 0.2 || 2 * pI < 0.012)) pilotLock = false;
 
         if (analysis) { runRds(n); return; }
+        subs.setPi(rds.synced ? rds.pi : 0);
         subs.feed(sIn.data(), n);
         mOut.clear(); dOut.clear();
         lpM.process(sIn.data(), n, mOut);

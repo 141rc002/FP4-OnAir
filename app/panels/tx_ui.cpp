@@ -286,6 +286,7 @@ TxRequest makeReq(const TxUi& s, const TxModeSpec& mode, bool carrier) {
     if (std::string(mode.id) == "kapp") r.file = s.kappFile;   // their own file fields: the audio or video file of another mode is never sent as data
     if (std::string(mode.id) == "kaft") r.file = s.kaftFile;
     r.name = s.name;
+    r.logo = s.logo;
     r.provider = s.provider;
     r.network = s.network;
     r.serviceId = s.serviceId > 0 ? s.serviceId : 1;

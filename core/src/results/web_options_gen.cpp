@@ -665,7 +665,7 @@ static bool set_105(Engine& e, const std::string& n, double v) {
     if (n == "setBeaconMhz") { call(r, &Rx<decltype(r)>::setBeaconMhz, v); return true; }
     return false;
 }
-static const char kOpt_108[] = R"JSON([{"n":"setChannelOffsetHz","k":"num","l":"Channel Offset Hz","h":"the station relative to the dial (a few hundred Hz at most are pulled in by themselves)","u":"Hz","t":"s"},{"n":"setStereoMode","k":"int","l":"Stereo Mode","h":"0 automatic (the pilot decides), 1 mono, 2 stereo whatever the pilot says","t":"s"},{"n":"setWidthHz","k":"num","l":"Width Hz","h":"audio bandwidth of the channel filter: 3000 .. 10000 Hz (default 5000)","u":"Hz","t":"s"},{"n":"setSquelch","k":"bool","l":"Squelch","h":"mute under a carrier-to-noise ratio of 4 dB (default on)","u":"dB","t":"s"}])JSON";
+static const char kOpt_108[] = R"JSON([{"n":"setChannelOffsetHz","k":"num","l":"Channel Offset Hz","h":"the station relative to the dial (a few hundred Hz at most are pulled in by themselves)","u":"Hz","t":"s"},{"n":"setStereoMode","k":"int","l":"Stereo Mode","h":"0 automatic (the pilot decides), 1 mono, 2 stereo whatever the pilot says","t":"s"},{"n":"setWidthHz","k":"num","l":"Width Hz","h":"audio bandwidth of the channel filter: 3000 .. 15000 Hz (default 5000)","u":"Hz","t":"s"},{"n":"setSquelch","k":"bool","l":"Squelch","h":"mute under a carrier-to-noise ratio of 4 dB (default on)","u":"dB","t":"s"}])JSON";
 static bool set_108(Engine& e, const std::string& n, double v) {
     auto& r = e.cquam();
     if (n == "setChannelOffsetHz") { call(r, &Rx<decltype(r)>::setChannelOffsetHz, v); return true; }

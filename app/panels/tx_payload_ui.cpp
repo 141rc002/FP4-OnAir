@@ -595,7 +595,8 @@ void customRow(TxUi& s, const TxModeSpec& mode, const PDef& d, bool running) {
     if (k == "audio.source") audioSourceRow(s, running);
     else if (k == "drm.xhe") drmXheRow();
     else if (k == "analog.voice") {
-        const char* lab = id == "general" ? tr("Send the microphone or a file with the generator's modulation, instead of the test signal")
+        const char* lab = std::string(s.subId) == "am" ? tr("Send the microphone or a file as AM, instead of the test signal")
+                        : id == "general" ? tr("Send the microphone or a file with the generator's modulation, instead of the test signal")
                         : txPayloadKind(id) == TxPayloadKind::VoiceDigital ? tr("Send analog NFM of the audio instead of the digital test pattern")
                         : tr("Send analog NFM of the microphone or a file instead of the test scene");
         ImGui::Checkbox(lab, &s.analogVoice);

@@ -138,6 +138,27 @@ int main() {
     const AmssStatus off = decode(carrier(bits, false, 30.0));
     check(!off.locked && off.serviceId == 0 && off.label.empty(), "plain AM carrier: no service identifier and no label");
 
+    // what OnAir sends, received again: several labels (the cut at 16 characters too), over AM sound
+    for (const char* label : {"OnAir AMSS", "R\xC3\xA4""dio \xC5\xBD", "", "A name longer than sixteen"}) {
+        AmssTxConfig c; c.serviceId = 0xE1C0DE; c.label = label; c.language = 5;
+        AmssModulator mod(c, 48000);
+        AmssDecoder d; d.reset(48000);
+        std::vector<std::complex<float>> x(48000);
+        for (int sec = 0; sec < 34; sec++) {
+            for (size_t i = 0; i < x.size(); i++) {
+                const double env = 0.5 * (1 + 0.5 * std::sin(2 * kPi * 700.0 * (double)i / 48000));
+                const std::complex<double> z = std::polar(env, mod.next());
+                x[i] = {(float)z.real(), (float)z.imag()};
+            }
+            d.feed(x.data(), x.size());
+        }
+        const AmssStatus st = d.status();
+        check(st.locked && st.serviceId == c.serviceId && st.language == 5, "AMSS modulator: the service identifier comes back");
+        check(st.label == std::string(label).substr(0, std::string(label).size() > 20 ? 16 : std::string::npos), "AMSS modulator: the label comes back");
+    }
+    { AmssModulator m(AmssTxConfig{0x123456, "PEAK", 0, 0}, 12000); double pk = 0; for (int i = 0; i < 12000 * 10; i++) pk = std::max(pk, std::fabs(m.next()));
+      check(std::fabs(pk - 20.0 * kPi / 180.0) < 0.01, "AMSS modulator: the phase peaks at 20 degrees"); }
+
     std::printf("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }

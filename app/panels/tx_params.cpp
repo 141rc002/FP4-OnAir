@@ -41,6 +41,7 @@ char* textBuf(TxUi& s, TxPField f, size_t& cap) {
     case TxPField::Path: cap = sizeof s.path; return s.path;
     case TxPField::File: cap = sizeof s.file; return s.file;
     case TxPField::Name: cap = sizeof s.name; return s.name;
+    case TxPField::Logo: cap = sizeof s.logo; return s.logo;
     case TxPField::Network: cap = sizeof s.network; return s.network;
     default: cap = 0; return nullptr;
     }

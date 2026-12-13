@@ -6,6 +6,7 @@
 #include "app.h"
 #include "ui/ui_common.h"
 #include "dab/played_ui.h"
+#include "dect2/hdr/hdr_maps.h"
 #include "../ui/typography.h"
 #include "state/results_export.h"
 #include <chrono>
@@ -26,6 +27,34 @@ void fmTune(App& a, double mhz) {
     a.tune.centerHz = a.freqMhz * 1e6;
     if (a.engine.running()) { a.engine.retuneReset(a.tune); a.peak.clear(); }
     savePrefs(a);
+}
+
+// The station logo sent over RDS2, kept as a texture until another one comes
+static void fmLogo(const std::vector<dect2::Rds2File>& files) {
+    static dect2::Rds2File shown;
+    static Image* img = nullptr;
+    static int w = 0, h = 0;
+    for (const auto& f : files) {
+        if (!f.data) continue;
+        if (f.data != shown.data) {
+            shown = f; w = h = 0;
+            std::vector<uint8_t> rgba;
+            int pw = 0, ph = 0;
+            if (gGfx && dect2::hdr::decodePicture(f.data->data(), f.data->size(), pw, ph, rgba) && pw > 0 && ph > 0 && pw <= 2048 && ph <= 2048) {
+                std::vector<uint32_t> px((size_t)pw * ph);
+                memcpy(px.data(), rgba.data(), px.size() * 4);
+                delete img;
+                img = gGfx->createImage(pw, ph, 0xFF000000u);
+                img->update(0, 0, pw, ph, px.data());
+                w = pw; h = ph;
+            }
+        }
+        if (!w || !img) continue;
+        const float box = 96 * gUi, z = std::min(box / (float)w, box / (float)h);
+        ImGui::Image(img->texture(), ImVec2(w * z, h * z));
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The station's logo, received over RDS2."));
+        return;
+    }
 }
 
 static std::string fmTrim(const std::string& s) {
@@ -494,6 +523,7 @@ void fmRadioPanel(App& a) {
                 if (!c.rt.empty()) t += (t.empty() ? "" : "  ") + c.rt;
                 if (c.synced && !t.empty()) row(Ic::Wave, tr("RDS2 text"), "%s", t.c_str());
             }
+            for (const auto& f : fm.sub.files) if (!f.data && f.size) row(Ic::Wave, tr("Station logo"), tr("receiving, %d %%"), (int)(100 * f.received / f.size));
             if (fm.sub.sca[0].present || fm.sub.sca[1].present || scaSel >= 0) {
                 row(Ic::Speaker, tr("Listen to"), "%s", "");
                 ImGui::SameLine();
@@ -508,9 +538,10 @@ void fmRadioPanel(App& a) {
         if (live && fm.equaliser) row(Ic::Wave, tr("Multipath"), "%s", tr("echo found, equaliser on"));
         ImGui::EndTable();
     }
+    if (live) fmLogo(fm.sub.files);
     ImGui::Spacing();
     if (live) d40FmCard(a);   // 4.0: station names, DX opening alarm (app/d40)
-    if (live && fm.rdsSync && (!fm.rds.afMhz.empty() || fm.rds.language >= 0 || !fm.rds.ptyn.empty() || fm.rds.clockUtc || fm.rds.ecc >= 0 || !fm.rds.eon.empty() || !fm.rds.oda.empty())) {
+    if (live && fm.rdsSync && (!fm.rds.afMhz.empty() || fm.rds.language >= 0 || !fm.rds.ptyn.empty() || fm.rds.clockUtc || fm.rds.ecc >= 0 || !fm.rds.eon.empty() || !fm.rds.oda.empty() || !fm.sub.apps.empty())) {
         // the rest of RDS: what the station sends beyond the name and the text
         if (typo::collapsingHeader(trw("RDS details"), 0)) {
             ImGui::PushTextWrapPos(0);
@@ -552,6 +583,12 @@ void fmRadioPanel(App& a) {
                 }
                 ImGui::TextDisabled("%s: %s", tr("Data applications"), o.c_str());
             }
+            if (!fm.sub.apps.empty()) {
+                std::string o;
+                for (const auto& p : fm.sub.apps) { char b[48]; snprintf(b, sizeof b, "%s%s %d", o.empty() ? "" : ", ", p.second == dect2::kRds2AidRft ? "RFT" : "", p.first); if (p.second != dect2::kRds2AidRft) snprintf(b, sizeof b, "%s%04X %d", o.empty() ? "" : ", ", p.second, p.first); o += b; }
+                ImGui::TextDisabled("%s: %s", tr("RDS2 applications"), o.c_str());
+            }
+            for (const auto& f : fm.sub.files) ImGui::TextDisabled("%s %d: %zu / %zu", tr("RDS2 file"), f.id, f.received, f.size);
             for (const auto& r : fm.rds.raw) {   // payload no other view decodes, as hex
                 char who[32];
                 if (r.aid >= 0) snprintf(who, sizeof who, "ODA %04X %s", r.aid, r.group.c_str());

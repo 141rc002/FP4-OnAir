@@ -8,6 +8,7 @@
 #include "dect2/audio/audio_control.h"
 #include "dect2/tones/tones_proto.h"
 #include "dect2/general/general_rx.h"
+#include "../hfdig/hfdig_usb.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -126,6 +127,12 @@ public:
         }
         step_ = kFs / rate_;
         acc_ = 1.0;
+        // AM with sound above 5 kHz: the cubic interpolation alone leaves images above 24 kHz, so the sound is first brought to 192 kHz by a filter
+        wide_ = kind == 2 && (lp <= 0 || lp > 5000);
+        if (wide_) {
+            for (double t : hfdig::lowpass(4 * kUpN, 24000.0 / (4 * kFs), 6.0)) upTaps_.push_back((float)(4 * t));
+            step_ *= 4;
+        }
         // Hilbert taps (odd, zeros on even), Hamming-windowed: delay of kHilN samples on the real path
         hil_.assign((size_t)(2 * kHilN + 1), 0.f);
         for (int k = -kHilN; k <= kHilN; k++)
@@ -138,9 +145,9 @@ public:
         const double w0 = 2 * kPi * off_ / rate_;
         for (size_t i = 0; i < n; i++) {
             acc_ += step_;
-            while (acc_ >= 1.0) { acc_ -= 1.0; nextAudio(); }
+            while (acc_ >= 1.0) { acc_ -= 1.0; if (wide_) nextWide(); else nextAudio(); }
             const float t = (float)acc_;
-            const float a = cubic(bA_, t);
+            const float a = cubic(wide_ ? bU_ : bA_, t);
             if (kind_ == 2) {   // AM
                 const float m = amType_ == 1 ? amLevel_ * a * amDepth_ : amLevel_ * (1.f + amDepth_ * a) * gate_;
                 out[i] = cf32(m * (float)std::cos(cph_), m * (float)std::sin(cph_));
@@ -170,6 +177,16 @@ public:
 private:
     static constexpr int kHilN = 127;
     static constexpr double kFs = 48000.0;
+    static constexpr int kUpN = 32;   // audio samples under the 4x interpolation filter
+    // one sample of the sound at 192 kHz (AM with a wide sound)
+    void nextWide() {
+        if (upPh_ == 0) { nextAudio(); for (int i = kUpN - 1; i > 0; i--) upH_[i] = upH_[i - 1]; upH_[0] = bA_[3]; }
+        float y = 0;
+        for (int i = 0; i < kUpN; i++) y += upTaps_[(size_t)(4 * i + upPh_)] * upH_[i];
+        upPh_ = (upPh_ + 1) & 3;
+        for (int i = 0; i < 3; i++) bU_[i] = bU_[i + 1];
+        bU_[3] = y;
+    }
     // one 48 kHz audio sample through the chain, then the baseband for the sideband modes; the VOX gate is smoothed over about 5 ms
     void nextAudio() {
         float x;
@@ -235,6 +252,10 @@ private:
     Biquad hp_, lp1_, lp2_;
     TxDtmfSequencer dtmf_;
     float bA_[4], bI_[4], bQ_[4];
+    bool wide_ = false;
+    int upPh_ = 0;
+    float bU_[4] = {}, upH_[kUpN] = {};
+    std::vector<float> upTaps_;
     std::vector<float> hil_, hist2_;
     size_t hpos_ = 0;
 };

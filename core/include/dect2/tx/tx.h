@@ -164,6 +164,7 @@ struct TxRequest {
     std::string dest;              // APRS destination, D-STAR UR, M17 dst, FT8 report target
     std::string path;              // APRS digipeater path, e.g. WIDE1-1,WIDE2-1
     std::string file;              // .ts / .mp2 for TV, .wav for FM/AM
+    std::string logo;              // FM broadcast: the station logo sent over RDS2 (a small PNG or JPEG file)
     std::string name;              // AIS vessel name, FM RDS PS, analog TV ident, first DVB/DAB service
     std::string provider;          // DVB SDT provider / DAB ensemble
     std::string network;           // DVB network name
