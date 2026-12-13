@@ -3,6 +3,7 @@
 
 // Station Information Service PDUs (SY_IDD_1020s). Bit 0 of a PDU comes first and every field is sent most significant bit first.
 #include "dect2/hdr/hdr_sis.h"
+#include "dect2/hdr/hdr_fec.h"
 #include <algorithm>
 #include <cmath>
 
@@ -30,16 +31,6 @@ int getSigned(const uint8_t* p, int at, int n) {
 }
 void put(std::vector<uint8_t>& b, uint32_t v, int n) {
     for (int i = n - 1; i >= 0; i--) b.push_back((v >> i) & 1);
-}
-
-// x^12 + x^11 + x^3 + x + 1 over the PDU with bit 79 as the highest term and the CRC field zero (4.10)
-uint32_t crc12(const uint8_t* bits) {
-    uint32_t r = 0;
-    for (int i = kCrcAt - 1; i >= 0; i--) {
-        r = r << 1 | (bits[i] & 1);
-        if (r & 0x1000) r ^= 0x180B;
-    }
-    return r;
 }
 
 const char kShortChars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ ?-*$";
@@ -341,8 +332,7 @@ void SisEncoder::next(uint8_t* bits80) {
         }
     }
     b.resize(kSisBits, 0);   // reserved, time lock and frame number bits stay zero
-    const uint32_t crc = crc12(b.data());
-    for (int i = 0; i < 12; i++) b[(size_t)(kCrcAt + i)] = (crc >> (11 - i)) & 1;
+    putCrc12(b.data());
     std::copy(b.begin(), b.end(), bits80);
 }
 
