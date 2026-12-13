@@ -38,8 +38,7 @@ public:
         if (m == 1) return true;
         if (!autoAllowed.load()) return false;
         const bool pref = preferGpu_.load();
-        const unsigned c = ++count_;
-        if (c == 2 || (c & 16383) == 0) { if (probe) *probe = true; return !pref; }
+        if ((++count_ & 63) == 0) { if (probe) *probe = true; return !pref; }
         return pref;
     }
     // report one decode: ms per frame on the path taken

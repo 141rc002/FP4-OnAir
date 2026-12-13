@@ -101,7 +101,7 @@ A big thank you to the SimTX team for opening their world to OnAir and for all t
 - **BG2GGF**: Chinese translations of the ISM, sensor, OOK and FM screens (#842, #843, #849, #850, #852).
 - **venglin**: assistant (MCP) fixes: DC spike, recordings (#846, #847).
 - **ruslanjan**: Hunt, fast scan, auto gain, auto setup, TETRA error rate and Windows build and RTL-SDR fixes (#814-#825).
-- **Roman Elias**: faster DVB-S/S2 with AVX-512, automatic PL scrambling detection and the MIS / ISI Decode button.
+- **Roman Elias**: a faster DVB-S2 error-correction decoder with AVX-512, automatic PL scrambling detection and the MIS / ISI Decode button.
 - **berndthedev**: the TV Data / Interactive inspector.
 - **Davide Rovelli**: SDR++ bookmark import with notes and positions.
 - **konodoki**: LoRa sync bins and the Auto SF range.
