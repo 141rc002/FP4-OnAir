@@ -24,6 +24,7 @@ static double fmStepMhz() { return plat::prefs().getI("fmStepKhz", 100) >= 200 ?
 void fmTune(App& a, double mhz) {
     a.freqMhz = fmRound(mhz);
     a.tune.centerHz = a.freqMhz * 1e6;
+    a.engine.setDecodeShiftHz(0);   // the radio goes to the station: the shift of an earlier pan no longer applies
     if (a.engine.running()) { a.engine.retuneReset(a.tune); a.peak.clear(); }
     savePrefs(a);
 }
@@ -885,6 +886,7 @@ void fmScanStep(App& a) {
     auto tuneTo = [&](double mhz) {
         a.freqMhz = mhz;
         a.tune.centerHz = mhz * 1e6;
+        a.engine.setDecodeShiftHz(0);
         a.engine.retuneReset(a.tune);
         a.peak.clear();
         s.t0 = now;
@@ -894,7 +896,7 @@ void fmScanStep(App& a) {
     };
     auto finish = [&]() {
         s.running = false;
-        a.freqMhz = s.savedFreq; a.tune.centerHz = a.freqMhz * 1e6; a.engine.retuneReset(a.tune);
+        a.freqMhz = s.savedFreq; a.tune.centerHz = a.freqMhz * 1e6; a.engine.setDecodeShiftHz(0); a.engine.retuneReset(a.tune);
         size_t n = 0; for (const auto& r : s.results) if (r.found) n++;
         a.engine.log("FM scan: " + std::to_string(n) + " stations");
         savePrefs(a);
