@@ -414,7 +414,9 @@ protected:
     bool configure(const TuneSettings& s, std::string& err, bool) override {
         if (!link_) return false;
         std::lock_guard<std::mutex> lk(link_->mu);
-        const int want = rateCode(s.sampleRate);
+        // after an outage the link comes back at the rate it had, whichever receiver opens first: else the one that had joined at another
+        // receiver's rate would now set its own for all of them
+        const int want = rateCode(outage_ && s.sampleRate == requested_ ? rate_ : s.sampleRate);
         if (link_->openCount() == 1) {
             link_->code = want;
         } else if (want != link_->code) {
