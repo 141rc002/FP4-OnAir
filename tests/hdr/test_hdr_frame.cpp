@@ -93,7 +93,7 @@ static void nameFields() {
     c.name = "OnAir HD"; c.slogan = "The best of radio";   // 8 characters: 2 frames; 17: 3 frames
     SisEncoder e(c);
     SisDecoder d;
-    HdrTelemetry t;
+    dect2::HdrTelemetry t;
     int seen = 0;
     for (int i = 0; i < 12; i++) {
         uint8_t b[80];
