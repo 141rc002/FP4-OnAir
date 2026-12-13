@@ -950,7 +950,9 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
         // indication information, the coherence of the pilots, the advance of the phase over a symbol
         // and the error of the equalized carriers: the distance of every one of them to the nearest
         // point of the QPSK constellation (the spacing of the points is 1.414).
-        if (std::getenv("CMMB_TRACE")) {
+        static const bool trace1 = std::getenv("CMMB_TRACE") != nullptr;
+        static const bool trace2 = std::getenv("CMMB_TRACE2") != nullptr;
+        if (trace1) {
             double err = 0;
             int nerr = 0;
             for (int s = 0; s < N; s += 4) {
@@ -969,7 +971,7 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
                          nerr ? err / (double)nerr : 0.0);
             // TEMPORARY: the error of every symbol on its own, so a symbol that demodulates wrong
             // stands out from the ones that do not
-            if (std::getenv("CMMB_TRACE2")) {
+            if (trace2) {
                 std::fprintf(stderr, "[cmmb]   per symbol err:");
                 for (int s = 0; s < N; s++) {
                     const cf32* car = &symbols[(size_t)s * (size_t)V];
@@ -1011,6 +1013,11 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
 // left it with the demapper (see CarrierNoise), so the soft bits of a carrier in a deep fade are as
 // unsure as that carrier deserves. Without it the demapper would use one noise variance over the whole
 // band and the soft bits of the faded carriers would be far too sure of themselves.
+bool hasCarrierNoise(size_t count) {
+    const CarrierNoise& cn = carrierNoise();
+    return count > 0 && cn.count == count && !cn.scale.empty();
+}
+
 void demodulate(Modulation m, const cf32* symbols, size_t count, float noiseVariance, float* llr) {
     const QamPoint* c = constellation(m);
     const int n = constellationSize(m);
