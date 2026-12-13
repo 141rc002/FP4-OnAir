@@ -970,7 +970,9 @@ void DtmbReceiver::Impl::widthTick(const cf32* x, size_t n) {
         const double fl = std::max(1e-30, sorted[kN / 10]), top = sorted[kN * 9 / 10];
         std::fill(widthPow.begin(), widthPow.end(), 0.0);
         if (top < fl * 8) { widthVotes = 0; continue; }   // nothing stands 9 dB out of the floor
-        const double thr = std::sqrt(fl * top);
+        // Floor-relative geometric mean can drop ~19+ dB below passband top at high SNR and catch skirt rolloff;
+        // cap no lower than -10 dB below top so steep high-SNR 6 MHz transmissions aren't misclassified as 8 MHz (#864).
+        const double thr = std::max(std::sqrt(fl * top), top * 0.1);
         int lo = -1, hi = -1;
         for (int k = 0; k < kN; k++) if (s[(size_t)k] > thr) { if (lo < 0) lo = k; hi = k; }
         if (lo < 0) continue;
