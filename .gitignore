@@ -52,3 +52,7 @@ sdk/rust/**/Cargo.lock
 .ci*.log
 ios/OnAir.xcodeproj/
 ios/build/
+
+# internal working notes: never in this repository
+/scratchpad/
+/.scratch/
