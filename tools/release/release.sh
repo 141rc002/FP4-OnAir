@@ -144,7 +144,7 @@ else
   f=$(find "$DL/android" -name '*.apk' | head -1)
   case "$f" in
     "") die "no APK in the android.yml run";;
-    *unsigned*) die "the CI built an UNSIGNED APK (no signing secrets in $REPO). Build the signed one on your Mac (docs/RELEASE-3.0-CHECKLIST.md, step 'Android') and pass --apk FILE";;
+    *unsigned*) die "the CI built an UNSIGNED APK (no signing secrets in $REPO). Build the signed one on your Mac (android/README.md, Signing) and pass --apk FILE";;
     *) cp "$f" "$DIST/OnAir-$V-android.apk";;
   esac
 fi
@@ -178,7 +178,7 @@ if [ $PUBLISH = 1 ]; then
   say "5. Publish"
   gh release edit "$TAG" --repo $REPO --draft=false --latest
   echo "published. GitHub created the tag $TAG on $SHA; release.yml starts for it and skips the rebuild (it only pushes the Docker image)."
-  echo "next: website (docs/RELEASE-3.0-CHECKLIST.md), merge $REF into main if not done, announcements."
+  echo "next: website, merge $REF into main if not done, announcements."
 else
   echo "not published (no --publish). Review the draft, then re-run with --reuse-runs --publish, or publish it on the release page."
 fi

@@ -56,3 +56,7 @@ ios/build/
 # internal working notes: never in this repository
 /scratchpad/
 /.scratch/
+/shots/
+/docs/PATHWAY.md
+/docs/ISSUE-REPLIES-*
+/docs/PR-REPLIES-*

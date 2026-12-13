@@ -79,7 +79,7 @@ import kotlinx.coroutines.withContext
 /**
  * Walk-around direction finding with one SDR: walk with the phone, the panel records the tuned channel's level against GPS position
  * and compass heading, draws the heat map, fits a path-loss model for the transmitter and guides with a hot/cold arrow and a Geiger
- * click rate. Untested on a phone (see docs/PATHWAY.md). The maths is in WalkMath.kt, the state in WalkSession.
+ * click rate. Untested on a phone. The maths is in WalkMath.kt, the state in WalkSession.
  *
  * Privacy: positions stay in memory on the device; the only way out is the export the user starts (system "save as" dialog).
  * Battery: the GPS and the compass are only on while a walk is running (and the panel is shown), the level is sampled twice a second,
