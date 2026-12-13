@@ -34,7 +34,7 @@ object TvNative {
     // ---- the user-installed add-on (docs/CODECS.md): AVS+ video, AC-3 / E-AC-3 sound. Called from the player thread only.
     /** Is the add-on decoder there: "avsplus", "ac3" or "eac3". */
     external fun nativeAddonStatus(name: String): Boolean
-    external fun nativeAvsOpen(): Boolean
+    external fun nativeAvsOpen(width: Int, height: Int): Boolean
     external fun nativeAvsClose()
     external fun nativeAvsFlush()
     /** One access unit (the first [size] bytes of [data]); false when the decoder refused it. */

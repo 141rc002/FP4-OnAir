@@ -341,7 +341,7 @@ TFN(jboolean, nativeAddonStatus)(JNIEnv* e, jobject, jstring name) {
     if (n == "dra") return cdr::draAvailable() ? JNI_TRUE : JNI_FALSE;
     return (n == "avsplus" ? avsPlusAvailable() : addonDecoderAvailable(n)) ? JNI_TRUE : JNI_FALSE;
 }
-TFN(jboolean, nativeAvsOpen)(JNIEnv*, jobject) { return gAvs->open() ? JNI_TRUE : JNI_FALSE; }
+TFN(jboolean, nativeAvsOpen)(JNIEnv*, jobject, jint width, jint height) { return gAvs->open(width, height) ? JNI_TRUE : JNI_FALSE; }
 TFN(void, nativeAvsClose)(JNIEnv*, jobject) { gAvs.reset(new AvsPlusDecoder); }
 TFN(void, nativeAvsFlush)(JNIEnv*, jobject) { if (gAvs->isOpen()) gAvs->flush(); }
 // One access unit in (bytes 0..size of data, presentation time in microseconds, key frame flag).

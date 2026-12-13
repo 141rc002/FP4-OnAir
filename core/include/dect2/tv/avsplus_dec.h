@@ -67,7 +67,8 @@ public:
     ~AvsPlusDecoder();
     AvsPlusDecoder(const AvsPlusDecoder&) = delete;
     AvsPlusDecoder& operator=(const AvsPlusDecoder&) = delete;
-    bool open();                     // false: no add-on / no decoder / would not open (error() says why)
+    // If known, pass the sequence dimensions so a parked decoder can only be reused for the same size.
+    bool open(int width = 0, int height = 0);
     bool isOpen() const;
     void flush();
     // One demuxed packet. pts in any monotonic unit (INT64_MIN: none). Returns false on a hard error.

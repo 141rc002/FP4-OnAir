@@ -235,14 +235,20 @@ std::string avsPlusNote(const AvsPlusLibInfo& info) {
 // ===================================================================================================================================
 
 namespace {
+struct ParkedAvsContext {
+    const Lib* lib;
+    std::pair<int, int> size;
+    AVCodecContext* context;
+};
 std::mutex gParkMu;
-std::vector<std::pair<const Lib*, AVCodecContext*>>& parked() { static std::vector<std::pair<const Lib*, AVCodecContext*>> v; return v; }
+std::vector<ParkedAvsContext>& parked() { static std::vector<ParkedAvsContext> v; return v; }
 }
 size_t avsPlusParkedContexts() { std::lock_guard<std::mutex> lk(gParkMu); return parked().size(); }
 
 struct AvsPlusDecoder::Impl {
     const Lib* L = nullptr;
     AVCodecContext* ctx = nullptr;
+    std::pair<int, int> size{};
     AVPacket* pkt = nullptr;
     AVFrame* frame = nullptr;
     std::string err;
@@ -250,8 +256,8 @@ struct AvsPlusDecoder::Impl {
     ~Impl() {
         if (!L) return;
         // The add-on's decoder is never closed: a closing FFmpeg decoder of a user build crashed the app (#753, #743, a fault in the decoder's
-        // close function). The context is flushed and parked; the next open() takes it back.
-        if (ctx) { L->flush_buffers(ctx); std::lock_guard<std::mutex> lk(gParkMu); parked().push_back({L, ctx}); ctx = nullptr; }
+        // close function). Flush and park it by size: the patched CAVS decoder retains its dimensions after a flush.
+        if (ctx) { L->flush_buffers(ctx); std::lock_guard<std::mutex> lk(gParkMu); parked().push_back({L, size, ctx}); ctx = nullptr; }
         if (pkt) L->packet_free(&pkt);
         if (frame) L->frame_free(&frame);
     }
@@ -262,8 +268,9 @@ AvsPlusDecoder::~AvsPlusDecoder() = default;
 bool AvsPlusDecoder::isOpen() const { return p_->ctx != nullptr; }
 std::string AvsPlusDecoder::error() const { return p_->err; }
 
-bool AvsPlusDecoder::open() {
+bool AvsPlusDecoder::open(int width, int height) {
     if (p_->ctx) return true;
+    p_->size = {width, height};
     const Lib* L = nullptr;
     std::string name;
     {
@@ -280,7 +287,13 @@ bool AvsPlusDecoder::open() {
     {
         std::lock_guard<std::mutex> lk(gParkMu);
         auto& pk = parked();
-        for (size_t i = 0; i < pk.size(); i++) if (pk[i].first == L) { p_->ctx = pk[i].second; pk.erase(pk.begin() + (long)i); break; }
+        const auto entry = std::find_if(pk.begin(), pk.end(), [&](const ParkedAvsContext& parked) {
+            return parked.lib == L && parked.size == p_->size;
+        });
+        if (entry != pk.end()) {
+            p_->ctx = entry->context;
+            pk.erase(entry);
+        }
     }
     if (!p_->ctx) {
         AVCodecContext* x = L->alloc_context3(c);

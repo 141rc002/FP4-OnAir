@@ -136,7 +136,7 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
     // AVS+ from the add-on: decoded to RGBA in the library, drawn on the Surface with lockCanvas at the time AvSync says
     private class SoftFrame(val w: Int, val h: Int, val ptsUs: Long, val rgba: ByteArray)
     private val softFrames = ArrayDeque<SoftFrame>()
-    private var avsOpen = false
+    private var avsConfig: VideoConfig? = null
     private var avsFailures = 0
     private var avsMeta = LongArray(3)
     private var avsBuf = ByteArray(0)
@@ -311,13 +311,16 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
     private fun softVideoIn(au: VideoAu, cfg: VideoConfig): Boolean {
         if (surface == null || avsFailures >= 3) { videoQueue.clear(); return false }
         if (softFrames.size >= 6) return false   // the pictures wait for their time: do not decode ahead
-        if (!avsOpen) {
-            if (!TvNative.nativeAvsOpen()) {
+        val active = avsConfig
+        if (active == null || active.width != cfg.width || active.height != cfg.height) {
+            if (!au.key) { videoQueue.removeFirst(); return true }
+            if (active != null) releaseVideo()
+            if (!TvNative.nativeAvsOpen(cfg.width, cfg.height)) {
                 avsFailures++
                 notes += "The AVS+ add-on did not start. Check the add-on folder (docs/CODECS.md)."
                 videoQueue.clear(); return false
             }
-            avsOpen = true; width = cfg.width; height = cfg.height
+            avsConfig = cfg; width = cfg.width; height = cfg.height
             AppLog.i("tv", "AVS+ add-on decoder for ${cfg.width}x${cfg.height}")
         }
         videoQueue.removeFirst()
@@ -376,7 +379,7 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
     }
 
     private fun pumpVideoOut() {
-        if (avsOpen || softFrames.isNotEmpty()) { pumpSoftOut(); return }
+        if (avsConfig != null || softFrames.isNotEmpty()) { pumpSoftOut(); return }
         val c = vCodec ?: return
         repeat(4) {
             val nowNs = System.nanoTime()
@@ -426,7 +429,8 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
     private fun releaseVideo() {
         held = null
         softFrames.clear()
-        if (avsOpen) { avsOpen = false; try { TvNative.nativeAvsClose() } catch (_: Throwable) {} }
+        softHeldUntilMs = 0L
+        if (avsConfig != null) { avsConfig = null; try { TvNative.nativeAvsClose() } catch (_: Throwable) {} }
         vCodec?.let { c -> try { c.stop() } catch (_: Exception) {}; try { c.release() } catch (_: Exception) {} }
         vCodec = null; vCfg = null
     }
@@ -626,7 +630,7 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
         val sel = current
         val state = when {
             sel == null -> "Choose a service"
-            (vCodec != null || avsOpen) && sync.shown > 0 -> "Playing"
+            (vCodec != null || avsConfig != null) && sync.shown > 0 -> "Playing"
             track != null && audioClock.writtenFrames > 0 -> if (videoPid >= 0) "Sound playing, waiting for a picture" else "Playing (radio)"
             demux.packets == 0L -> "Waiting for the stream"
             else -> "Starting the decoders"
@@ -639,7 +643,7 @@ class TvPlayer(private val catalog: DecoderCatalog, private val onStats: (TvPlay
             TvPlaybackStats(
                 state = state,
                 videoCodec = videoFramer?.codec?.label ?: "",
-                videoDecoder = if (avsOpen) ADDON_DECODER else if (vCodec != null) vName else "",
+                videoDecoder = if (avsConfig != null) ADDON_DECODER else if (vCodec != null) vName else "",
                 width = width, height = height,
                 audioCodec = aCfg?.let { labelOfMime(it.mime) } ?: "",
                 audioDecoder = if (aCodec != null || softAudio) aName else "",

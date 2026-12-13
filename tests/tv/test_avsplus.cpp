@@ -155,6 +155,22 @@ int main(int argc, char** argv) {
         CHECK(avsPlusParkedContexts() == before + 1, "a destroyed decoder was not parked (%zu -> %zu)", before, avsPlusParkedContexts());
         { AvsPlusDecoder d; CHECK(d.open(), "reopen: %s", d.error().c_str()); CHECK(avsPlusParkedContexts() == before, "the parked context was not reused (%zu)", avsPlusParkedContexts()); }
     }
+    {
+        const size_t before = avsPlusParkedContexts();
+        { AvsPlusDecoder d; CHECK(d.open(720, 576), "open SD: %s", d.error().c_str()); }
+        CHECK(avsPlusParkedContexts() == before + 1, "SD context was not parked");
+        {
+            AvsPlusDecoder d;
+            CHECK(d.open(1920, 1080), "open HD: %s", d.error().c_str());
+            CHECK(avsPlusParkedContexts() == before + 1, "HD must not take the parked SD context");
+        }
+        {
+            AvsPlusDecoder d;
+            CHECK(d.open(720, 576), "return to SD: %s", d.error().c_str());
+            CHECK(avsPlusParkedContexts() == before + 1, "the parked SD context was not reused");
+        }
+        CHECK(avsPlusParkedContexts() == before + 2, "one context should be parked for each size");
+    }
 
     // ---- hot pickup: the folder is empty when the player looks, the libraries arrive later
     {
