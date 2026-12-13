@@ -128,17 +128,21 @@ void appendFcs(std::vector<uint8_t>& frame) {
     frame.push_back((uint8_t)(f >> 8));
 }
 
-// 1020s 4.10: bit 79 of the PDU is the highest term of the dividend, and the check bits 68..79 count as zero
+// The station information check: bits 67 down to 0 and 16 zeros through a 16-bit register with x^16 + x^11 + x^3 + x + 1. Twelve of its bits
+// are sent, the one for x^4 first, turned over where 0x955 has a one. (A 12-bit register with 1020s 4.10's polynomial does not give what the stations send.)
 uint16_t crc12(const uint8_t* bits) {
     unsigned r = 0;
-    for (int i = kPidsLen - 1; i >= 0; i--) {
-        r = (r << 1) | (i < kPidsLen - 12 ? (unsigned)(bits[i] & 1u) : 0u);
-        if (r & 0x1000u) r ^= 0x180Bu;
+    for (int i = kPidsLen - 13; i >= -16; i--) {
+        const bool top = r & 0x8000u;
+        r = ((r << 1) & 0xFFFFu) | (i >= 0 ? (unsigned)(bits[i] & 1u) : 0u);
+        if (top) r ^= 0x080Bu;
     }
-    return (uint16_t)r;
+    unsigned c = 0;
+    for (int k = 4; k < 16; k++) c = c << 1 | ((r >> k) & 1u);
+    return (uint16_t)(c ^ 0x955u);
 }
 
-// the remainder's most significant bit goes to bit 68
+// the most significant bit goes to bit 68
 void putCrc12(uint8_t* bits80) {
     const unsigned c = crc12(bits80);
     for (int i = 0; i < 12; i++) bits80[kPidsLen - 12 + i] = (uint8_t)((c >> (11 - i)) & 1u);

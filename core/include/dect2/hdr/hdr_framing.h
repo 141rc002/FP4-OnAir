@@ -33,9 +33,10 @@ struct AasPacket { uint16_t port = 0, seq = 0; const uint8_t* data = nullptr; si
 bool parseAas(const uint8_t* p, size_t n, AasPacket& out);   // false for anything but the basic format
 
 // ---- fixed data
-constexpr int kMaxFixedStreams = 4, kFixedBlocksPerMarker = 4, kCodewordBytes = 255;
+// The stations send a block boundary marker in front of every codeword. The reader also takes up to four codewords behind one marker.
+constexpr int kMaxFixedStreams = 4, kFixedBlocksPerMarker = 1, kMostBlocksPerMarker = 4, kCodewordBytes = 255;
 
-// Moves up to one marker period (four 255 byte blocks without parity) from `hdlc` to `out`, behind a block boundary marker. A short
+// Moves up to one marker period (a 255 byte block without parity) from `hdlc` to `out`, behind a block boundary marker. A short
 // stream is filled with flags.
 void fixedBlock(std::vector<uint8_t>& hdlc, std::vector<uint8_t>& out);
 

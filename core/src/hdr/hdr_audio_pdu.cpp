@@ -41,7 +41,7 @@ int expansionFor(const AudioPduSpec& s, uint8_t (&e)[kMaxExpansion]) {
     if (restricted && s.program != 0) e[n++] = (uint8_t)((kClass << 4) | 1);          // class 1: conditional access
     if (s.program != 0 || type) e[n++] = (uint8_t)((kProgramNumber << 4) | ((s.program & 7) << 1));
     if (type) {
-        e[n++] = (uint8_t)((kProgramType << 4) | (restricted ? 2 : 0) | ((s.progType >> 7) & 1));
+        e[n++] = (uint8_t)((kProgramType << 4) | (restricted ? 8 : 0) | ((s.progType >> 7) & 1));
         e[n++] = (uint8_t)(s.progType & 0x7F);
     }
     // every byte but the last announces a successor; inside a field the bit is always set
@@ -71,7 +71,7 @@ int readExpansion(const uint8_t* d, int at, int limit, AudioPdu& out, int& endBy
             out.program = (b >> 1) & 7;
             if (len == 3) endByte = ((f[1] & 0x7F) << 7) | (f[2] & 0x7F);
         } else if (id == kProgramType) {
-            out.access = (b >> 1) & 1;
+            out.access = (b >> 3) & 1;
             out.progType = ((b & 1) << 7) | (f[1] & 0x7F);
         } else if (id == kPduMarker && len == 4) {
             out.hasMarker = true;

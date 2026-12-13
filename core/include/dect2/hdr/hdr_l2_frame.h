@@ -15,7 +15,7 @@ constexpr uint32_t kPciAudio = 0x38D8D3, kPciAudioOpp = 0xCE3634, kPciAudioFixed
 
 // Where the header bits sit in a frame of a given length (table 5-4)
 struct PciLayout {
-    int first = 0;     // index of h0
+    int first = 0;     // index of h0, counted as the standard does: most significant bit of each byte first
     int step = 0;      // from one header bit to the next
     int count = 0;     // header bits carried: 24, 23 or 22
 };
@@ -23,7 +23,8 @@ bool pciLayout(int frameBits, PciLayout& l);    // false when the frame is too s
 int pduBytes(int frameBits);                    // whole payload bytes in a frame, 0 when there is no header
 
 // bits: one per element, frameBits of them, in the order Layer 1 carries them (before scrambling / after descrambling).
-// Bytes go least significant bit first; payload bits that do not make a whole byte are zero at the end.
+// The frame's bytes go least significant bit first, the header bits being part of them: h0 at index 8k is bit 8k + 7 of the array.
+// Payload bits that do not make a whole byte are zero at the end.
 void packTransfer(const std::vector<uint8_t>& pdu, uint32_t pci, int frameBits, uint8_t* bits);
 bool unpackTransfer(const uint8_t* bits, int frameBits, std::vector<uint8_t>& pdu, uint32_t& pci);   // pci: unused low bits are 0
 
