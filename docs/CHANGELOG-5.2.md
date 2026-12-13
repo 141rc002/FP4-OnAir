@@ -15,16 +15,11 @@
 
 `SHA256SUMS` lists the checksum of every file. **Measured** numbers come from OnAir SDR's own generated test signals, not from over-the-air recordings, unless a line says so.
 
-## SimTX: a whole radio world to play in
+## SimTX
 
-[SimTX](https://simtx.net) is a radio game world where players run their own stations and transmitters. OnAir SDR 5.2 can join it:
+OnAir can now join [SimTX](https://simtx.net), the radio game. Click **SimTX** in the top bar, press Start and pick a station from the list. No account needed; sign in to listen from your own stations. To transmit, get the SimTX app from [simtx.net](https://simtx.net).
 
-- **Real / SimTX switch** in the top bar. On SimTX, OnAir receives what the game world hears at your station's place: every mode works on it as on a real radio, and SimTX transmitters show on the spectrum. Click one in the list to tune to it.
-- **Nothing goes on the air.** Transmit sends into the SimTX app on this computer (its GNU Radio IQ input), never to your radio.
-- **Private by default.** Without signing in you listen anonymously from Budapest; your own location is never sent. **Sign in** (optional, in the browser) to receive at your own stations with your own antennas and to pick another server.
-- **To transmit and run your own stations, get the SimTX app from [simtx.net](https://simtx.net).**
-
-A big thank you to the SimTX team for opening their world to OnAir and for all their help making this work.
+Big thanks to the SimTX team for all their help.
 
 ## New interface
 
