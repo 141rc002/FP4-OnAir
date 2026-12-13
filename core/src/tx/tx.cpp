@@ -102,6 +102,7 @@ std::vector<TxModeSpec> makeTxTable() {
         mk("atsc3", "ATSC 3.0", 5, "makeAtsc3Synth, in-memory test programme", kOpt, kUnv, 0, 8e6, false, 6.5e6),
         mk("fm", "FM broadcast", 7, "FmGenerator, stereo multiplex with RDS", "tone Hz, WAV, station name, radio text", kTrip, 0, 2e6, false, 500e3),
         mk("atv", "Analog TV", 10, "makeAtvSynth, test card and sound carrier", kOpt, kUnv),
+        mk("hamtv", "Amateur TV (analog)", 10, "makeAtvSynth: FM-ATV with a sound subcarrier, AM-TV, or 32-line NBTV", kOpt, "tests/atv/test_atv_ham.cpp", 0, 20e6),
         mk("dmr", "DMR", 11, "makeDmrSynth", kOpt, kTrip),
         mk("drm", "DRM", 12, "makeDrmSynth", kOpt, kUnv),
         mk("sonde", "Radiosonde", 15, "makeSondeSynth", kOpt, kUnv),
@@ -303,7 +304,7 @@ const TxModeSpec* txModeForList(int family, const char* subId, int dvbVariant) {
 TxPayloadKind txPayloadKind(const std::string& id) {
     if (id == "dvbt2" || id == "dvbt" || id == "atsc" || id == "atsc3" || id == "isdbt" || id == "dvbs" || id == "dtmb" || id == "dvbc" || id == "dvbc2")
         return TxPayloadKind::TvFile;
-    if (id == "atv") return TxPayloadKind::AnalogTv;
+    if (id == "atv" || id == "hamtv") return TxPayloadKind::AnalogTv;
     if (id == "dab" || id == "drm" || id == "hdr" || id == "cdr" || id == "cquam") return TxPayloadKind::BroadcastAudio;
     if (id == "ft8" || id == "ft4" || id == "wspr" || id == "ft2" || id == "jt65" || id == "jt9" || id == "q65" || id == "fst4" || id == "msk144")
         return TxPayloadKind::Ftx;
@@ -391,7 +392,7 @@ bool txModeNeedsAudio(const TxModeSpec& m, const TxRequest& r) {
     if (r.analogVoice) return true;
     if (id == "qo100" && r.variant == 1) return false;
     if (id == "fm" || id == "airband" || id == "qo100") return true;
-    if (id == "atv") return r.audioSrc == 0 || r.audioSrc == 1;
+    if (id == "atv" || (id == "hamtv" && r.o("hamtv.signal", 0) < 2)) return r.audioSrc == 0 || r.audioSrc == 1;
     if (id == "drm") return r.audioSrc == 0 || r.audioSrc == 1;   // live sound, coded by the DRM AAC encoder
     if (id == "hdr") return r.audioSrc == 0 || r.audioSrc == 1;
     if (id == "cquam") return r.audioSrc == 0 || r.audioSrc == 1;   // AM stereo of the microphone or a file
@@ -1102,6 +1103,7 @@ double txRequestRate(const TxModeSpec& m, const TxRequest& r, const TxRateLimits
     if (r.tune.sampleRate != 0) return r.tune.sampleRate;
     double rate = m.stdMode == 0 ? nativeRateHz(r.bandwidthMhz > 0 ? r.bandwidthMhz : 8) : m.nominalRateHz;
     if (m.stdMode == 6) rate = std::max(rate, (r.synth.isdbtBwMhz >= 7 ? r.synth.isdbtBwMhz : 6) * 1e6 * 1.34);
+    if (m.id && !strcmp(m.id, "hamtv")) { const double s = r.o("hamtv.signal", 0); rate = s >= 2 ? 2e6 : s >= 1 ? 10e6 : 20e6; }
     if (lim.minHz > 0 && rate < lim.minHz) rate = lim.minHz;
     if (lim.maxHz > 0 && rate > lim.maxHz) rate = lim.maxHz;
     return rate;
@@ -1262,6 +1264,7 @@ std::string mhzText(double hz) { char b[48]; snprintf(b, sizeof b, "%.6f MHz", h
 }
 double txMinRateHz(const TxModeSpec& m, const TxRequest& r, bool baseband) {
     double minimum = m.minRateHz;
+    if (m.id && !strcmp(m.id, "hamtv")) { const double s = r.o("hamtv.signal", 0); return s >= 2 ? 200e3 : s >= 1 ? 8e6 : 10e6; }   // narrow band TV, AM, FM
     // Generators that refuse a rate below their own (checked at 48 kHz, tests/source/test_tx_rate.cpp): the narrow rule does not apply to them
     const bool ownMinimum = m.stdMode == 11 || m.stdMode == 17 || m.stdMode == 26 || m.stdMode == 63 || m.stdMode == 81;   // DMR 1 Msps, marine, APRS / packet / Winlink packet, CubeSat, TETRAPOL
     if (baseband && !ownMinimum && m.stdMode != 0 && m.stdMode != 6) {   // the radio's minimum is an SDR rule: the signal needs only its own bandwidth

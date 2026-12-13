@@ -408,6 +408,7 @@ std::string txLoraAprsTnc2(const TxRequest& r) {
 
 double txModeDefaultMhz(const TxModeSpec& m) {
     if (m.id && std::string(m.id) == "loraaprs") return 433.775;   // LoRa APRS EU; the mode's engine tuning (mesh) starts at Meshtastic's 869.525
+    if (m.id && std::string(m.id) == "hamtv") return 1280;   // the FM-ATV part of the 23 cm band
     const ModeTuning* mt = modeTuning(m.stdMode);
     return mt && mt->defMhz > 0 ? mt->defMhz : 0;
 }
@@ -711,7 +712,22 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         if (r.pullVideo) extra.pullVideo = r.pullVideo;
         if (r.pullAspect) extra.pullAspect = r.pullAspect;
         extra.aspect = std::max(0, std::min(2, (int)std::lround(r.o("atv.aspect", 0))));   // picture format: Auto, 4:3, 16:9 (atv_aspect.h)
-        auto vid = makeAtvSynth(s, rate, extra);
+        SynthConfig sv = s;
+        if (m.id && !strcmp(m.id, "hamtv")) {   // amateur television: FM with a sound subcarrier, AM in a broadcast channel layout, or NBTV
+            const int sig = std::max(0, std::min(3, (int)std::lround(r.o("hamtv.signal", 0))));
+            const bool l525 = r.o("hamtv.lines", 0) > 0.5, colour = r.o("hamtv.colour", 1) > 0.5;
+            sv.modeVal[0] = sv.modeVal[1] = 0; sv.modeOpt[4] = sv.modeOpt[5] = sv.modeOpt[6] = sv.modeOpt[7] = 0;
+            if (sig >= 2) { sv.modeOpt[0] = sig == 2 ? 13 : 14; sv.modeOpt[1] = 0; }
+            else {
+                sv.modeOpt[0] = sig == 0 ? 15 : l525 ? 4 : 0;
+                sv.modeOpt[1] = !colour ? 4 : l525 ? 2 : 1;
+                if (sig == 0 && l525) sv.modeOpt[6] = 2;
+            }
+            extra.fmDevMhz = r.o("hamtv.devMhz", 7);
+            extra.fmSoundMhz = r.o("hamtv.soundMhz", 6.5);
+            extra.fmEmphasis = r.o("hamtv.emph", 1) > 0.5;
+        }
+        auto vid = makeAtvSynth(sv, rate, extra);
         if (vid) return vid;
         return nullptr;
     }

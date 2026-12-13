@@ -436,6 +436,23 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
             v.push_back(A(custom("scene.options", "Generator settings", "The generator's own settings (shared with the receiver's test signal); its noise and offset controls do not apply here."), TxPGroup::Modulation));
         break;
     case TxPayloadKind::AnalogTv:
+        if (id == "hamtv") {
+            add(v, {
+                S(G(pick("hamtv.signal", "Kind of signal", "FM-ATV is the usual one on 23 cm and above, with the sound on a subcarrier; run the radio at 20 Msps. AM-TV is sent like broadcast TV, for 70 cm and an ordinary analog TV set. Narrow band TV (32 lines, no sound) fits in a voice channel.", 0, {"FM-ATV", "AM-TV", "Narrow band TV, AM", "Narrow band TV, FM"}), TxPGroup::Payload)),
+                custom("atv.picture", "Picture source", "The test card, a video file or a camera / capture card.", TxPField::File),
+                W(text("atv.ident", "Callsign on the card", "Your callsign, drawn on the test card (empty: ONAIR TEST).", TxPField::Callsign), "hamtv.signal<2"),
+                W(custom("atv.sound", "Sound", "A tone, a melody, an unmodulated carrier, none, the microphone or a file."), "hamtv.signal<2"),
+                W(S(G(pick("hamtv.lines", "Lines", "625 lines at 50 Hz with PAL colour, or 525 lines at 60 Hz with NTSC colour.", 0, {"625 (PAL)", "525 (NTSC)"}), TxPGroup::Payload)), "hamtv.signal<2"),
+                W(A(flag("hamtv.colour", "Colour", "Off sends a black and white picture, which goes a little further.", true), TxPGroup::Modulation), "hamtv.signal<2"),
+                W(A(num("hamtv.devMhz", "Video deviation", "FM-ATV: the swing from the sync tip to white.", "MHz", 7, 1, 14, "%.1f"), TxPGroup::Modulation), "hamtv.signal=0"),
+                W(A(pick("hamtv.soundMhz", "Sound subcarrier", "FM-ATV: where the sound sits above the picture. The receiver must be set to the same.", 0, {"6.5 MHz", "6.0 MHz", "5.5 MHz", "4.5 MHz (NTSC)", "none"}, 0, {6.5, 6.0, 5.5, 4.5, 0}), TxPGroup::Modulation), "hamtv.signal=0"),
+                W(A(flag("hamtv.emph", "Video pre-emphasis", "FM-ATV: the CCIR 405 curve satellite and most 23 cm receivers expect. Turn it off for FPV receivers.", true), TxPGroup::Modulation), "hamtv.signal=0"),
+                W(A(TV(pick("atv.aspect", "Picture format", "How the picture is fitted into the frame. Auto: 16:9 for a wide camera or file, else 4:3.", 0, {"Auto", "4:3", "16:9"}), 2), TxPGroup::Modulation), "hamtv.signal<2"),
+                A(SET(pick("atv.pattern", "Test picture", "What the test card source draws.", 0, {"test card", "colour bars", "grey ramp"}), [](TxRequest& r, double x) { r.synth.modeOpt[2] = (int)x; }), TxPGroup::Modulation),
+            });
+            for (auto& d : v) if (!d.custom) d.probeSec = 0.03;
+            break;
+        }
         add(v, {
             custom("atv.picture", "Picture source", "The test card, a video file or a camera / capture card.", TxPField::File),
             text("atv.ident", "Ident on the card", "The station name drawn on the test card (empty: ONAIR TEST).", TxPField::Name),
@@ -1253,6 +1270,7 @@ std::vector<std::string> txParamWarnings(const TxModeSpec& m, const TxRequest& r
         dvbt2Warnings(r, w);
     }
     if (txPayloadKind(id) == TxPayloadKind::Ftx && r.kind == 2 && r.text.size() > 13) w.push_back("free text longer than 13 characters cannot be sent");
+    if (id == "hamtv" && r.o("hamtv.signal", 0) < 1 && r.tune.sampleRate > 0 && r.tune.sampleRate < 16e6) w.push_back("FM-ATV is about 16 MHz wide: at this sample rate the picture and sound are cut. Use 20 Msps, or a lower deviation.");
     if (id == "fm" && r.name.size() > 8) w.push_back("the station name has 8 characters: the rest is cut");
     if ((id == "packet" || id == "loraaprs") && r.callsign.empty()) w.push_back("no callsign: the demo stations are sent");
     return w;

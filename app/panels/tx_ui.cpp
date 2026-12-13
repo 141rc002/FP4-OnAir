@@ -581,6 +581,14 @@ void txSelectMode(App& a, int family, const char* subId) {
     else { s.modeId.clear(); s.modeName.clear(); }
 }
 
+void txui::txSelectById(App& a, const char* modeId) {
+    const TxModeSpec* t = txModeById(modeId ? modeId : "");
+    if (!t) return;
+    const bool ham = !strcmp(t->id, "hamtv");   // amateur TV has no row of its own in the receiver's list: the row of Analog TV
+    const TxModeSpec* row = ham ? txModeById("atv") : t;
+    for (const auto& m : allModes()) if (txModeForList(m.family, m.subId, ui().dvbVariant) == row) { txSelectMode(a, m.family, ham ? "hamtv" : m.subId); break; }
+}
+
 bool txModeHighlighted(const ModeDef& m) {
     TxUi& s = ui();
     if (s.family < 0) return false;
@@ -600,6 +608,6 @@ void txDevOpen(App& a, const char* modeId, bool dryRun) {
     if (!modeId || !*modeId) return;
     const TxModeSpec* t = txModeById(modeId);
     if (!t) return;
-    for (const auto& m : allModes()) if (txModeForList(m.family, m.subId, s.dvbVariant) == t) { txSelectMode(a, m.family, m.subId); break; }
+    txui::txSelectById(a, t->id);
     if (dryRun) { s.dryRun = true; s.devAutoStart = true; }
 }

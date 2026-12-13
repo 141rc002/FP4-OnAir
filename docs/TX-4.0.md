@@ -70,6 +70,7 @@ values remembered per mode and the hand-over to the generator need no per-mode c
 | ATSC, DTMB, DVB-C | S TS file, multiplex; A the generator's own settings (test-scene widget) |
 | ATSC 3.0, HD Radio, CDR, TETRA, NFC | nothing to type (note); output rows |
 | Analog TV | S picture source, ident (ONAIR TEST), sound carrier; A system (B/G), colour (usual), test picture (card) |
+| Amateur TV (analog) | S kind of signal (FM-ATV), picture source, callsign on the card, sound, lines (625 PAL); A colour (on), video deviation (7 MHz), sound subcarrier (6.5 MHz), video pre-emphasis (on), picture format, test picture |
 | DAB | S ensemble name, service names |
 | DRM | S station label, text message, audio input (microphone, WAV / MP3 file, test sound, silence), robustness mode A-E; A bandwidth 4.5-20 kHz (C and D: 10 or 20 kHz), 64 / 16-QAM, protection level, long / short interleaving, audio rate 24 / 12 kHz, test sound, service ID, language, programme type, slide show picture (5.2) |
 | FT8, FT4, FT2, JT65, JT9, Q65, FST4, MSK144 | S callsign, grid, message (CQ / report / free text), to (report), text (free text, 13 characters); A audio frequency (1500 Hz), sideband (USB) |

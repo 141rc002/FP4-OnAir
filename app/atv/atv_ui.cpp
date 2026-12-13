@@ -47,6 +47,8 @@ struct State {
     int pushedSndGate = -1;
     bool sndPll = false;                        // FM sound: phase-locked loop demodulator (off: the discriminator)
     int pushedSndPll = -1;
+    int fmSnd = -1, pushedFmSnd = -9;           // FM video: the sound subcarrier in kHz, -1 found by itself, 0 off
+    int fmEmph = 0, pushedFmEmph = -1;          // FM video: pre-emphasis 0 none, 1 625 lines, 2 525 lines
     int denoise = -1;                           // temporal noise reduction: -1 automatic (slows the drawing of a still picture), 0 off, 1 light, 2 medium, 3 strong
     int pushedDenoise = -9;
     int pushedSnow = -1, pushedSoundSys = -1, pushedDualCh = -1;
@@ -97,6 +99,8 @@ void loadState() {
     S.dualCh = (int)plat::prefs().getI("atvDualCh", 0) == 1 ? 1 : 0;
     S.sndGate = plat::prefs().getI("atvSndGate", 0) != 0;
     S.sndPll = plat::prefs().getI("atvSndPll", 0) != 0;
+    S.fmSnd = (int)std::clamp(plat::prefs().getI("atvFmSnd", -1), -1L, 10000L);
+    S.fmEmph = (int)std::clamp(plat::prefs().getI("atvFmEmph", 0), 0L, 2L);
 }
 
 const ImVec4 kDim(0.62f, 0.65f, 0.68f, 1);
@@ -120,6 +124,8 @@ void pushControls(App& a) {
     if (S.pushedSoundSys != S.soundSys) { rx.setSoundSystem(S.soundSys); S.pushedSoundSys = S.soundSys; }
     if (S.pushedSndGate != (int)S.sndGate) { rx.setSoundGate(S.sndGate); S.pushedSndGate = (int)S.sndGate; }
     if (S.pushedSndPll != (int)S.sndPll) { rx.setSoundPll(S.sndPll); S.pushedSndPll = (int)S.sndPll; }
+    if (S.pushedFmSnd != S.fmSnd) { rx.setFmSound(S.fmSnd); S.pushedFmSnd = S.fmSnd; }
+    if (S.pushedFmEmph != S.fmEmph) { rx.setFmEmphasis(S.fmEmph); S.pushedFmEmph = S.fmEmph; }
     if (S.pushedDualCh != S.dualCh) { rx.setDualSound(S.dualCh); S.pushedDualCh = S.dualCh; }
     if (S.pushedLines != a.atvNbtvLines || S.pushedFps != a.atvNbtvFps) { rx.setNbtv(a.atvNbtvLines, a.atvNbtvFps); S.pushedLines = a.atvNbtvLines; S.pushedFps = a.atvNbtvFps; }
     const int mod = a.atvNbtv ? 1 + a.atvNbtv : a.atvFm ? 1 : 0;
@@ -133,7 +139,7 @@ void tick(App& a) {
     if (run) {
         if (!S.wasRunning) {   // a new run: send everything again
             S.pushedDeint = -1; S.pushedSys = -2; S.pushedCol = -2; S.pushedDet = -1; S.pushedMod = -1; S.pushedSat = -1.f; S.pushedHue = -999.f; S.pushedVol = -1.f;
-            S.pushedLines = -1; S.pushedFps = -1.f; S.pushedSnow = S.pushedSoundSys = S.pushedDualCh = S.pushedSndGate = S.pushedSndPll = -1; S.pushedDenoise = -9;
+            S.pushedLines = -1; S.pushedFps = -1.f; S.pushedSnow = S.pushedSoundSys = S.pushedDualCh = S.pushedSndGate = S.pushedSndPll = S.pushedFmEmph = -1; S.pushedDenoise = S.pushedFmSnd = -9;
             S.pushedColourOn = !S.colourOn;
             S.pushedComb3d = !S.comb3d;
         }
@@ -614,7 +620,7 @@ void tuner(App& a, bool& retune) {
     loadState();
     ImGui::TextDisabled("Modulation"); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(fit(130));
-    static const char* const kModNames[] = {"AM (broadcast)", "FM video (FPV)", "NBTV / mechanical, AM", "NBTV / mechanical, FM"};
+    static const char* const kModNames[] = {"AM (broadcast)", "FM video (FM-ATV, FPV)", "NBTV / mechanical, AM", "NBTV / mechanical, FM"};
     const int curMod = a.atvNbtv ? 1 + a.atvNbtv : a.atvFm ? 1 : 0;
     if (ImGui::BeginCombo("##atvmod", kModNames[curMod])) {
         bool chg = false;
@@ -632,7 +638,7 @@ void tuner(App& a, bool& retune) {
             if (a.engine.running()) startReceiver(a); else applyBandwidth(a);
         }
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("AM: broadcast TV, a vision carrier with a sound carrier (PAL, SECAM, NTSC), negative or positive modulation.\nFM video: analog FPV and video links (5.8 GHz, 1.2 GHz): the picture is the frequency of the carrier.\nNeeds 20 Msps, 17 MHz of the radio's band; the polarity is found by itself. The sound is not decoded yet.\nNBTV / mechanical: Narrow Bandwidth Television (32 lines, 12.5 pictures a second) or another mechanical line count,\nsent as the audio of an AM or narrow FM transmitter: tune the transmitter to the centre (within 50 kHz).");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("AM: broadcast TV, a vision carrier with a sound carrier (PAL, SECAM, NTSC), negative or positive modulation.\nFM video: amateur TV (23 cm and above), analog FPV and video links (5.8 GHz, 1.2 GHz): the picture is the frequency of the carrier.\nNeeds 20 Msps, 17 MHz of the radio's band; the polarity is found by itself.\nNBTV / mechanical: Narrow Bandwidth Television (32 lines, 12.5 pictures a second) or another mechanical line count,\nsent as the audio of an AM or narrow FM transmitter: tune the transmitter to the centre (within 50 kHz).");
     if (!a.atvFm && !a.atvNbtv) { nextIf(150); if (tvChannelCombo(a)) retune = true; }   // the analog channels of the region (the centre of the channel is tuned)
     if (a.atvNbtv) {
         nextIf(240);
@@ -662,6 +668,31 @@ void tuner(App& a, bool& retune) {
             if (ImGui::SliderFloat("##nbtvfps", &fp, 1.f, 30.f, "%.2f")) { a.atvNbtvFps = fp; savePrefs(a); }
         }
         return;
+    }
+    if (a.atvFm) {
+        static const int kSub[] = {-1, 6500, 6000, 5500, 4500, 7020, 7200, 0};
+        auto subName = [](int k) -> std::string {
+            if (k < 0) return tr("Automatic");
+            if (k == 0) return tr("Off");
+            char b[24]; snprintf(b, sizeof b, "%.4g MHz", k / 1e3); return b;
+        };
+        nextIf(260);
+        ImGui::TextDisabled("%s", tr("Sound subcarrier")); ImGui::SameLine(0, 5 * gUi);
+        ImGui::SetNextItemWidth(fit(110));
+        if (ImGui::BeginCombo("##atvfmsnd", subName(S.fmSnd).c_str())) {
+            for (int k : kSub) if (ImGui::Selectable(subName(k).c_str(), S.fmSnd == k)) { S.fmSnd = k; plat::prefs().setI("atvFmSnd", k); }
+            ImGui::EndCombo();
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Where the sound sits above the picture. Automatic finds it."));
+        nextIf(260);
+        const char* emn[] = {tr("None"), tr("625 lines"), tr("525 lines")};
+        ImGui::TextDisabled("%s", tr("Pre-emphasis")); ImGui::SameLine(0, 5 * gUi);
+        ImGui::SetNextItemWidth(fit(110));
+        if (ImGui::BeginCombo("##atvfmem", emn[S.fmEmph])) {
+            for (int i = 0; i < 3; i++) if (ImGui::Selectable(emn[i], S.fmEmph == i)) { S.fmEmph = i; plat::prefs().setI("atvFmEmph", i); }
+            ImGui::EndCombo();
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Most amateur TV transmitters use CCIR 405 pre-emphasis, FPV links do not. Choose the line count when the picture shows hard white and black edges."));
     }
     nextIf(240);
     ImGui::TextDisabled("System"); ImGui::SameLine(0, 5 * gUi);

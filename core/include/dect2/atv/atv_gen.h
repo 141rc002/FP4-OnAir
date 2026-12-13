@@ -52,9 +52,12 @@ struct AtvGenConfig {
     int pattern = 0;              // 0 card, 1 bars, 2 ramp
     // FM-ATV (amateur television on 23 cm and the microwave bands): the composite video frequency-modulates the carrier at the centre instead of
     // amplitude-modulating it (no vestigial sideband, constant envelope). fmDevMhz is the peak-to-peak deviation from sync tip to peak white;
-    // 8 MHz fits a 16 MHz channel. No sound subcarrier is made. Needs an output rate of 20 Msps or more.
+    // 8 MHz fits a 16 MHz channel. Needs an output rate of 20 Msps or more.
     bool fmVideo = false;
     double fmDevMhz = 8;
+    double fmSoundMhz = 0;        // FM-ATV: the FM sound subcarrier in the video (5.5, 6.0, 6.5 MHz ...); 0: none. `sound` and pullAudio are its programme
+    double fmSoundDevKhz = 50;    // its peak deviation
+    bool fmEmphasis = false;      // FM-ATV: video pre-emphasis (atv_emph.h)
     std::string ident;            // text on the test card; empty: ONAIR TEST
     // 48 kHz interleaved stereo for the sound carrier (mic / file). Empty: the built-in tone / melody of `sound`.
     std::function<int(float* stereo, int frames)> pullAudio;

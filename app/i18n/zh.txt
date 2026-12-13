@@ -12908,3 +12908,11 @@ HDC encoder found: the digital programmes carry your sound	已找到 HDC 编码�
 HDC encoder not usable	HDC 编码器无法使用
 No HDC encoder: only the analog signal carries your sound.	没有 HDC 编码器：只有模拟信号携带您的声音。
 How to add it	如何添加
+Amateur TV (analog)	业余电视（模拟）
+FM-ATV for 23 cm and above, AM-TV for 70 cm, or narrow band TV, with sound	23 厘米及以上波段的 FM-ATV、70 厘米波段的 AM-TV，或窄带电视，带伴音
+Sound subcarrier	伴音副载波
+Where the sound sits above the picture. Automatic finds it.	伴音位于图像之上的频率。自动会自行查找。
+625 lines	625 行
+525 lines	525 行
+Pre-emphasis	预加重
+Most amateur TV transmitters use CCIR 405 pre-emphasis, FPV links do not. Choose the line count when the picture shows hard white and black edges.	大多数业余电视发射机使用 CCIR 405 预加重，FPV 链路则不使用。当图像出现生硬的黑白边缘时，请选择对应的行数。

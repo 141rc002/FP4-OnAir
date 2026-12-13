@@ -197,3 +197,11 @@ HDC encoder found: the digital programmes carry your sound
 HDC encoder not usable
 No HDC encoder: only the analog signal carries your sound.
 How to add it
+Amateur TV (analog)
+FM-ATV for 23 cm and above, AM-TV for 70 cm, or narrow band TV, with sound
+Sound subcarrier
+Where the sound sits above the picture. Automatic finds it.
+625 lines
+525 lines
+Pre-emphasis
+Most amateur TV transmitters use CCIR 405 pre-emphasis, FPV links do not. Choose the line count when the picture shows hard white and black edges.

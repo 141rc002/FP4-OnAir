@@ -237,6 +237,7 @@ void txNoticePopup(TxUi& s);                           // the one-time notice be
 // the panel (tx_panel.cpp): the top bar is txTopBar (app.h); the body has the signal list, the Basic block with Advanced folded, and the preview
 enum class Note { Info, Warn, Error };
 void banner(Note kind, const char* text);              // an inline message box (no popup)
+void txSelectById(App& a, const char* modeId);                                                                        // tx_ui.cpp: choose a signal by its transmit id
 void stepSignal(App& a, TxUi& s, bool running, float listH);                                                         // tx_step_signal.cpp: the signal list
 void stepSettings(App& a, TxUi& s, const DeviceInfo* radio, int conflict, const TxModeSpec* mode, bool running);   // tx_step_settings.cpp: Basic + Advanced
 // full control (tx_control_ui.cpp, docs/TX-CONTROL-3.8.md)

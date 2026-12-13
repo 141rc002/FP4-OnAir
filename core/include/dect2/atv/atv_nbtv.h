@@ -66,7 +66,15 @@ public:
     void generate(float* out, size_t n);
     // the video level at time t seconds from the start (the generator is a function of time)
     float at(double t) const;
+    // a live picture (camera, file) in place of the test picture; the same source as AtvGenConfig::pullVideo, its middle is cut to the tall frame
+    void setSource(std::function<bool(double t, int w, int h, float* y, float* u, float* v)> pull, std::function<double()> aspect) { pull_ = std::move(pull); aspect_ = std::move(aspect); }
 private:
+    void grab(int64_t frame);
+    std::function<bool(double, int, int, float*, float*, float*)> pull_;
+    std::function<double()> aspect_;
+    int64_t picFrame_ = -1;
+    int picW_ = 0, picH_ = 0;        // 0: the test picture
+    std::vector<float> picY_, picU_, picV_;
     NbtvFormat f_;
     double rate_;
     int pattern_;
@@ -84,6 +92,8 @@ struct NbtvRfConfig {
     double level = 0.4;
     int pattern = 0;
     uint64_t seed = 1;
+    std::function<bool(double t, int w, int h, float* y, float* u, float* v)> pullVideo;   // a live picture; empty: the test picture
+    std::function<double()> pullAspect;
 };
 class AtvNbtvRfGen {
 public:

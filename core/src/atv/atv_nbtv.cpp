@@ -70,8 +70,25 @@ float AtvNbtvGen::at(double t) const {
     // black after the sync pulse (after the long one of the first line too: its picture starts that much later)
     if (u < std::max(a0, syncLen + F.porchFrac) || u >= a1) return (float)F.blackLevel;
     const double s = (u - a0) / F.activeFrac(), acr = (li + 0.5) / F.lines;
-    const float Y = F.vertical ? nbtvTestPicture(pattern_, acr, s) : nbtvTestPicture(pattern_, s, acr);
+    const double px = F.vertical ? acr : s, py = F.vertical ? s : acr;
+    float Y;
+    if (picW_ > 0) {
+        const int h = picH_, w = std::min(picW_, std::max(1, (int)std::lround(h * F.aspect))), x0 = (picW_ - w) / 2;
+        const int ix = std::min(w - 1, std::max(0, (int)(px * w))), iy = std::min(h - 1, std::max(0, (int)(py * h)));
+        Y = std::min(1.f, std::max(0.f, picY_[(size_t)iy * (size_t)picW_ + (size_t)(x0 + ix)]));
+    } else Y = nbtvTestPicture(pattern_, px, py);
     return (float)(F.blackLevel + (1.0 - F.blackLevel) * Y);
+}
+
+// the picture of one frame, taken when the frame starts
+void AtvNbtvGen::grab(int64_t frame) {
+    picFrame_ = frame;
+    const double src = aspect_ ? aspect_() : 0;
+    const int h = std::max(48, f_.vertical ? f_.alongLine() : f_.lines);
+    const int w = std::max((int)std::lround(h * f_.aspect), std::min(4 * h, (int)std::lround(h * (src > 0 ? src : 4.0 / 3))));
+    picY_.resize((size_t)w * (size_t)h); picU_.resize(picY_.size()); picV_.resize(picY_.size());
+    const bool ok = pull_((double)frame / f_.frameHz, w, h, picY_.data(), picU_.data(), picV_.data());
+    picW_ = ok ? w : 0; picH_ = h;
 }
 
 void AtvNbtvGen::generate(float* out, size_t n) {
@@ -79,6 +96,7 @@ void AtvNbtvGen::generate(float* out, size_t n) {
     const double dt = 1.0 / rate_;
     for (size_t i = 0; i < n; i++, n_++) {
         const double t = (double)n_ * dt;
+        if (pull_) { const int64_t fr = (int64_t)std::floor(t * f_.frameHz); if (fr != picFrame_) grab(fr); }
         out[i] = 0.25f * (at(t - 0.375 * dt) + at(t - 0.125 * dt) + at(t + 0.125 * dt) + at(t + 0.375 * dt));
     }
 }
@@ -89,7 +107,7 @@ struct AtvNbtvRfGen::Impl {
     NoiseSource noise;
     double ph = 0;
     std::vector<float> v;
-    explicit Impl(const NbtvRfConfig& cc) : c(cc), gen(cc.fmt, cc.rate, cc.pattern), noise(cc.seed) {}
+    explicit Impl(const NbtvRfConfig& cc) : c(cc), gen(cc.fmt, cc.rate, cc.pattern), noise(cc.seed) { if (c.pullVideo) gen.setSource(c.pullVideo, c.pullAspect); }
 };
 
 AtvNbtvRfGen::AtvNbtvRfGen(const NbtvRfConfig& c) : p_(std::make_unique<Impl>(c)) {}
