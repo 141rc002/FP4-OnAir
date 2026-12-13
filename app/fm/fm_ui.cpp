@@ -32,7 +32,7 @@ void fmTune(App& a, double mhz) {
 // The station logo sent over RDS2, kept as a texture until another one comes
 static void fmLogo(const std::vector<dect2::Rds2File>& files) {
     static dect2::Rds2File shown;
-    static Image* img = nullptr;
+    static gfx::Image* img = nullptr;
     static int w = 0, h = 0;
     for (const auto& f : files) {
         if (!f.data) continue;

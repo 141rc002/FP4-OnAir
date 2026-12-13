@@ -7,6 +7,7 @@
 // is transmitted.
 #include "dect2/engine/mode_tuning.h"
 #include "dect2/general/general_rx.h"
+#include "dect2/general/general_tel.h"
 #include "dect2/tx/tx.h"
 #include "dect2/tx/tx_params.h"
 #include <algorithm>
