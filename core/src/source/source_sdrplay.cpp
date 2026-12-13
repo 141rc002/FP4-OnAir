@@ -319,9 +319,9 @@ static std::vector<RadioSetting> sdrplaySettings(unsigned char hw) {
 }
 
 // The analogue IF filter: the narrowest that holds the channel and what the app wants its filter to pass (a narrow channel can sit off the
-// radio's centre), but never wider than the sample rate
-static sp::Bw_MHzT sdrplayBandwidth(double channelHz, double filterHz, double rate, double offCentreHz) {
-    return sp::ifBandwidth(channelHz, filterHz, rate, offCentreHz);
+// radio's centre), but never wider than the sample rate; with a rate the user chose and no filter asked for, the widest for that rate
+static sp::Bw_MHzT sdrplayBandwidth(double channelHz, double filterHz, double rate, double offCentreHz, bool rateChosen = false) {
+    return sp::ifBandwidth(channelHz, filterHz, rate, offCentreHz, rateChosen);
 }
 
 // The engine tunes a narrow-channel mode this far above the channel (engine_tune.cpp): the IF filter must hold the channel there
@@ -463,7 +463,7 @@ protected:
             checkRate(s.sampleRate, err);
         }
         const double offHz = tuneOffsetHz(s);
-        sp::Bw_MHzT bw = sdrplayBandwidth(s.bandwidthMhz * 1e6, s.basebandFilterHz, rate_, offHz);
+        sp::Bw_MHzT bw = sdrplayBandwidth(s.bandwidthMhz * 1e6, s.basebandFilterHz, rate_, offHz, s.rateChosen);
         if (lowIfBw_ != sp::BW_Undefined) {   // a low IF mode accepts only its own filters
             if (lowIfBw_ == sp::BW_1_536) bw = sp::BW_1_536;
             else if ((int)lowIfBw_ <= 600) bw = lowIfBw_;

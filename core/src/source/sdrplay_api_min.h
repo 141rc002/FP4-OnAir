@@ -310,9 +310,12 @@ struct StreamCbParamsT {   // sdrplay_api_StreamCbParamsT
 // The analogue IF filter for a channel: the narrowest that holds the channel (and what the app wants its filter to pass), but never wider than the
 // sample rate. A narrow channel the app tunes offCentreHz away from the radio's centre (to keep it off the DC spike) must lie inside the filter, which
 // is centred on the radio: the filter is at least 2 * (|offset| + channel / 2) wide (issue #199: Meteor LRPT, 120 kHz wide, 200 kHz off the centre,
-// was cut away by the 200 kHz filter picked for its 150 kHz channel).
-inline Bw_MHzT ifBandwidth(double channelHz, double filterHz, double rate, double offCentreHz = 0) {
+// was cut away by the 200 kHz filter picked for its 150 kHz channel). With no filter asked for (0) and a sample rate the user chose (rateChosen),
+// the app wants the radio's own filter for that rate (basebandFilterFor: a raised rate is there to see more), as the other drivers do: the widest
+// that is not wider than the rate. The FM mode at a chosen 10 Msps otherwise got the 300 kHz filter of its 250 kHz channel.
+inline Bw_MHzT ifBandwidth(double channelHz, double filterHz, double rate, double offCentreHz = 0, bool rateChosen = false) {
     static const Bw_MHzT bws[] = {BW_0_200, BW_0_300, BW_0_600, BW_1_536, BW_5_000, BW_6_000, BW_7_000, BW_8_000};
+    if (!(filterHz > 0) && rateChosen) filterHz = rate * 0.95;
     double want = channelHz > filterHz ? channelHz : filterHz;
     const double off = offCentreHz < 0 ? -offCentreHz : offCentreHz;
     if (off > 0) { const double need = 2 * (off + channelHz / 2); if (need > want) want = need; }
