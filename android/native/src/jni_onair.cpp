@@ -391,6 +391,7 @@ FN(jstring, nativeTelemetry)(JNIEnv* e, jobject, jboolean force) {
     b.rxSeq = rx.seq;
     const dect2::SampleLoss loss = b.eng.sampleLoss();
     if (rx.standard == 3) { dect2::DabEnsemble ens = b.eng.dabEnsemble(); return mk(e, onair::resultsJson(rx, b.eng.running(), &ens, &loss, b.cdrListen)); }
+    if (rx.standard == 4) { dect2::Atsc3Telemetry a3; const bool hasA3 = b.eng.atsc3Telemetry(a3); return mk(e, onair::resultsJson(rx, b.eng.running(), nullptr, &loss, b.cdrListen, hasA3 ? &a3 : nullptr)); }
     return mk(e, onair::resultsJson(rx, b.eng.running(), nullptr, &loss, b.cdrListen));
 }
 

@@ -254,6 +254,35 @@ TFN(jstring, nativeTvServices)(JNIEnv* e, jobject) {
     return mkAscii(e, o + "]}");
 }
 
+// ATSC 3.0 low-level signaling service list (SLT, A/331) and active service selection (#741):
+// {"active":bool,"locked":bool,"selected":id,"ready":bool,"services":[{"id","major","minor","name","category","protocol","hidden"}]}
+TFN(jstring, nativeAtsc3Services)(JNIEnv* e, jobject) {
+    Engine* eng = onair::bridgeEngine();
+    if (!eng || eng->activeStandard() != 4)
+        return mkAscii(e, "{\"active\":false,\"locked\":false,\"selected\":-1,\"ready\":false,\"services\":[]}");
+    Atsc3Telemetry a3;
+    eng->atsc3Telemetry(a3);
+    std::string o = "{\"active\":true,\"locked\":" + std::string(a3.locked ? "true" : "false") +
+                    ",\"selected\":" + std::to_string(a3.selected) +
+                    ",\"ready\":" + std::string(a3.serviceReady ? "true" : "false") + ",\"services\":[";
+    for (size_t i = 0; i < a3.services.size(); i++) {
+        const atsc3::SltService& s = a3.services[i];
+        if (i) o += ',';
+        o += "{\"id\":" + std::to_string(s.serviceId) +
+             ",\"major\":" + std::to_string(s.majorChannel) +
+             ",\"minor\":" + std::to_string(s.minorChannel) +
+             ",\"name\":" + q(s.shortName) +
+             ",\"category\":" + std::to_string(s.category) +
+             ",\"protocol\":" + std::to_string(s.slsProtocol) +
+             ",\"hidden\":" + std::string(s.hidden ? "true" : "false") + "}";
+    }
+    return mkAscii(e, o + "]}");
+}
+
+TFN(void, nativeAtsc3Select)(JNIEnv*, jobject, jint serviceId) {
+    if (Engine* eng = onair::bridgeEngine()) eng->atsc3Select((int)serviceId);
+}
+
 // Keep the packets of these PIDs (comma separated, e.g. "256,257,4096") from now on; "" = keep nothing and take the tap off.
 // The ring is emptied: what was kept for an earlier service is not handed out.
 TFN(jboolean, nativeTvSelect)(JNIEnv* e, jobject, jstring pids) {
