@@ -191,10 +191,22 @@ struct HdrReceiver::Impl {
         rs.process(x, n, bb);
         // FM or AM: until one of them has block sync, both search
         if (band != 2 && fmOk) fm.feed(bb.data(), bb.size());
-        if (band != 1) am.feed(bb.data(), bb.size());
+        // FM block sync alone does not prove FM: the far spectrum of a strong, clean AM signal can hold it too. Until a P1 frame is good the
+        // AM receiver goes on, its frames kept apart; the AM block sync that holds then wins.
+        const bool fmDoubt = band == 1 && fmSink.lastP1 < mirrorSince;
+        if (band == 1 && !fmDoubt && am.state() != 0) am.reset();
+        amSink.l2 = fmDoubt ? &l2m : &l2;
+        if (band != 1 || fmDoubt) am.feed(bb.data(), bb.size());
         const double dt = (double)n / curRate;
+        amHeld = (band != 1 || fmDoubt) && am.state() == 2 ? amHeld + dt : 0;
+        if (fmDoubt && amHeld >= kAmHold) {
+            band = 2; lostFor = 0; fm.reset();
+            amSink.l2 = &l2; amSink.badP1 = 0;
+            l2.reset();
+            say("HD Radio: the AM signal holds and no FM frame was good, so this is an AM station");
+        }
         if (band == 0) {
-            if (fm.state() == 2) { band = 1; am.reset(); fmSink.badP1 = 0; say("HD Radio: FM hybrid signal found"); }
+            if (fm.state() == 2) { band = 1; fmSink.badP1 = 0; say("HD Radio: FM hybrid signal found"); }
             else if (am.state() == 2) { band = 2; fm.reset(); say(am.stats().mode == 2 ? "HD Radio: AM all-digital (MA3) signal found" : "HD Radio: AM hybrid signal found"); }
         } else {
             const int st = band == 1 ? fm.state() : am.state();
@@ -211,9 +223,8 @@ struct HdrReceiver::Impl {
             bbm.resize(bb.size());
             for (size_t i = 0; i < bb.size(); i++) bbm[i] = std::conj(bb[i]);
             amM.feed(bbm.data(), bbm.size());
-            amHeld = am.state() == 2 ? amHeld + dt : 0;
             amMHeld = amM.state() == 2 ? amMHeld + dt : 0;
-        } else amHeld = amMHeld = 0;
+        } else amMHeld = 0;
         if (noneGood && ((amMHeld >= kAmHold && amMHeld > amHeld) || (band == 1 && fmSink.badP1 >= 3) || (band == 2 && amSink.badP1 >= 3) || now - mirrorSince > kMirrorWait)) {
             mirror = !mirror;
             mirrorSince = now;
