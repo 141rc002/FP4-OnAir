@@ -767,7 +767,10 @@ struct GeneralReceiver::Impl {
         }
         stereoProcess();
         const bool stereoOut = !stL.empty();
-        if ((!haveAud && !stereoOut) || silent.load()) return;
+        // the stereo path gives its audio in steps of its own (about 0.5 ms of signal): a block too short for one has nothing for the
+        // speaker yet. The mono of the other demodulator in its place would add samples out of time with the stereo (clicks on the
+        // programme's peaks, a queue that grows until it is flushed), which the radio's short blocks at high rates trigger
+        if ((!haveAud && !stereoOut) || (!stereoOut && stereoLive()) || silent.load()) return;
         pcm.clear();
         if (stereoOut) for (size_t i = 0; i < stL.size(); i++) { pcm.push_back(stL[i]); pcm.push_back(stR[i]); }
         else for (float v : aud) { pcm.push_back(v); pcm.push_back(v); }
