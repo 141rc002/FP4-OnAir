@@ -22,7 +22,7 @@ runs:
       shell: bash
       run: |
         tools/release/retry.sh sudo apt-get update
-        tools/release/retry.sh sudo apt-get install -y -o Acquire::Retries=5 build-essential file desktop-file-utils cmake ninja-build pkg-config ccache nasm patchelf curl xz-utils libhackrf-dev libsoapysdr-dev libusb-1.0-0-dev libglfw3-dev libairspy0 libbladerf2 libiio0 liblimesuite20.10-1 libuhd4.1.0 libhamlib-dev libssl-dev
+        tools/release/retry.sh sudo apt-get install -y -o Acquire::Retries=5 build-essential file desktop-file-utils cmake ninja-build pkg-config ccache nasm patchelf curl xz-utils libhackrf-dev libsoapysdr-dev libusb-1.0-0-dev libglfw3-dev libwayland-dev libxkbcommon-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libairspy0 libbladerf2 libiio0 liblimesuite20.10-1 libuhd4.1.0 libhamlib-dev libssl-dev
     - name: Cache the shared FFmpeg (Linux)
       if: inputs.plat == 'linux'
       id: ffl
@@ -32,7 +32,7 @@ runs:
       if: inputs.plat == 'linux' && steps.ffl.outputs.cache-hit != 'true'
       shell: bash
       run: tools/package/build_ffmpeg.sh "$HOME/ffmpeg"
-    - name: "Gather the radio libraries (RTL-SDR is built from the RTL-SDR Blog source: the distribution's librtlsdr0 cannot drive the V4)"
+    - name: "Gather the radio libraries (RTL-SDR is built from the RTL-SDR Blog source: the distribution's librtlsdr0 cannot drive the V4) and GLFW 3.4 (the distribution's 3.3.6 has no Wayland)"
       if: inputs.plat == 'linux'
       shell: bash
       run: tools/package/collect_radio_libs_linux.sh "$GITHUB_WORKSPACE/build/radiolibs"
