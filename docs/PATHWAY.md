@@ -2948,3 +2948,10 @@ Written anew with tests: CJK sort order, preferences text, font loading, mode ac
 - Elektro-L GGAK demodulator did not match the modulation; replaced. Frame format not worked out.
 - Not done: Elektro-L DCP, FY-2 LRIT and raw data. S-band unchanged: the modes already cover what a beginners' guide lists. Figures: docs/SAT-WEAK-5.2.md. Wants recordings.
 
+
+## 2026-12-13: 5.2 full-run regressions
+- A full run compared with v5.1 on the same runner showed eight tests that only 5.2 failed. Found by bisecting and fixed at the cause.
+- DVB-S: the high-rate front end (90db1f4b2) is left out of 5.2. Its blind equalizer is on in a front end DVB-SH and FY-4 share, and its filter banks and loops are coarser. To come back with a path used only at high symbol rates.
+- Pager: the search again starts at the nominal baud rate; the period is estimated only when another one matches clearly better.
+- HD Radio: a clean all-digital AM signal could be held as FM for good; AM sync that holds wins until an FM frame is good.
+- openHPSDR: after a lost link the receiver that reopened first set its own sample rate for all of them.
