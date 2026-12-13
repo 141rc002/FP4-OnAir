@@ -446,9 +446,27 @@ struct FrontEndState {
     double clockPpm = 0;         // the measured drift of the radio's clock (not fed back)
     bool tracked = false;
     double trackedCfoHz = 0.0;
+    size_t bufHead = 0;
+
+    size_t avail() const { return buf.size() - bufHead; }
+    const cf32* ptr() const { return buf.data() + bufHead; }
+    void consume(size_t drop, size_t slotLen) {
+        if (drop == 0 || drop > avail()) return;
+        bufHead += drop;
+        base += (long)drop;
+        if (bufHead == buf.size()) {
+            buf.clear();
+            bufHead = 0;
+        } else if (bufHead >= 2 * slotLen) {
+            buf.erase(buf.begin(), buf.begin() + (long)bufHead);
+            bufHead = 0;
+        }
+    }
+
     void reset() {
         rs.reset();
         buf.clear();
+        bufHead = 0;
         base = 0;
         lastSync = -1;
         clockPpm = 0;
@@ -490,7 +508,7 @@ void demodSymbol(FrontEndState& st, int bodyAt, int symbol, double cfoHz, int sc
     cf32 rot((float)std::cos(ph0), (float)std::sin(ph0));
     const cf32 step((float)std::cos(dw), (float)std::sin(dw));
     for (int i = 0; i < kFftSize; i++) {
-        st.work[(size_t)i] = mul(st.buf[(size_t)(bodyAt + i)], rot);
+        st.work[(size_t)i] = mul(st.ptr()[bodyAt + i], rot);
         rot = mul(rot, step);
         if ((i & 1023) == 1023) rot /= std::abs(rot);
     }
@@ -515,9 +533,10 @@ void deRotateSlot(FrontEndState& st, int slotStart, size_t len, double cfoHz) {
     cf32 rot((float)std::cos(ph0), (float)std::sin(ph0));
     // the buffer holds the slot but not always the 4096 samples after it: read only what is there
     // (the rest of st.rot stays zero), or the loop reads past the end of the heap block
-    const size_t stop = std::min(need, st.buf.size());
+    const size_t stop = std::min(need, st.avail());
+    const cf32* bufPtr = st.ptr();
     for (size_t j = (size_t)slotStart; j < stop; j++) {
-        st.rot[j] = mul(st.buf[j], rot);
+        st.rot[j] = mul(bufPtr[j], rot);
         rot = mul(rot, step);
         if ((j & 1023) == 1023) rot /= std::abs(rot);
     }
@@ -606,40 +625,25 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
     double pilotScore = 0.0;
     std::vector<double> turn((size_t)N, 0.0);
     double advanceDeg = 0.0;
-    bool haveSlot = false;
-
-    for (int attempt = 0; attempt < 2 && !haveSlot; attempt++) {
-        slotStart = -1;
-        bool fastPath = false;
-        if (st.tracked && st.lastSync >= 0) {
-            const long expected = st.lastSync + (long)slotLen - st.base;
-            if (expected >= 0 && st.buf.size() < (size_t)expected + slotLen) return;   // wait for the full slot before dropping tracking
-            if (expected >= 0 && trackBeacon(*st.sync, st.buf.data(), st.buf.size(), st.trackedCfoHz, (int)expected, slotStart)) {
-                fastPath = true;
-                cfoFinal = st.trackedCfoHz;
-            } else {
-                st.tracked = false;
+    auto searchSlot = [&]() -> bool {
+        double cfoHz = 0;
+        if (!searchBeacon(*st.sync, st.ptr(), st.avail(), slotStart, cfoHz)) {
+            // no beacon: keep only what is still worth searching
+            if (st.avail() > 2 * slotLen) {
+                st.consume(st.avail() - slotLen, slotLen);
             }
+            return false;
         }
-        if (!fastPath) {
-            double cfoHz = 0;
-            if (!searchBeacon(*st.sync, st.buf.data(), st.buf.size(), slotStart, cfoHz)) {
-                // no beacon: keep only what is still worth searching
-                if (st.buf.size() > 2 * slotLen) {
-                    const size_t drop = st.buf.size() - slotLen;
-                    st.buf.erase(st.buf.begin(), st.buf.begin() + (long)drop);
-                    st.base += (long)drop;
-                }
-                return;
-            }
-            if (slotStart < 0 || (size_t)slotStart + slotLen > st.buf.size()) return;   // the slot is not complete yet
-            cfoFinal = cfoHz;
-        }
+        if (slotStart < 0 || (size_t)slotStart + slotLen > st.avail()) return false;   // the slot is not complete yet
+        cfoFinal = cfoHz;
+        return true;
+    };
 
+    auto refineSlot = [&](bool toothSearch) {
         symbols.assign((size_t)N * (size_t)V, cf32(0, 0));
         pilotBits.assign(16, 0);
 
-        if (!fastPath) {
+        if (toothSearch) {
             // ---- the tooth of the comb of the sync.
             const double cfoBase = cfoFinal;
             const double tooth = kChannelRate / (double)kSyncLen;
@@ -648,7 +652,7 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
             double best = -1;
             for (int k = -kToothSpan; k <= kToothSpan; k++) {
                 const double f = cfoBase + (double)k * tooth;
-                if (bodyAt2 + kFftSize > (int)st.buf.size()) break;
+                if (bodyAt2 + kFftSize > (int)st.avail()) break;
                 demodSymbol(st, bodyAt0, 0, f, st.scramblerOption, &symbols[0]);
                 demodSymbol(st, bodyAt2, 2, f, st.scramblerOption, &symbols[(size_t)2 * (size_t)V]);
                 const Advance a = turnAdvance(&symbols[(size_t)2 * (size_t)V], &symbols[0], 0);
@@ -695,15 +699,33 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
             if (std::fabs(corr) < 0.5) break;   // the offset is as good as it gets
             cfoFinal += corr;
         }
+    };
 
-        if (fastPath && pilotScore < 0.35) {
-            st.tracked = false;
-            continue;
+    enum class TrackResult { Done, Wait, Fallback };
+    auto tryTracked = [&]() -> TrackResult {
+        if (!st.tracked || st.lastSync < 0) return TrackResult::Fallback;
+        const long expected = st.lastSync + (long)slotLen - st.base;
+        if (expected >= 0 && st.avail() < (size_t)expected + slotLen) return TrackResult::Wait;   // wait for the full slot before dropping tracking
+        if (expected >= 0 && trackBeacon(*st.sync, st.ptr(), st.avail(), st.trackedCfoHz, (int)expected, slotStart)) {
+            cfoFinal = st.trackedCfoHz;
+            refineSlot(false);
+            if (pilotScore >= 0.35) return TrackResult::Done;
         }
-        haveSlot = true;
-    }
+        st.tracked = false;
+        return TrackResult::Fallback;
+    };
 
-    if (!haveSlot) return;
+    switch (tryTracked()) {
+    case TrackResult::Wait:
+        return;
+    case TrackResult::Fallback:
+        slotStart = -1;
+        if (!searchSlot()) return;
+        refineSlot(true);
+        break;
+    case TrackResult::Done:
+        break;
+    }
 
     const long syncAbs = st.base + slotStart;
     if (st.lastSync >= 0) {
@@ -999,10 +1021,7 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
     // gave a negative slot start, the search failed on it, and the slots of the stretch were thrown away.
     const size_t end = (size_t)slotStart + slotLen;
     const size_t drop = end > (size_t)kSlotMargin ? end - (size_t)kSlotMargin : 0;
-    if (drop > 0 && drop <= st.buf.size()) {
-        st.buf.erase(st.buf.begin(), st.buf.begin() + (long)drop);
-        st.base += (long)drop;
-    }
+    st.consume(drop, slotLen);
 }
 
 // ---------------------------------------------------------------------------------------------------
