@@ -34,17 +34,19 @@ std::string helloFrame(Role role, const std::string& clientName, const std::stri
                        const std::vector<std::string>& features = {}, int protocolRevision = kProtocolRevision, const std::string& ticket = {});
 struct ReceiverStart {
     std::string stationId, antennaId;   // 16-byte UUIDs: one of the account's stations (needs a ticket for it); empty: the ad-hoc site below
-    std::string callsign;               // shown to other players; empty: none
+    std::string callsign;               // shown to other players; empty: "OnAir SDR" (the server refuses a site without one)
     double latDeg = 0, lonDeg = 0, altM = 0;
     std::string antenna = "DIPOLE";
     float antennaHeightM = 10;
     double centerHz = 0;
     float bandwidthHz = 0;              // 0: the sample rate
     int sampleRate = 0;
-    int chunkSamples = 0;               // 0: the server's choice
+    int chunkSamples = 0;               // samples per IqBlock; 0: 40 ms of them (the server refuses 0)
     SampleFormat format = Int16;
 };
 std::string receiverStartFrame(const ReceiverStart& s);
+// The callsign as the server takes it: 1 to 64 printable characters. Control characters and outer blanks go; nothing left: "OnAir SDR".
+std::string siteCallsign(const std::string& typed);
 std::string retuneFrame(double centerHz, int64_t requestId);
 std::string pingFrame(int64_t nonce, int64_t clientTimeMs);
 std::string listStationsFrame(int64_t requestId, bool includeSessions);

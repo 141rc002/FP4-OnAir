@@ -19,7 +19,7 @@ Picking another radio by hand also leaves SimTX mode. The switch is off while a 
 Without an account the receiver joins as an anonymous ad-hoc station:
 
 - **Position:** the centre of Budapest, unless you type another place under **Radio settings** for the *SimTX (game world)* radio. OnAir never sends your own location from its other settings.
-- **Callsign:** none, unless you type one in the same place.
+- **Callsign:** *OnAir SDR*, unless you type one in the same place (SimTX needs a name of 1 to 64 characters).
 - **Antenna:** you can set the antenna type and height there too.
 
 The game simulates the path from every transmitter to that spot.

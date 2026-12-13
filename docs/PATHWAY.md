@@ -2958,3 +2958,6 @@ Written anew with tests: CJK sort order, preferences text, font loading, mode ac
   and the carrier loop is wider for strong signals (phase noise).
 - HD Radio: a clean all-digital AM signal could be held as FM for good; AM sync that holds wins until an FM frame is good.
 - openHPSDR: after a lost link the receiver that reopened first set its own sample rate for all of them.
+- SimTX: the live server refuses an ad-hoc receiver without a callsign and a start without a block size, so a first start failed. Empty now means
+  "OnAir SDR" and 40 ms blocks; the fake server of test_simtx refuses the same. Checked against argon.simtx.net: 24 kHz to 2.4 MHz, retune, station list.
+- Release: the Intel runner image of 2026-12-07 has a Homebrew without Intel bottles; release-setup pins the formulae of 2026-08-24 for x86_64.

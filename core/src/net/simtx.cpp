@@ -3,6 +3,7 @@
 
 // See dect2/net/simtx.h. A small hand-written protobuf writer and reader: only the wire types the messages use.
 #include "dect2/net/simtx.h"
+#include <algorithm>
 #include <cstring>
 #include <mutex>
 #include <string>
@@ -141,18 +142,30 @@ std::string helloFrame(Role role, const std::string& clientName, const std::stri
     return frameOf(1, h);
 }
 
+std::string siteCallsign(const std::string& typed) {
+    std::string o;
+    for (const char c : typed) if ((uint8_t)c >= 0x20 && c != 0x7f) o += c;
+    o.erase(0, std::min(o.find_first_not_of(' '), o.size()));
+    size_t end = 0;
+    for (int chars = 0; end < o.size(); end++)   // 64 characters, never half of a UTF-8 one
+        if (((uint8_t)o[end] & 0xc0) != 0x80 && ++chars > 64) break;
+    o.resize(end);
+    while (!o.empty() && o.back() == ' ') o.pop_back();
+    return o.empty() ? "OnAir SDR" : o;
+}
+
 std::string receiverStartFrame(const ReceiverStart& s) {
     W gp; gp.dbl(1, s.latDeg); gp.dbl(2, s.lonDeg); gp.dbl(3, s.altM);
     W ant; ant.str(1, s.antenna); ant.flt(2, s.antennaHeightM);
     W site;
     if (!s.stationId.empty()) { W b; b.str(1, s.stationId); b.str(2, s.antennaId); site.msg(1, b); }   // StationBinding (empty antenna: the ticket's)
-    else { W ad; ad.str(1, s.callsign); ad.msg(2, gp); ad.msg(3, ant); site.msg(2, ad); }
+    else { W ad; ad.str(1, siteCallsign(s.callsign)); ad.msg(2, gp); ad.msg(3, ant); site.msg(2, ad); }
     W rs;
     rs.msg(1, site);
     rs.dbl(3, s.centerHz);
     rs.flt(4, s.bandwidthHz > 0 ? s.bandwidthHz : (float)s.sampleRate);
     rs.u(5, (uint64_t)s.sampleRate);
-    rs.u(6, (uint64_t)s.chunkSamples);
+    rs.u(6, (uint64_t)(s.chunkSamples > 0 ? s.chunkSamples : std::max(s.sampleRate / 25, 256)));
     rs.u(11, (uint64_t)s.format);
     return frameOf(10, rs);
 }

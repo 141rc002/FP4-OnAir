@@ -233,7 +233,7 @@ DeviceInfo simtxDevice(const std::string& host, int port) {
     d.maxRateHz = simtx::kMaxRate;
     d.gainMinDb = 0; d.gainMaxDb = 0;
     RadioSetting call; call.type = RadioSetting::Text; call.key = "call"; call.label = "Callsign"; call.restart = true;
-    call.help = "Shown to other SimTX players for your receiver. Empty: none.";
+    call.help = "Shown to other SimTX players for your receiver. Empty: OnAir SDR.";
     RadioSetting lat; lat.type = RadioSetting::Number; lat.key = "lat"; lat.label = "Latitude"; lat.minV = -90; lat.maxV = 90; lat.step = 0.01; lat.unit = "deg"; lat.def = "0"; lat.restart = true;
     lat.help = "Where your receiver stands in the SimTX world. 0 and 0: the centre of Budapest. Your own location is never sent.";
     RadioSetting lon = lat; lon.key = "lon"; lon.label = "Longitude"; lon.minV = -180; lon.maxV = 180;

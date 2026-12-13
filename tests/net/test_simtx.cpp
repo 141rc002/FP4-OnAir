@@ -151,6 +151,54 @@ static bool clientFrame(sock_t c, simtx::Framer& fr, std::string& body, const st
     return false;
 }
 
+// what the real server refuses (argon.simtx.net, 2026-12-13): an ad-hoc site without a callsign, a start without a block size
+static std::string startRefusal(const std::string& body) {
+    auto field = [](const std::string& b, int want, std::string& bytes, uint64_t& num) {
+        size_t i = 0;
+        auto varint = [&] { uint64_t v = 0; for (int sh = 0; i < b.size(); sh += 7) { const uint8_t c = (uint8_t)b[i++]; v |= (uint64_t)(c & 0x7f) << sh; if (!(c & 0x80)) break; } return v; };
+        while (i < b.size()) {
+            const uint64_t k = varint();
+            const int t = (int)(k & 7);
+            uint64_t v = 0;
+            std::string s;
+            if (t == 0) v = varint();
+            else if (t == 1) i += 8;
+            else if (t == 5) i += 4;
+            else { const size_t n = (size_t)varint(); s = b.substr(i, n); i += n; }
+            if ((int)(k >> 3) == want) { bytes = s; num = v; return true; }
+        }
+        return false;
+    };
+    std::string start, site, adhoc, call, none;
+    uint64_t chunk = 0, x = 0;
+    if (!field(body, 10, start, x) || !field(start, 1, site, x)) return "no receiver_start";
+    if (field(site, 2, adhoc, x) && (!field(adhoc, 1, call, x) || call.empty() || call.size() > 64)) return "callsign must be 1 to 64 printable characters";
+    if (!field(start, 6, none, chunk) || chunk == 0) return "chunkSamples must be positive";
+    return "";
+}
+
+// a first start with nothing typed: a name and a block size go out, so the server takes it
+static void defaultStart() {
+    CHECK(simtx::siteCallsign("") == "OnAir SDR" && simtx::siteCallsign(" \t ") == "OnAir SDR");
+    CHECK(simtx::siteCallsign("  LY1ABC\n ") == "LY1ABC");
+    CHECK(simtx::siteCallsign(std::string(80, 'A')) == std::string(64, 'A'));
+    std::string wide, cut;
+    for (int i = 0; i < 70; i++) { wide += "\xC4\x99"; if (i < 64) cut += "\xC4\x99"; }
+    CHECK(simtx::siteCallsign(wide) == cut);
+    for (int rate : {24000, 48000, 240000, 2400000}) {
+        simtx::ReceiverStart rs;
+        rs.centerHz = 100e6; rs.sampleRate = rate;
+        simtx::Framer fr;
+        const std::string f = simtx::receiverStartFrame(rs);
+        fr.feed(f.data(), f.size());
+        std::string body;
+        CHECK(fr.next(body) == 1 && startRefusal(body).empty());
+    }
+    CHECK(startRefusal(unhex("52 02 0A 00")) == "chunkSamples must be positive");       // the check itself refuses a bare start
+    CHECK(startRefusal(unhex("52 04 0A 02 12 00")).find("callsign") == 0);              // and an ad-hoc site without a name
+    fprintf(stderr, "default start: ok\n");
+}
+
 static void receiverSession() {
     FakeSimTx srv;
     std::mutex mu;
@@ -164,6 +212,8 @@ static void receiverSession() {
         { std::lock_guard<std::mutex> lk(mu); gotPreface.assign(pre, 8); gotHello = body; }
         if (!clientFrame(c, fr, body, srv.run)) return;
         { std::lock_guard<std::mutex> lk(mu); gotStart = body; }
+        const std::string no = startRefusal(body);
+        if (!no.empty()) { const std::string f = serverFrame(1, PW().u(1, 1)) + serverFrame(10, PW().u(1, 2).str(2, no).u(3, 1)); sockSendAll(c, f.data(), f.size()); return; }
         std::string out = serverFrame(1, PW().u(1, 1)) + serverFrame(10, PW().u(1, 1).dbl(6, 7.1e6)) + serverFrame(11, PW().u(1, 48000).dbl(2, 7.1e6).u(3, 1920));
         sockSendAll(c, out.data(), out.size());
         std::string iq;
@@ -435,6 +485,7 @@ static void accountService() {
 
 int main() {
     exampleBytes();
+    defaultStart();
     receiverSession();
     refusedSession();
     stationList();
