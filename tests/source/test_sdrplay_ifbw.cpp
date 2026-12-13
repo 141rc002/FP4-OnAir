@@ -15,6 +15,16 @@ int main() {
     CHECK(ifBandwidth(12.5e3, 0, 2e6, 50e3) == BW_0_200);      // 50 kHz offset narrow channel: unchanged
     CHECK(ifBandwidth(150e3, 0, 250e3, 200e3) == BW_0_200);    // never wider than the sample rate
     CHECK(ifBandwidth(150e3, 1.75e6, 2e6, 200e3) == BW_1_536); // an explicit filter request is kept
+    {   // a rate the user chose, no filter asked for (basebandFilterFor gives 0 for a raised rate): the widest filter for that rate
+        CHECK(ifBandwidth(250e3, 0, 10e6, 0, false) == BW_0_300);  // not chosen: the narrowest that holds the FM channel, as before
+        CHECK(ifBandwidth(250e3, 0, 10e6, 0, true) == BW_8_000);   // FM at a chosen 10 Msps
+        CHECK(ifBandwidth(250e3, 0, 8e6, 0, true) == BW_8_000);
+        CHECK(ifBandwidth(250e3, 0, 6e6, 0, true) == BW_6_000);
+        CHECK(ifBandwidth(250e3, 0, 4e6, 0, true) == BW_1_536);    // never wider than the rate
+        CHECK(ifBandwidth(250e3, 0, 2e6, 0, true) == BW_1_536);
+        CHECK(ifBandwidth(12.5e3, 0, 250e3, 50e3, true) == BW_0_200);
+        CHECK(ifBandwidth(250e3, 2.5e6, 10e6, 0, true) == BW_5_000); // an explicit filter request is still kept
+    }
     {   // low-IF plans: the API centres the stream itself, so the plan holds the ADC rate, decimation and filter class
         const LowIfPlan a = lowIfPlan(450, 2e6, BW_0_200);
         CHECK(a.ifType == IF_0_450 && a.fsHz == 2e6 && a.decimation == 1 && a.bw == BW_0_200 && a.outRate == 2e6);
