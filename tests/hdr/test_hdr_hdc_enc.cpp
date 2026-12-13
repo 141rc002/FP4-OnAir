@@ -122,7 +122,14 @@ int main() {
         constexpr size_t kDec = 100;
         for (size_t i = 1; i + kDec < x.size(); i += kDec) {
             double s = 0;
-            for (size_t k = i; k < i + kDec; k++) s += wave == 0 ? std::arg(x[k] * std::conj(x[k - 1])) : std::abs(x[k]);
+            if (wave == 0) for (size_t k = i; k < i + kDec; k++) s += std::arg(x[k] * std::conj(x[k - 1]));
+            else {   // as an AM receiver does: the channel filter first (a triangle, nulls at 10 kHz, where the digital carriers are), then the envelope
+                const size_t half = (size_t)(kRate / 10000);
+                if (i < half || i + half >= x.size()) continue;
+                std::complex<double> v = 0;
+                for (size_t k = 0; k < 2 * half; k++) v += std::complex<double>(x[i - half + k]) * (double)(k < half ? k : 2 * half - k);
+                s = std::abs(v);
+            }
             a.push_back(s);
         }
         const double share = toneShare(a, 440, kRate / kDec);
