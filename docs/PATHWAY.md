@@ -2953,5 +2953,8 @@ Written anew with tests: CJK sort order, preferences text, font loading, mode ac
 - A full run compared with v5.1 on the same runner showed eight tests that only 5.2 failed. Found by bisecting and fixed at the cause.
 - DVB-S: the high-rate front end (90db1f4b2) is left out of 5.2. Its blind equalizer is on in a front end DVB-SH and FY-4 share, and its filter banks and loops are coarser. To come back with a path used only at high symbol rates.
 - Pager: the search again starts at the nominal baud rate; the period is estimated only when another one matches clearly better.
+  Known limit, as in 5.1: POCSAG 1.5 % off its baud rate is not read (pager_sweep reports it); most FLEX speeds now are.
+- FY-2 S-VISSR: a carrier far off the centre was held on its symbol rate line. A line without a frame is dropped after two frame periods again,
+  and the carrier loop is wider for strong signals (phase noise).
 - HD Radio: a clean all-digital AM signal could be held as FM for good; AM sync that holds wins until an FM frame is good.
 - openHPSDR: after a lost link the receiver that reopened first set its own sample rate for all of them.

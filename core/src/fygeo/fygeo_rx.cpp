@@ -153,6 +153,7 @@ struct FygeoReceiver::Impl {
     uint64_t okAtAcq = 0;
     std::vector<double> rejected;
     std::unique_ptr<Fft> fft;
+    bool wideLoop = false;                          // the carrier loop runs at its wider setting
     double levelAcc = 0;
     int64_t levelN = 0;
     std::deque<cf32> constel;
@@ -505,8 +506,8 @@ struct FygeoReceiver::Impl {
             cfo += k * fs2 / kAcqFft / 2;
             setRot();
             resetCarrier();
-            acq = false; sinceAcq = 0; okAtAcq = svSyncs;
-        }
+            acq = false; sinceAcq = 0; okAtAcq = svSyncs; wideLoop = false;
+        } else rejected.clear();   // no line is left: a weak signal may have been given up too early, so each gets another turn
         std::fill(acqSpec.begin(), acqSpec.end(), 0.f);
         acqBlocks = 0;
     }
@@ -530,7 +531,13 @@ struct FygeoReceiver::Impl {
         if (constel.size() > 512) constel.pop_front();
         if (!acq) {
             sinceAcq++;
-            if (sinceAcq == 20000) { double a, b; loopGains(0.002, 0.707, a, b); cAlpha = a; cBeta = b; }
+            // a narrow loop holds a weak signal, a wider one follows the phase noise of a strong one (with some hysteresis between the two)
+            if (sinceAcq >= 20000 && sinceAcq % 20000 == 0) {
+                wideLoop = meanRe2 > (wideLoop ? 3.5f : 6.f) * meanIm2;
+                double a, b;
+                loopGains(wideLoop ? 0.004 : 0.002, 0.707, a, b);
+                cAlpha = a; cBeta = b;
+            }
             if (sinceAcq > 30000) {
                 const bool synced = lastHit >= 0 && soft.end() - lastHit < (int64_t)(2.5 * framePeriod);
                 const bool l = lockM > 0.08f || synced;
@@ -539,9 +546,11 @@ struct FygeoReceiver::Impl {
                     if (l && !carrierReported) { carrierReported = true; char b[96]; snprintf(b, sizeof b, "S-VISSR: carrier locked, offset %.1f kHz", carrierHz() / 1000); addLog(b, true); }
                 }
                 lowLock = lockM < 0.03f && !synced ? lowLock + 1 : 0;
-                if (lowLock > 600000) { acq = true; carrierLock = false; lowLock = 0; resetBits(); }
-                // never found a frame behind this line: try another (a DC spike or a symbol rate line)
-                if (!acq && svSyncs == okAtAcq && sinceAcq > 1800000) { rejected.push_back(cfo); acq = true; carrierLock = false; resetBits(); }
+                // never found a frame behind this line in two frame periods: try another (a DC spike or a symbol rate line; a carrier far off the
+                // centre loses one side in the filter and its symbol rate line is then the stronger one). The search starts again at the centre.
+                const bool noFrame = svSyncs == okAtAcq && (lowLock > 600000 || sinceAcq > 750000);
+                if (noFrame) { rejected.push_back(cfo); cfo = 0; setRot(); }
+                if (noFrame || lowLock > 600000) { acq = true; carrierLock = false; lowLock = 0; resetBits(); }
             }
         }
         if (!acq) soft.push(re);

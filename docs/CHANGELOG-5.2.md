@@ -83,7 +83,6 @@ A big thank you to the SimTX team for opening their world to OnAir and for all t
 
 - **DTMB**: Auto finds 6 MHz channels in captures slower than 8.5 Msps, such as an IQ file at 6.4 or 8 Msps (#864). 16-bit NEON LDPC on ARM (#758).
 - **USRP B2xx**: even decimation and the exact rate (#880); a B2xx with a damaged serial string opens (#804).
-- **Pagers**: POCSAG and FLEX transmitters whose baud rate is up to 1.5 % off are decoded.
 - **SDRplay**: gain split choice, Auto gain no longer keeps linearity (#870); the API service is retried and the reason is shown (#828); the real low-IF output rates (#860).
 - **GSM-R**: every cell of a band scan stays until Clear (#872).
 - **Start-up crashes** on macOS and Linux fixed, and the new interface is back after the 5.1 start crash (#827, #840, #809).
