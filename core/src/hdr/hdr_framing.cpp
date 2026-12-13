@@ -149,6 +149,12 @@ void FixedReader::deblock(int index, const uint8_t* p, size_t n, const Sink& sin
             s.blocksLeft = kMostBlocksPerMarker;
         } else if (s.blocksLeft == 0) { at++; continue; }
         if (s.held.size() - at < (size_t)kCodewordBytes) break;
+        if (!marker) {   // a marker inside what would be the next block: filling or lost data came before it
+            const size_t end = std::min(at + (size_t)kCodewordBytes, s.held.size() - 3);
+            size_t k = at + 1;
+            while (k < end && std::memcmp(&s.held[k], kMarker, 4) != 0 && std::memcmp(&s.held[k], kMarkerReversed, 4) != 0) k++;
+            if (k < end) { at = k; s.blocksLeft = 0; continue; }
+        }
         sink(index, &s.held[at], (size_t)(kCodewordBytes - s.parity));
         at += kCodewordBytes;
         s.blocksLeft--;

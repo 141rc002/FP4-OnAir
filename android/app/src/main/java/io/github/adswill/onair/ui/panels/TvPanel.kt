@@ -152,6 +152,9 @@ object TvPanel : ModePanel {
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
+                st.subtitleBitmap?.let { bmp ->
+                    Image(bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                }
                 if (pb.shown == 0L) Text(pb.state.ifBlank { " " }, color = Color(0xFFBBBBBB), fontSize = 13.sp, modifier = Modifier.padding(12.dp))
             }
             if (full) {
@@ -202,6 +205,19 @@ object TvPanel : ModePanel {
             for (n in (st.notes + pb.notes).distinct()) Text(n, color = p.warn, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
 
             Spacer(Modifier.height(10.dp))
+            if (st.atsc3.active && st.atsc3.services.isNotEmpty()) {
+                SectionLabel("ATSC 3.0 - " + stringResource(R.string.tv_services))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (s in st.atsc3.services) {
+                        Chip(
+                            s.chipLabel,
+                            color = if (s.playable) p.accent else p.muted,
+                            selected = s.id == st.atsc3.selectedId,
+                        ) { if (s.playable) tv.selectAtsc3Service(s.id) }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
             when {
                 !st.libraryLoaded -> Label(stringResource(R.string.tv_no_library))
                 st.mux.packets == 0L -> Label(stringResource(R.string.tv_waiting))
@@ -242,7 +258,7 @@ object TvPanel : ModePanel {
                             val unknown = stringResource(R.string.tv_subtitle_unknown_language)
                             val hearing = stringResource(R.string.tv_subtitle_hearing_impaired)
                             val notYet = stringResource(R.string.tv_subtitle_not_yet)
-                            for (t in tracks) Chip(subtitleTrackText(t, unknown, hearing, notYet), color = p.accent, selected = st.subtitleKey == t.key) { tv.selectSubtitle(t.key, t.entry.lang) }
+                            for (t in tracks) Chip(subtitleTrackText(t, unknown, hearing, notYet), color = if (t.supported) p.accent else p.muted, selected = st.subtitleKey == t.key) { tv.selectSubtitle(t.key, t.entry.lang) }
                             for (x in inter) Chip(interactiveLabel(x), color = p.muted)
                         }
                     }

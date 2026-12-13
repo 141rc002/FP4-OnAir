@@ -394,6 +394,7 @@ void FaxAudio::specPush(cf32 v) {
 // Where is the fax signal in the channel? The FM carrier is the middle of a black line and a white line 800 Hz apart. Both are present
 // in a picture and in the phasing (white with a short black pulse); a lone tone (start 300 Hz, stop 450 Hz, a steady carrier) has no
 // partner and says nothing about the centre. Of all pairs of spectral peaks 800 Hz apart the one whose weaker peak is strongest is taken.
+// Only the tops count: the lines of the 300 Hz start tone are 900 Hz apart, and their inner skirts would pass for a pair.
 void FaxAudio::specEval() {
     const double df = kBaseRate / kSpecN;
     const int c0 = kSpecN / 2, half = static_cast<int>(9000.0 / df);
@@ -410,17 +411,23 @@ void FaxAudio::specEval() {
         for (int j = -2; j <= 2; j++) v += pavg_[(size_t)(k + j)];
         sm[(size_t)k] = v;
     }
+    double strongest = 0;
+    for (int k = lo + 2; k <= hi - 2; k++) strongest = std::max(strongest, sm[(size_t)k]);
+    const auto top = [&](int k) {                                  // no larger value within 5 bins (a line gives a flat top of 3 bins)
+        for (int j = std::max(lo + 2, k - 5); j <= std::min(hi - 2, k + 5); j++) if (sm[(size_t)j] > 1.001 * sm[(size_t)k]) return false;
+        return true;
+    };
     double best = 0;
     int bl = 0, bh = 0;
     for (int k = lo + 2; k + sep - tol <= hi - 2; k++) {
         const double pl = sm[(size_t)k];
-        if (pl <= best) continue;
+        if (pl <= best || !top(k)) continue;
         double ph = 0; int ih = 0;
         for (int j = k + sep - tol; j <= k + sep + tol && j <= hi - 2; j++) if (sm[(size_t)j] > ph) { ph = sm[(size_t)j]; ih = j; }
         const double m = std::min(pl, ph);
-        if (m > best) { best = m; bl = k; bh = ih; }
+        if (m > best && top(ih)) { best = m; bl = k; bh = ih; }
     }
-    if (best < 5.0 * 12.0 * floorP) return;                        // no black and white pair (noise only, or a lone tone)
+    if (best < 5.0 * 12.0 * floorP || best < 0.005 * strongest) return;                        // no black and white pair (noise only, or a lone tone)
     // the low peak: the strongest bin around the chosen one, so that the plateau of equal values does not bias the middle
     int il = bl;
     for (int j = bl - 3; j <= bl + 3; j++) if (sm[(size_t)j] > sm[(size_t)il]) il = j;

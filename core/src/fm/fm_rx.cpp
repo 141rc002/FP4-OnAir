@@ -403,6 +403,9 @@ struct FmReceiver::Impl {
             if (rest % p == 0) { if (!chanStages.empty() && chanStages.back() * p <= 10) chanStages.back() *= p; else chanStages.push_back(p); rest /= p; }
             else p++;
         }
+        // an input already at about 500 kHz (the General receiver's stereo path) has nothing to decimate, but it still needs the channel
+        // filter: without it the discriminator takes whatever station is strongest within +-250 kHz
+        if (chanStages.empty()) chanStages.push_back(1);
         designChan(chanWant.load());
         mpxDecim.design(designLowpass(112e3, 138e3, fo), 2);
         mpxDecimR.design(designLowpass(112e3, 138e3, fo), 2);
