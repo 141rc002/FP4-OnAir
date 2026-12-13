@@ -48,7 +48,7 @@ constexpr double kAfcOn = 1500, kAfcOff = 700;   // Hz: the coarse AFC takes ove
 // The sync search samples the pattern at several symbol periods around the nominal one: a transmitter whose baud rate is off by 1.5 % drifts half a
 // symbol over the 32 symbols of the pattern, so no single period matches it. The best variant gives the period the timing loop starts from.
 constexpr int kVar = 5, kNomVar = 2;
-constexpr double kNomBonusTs = 0.10, kNomBonusScore = 0.08;   // the nominal period keeps the lock unless another one matches clearly better
+constexpr double kVarGain = 1.05;             // the nominal period keeps the lock unless another one matches this much better (1.5 % of baud error: about 9 %)
 constexpr double kScale[kVar] = {0.98, 0.99, 1.0, 1.01, 1.02};
 constexpr int kSyncMism = 5;                 // POCSAG sync candidates: up to this many wrong bits of 32 (2 without tone detection), then the tone check decides
 constexpr double kToneSyncMin = 0.52, kToneSyncSlope = 0.025;   // tone correlation a candidate with more than 2 wrong bits needs: min + slope * wrong bits
@@ -133,6 +133,7 @@ struct Hit {
     int pol = 1;               // +1 as defined (1 = lower frequency), -1 inverted
     uint16_t code = 0;         // FLEX: the sync code
     int var = 0;               // the symbol period variant the pattern matched (kScale)
+    double scale = 1;          // the symbol period over the nominal one
     int64_t at = 0;            // sample index of the end of the pattern
     double ts = 0;             // tone-energy correlation with the pattern, -1 .. 1 (0: not computed)
 };
@@ -207,16 +208,15 @@ struct PagerReceiver::Impl {
 
     // searchers
     struct Pat { double sps; int w; int off[32]; };
-    // the figure of merit a sync hit is ranked by (the tone correlation of a POCSAG hit when tone chips are on, else the soft score)
-    double hitKey(const Hit& c, int h) const {
-        const bool tone = toneChips && h != 3;
-        return (tone ? c.ts : c.score) + (c.var == kNomVar ? (tone ? kNomBonusTs : kNomBonusScore) : 0.0);
-    }
+    // the figure of merit that places a sync hit in time (the tone correlation of a POCSAG hit when tone chips are on, else the soft score)
+    double hitKey(const Hit& c, int h) const { return toneChips && h != 3 ? c.ts : c.score; }
     Pat pat[3][kVar];                      // POCSAG, per symbol period variant
     Pat flexPat[kVar];                     // FLEX sync 1 (1600 baud)
     double lockScale = 1;                  // the symbol period variant of this lock
     // peak search
-    int peakH = -1; Hit best; int hold = 0;
+    int peakH = -1; int hold = 0;
+    Hit best[kVar];                        // per symbol period variant: its hit and the largest soft score it reached
+    double top[kVar] = {};
     // lock
     bool locked = false;
     int lockH = -1;                        // 0 to 2 POCSAG, 3 FLEX
@@ -596,14 +596,38 @@ struct PagerReceiver::Impl {
         return r;
     }
 
+    int holdFor(int h) const { return (int)std::ceil((h == 3 ? 30.0 : pat[h][kNomVar].sps) * 0.6); }
+    void keep(const Hit& c, int h) {
+        if (!c.ok) return;
+        Hit& b = best[c.var];
+        if (!b.ok || hitKey(c, h) > hitKey(b, h)) b = c;
+        top[c.var] = std::max(top[c.var], c.score);
+    }
+    // The symbol period of this transmitter: the nominal one unless another matches clearly better. The score falls in proportion to the
+    // period error, so the two neighbours of the best variant give the period between them.
+    Hit pickVariant() const {
+        int b = kNomVar;
+        double least = best[kNomVar].ok ? top[kNomVar] * kVarGain : 0.0;
+        for (int k = 0; k < kVar; k++)
+            if (k != kNomVar && best[k].ok && top[k] > least) { least = top[k]; b = k; }
+        Hit r = best[b];
+        r.scale = kScale[b];
+        if (b != kNomVar && b > 0 && b < kVar - 1 && best[b - 1].ok && best[b + 1].ok) {
+            const double fall = top[b] - std::min(top[b - 1], top[b + 1]);
+            if (fall > 0) r.scale += 0.01 * std::max(-0.5, std::min(0.5, 0.5 * (top[b + 1] - top[b - 1]) / fall));
+        }
+        return r;
+    }
+
     void step() {
         if (locked) { advance(); return; }
         if (peakH >= 0) {
             for (int vr = 0; vr < kVar; vr++) {
-                const Hit h = peakH == 3 ? evalFlex(vr) : evalPocsag(peakH, vr);
-                if (h.ok && hitKey(h, peakH) > hitKey(best, peakH)) best = h;
+                const Hit c = peakH == 3 ? evalFlex(vr) : evalPocsag(peakH, vr);
+                if (c.ok && vr == kNomVar && !best[kNomVar].ok) hold = holdFor(peakH);   // the nominal period gets its whole search window
+                keep(c, peakH);
             }
-            if (--hold <= 0) { const int hh = peakH; peakH = -1; startLock(hh, best); }
+            if (--hold <= 0) { const int hh = peakH; peakH = -1; startLock(hh, pickVariant()); }
             return;
         }
         if (cur < 4000) return;
@@ -612,14 +636,19 @@ struct PagerReceiver::Impl {
         for (int h = 0; h < 4; h++) {
             if (!(pm & (h == 3 ? 2 : 1))) continue;   // that protocol is off: do not look for its sync
             if (h < 3 && !(bm & (1 << h))) continue;
-            Hit r;
+            // a POCSAG word is found at the nominal period even with 2 % of baud error; the FLEX sync code, 47 symbols back, is not
+            bool any = false;
             for (int vr = 0; vr < kVar; vr++) {
+                if (h < 3 && vr != kNomVar) continue;
                 const Hit c = h == 3 ? evalFlex(vr) : evalPocsag(h, vr);
-                if (c.ok && (!r.ok || hitKey(c, h) > hitKey(r, h))) r = c;
+                if (!c.ok) continue;
+                if (!any) for (int k = 0; k < kVar; k++) { best[k] = Hit(); top[k] = 0; }
+                any = true;
+                keep(c, h);
             }
-            if (!r.ok) continue;
-            peakH = h; best = r;
-            hold = (int)std::ceil((h == 3 ? 30.0 : pat[h][kNomVar].sps) * 0.6);
+            if (!any) continue;
+            peakH = h;
+            hold = holdFor(h);
             return;
         }
     }
@@ -718,13 +747,13 @@ struct PagerReceiver::Impl {
         lockStart = cur;
         if (h < 3) {
             speed = h == 0 ? kPocsag512 : (h == 1 ? kPocsag1200 : kPocsag2400);
-            sps = pat[h][hit.var].sps; w = pat[h][hit.var].w;
-            lockScale = kScale[hit.var];
+            lockScale = hit.scale;
+            sps = kWork / (h == 0 ? 512.0 : h == 1 ? 1200.0 : 2400.0) * lockScale; w = (int)std::lround(sps);
         } else {
             fmode = pager::flexModeForCode(hit.code, 3);
             speed = fmode->speed;
-            lockScale = kScale[hit.var];
-            sps = 30 * lockScale; w = flexPat[hit.var].w;
+            lockScale = hit.scale;
+            sps = 30 * lockScale; w = (int)std::lround(sps);
         }
         delta = std::max(1, (int)std::lround(sps / 4));
         tNext = (double)hit.at + sps;
