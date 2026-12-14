@@ -29,7 +29,7 @@ Work in progress: what has been added since 5.2.
 - **Modes button**: its arrow no longer covers the name of the mode.
 - **Recordings**: large recordings (RF64) can be trimmed.
 - **Weather fax** from a clean sound input, and **pagers** whose baud rate is a little off.
-- **RSPdx HDR mode** below 2 MHz: stations were on the wrong frequency or broken up. The RSP filter also follows a sample rate you choose yourself.
+- **RSPdx HDR mode** below 2 MHz: stations were on the wrong frequency or broken up. The RSP filter also follows a sample rate you choose yourself. Without HDR mode, long and medium wave no longer fill with noise at some gains.
 - **PlutoSDR**: the sample format shows before the first rescan.
 - **Fast radios**: a larger sample buffer above 32 Msps, so short bursts lose nothing.
 - **FM**: the station filter at 500 kHz, and tuning after the spectrum had been moved.
@@ -44,7 +44,7 @@ Work in progress: what has been added since 5.2.
 
 - **MUSTARDTIGERFPV**: PlutoSDR fast streaming, the larger sample buffer, the Windows start crash (#875-#879).
 - **PWxDev**: ATSC 3.0, AC-4 and DVB subtitles on Android, DTMB and CMMB, DRM sound.
-- **viamarit**: RSPdx HDR mode and filter, FM filter and tuning fixes (#932).
+- **viamarit**: RSPdx HDR mode and filter, long wave gain, FM filter and tuning fixes (#932, #935).
 - **aeburriel**: transmit-only SoapySDR radios (#910).
 - **Sasasu**: PlutoSDR with libiio 1.x (#934).
 - **konodoki**: LoRa raw transmit options.
