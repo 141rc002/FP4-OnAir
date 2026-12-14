@@ -310,9 +310,12 @@ struct StreamCbParamsT {   // sdrplay_api_StreamCbParamsT
 // The analogue IF filter for a channel: the narrowest that holds the channel (and what the app wants its filter to pass), but never wider than the
 // sample rate. A narrow channel the app tunes offCentreHz away from the radio's centre (to keep it off the DC spike) must lie inside the filter, which
 // is centred on the radio: the filter is at least 2 * (|offset| + channel / 2) wide (issue #199: Meteor LRPT, 120 kHz wide, 200 kHz off the centre,
-// was cut away by the 200 kHz filter picked for its 150 kHz channel).
-inline Bw_MHzT ifBandwidth(double channelHz, double filterHz, double rate, double offCentreHz = 0) {
+// was cut away by the 200 kHz filter picked for its 150 kHz channel). With no filter asked for (0) and a sample rate the user chose (rateChosen),
+// the app wants the radio's own filter for that rate (basebandFilterFor: a raised rate is there to see more), as the other drivers do: the widest
+// that is not wider than the rate. The FM mode at a chosen 10 Msps otherwise got the 300 kHz filter of its 250 kHz channel.
+inline Bw_MHzT ifBandwidth(double channelHz, double filterHz, double rate, double offCentreHz = 0, bool rateChosen = false) {
     static const Bw_MHzT bws[] = {BW_0_200, BW_0_300, BW_0_600, BW_1_536, BW_5_000, BW_6_000, BW_7_000, BW_8_000};
+    if (!(filterHz > 0) && rateChosen) filterHz = rate * 0.95;
     double want = channelHz > filterHz ? channelHz : filterHz;
     const double off = offCentreHz < 0 ? -offCentreHz : offCentreHz;
     if (off > 0) { const double need = 2 * (off + channelHz / 2); if (need > want) want = need; }
@@ -403,8 +406,9 @@ static_assert(sizeof(CallbackFnsT) == 24 && offsetof(CallbackFnsT, StreamBCbFn) 
 
 // Low-IF plan (API spec 3.15, "IF mode"): the tuner's IF and the ADC rate / analogue filter the API accepts with it. The API delivers the stream already
 // centred on the tuned frequency (it removes the IF itself), so there is no DC spike at the centre and OnAir does not mix anything. 450 kHz: ADC 2 MHz,
-// filters up to 600 kHz; 1620 kHz: ADC 6 MHz, 1.536 MHz filter; 2048 kHz: ADC 8 MHz, filters 5-8 MHz. Decimation (powers of two up to 32) brings the
-// output rate down to wantRate (the largest output rate not below it).
+// filters up to 600 kHz; 1620 kHz: ADC 6 MHz, 1.536 MHz filter; 2048 kHz: ADC 8 MHz, filters 5-8 MHz. The API's down-conversion also lowers the rate
+// (issue #860): it delivers 1 MS/s for 450 kHz with the 600 kHz filter (0.5 MS/s with 300 kHz or less) and 2 MS/s for 1620 and 2048 kHz. Decimation
+// (powers of two up to 32) brings that base rate down towards wantRate (the lowest output rate not below it).
 struct LowIfPlan { If_kHzT ifType; double fsHz; int decimation; Bw_MHzT bw; double outRate; };
 inline LowIfPlan lowIfPlan(int ifKhz, double wantRate, Bw_MHzT zeroIfBw) {
     LowIfPlan p{IF_Zero, 0, 1, zeroIfBw, 0};
@@ -412,8 +416,9 @@ inline LowIfPlan lowIfPlan(int ifKhz, double wantRate, Bw_MHzT zeroIfBw) {
     else if (ifKhz == 1620) { p.ifType = IF_1_620; p.fsHz = 6e6; p.bw = BW_1_536; }
     else if (ifKhz == 2048) { p.ifType = IF_2_048; p.fsHz = 8e6; if ((int)p.bw < 5000) p.bw = BW_5_000; }
     else return p;
-    while (p.decimation < 32 && p.fsHz / (p.decimation * 2) >= wantRate - 1) p.decimation *= 2;
-    p.outRate = p.fsHz / p.decimation;
+    const double base = ifKhz == 450 ? ((int)p.bw > 300 ? 1e6 : 0.5e6) : 2e6;
+    while (p.decimation < 32 && base / (p.decimation * 2) >= wantRate - 1) p.decimation *= 2;
+    p.outRate = base / p.decimation;
     return p;
 }
 }   // namespace sdrplay

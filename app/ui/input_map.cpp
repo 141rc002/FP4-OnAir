@@ -3,6 +3,7 @@
 
 // Keyboard and mouse (Settings > Keyboard and mouse, and View > Controls): every action's keys, the mouse buttons and the wheel of the
 // spectrum and waterfall, rebindable, with conflict warnings, search, import and export. The tables and rules are in input_map.h.
+#include "dect2/common/incognito.h"
 #include "input_map.h"
 #include "../app.h"
 #include "../i18n/i18n.h"
@@ -37,6 +38,8 @@ void loadNow() {
     loadWheel(gS, Area::Waterfall, p.getS("ctlWhWf", ""));
     const long st = p.getI("ctlStep", 0);
     gS.stepHz = st >= 0 && st <= 100000000 ? (int)st : 0;
+    const long ks = p.getI("ctlKnobStep", 0);
+    gS.knobStepHz = ks >= 0 && ks <= 100000000 ? (int)ks : 0;
     gS.wheelNotch = (int)std::max(1L, std::min(5L, p.getI("ctlNotch", 1)));
     gLoaded = true;
 }
@@ -97,6 +100,7 @@ void save() {
     p.setS("ctlWhSpec", saveWheel(s, Area::Spectrum) == saveWheel(d, Area::Spectrum) ? "" : saveWheel(s, Area::Spectrum));
     p.setS("ctlWhWf", saveWheel(s, Area::Waterfall) == saveWheel(d, Area::Waterfall) ? "" : saveWheel(s, Area::Waterfall));
     p.setI("ctlStep", s.stepHz);
+    p.setI("ctlKnobStep", s.knobStepHz);
     p.setI("ctlNotch", s.wheelNotch);
     p.flush();
 }
@@ -141,7 +145,7 @@ std::string tip(const char* translated, Action a) { return tipWithKeys(translate
 std::string exportPath() { return plat::dataDir() + "/onair-keys.txt"; }
 
 bool exportTo(const std::string& path, std::string& msg) {
-    std::ofstream f(dect2::u8file(path));
+    dect2::SaveStream f(dect2::u8file(path));
     f << exportText(settings());
     msg = f ? std::string(tr("Exported to ")) + path : std::string(tr("Could not write ")) + path;
     return (bool)f;
@@ -345,6 +349,30 @@ void editor() {
         ImGui::SameLine();
         ImGui::SetNextItemWidth(70 * gUi);
         if (ImGui::SliderInt("##notch", &s.wheelNotch, 1, 5)) changed = true;
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(tr("Knob step"));
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(160 * gUi);
+        char kcur[40];
+        if (s.knobStepHz <= 0) snprintf(kcur, sizeof kcur, "%s", tr("Same as the tuning step"));
+        else if (s.knobStepHz >= 1000000) snprintf(kcur, sizeof kcur, "%g MHz", s.knobStepHz / 1e6);
+        else if (s.knobStepHz >= 1000) snprintf(kcur, sizeof kcur, "%g kHz", s.knobStepHz / 1e3);
+        else snprintf(kcur, sizeof kcur, "%d Hz", s.knobStepHz);
+        if (ImGui::BeginCombo("##knobstep", kcur)) {
+            if (ImGui::Selectable(tr("Same as the tuning step"), s.knobStepHz <= 0)) { s.knobStepHz = 0; changed = true; }
+            for (int v : stepList()) {
+                char l[32];
+                if (v >= 1000000) snprintf(l, sizeof l, "%g MHz", v / 1e6); else if (v >= 1000) snprintf(l, sizeof l, "%g kHz", v / 1e3); else snprintf(l, sizeof l, "%d Hz", v);
+                if (ImGui::Selectable(l, s.knobStepHz == v)) { s.knobStepHz = v; changed = true; }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(110 * gUi);
+        int kcustom = s.knobStepHz;
+        if (ImGui::InputInt("##customknobstep", &kcustom, 0, 0)) { s.knobStepHz = clampStepHz(kcustom); changed = true; }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Custom knob step in Hz (0: the same as the tuning step)"));
+        hint(tr("The knob keys (Knob: tune up / down) tune anywhere in the window, wherever the mouse is, by this step. Bind them to the keys a macro pad or stream controller sends."));
         hint(tr("The step is used by Tune by the step on the wheel and by the tune up / down and step keys above."));
     }
     ImGui::Spacing();

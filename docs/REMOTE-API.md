@@ -49,7 +49,7 @@ POST (JSON body, answer `{"ok":true}`):
 | `/gain` | `{"db":30}` (also turns the AGC off) |
 | `/autogain` | `{"on":true}` |
 | `/bandwidth` | `{"hz":12500}` or `{"khz":12.5}` (not the General receiver) |
-| `/squelch` | `{"on":true,"auto":false,"db":-60}` (General receiver) |
+| `/squelch` | `{"on":true,"auto":false,"db":-60}`, optional `"tone":"88.5"` or `"D023N"` (General receiver, NFM) |
 | `/volume` | `{"level":0.5}` |
 | `/mute` | `{"on":true}` |
 | `/recording/start` | `{"kind":"iq"}` or `{"kind":"audio"}` (General receiver) |
@@ -72,7 +72,7 @@ One JSON object per message (WebSocket, `/events`, UDP):
 {"v":1,"type":"pager.message","time":1760000000.5,"mode":"POCSAG","freqHz":153350000,"fields":{"text":"hello","address":1234}}
 ```
 
-`type` is the automation event type (see `docs/automations.md`); `fields` depends on the type. A line over 1399 bytes is sent without `fields` and with
+`type` is the automation event type; `fields` depends on the type. A line over 1399 bytes is sent without `fields` and with
 `"truncated":true`. The ring behind `/events` keeps the last 512 messages.
 
 ## UDP output

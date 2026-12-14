@@ -4,6 +4,7 @@
 // Radios added by address: the Network radios window (PlutoSDR by IP, rtl_tcp, SoapyRemote, SpyServer, Hermes Lite 2,
 // Red Pitaya) and the Hamlib rigs window (model search, serial port, baud rate), plus following a rig's dial.
 // Split from toolbar.cpp.
+#include "dect2/common/incognito.h"
 #include "dect2/audio/audioin.h"
 #include "dect2/common/thread_name.h"
 #include "../app.h"
@@ -162,6 +163,15 @@ void netRadioWindow(App& a) {
         a.netAddErr.clear();
         if (netTypeSearches(t)) { a.netAddHost[0] = 0; startNetDiscovery(a); }   // its address comes from the answers
     }
+    ImGui::SameLine();
+    if (ImGui::SmallButton(tr("SimTX on this computer"))) {   // SimTX's receive bridge is an rtl_tcp server: Connect then adds it
+        a.netAddType = NetRadio::RtlTcp;
+        a.netAddPort = netRadioDefaultPort(NetRadio::RtlTcp);
+        snprintf(a.netAddHost, sizeof a.netAddHost, "%s", "127.0.0.1");
+        memset(a.netAddPass, 0, sizeof a.netAddPass);   // no share token left over from another server
+        a.netAddErr.clear();
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Receive from SimTX: in SimTX open the Receive tab and press Start RX, then press Connect here. SimTX's public receiver is argon.simtx.net, port 1240."));
     const bool argsType = a.netAddType == NetRadio::SoapyArgs;
     if (argsType) {
         snprintf(a.netAddHost, sizeof a.netAddHost, "%s", "custom");
@@ -217,6 +227,12 @@ void netRadioWindow(App& a) {
                                          "for a sender that puts something of its own there."));
         }
     }
+    if (a.netAddType == NetRadio::RtlTcp) {
+        ImGui::SetNextItemWidth(200 * gUi);
+        ImGui::InputTextWithHint(tr("Share token"), tr("only for another OnAir's LAN share"), a.netAddPass, sizeof a.netAddPass, ImGuiInputTextFlags_Password);
+        helpHint(tr("About the share token"), tr("Another OnAir SDR that shares its radio on the network asks for a token; its Share dialog has a link to copy. Paste the link into Address and the "
+                                     "address, port and token are filled in. Leave this blank for rtl_tcp, SDR++ and every other server."));
+    }
     if (a.netAddType == NetRadio::KiwiSdr) {
         helpHint(tr("About KiwiSDR"), tr("KiwiSDR, Web-888 and UberSDR all speak the KiwiSDR protocol (UberSDR through its KiwiSDR-compatible endpoint), so they all connect here."));
         ImGui::SetNextItemWidth(200 * gUi);
@@ -250,6 +266,11 @@ void netRadioWindow(App& a) {
         r.type = (NetRadio::Type)a.netAddType;
         r.host = a.netAddHost;
         r.port = a.netAddPort;
+        if (a.netAddType == NetRadio::RtlTcp) {
+            r.remote = a.netAddPass;
+            NetRadio link;
+            if (parseShareLink(a.netAddHost, link)) { r.host = link.host; r.port = link.port; if (!link.remote.empty()) r.remote = link.remote; }
+        }
         auto pr = std::make_shared<App::NetProbe>();
         pr->radio = r;
         a.netAddProbe = pr;
@@ -574,7 +595,7 @@ static void kiwiStartFetch(App& a) {
         std::stringstream ss;
         ss << in.rdbuf();
         in.close();
-        std::remove(tmp.c_str());
+        dect2::saveRemoveC(tmp.c_str());
         f->list = parseKiwiList(ss.str().substr(0, 32u << 20));
         f->ok = !f->list.empty();
         if (!f->ok) f->err = "parse";

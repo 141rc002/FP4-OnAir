@@ -7,6 +7,7 @@
 // satellites' orbits, footprints and day and night; the next pass with a countdown, its sky plot and Doppler; a timeline; and one click to track and record a pass:
 // the planner (geo/pass_sched.h) settles conflicts by priority and the runner (geo/sat_plan.h) tunes, sets the mode, follows the Doppler shift, records and restores
 // the receiver. TLEs: the built-in CubeSat snapshot, then Celestrak / Keplerpass downloads (newest epoch wins), pasted ones on top.
+#include "dect2/common/incognito.h"
 #include "dect2/common/thread_name.h"
 #include "../app.h"
 #include "../ui/ui_common.h"
@@ -16,6 +17,7 @@
 #include "../ui/ease_logic.h"
 #include "gallery.h"
 #include "../adsb/adsb_map.h"
+#include "passes_split_logic.h"
 #include "dect2/geo/passes.h"
 #include "dect2/geo/doppler_fit.h"
 #include "dect2/lorasat/lorasat_presets.h"
@@ -184,6 +186,7 @@ struct State {
     int selSat = -1; double selAos = 0;
     std::string selName;                // selSat again after the list is rebuilt
     bool advanced = false;
+    float topFrac = 0;                  // 5.2: the share of the window for the top row, set by dragging the bar below it (0 = the default)
     bool bigMap = true;                 // 4.0: the world map in the middle of the window (passBigMap; replaces the Sky / Map switch, both show at once)
     adsbmap::View mapView;
     std::vector<int> mapSats;           // 4.0: the satellites chosen for the map (NORAD numbers, passMapSats), drawn with their orbits
@@ -366,7 +369,7 @@ void loadCustomSources() {
 void saveCustomSources() {
     std::error_code ec;
     fs::create_directories(fsPath(tleDir()), ec);
-    std::ofstream out(fsPath(tleDir() + "/custom_sources.txt"), std::ios::trunc);
+    dect2::SaveStream out(fsPath(tleDir() + "/custom_sources.txt"), std::ios::trunc);
     for (const auto& item : S.customSources) out << item.first << '\t' << item.second << '\n';
 }
 
@@ -399,6 +402,7 @@ void loadState() {
     S.showRetired = p.getB("passShowRetired", false);
     S.antenna = (unsigned)p.getD("passAntenna", dect2::BandAny);
     S.bigMap = p.getB("passBigMap", true);
+    S.topFrac = (float)p.getD("passTopFrac", 0);
     {   // the satellites on the map: the ISS and the Meteor-M weather satellites until the user chooses
         std::stringstream ms(p.getS("passMapSats", "25544,57166,59051"));
         for (std::string it; std::getline(ms, it, ',');) if (const int n = atoi(it.c_str()); n > 0) S.mapSats.push_back(n);
@@ -445,9 +449,9 @@ void startDownload(bool keplerpass = false, std::string customFile = {}, std::st
             const std::string path = dir + "/" + filename, part = path + ".part";
             if (plat::fetchUrl(url, part, "OnAir/" ONAIR_VERSION " (passes)")) {
                 const size_t got = dect2::parseTleText(readText(part)).size();
-                if (got > 0) { fs::rename(fsPath(part), fsPath(path), ec); if (!ec) { ok++; n += (int)got; } }
+                if (got > 0) { dect2::saveRename(fsPath(part), fsPath(path), ec); if (!ec) { ok++; n += (int)got; } }
             }
-            fs::remove(fsPath(part), ec);
+            dect2::saveRemove(fsPath(part), ec);
         }
         std::string m = !ok ? (custom ? "Custom TLE download failed (network or invalid TLE)" : keplerpass ? "Keplerpass download failed (check network or TLE format)" : std::string(tr("the download failed (no network, or Celestrak refused)")))
                             : std::string(custom ? "Custom source: downloaded " : keplerpass ? "Keplerpass: downloaded " : (std::string(tr("downloaded")) + " ")) + std::to_string(n) + " TLEs";
@@ -800,7 +804,7 @@ void noteResults(std::vector<dect2::PassResult>& done) {
         char ts[32]; std::strftime(ts, sizeof ts, "%Y-%m-%d %H:%M", std::localtime(&tt));
         snprintf(b, sizeof b, "%s\t%s\t%s\t%.3f\t%.0f\t%s\t%s", ts, r.job.name.c_str(), r.job.mode.c_str(), r.job.hz / 1e6, r.job.pass.maxElDeg, outcomeText(r.outcome), r.iqPath.c_str());
         S.history.push_back(b);
-        std::ofstream f(fsPath(plat::dataDir() + "/passes_history.tsv"), std::ios::app);
+        dect2::SaveStream f(fsPath(plat::dataDir() + "/passes_history.tsv"), std::ios::app);
         f << b << "\n";
         S.planDirty = true;
     }
@@ -969,7 +973,7 @@ void tleSection(App& a) {
             ImGui::SameLine();
             if (ImGui::SmallButton(tr("Delete"))) {
                 std::error_code ec;
-                fs::remove(fsPath(tleDir() + "/" + item.first), ec);
+                dect2::saveRemove(fsPath(tleDir() + "/" + item.first), ec);
                 S.customSources.erase(S.customSources.begin() + (std::ptrdiff_t)i);
                 saveCustomSources();
                 loadTles();
@@ -1009,7 +1013,7 @@ void tleSection(App& a) {
                 std::error_code ec;
                 fs::create_directories(fsPath(tleDir()), ec);
                 std::string old = readText(tleDir() + "/" + kPasted);
-                std::ofstream f(fsPath(tleDir() + "/" + kPasted), std::ios::binary);
+                dect2::SaveStream f(fsPath(tleDir() + "/" + kPasted), std::ios::binary);
                 f << old << (old.empty() || old.back() == '\n' ? "" : "\n") << txt << "\n";
                 f.close();
                 S.msg = std::string(tr("pasted TLEs added:")) + " " + std::to_string(v.size());
@@ -1018,7 +1022,7 @@ void tleSection(App& a) {
             }
         }
         ImGui::SameLine();
-        if (ImGui::Button(tr("Forget pasted TLEs"))) { std::error_code ec; fs::remove(fsPath(tleDir() + "/" + kPasted), ec); loadTles(); S.msg = "pasted TLEs removed"; }
+        if (ImGui::Button(tr("Forget pasted TLEs"))) { std::error_code ec; dect2::saveRemove(fsPath(tleDir() + "/" + kPasted), ec); loadTles(); S.msg = "pasted TLEs removed"; }
     }
     if (ImGui::TreeNode(trw("Amateur satellites"))) {
         int del = -1;
@@ -1138,7 +1142,7 @@ void dopplerSection(App& a) {
         std::error_code ec;
         fs::create_directories(fsPath(tleDir()), ec);
         std::string old = readText(tleDir() + "/" + kDerived);
-        std::ofstream f(fsPath(tleDir() + "/" + kDerived), std::ios::binary);
+        dect2::SaveStream f(fsPath(tleDir() + "/" + kDerived), std::ios::binary);
         f << old << dect2::derivedTleText(D.fit, D.nominalHz);
         { char mb[600]; snprintf(mb, sizeof mb, tr("saved in %s"), (tleDir() + "/" + kDerived).c_str()); D.msg = mb; }
     }
@@ -1787,7 +1791,7 @@ void drawWindow(App& a) {
     const bool showMap = S.bigMap && medium;
     const float leftW = wide ? 250 * gUi : 0.f;
     const float rightW = showMap ? std::max(300 * gUi, W * 0.26f) : W - leftW - (leftW > 0 ? gap : 0.f);
-    const float topH = std::floor(std::max(220 * gUi, (H - tlH) * (showMap ? 0.56f : 0.40f)));
+    const float topH = passsplit::topHeight(S.topFrac, showMap, H - tlH, 220 * gUi, 160 * gUi);
     if (wide) {
         ImGui::BeginChild("##satcol", ImVec2(leftW, topH));
         searchBox(a, -FLT_MIN);
@@ -1806,6 +1810,24 @@ void drawWindow(App& a) {
     ImGui::BeginChild("##passdetail", ImVec2(0, topH));
     passPanel(a, r, now, std::max(160.f, ImGui::GetContentRegionAvail().x), ImGui::GetContentRegionAvail().y);
     ImGui::EndChild();
+    {   // the bar between the top row and the pass list: drag to give the map (or the list) more room, double-click to put it back
+        const float barH = 6 * gUi;
+        ImGui::InvisibleButton("##passsplit", ImVec2(-FLT_MIN, barH));
+        const bool hot = ImGui::IsItemHovered() || ImGui::IsItemActive();
+        if (hot) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeNS);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Drag to resize the map. Double-click to reset."));
+        const ImVec2 a0 = ImGui::GetItemRectMin(), a1 = ImGui::GetItemRectMax();
+        ImGui::GetWindowDrawList()->AddLine(ImVec2(a0.x, (a0.y + a1.y) * 0.5f), ImVec2(a1.x, (a0.y + a1.y) * 0.5f), ImGui::GetColorU32(hot ? ImGuiCol_SeparatorActive : ImGuiCol_Separator), hot ? 2.f : 1.f);
+        if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0)) {
+            S.topFrac = passsplit::fracFor(topH + ImGui::GetMouseDragDelta(ImGuiMouseButton_Left, 0).y, H - tlH);
+            ImGui::ResetMouseDragDelta(ImGuiMouseButton_Left);
+            S.topFrac = passsplit::fracFor(passsplit::topHeight(S.topFrac, showMap, H - tlH, 220 * gUi, 160 * gUi), H - tlH);
+        }
+        if (ImGui::IsItemDeactivated() || (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))) {
+            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && ImGui::IsItemHovered()) S.topFrac = 0;
+            plat::prefs().setD("passTopFrac", S.topFrac);
+        }
+    }
     if (!wide) {   // the satellite search and the groups above the list instead of in a column
         searchBox(a, 170 * gUi);
         ImGui::SameLine();

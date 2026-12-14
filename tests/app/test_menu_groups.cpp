@@ -100,7 +100,7 @@ int main() {
     CHECK(seen["Shared channel list"] == 1, "Shared channel list entry missing");
     CHECK(seen["Signal check"] == 1, "Signal check entry missing (Analyse, top level)");
     CHECK(n == (int)(sizeof kOld / sizeof kOld[0]) + 4, "table has %d items, the old menu %d (without the 4 removed) + Plugin store + Record on decode + Shared channel list + Signal check", n, (int)(sizeof kOld / sizeof kOld[0]));
-    CHECK(n == 49, "49 entries (52 minus the 4 removed, plus Signal check), got %d", n);
+    CHECK(n == 49, "49 entries (52 minus the 4 removed, plus Signal check, minus the online sky-wave tab), got %d", n);
     // the Simple layout reaches items by id (toolById): the ones it uses must still exist
     for (Tool t : {Tool::Frequencies, Tool::Messages, Tool::Transcripts, Tool::Map, Tool::Heard, Tool::Recordings, Tool::Scheduler, Tool::Backup})
         CHECK(ids.count((int)t) == 1, "Simple layout tool id %d missing", (int)t);

@@ -4,6 +4,7 @@
 // Choosing a receiver mode: selectMode(), the highlight and search tests on a kModes row, the search box of the
 // mode drop-downs and the segmented mode selector of the top bar. The table itself is in mode_table.cpp.
 // Search matches the name, the sub line, the blurb and the extra search words of a kModes row.
+#include "view_switch.h"
 #include "mode_picker_logic.h"
 #include "../app.h"
 #include "../state/presets_app.h"
@@ -20,6 +21,7 @@
 #include <memory>
 #include <thread>
 #include "toolbar_internal.h"
+#include "ui_drive.h"
 
 float gSwitchWidth = 420;   // width of the mode selector as drawn (the guided tour points at it)
 
@@ -75,7 +77,7 @@ void selectMode(App& a, int fam, const char* subId) {
     presetsapp::applyModeDefault(a);   // the mode's default preset, when the user set one
     firstBandPick(a);                 // E9: a shortwave mode's first opening goes to a band that is open now
     if (keepFreq && fam >= 6 && keepMhz > 0) a.freqMhz = keepMhz;   // before My station picks a radio: it judges the frequency kept
-    stationAutoPick(a);                // My station: a better free radio when this one cannot do the mode
+    if (!plat::prefs().getB("modeKeepRadio", false)) stationAutoPick(a);   // My station: a better free radio when this one cannot do the mode (#868: not when the radio is kept)
     const bool live = maybeLive && modeSwitchKeepsRadio(a, oldFam, oldDev);
     if (maybeLive && !live) { tunework::discard(a.engine); a.engine.stop(); }
     savePrefs(a);
@@ -104,7 +106,7 @@ bool modeMatches(const ModeDef& m, const char* q) {
 }
 // a search box at the top of a mode drop-down; returns the query
 const char* modeSearchBox() {
-    static char q[32] = "";
+    static char q[64] = "";
     if (ImGui::IsWindowAppearing()) { q[0] = 0; ImGui::SetKeyboardFocusHere(); }
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##modeq", tr("search (FT8, LoRa, APRS...)"), q, sizeof q);
@@ -145,6 +147,7 @@ void standardSwitch(App& a, float reserve) {
                 for (const auto& m : allModes()) if (m.group == g && modeListed(a, m, q)) {
                     ImGui::PushID(&m);
                     if (ImGui::Selectable(modeHiddenNow(a, m) ? (std::string(m.name) + " (" + tr("hidden") + ")").c_str() : m.name, modeSelected(a, m))) selectMode(a, m.family, m.subId);
+                    uidrive::tagMode((int)(&m - kModes));
                     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s%s", tr(m.tip), modeCreditsLine(m.name).c_str());
                     ImGui::PopID();
                 }
@@ -179,6 +182,7 @@ void standardSwitch(App& a, float reserve) {
         ImGui::SetCursorScreenPos(ImVec2(segX[i], p.y));
         ImGui::PushID(i);
         if (ImGui::InvisibleButton("##seg", ImVec2(segW[i], h))) selectMode(a, kModes[i].family, kModes[i].subId);
+        uidrive::tagMode(i);
         const bool hov = ImGui::IsItemHovered();
         if (hov) ImGui::SetTooltip("%s%s", tr(kModes[i].tip), modeCreditsLine(kModes[i].name).c_str());
         ImGui::PopID();
