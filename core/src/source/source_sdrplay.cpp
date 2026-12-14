@@ -224,6 +224,23 @@ static int sdrplayMaxGain(unsigned char hw, bool hiZ = false) {
     for (size_t i = 0; i < n; i++) for (int k = 0; k < t[i].n; k++) top = std::max(top, t[i].gr[k]);
     return top + (kGrIfMax - kGrIfMin);
 }
+// The RSPdx below 2 MHz: from an LNA reduction of 24 dB (LNAstate 6 of the 0-12 MHz table, past its 15 -> 24 dB step) a line the radio makes
+// itself at 0 Hz RF rises about 20 dB and follows the IF gain; with gRdB under about 49 it reaches the ADC's full scale and the whole band
+// fills with noise (measured on an RSPdx, API 3.15, Zero IF and Low IF). So below that step the IF stage takes all its range first, and
+// past it the IF stays near its largest reduction. Either split: the linearity one reaches LNAstate 6 with the IF at gRdB 20.
+// Not in HDR mode: it has its own signal path and LNA table.
+constexpr int kDxLfLineLnaDb = 24;
+static int sdrplayDxLfLna(unsigned char hw, double hz, const LnaBand& b, int reduce, int pick, bool hdr) {
+    if (hdr || !(hw == sp::kRspDx || hw == sp::kRspDxR2) || hz >= 2e6 || b.gr[pick] < kDxLfLineLnaDb) return pick;
+    int below = -1, past = -1;
+    for (int k = 0; k < b.n; k++) {
+        if (b.gr[k] < kDxLfLineLnaDb) { if (below < 0 || b.gr[k] > b.gr[below]) below = k; }
+        else if (b.gr[k] >= reduce - kGrIfMax && (past < 0 || b.gr[k] < b.gr[past])) past = k;
+    }
+    if (below >= 0 && reduce - b.gr[below] <= kGrIfMax) return below;
+    return past >= 0 ? past : pick;
+}
+
 // linearity: the same total, but the LNA takes the reduction first (the largest LNA reduction that leaves the IF stage at its minimum reduction or
 // more): a strong signal reaches the mixer and the ADC through less gain. Auto gain asks for it near strong neighbours / after an overload.
 // The RSPdx's HDR mode has its own LNA table (the same 60 dB at most): the gain scale stays the one of the normal mode.
@@ -236,19 +253,19 @@ static void sdrplayGain(unsigned char hw, double hz, double gainDb, int& lnaStat
     if (linearity) {
         for (int k = 0; k < b.n; k++)
             if (b.gr[k] <= reduce - kGrIfMin && (pick < 0 || b.gr[k] > b.gr[pick])) pick = k;
-        if (pick >= 0) { lnaState = pick; gRdB = std::min(kGrIfMax, std::max(kGrIfMin, reduce - b.gr[pick])); return; }
+        if (pick >= 0) { lnaState = pick = sdrplayDxLfLna(hw, hz, b, reduce, pick, hdr); gRdB = std::min(kGrIfMax, std::max(kGrIfMin, reduce - b.gr[pick])); return; }
     }
     for (int k = 0; k < b.n; k++)   // the smallest LNA reduction that leaves the IF stage at kGrIfSoft or below (the tables are not all sorted)
         if (b.gr[k] >= reduce - kGrIfSoft && (pick < 0 || b.gr[k] < b.gr[pick])) pick = k;
     if (pick < 0) for (int k = 0; k < b.n; k++) if (pick < 0 || b.gr[k] > b.gr[pick]) pick = k;   // past the end: the most the LNA can do
-    lnaState = pick;
+    lnaState = pick = sdrplayDxLfLna(hw, hz, b, reduce, pick, hdr);
     gRdB = std::min(kGrIfMax, std::max(kGrIfMin, reduce - b.gr[pick]));
 }
 
 // Tests (tests/source/test_autogain_split.cpp): the LNA state and IF gain reduction of an overall gain, and the total reduction they make
-void sdrplayGainSplitForTest(unsigned char hw, double hz, double gainDb, bool linearity, int& lnaState, int& gRdB, int& lnaGrDb) {
-    sdrplayGain(hw, hz, gainDb, lnaState, gRdB, false, linearity);
-    lnaGrDb = lnaBand(hw, hz).gr[lnaState];
+void sdrplayGainSplitForTest(unsigned char hw, double hz, double gainDb, bool linearity, int& lnaState, int& gRdB, int& lnaGrDb, bool hdr) {
+    sdrplayGain(hw, hz, gainDb, lnaState, gRdB, false, linearity, hdr);
+    lnaGrDb = lnaBand(hw, hz, false, hdr).gr[lnaState];
 }
 
 // A gain stage the user set by hand ("lnastate" = the LNA state, "ifgr" = the IF gain reduction, -1 or absent: follow the gain slider)
