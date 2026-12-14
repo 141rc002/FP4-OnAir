@@ -42,6 +42,8 @@ bool Engine::start(const DeviceInfo& dev, const TuneSettings& tune, const FileOp
     { std::lock_guard<std::mutex> lk(rxMu_); rxTel_ = RxTelemetry(); }   // the last report of the previous mode must not be shown as this mode's (its seq stays below rxPub_)
     cpuAccounts();   // the receiver's CPU accounts (its number may have changed since the last start)
     noTuneOffset_ = dev.tunesAtDial();   // a sound card or a Hamlib rig's audio has no DC spike to tune off: the signal is where the IF centre puts it (0 Hz)
+    // 16 M samples hold 0.8 s at 20 Msps but 0.3 s at 56: a radio that fast gets the double, the others keep their memory
+    ring_.setCapacity(tune.sampleRate > 32e6 ? size_t(1) << 25 : size_t(1) << 24);
     ring_.clear();
     ring_.resetDropped();
     radioMissing_ = 0; radioMissEvents_ = 0; cpuDropEvents_ = 0; ringDroppedSeen_ = 0; srcLostEvents_ = 0; ringLostSeen_ = 0; lastSrcLostNs_ = 0; cpuCause_ = 0; loopMarks_.clear();
