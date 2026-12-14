@@ -97,7 +97,7 @@ struct HdrReceiver::Impl {
         tel.seq = s;
         tel.inputRate = curRate;
         if (curRate > 0) rs.configure(curRate, hdr::kRateFm);
-        fmOk = curRate >= 500000 - 1;             // slower: AM only (the FM sidebands reach 198 kHz from the centre; kHdrFmMinRate leaves room for the filters)
+        fmOk = curRate >= kHdrFmMinRate - 1;      // slower: AM only
         rs.reset();
         l2.reset();
         audio.reset();

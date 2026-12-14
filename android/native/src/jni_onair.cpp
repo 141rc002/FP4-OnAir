@@ -38,6 +38,7 @@
 #include <cstdio>
 #include <filesystem>
 #include "jni_radio.h"
+#include "jni_voice.h"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "OnAir", __VA_ARGS__)
 
@@ -224,6 +225,7 @@ FN(jboolean, nativeInit)(JNIEnv* e, jobject, jstring resultsDir) {
     if (!dir.empty()) gB->eng.setResultsDir(dir);
     gB->eng.cdr().setListen(gB->cdrListen);
     gB->eng.fpv().setAudio(true);   // FPV sound is off until a screen asks for it, as the desktop's FPV panel does
+    onair::voiceWire(gB->eng);
     return JNI_TRUE;
 }
 
@@ -311,6 +313,7 @@ FN(void, nativeStop)(JNIEnv*, jobject) {
     if (!gB) return;
     std::lock_guard<std::mutex> lk(gB->mu);
     gB->eng.stop();
+    onair::voiceStop();
 }
 FN(jboolean, nativeRunning)(JNIEnv*, jobject) { return gB && gB->eng.running(); }
 FN(jstring, nativeNote)(JNIEnv* e, jobject) { if (!gB) return mk(e, ""); return mk(e, gB->eng.sourceNote()); }
@@ -545,6 +548,7 @@ FN(jstring, nativeCodecs)(JNIEnv* e, jobject, jstring dir) {
             if (!gB || r.status == dect2::codec::CodecStatus::NotInstalled) return;
             gB->eng.log(r.status == dect2::codec::CodecStatus::Ready ? "Voice codec " + id + " is ready." : "No sound from the " + id + " voice codec: " + r.message);
         });
+    if (gB) onair::voiceCodecs(gB->eng);
     const bool ok = dect2::cdr::draRescan();
     std::string path, problem;
     dect2::cdr::draAvailable(&path, &problem);
