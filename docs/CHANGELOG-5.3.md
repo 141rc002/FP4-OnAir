@@ -28,7 +28,7 @@ Work in progress: what has been added since 5.2.
 - **DRM**: the buttons to choose a service are in the Radio tab.
 - **Modes button**: its arrow no longer covers the name of the mode.
 - **Recordings**: large recordings (RF64) can be trimmed.
-- **Weather fax** from a clean sound input, and **pagers** whose baud rate is a little off.
+- **Weather fax** from a clean sound input.
 - **RSPdx HDR mode** below 2 MHz: stations were on the wrong frequency or broken up. The RSP filter also follows a sample rate you choose yourself. Without HDR mode, long and medium wave no longer fill with noise at some gains.
 - **PlutoSDR**: the sample format shows before the first rescan.
 - **Fast radios**: a larger sample buffer above 32 Msps, so short bursts lose nothing.
