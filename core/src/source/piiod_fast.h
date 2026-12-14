@@ -433,6 +433,9 @@ static piiod_ssize piiod_read_udp(piiod_stream* s, uint8_t* out, size_t len)
         }
         return ready ? (piiod_ssize)ready : -1;
       }
+      /* Linux: after piiod_cancel() every recv() returns 0 at once, so look at the control connection or this loops for ever */
+      if (n == 0)
+        piiod_poll_status(s);
       continue;
     }
     if (piiod_le32(d) != PIIOD_MAGIC)
