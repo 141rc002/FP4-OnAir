@@ -420,7 +420,7 @@ bool readWavInfo(const std::string& path, WavInfo& w, std::string& err) {
     FILE* f = u8fopen(path, "rb");
     if (!f) { err = "cannot read " + path; return false; }
     unsigned char h[12];
-    if (fread(h, 1, 12, f) != 12 || memcmp(h, "RIFF", 4) || memcmp(h + 8, "WAVE", 4)) { fclose(f); err = "not a WAV file"; return false; }
+    if (fread(h, 1, 12, f) != 12 || (memcmp(h, "RIFF", 4) && memcmp(h, "RF64", 4) && memcmp(h, "BW64", 4)) || memcmp(h + 8, "WAVE", 4)) { fclose(f); err = "not a WAV file"; return false; }
     uint64_t pos = 12;
     bool haveFmt = false;
     w = WavInfo();
@@ -438,7 +438,7 @@ bool readWavInfo(const std::string& path, WavInfo& w, std::string& err) {
             if (!haveFmt) break;
             w.dataOffset = pos;
             const uint64_t avail = fileSize(path) > pos ? fileSize(path) - pos : 0;
-            w.dataBytes = std::min<uint64_t>(len, avail);   // a recording that was cut off keeps what is there
+            w.dataBytes = len == 0xFFFFFFFFu ? avail : std::min<uint64_t>(len, avail);   // a recording that was cut off keeps what is there (RF64 writes no length here)
             fclose(f);
             return true;
         } else fseek(f, (long)len, SEEK_CUR);

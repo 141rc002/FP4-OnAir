@@ -189,11 +189,35 @@ void slideImage(const dect2::DrmDataView& v) {
     }
 }
 
+// The services of the multiplex as buttons: the list of them is in a pane of its own that is folded or far away in some layouts, and a signal
+// with two programmes then looked as if it had one. Nothing is drawn for a single service.
+void serviceButtons(const DrmTelemetry& t) {
+    if (t.services.size() < 2) return;
+    const DrmService* cur = playing(t);
+    const float right = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+    bool first = true;
+    for (const auto& s : t.services) {
+        const std::string name = serviceName(s);
+        const float bw = ImGui::CalcTextSize(name.c_str()).x + 2 * ImGui::GetStyle().FramePadding.x;
+        if (!first && ImGui::GetItemRectMax().x + 4 * gUi + bw <= right) ImGui::SameLine(0, 4 * gUi);
+        first = false;
+        const bool on = s.audio ? (cur && cur->shortId == s.shortId && S.dataSel < 0) : S.dataSel == s.shortId;
+        ImGui::PushID(s.shortId);
+        if (on) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+        if (ImGui::SmallButton((name + "##svcb").c_str())) { if (s.audio) { S.sel = s.shortId; S.dataSel = -1; } else S.dataSel = s.shortId; }
+        if (on) ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", serviceFacts(s).c_str());
+        ImGui::PopID();
+    }
+    ImGui::Spacing();
+}
+
 void dataPanel(App& a, float w, float h, const DrmService& s) {
     using namespace dect2;
     DrmDataView v;
     const bool have = a.engine.drm().dataView(s.shortId, v);
     ImGui::BeginChild("##drm_data", ImVec2(w, h), ImGuiChildFlags_Borders);
+    serviceButtons(a.rx.drm);
     ImGui::PushFont(a.ui, 26.f);
     ImGui::TextColored(pal::dev() ? pal::accent() : ImVec4(0.55f, 0.80f, 1.f, 1), "%s", serviceName(s).c_str());
     ImGui::PopFont();
@@ -351,6 +375,7 @@ void nowPlaying(App& a, float w, float h) {
         ImGui::EndChild();
         return;
     }
+    serviceButtons(t);
     ImGui::PushFont(a.ui, 26.f);
     ImGui::TextColored(pal::dev() ? pal::accent() : ImVec4(0.55f, 0.80f, 1.f, 1), "%s", serviceName(*s).c_str());
     ImGui::PopFont();

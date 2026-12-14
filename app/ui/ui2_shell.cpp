@@ -1235,7 +1235,7 @@ void topBar(App& a, ImVec2 disp) {
         tourMark("freq", ImVec2(o.x - 4 * gUi, o.y), ImVec2(digitsEnd, o.y + 40 * gUi));   // the lessons point at the run button and the digits
         // a narrow window: the level meter and the volume give up width (the meter goes last), then the summary is cut short
         const float sumX = digitsEnd + 34 * gUi;
-        const float modesW = ImGui::CalcTextSize(tr("Modes")).x + 2 * ImGui::GetStyle().FramePadding.x + 12 * gUi;   // the Mode Browser button, left of the mode name
+        const float modesW = ImGui::CalcTextSize(tr("Modes")).x + 2 * ImGui::GetStyle().FramePadding.x + 1 + ImGui::GetFrameHeight() + 12 * gUi;   // the Mode Browser button and its arrow, left of the mode name
         float vw = 230 * gUi, mw = 260 * gUi;
         const float spare = o.x + W - sumX - modesW - summaryWidth(a) - 40 * gUi;
         if (spare < vw + mw) {
