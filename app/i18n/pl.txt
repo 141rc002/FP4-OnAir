@@ -6081,9 +6081,9 @@ Needs your own RadioReference premium account and your own application key from 
 No frequencies found in that file.	W tym pliku nie znaleziono częstotliwości.
 Nothing found for that ZIP code.	Nic nie znaleziono dla tego kodu ZIP.
 RadioReference...	RadioReference...
-Save the list from radioreferenceuk.co.uk as a CSV file, then load it here.	Save the list from radioreferenceuk.co.uk as a CSV file, then load it here.
-User name	User name
-ZIP code	ZIP code
+Save the list from radioreferenceuk.co.uk as a CSV file, then load it here.	Zapisz listę z radioreferenceuk.co.uk jako plik CSV, a następnie wczytaj ją tutaj.
+User name	Nazwa użytkownika
+ZIP code	Kod ZIP
 Transverter offset	Przesunięcie transwertera
 The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.	Radio nadaje na wyświetlanej częstotliwości pomniejszonej o to przesunięcie, dla transwertera lub konwertera w górę za radiem. 0: bez zmian.
 radio transmits at %.6f MHz	radio nadaje na %.6f MHz
