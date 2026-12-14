@@ -546,6 +546,7 @@ bool draw(View& v, ImVec2 size) {
     ImGui::SetNextItemAllowOverlap();   // the screens put buttons on the map afterwards: they must get the clicks, not the map under them
     ImGui::InvisibleButton("##map", size, ImGuiButtonFlags_MouseButtonLeft);
     const bool hov = ImGui::IsItemHovered();
+    if (hov) ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);   // the wheel zooms the map and never scrolls the panes around it
     gClicked = false;
     static bool panned = false;   // IsMouseDragging is false on the release frame itself: remember that this press was a drag (#235)
     if (ImGui::IsItemActivated()) panned = false;

@@ -18,6 +18,7 @@
 #include "dect2/dtmb/dtmb_tel.h"
 #include "dect2/atsc3/atsc3_rx.h"
 #include "dect2/engine/engine.h"
+#include "dect2/codec/codec_registry.h"
 #include <cstdio>
 #include <ctime>
 #include <cstdarg>
@@ -261,6 +262,12 @@ static std::string voiceMissing() {
            "a file listed there as unusable does not load";
 }
 
+// TETRA takes a plug-in of its own; mbelib (DMR, P25, NXDN...) does not decode it
+void tetraVoiceCard(Out& o) {
+    o.card("Voice decoder", codec::pluginLoaded("tetra") ? "available" :
+           "not installed (silent): TETRA needs the onair-codec-tetra.so plug-in built for Android arm64-v8a, imported in Settings > Codecs; libmbe.so does not do TETRA");
+}
+
 void dmr(Out& o, const DmrTelemetry& d) {
     static const char* const kind[] = {"Group voice", "Private voice", "All call", "Data", "Control"};
     static const char* const st[5] = {"-", "voice", "data", "idle", "control"};
@@ -388,6 +395,7 @@ void tetra(Out& o, const TetraTelemetry& p) {
     common(o, p.state >= 2 ? 2 : p.state ? 1 : 0, p.snrDb, p.levelDb, p.cfoHz, p.blocksOk, p.blocksBad);
     o.card("Carriers seen", std::to_string(p.carriers.size()));
     o.card("Cells", std::to_string(p.cells.size()));
+    tetraVoiceCard(o);
     Table t({"MHz", "MCC", "MNC", "CC", "LA", "Main", "Level dB", "SNR dB", "Load", "Encryption", "Seen"});
     int n = 0;
     for (const TetraCell& c : p.cells) {

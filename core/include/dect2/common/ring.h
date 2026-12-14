@@ -13,6 +13,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
+#include <new>
 #include <thread>
 
 namespace dect2 {
@@ -64,6 +65,14 @@ public:
     }
 
     size_t capacity() const { return buf_.size(); }
+    // Another size (a power of two). What is in the ring is thrown away. Only while no producer and no consumer runs. The old size stays when
+    // there is no memory for the new one.
+    void setCapacity(size_t capacityPow2) {
+        if (capacityPow2 == buf_.size()) return;
+        try { std::vector<cf32> b(capacityPow2); buf_.swap(b); } catch (const std::bad_alloc&) { return; }
+        mask_ = capacityPow2 - 1;
+        clear();
+    }
 
     // Consumer.
     size_t read(cf32* dst, size_t n) {
@@ -169,6 +178,11 @@ public:
     }
     bool lastWrite(uint64_t& offered, int64_t& ns, size_t& n) const { return onair_ring_last_write(hdr_, &offered, &ns, &n) != 0; }
     size_t capacity() const { return onair_ring_capacity(hdr_); }
+    void setCapacity(size_t capacityPow2) {   // as IqRingCpp
+        if (capacityPow2 == buf_.size()) return;
+        try { std::vector<cf32> b(capacityPow2); buf_.swap(b); } catch (const std::bad_alloc&) { return; }
+        onair_ring_init(hdr_, reinterpret_cast<uint8_t*>(buf_.data()), capacityPow2, sizeof(cf32), 0);
+    }
     size_t read(cf32* dst, size_t n) { return onair_ring_read(hdr_, reinterpret_cast<uint8_t*>(dst), n); }
     size_t skipToNewest(size_t keep) { return onair_ring_skip_to_newest(hdr_, keep); }
     size_t dropBacklog() { return onair_ring_drop_backlog(hdr_); }
