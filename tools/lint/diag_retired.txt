@@ -51,3 +51,4 @@
 138478 retired: the openHPSDR and HydraSDR drivers were written again
 390204 retired: the openHPSDR and HydraSDR drivers were written again
 512730 retired: the SimTX connect error took 512739 (512730 was not a valid code)
+320896 retired  core/src/source/source_plutosdr.cpp: libiio 1.x is used through its compatibility library now
