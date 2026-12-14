@@ -215,6 +215,11 @@ EXPORT int LMS_RecvStream(lms_stream_t*, void* s, size_t n, lms_meta_t*, unsigne
 }
 
 // ------------------------------------------------------------------ libiio (PlutoSDR)
+EXPORT void iio_library_get_version(unsigned* major, unsigned* minor, char tag[8]) {
+    if (major) *major = fake_state("pluto.compat") == 1 ? 1 : 0;
+    if (minor) *minor = fake_state("pluto.compat") == 1 ? 0 : 26;
+    if (tag) *tag = '\0';  // The fake reports a version without a git tag.
+}
 struct iio_chan { std::string name; bool out; };
 EXPORT void* iio_create_scan_context(const char*, unsigned) { return new int(1); }
 EXPORT void iio_scan_context_destroy(void* c) { delete (int*)c; }

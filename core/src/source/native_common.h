@@ -57,26 +57,46 @@ struct DynLib {
     void* h = nullptr;
     std::string path;
     bool open(const std::vector<std::string>& names) {
+        return open(names, [] { return true; });
+    }
+    template <class Accept> bool open(const std::vector<std::string>& names, Accept accept) {
+        bool rejected = false;
+        const auto openCandidate = [&](const std::string& name) {
+            if (!tryOpen(name)) return false;
+            if (accept()) return true;
+#ifdef _WIN32
+            FreeLibrary(static_cast<HMODULE>(h));
+#else
+            dlclose(h);
+#endif
+            h = nullptr;
+            path.clear();
+            rejected = true;
+            return false;
+        };
         if (const char* dir = getenv("DECT2_NATIVE_LIBDIR")) {   // tests: fake libraries in one folder
             for (const auto& n : names) {
                 std::string b = base(n);
                 const size_t so = b.find(".so.");
                 if (so != std::string::npos) b.resize(so + 3);   // the test libraries carry no version number
-                if (tryOpen(std::string(dir) + "/" + b)) return true;
+                if (openCandidate(std::string(dir) + "/" + b)) return true;
             }
             return false;
         }
         // The outcome always goes to the log (stderr; onair.log on Windows): when a radio does not show up, this says which library was used or why none was
-        for (const auto& n : names) if (tryOpen(n)) { fprintf(stderr, "radio library: %s\n", n.c_str()); fflush(stderr); return true; }
+        for (const auto& n : names) if (openCandidate(n)) { fprintf(stderr, "radio library: %s\n", n.c_str()); fflush(stderr); return true; }
 #if defined(__APPLE__)
         // a bare name is looked up in /usr/local/lib and /usr/lib only: Homebrew on Apple silicon installs to /opt/homebrew/lib
         for (const auto& n : names) {
             if (n.find('/') != std::string::npos) continue;
             for (const char* dir : {"/opt/homebrew/lib/", "/usr/local/lib/"})
-                if (tryOpen(dir + n)) { fprintf(stderr, "radio library: %s%s\n", dir, n.c_str()); fflush(stderr); return true; }
+                if (openCandidate(dir + n)) { fprintf(stderr, "radio library: %s%s\n", dir, n.c_str()); fflush(stderr); return true; }
         }
 #endif
-        if (!names.empty()) { fprintf(stderr, "radio library not found: %s\n", base(names.back()).c_str()); fflush(stderr); }
+        if (!names.empty()) {
+            fprintf(stderr, "%s: %s\n", rejected ? "no compatible radio library found" : "radio library not found", base(names.back()).c_str());
+            fflush(stderr);
+        }
         return false;
     }
     // a function the driver cannot work without: when it is missing, the log says so (once per library), since the radio then silently
