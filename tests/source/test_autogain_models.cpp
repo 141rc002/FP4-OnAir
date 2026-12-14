@@ -15,7 +15,7 @@ using namespace agsim;
 static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 
-namespace dect2 { namespace native { void sdrplayGainSplitForTest(unsigned char, double, double, bool, int&, int&, int&); } }
+namespace dect2 { namespace native { void sdrplayGainSplitForTest(unsigned char, double, double, bool, int&, int&, int&, bool hdr = false); } }
 
 struct Scene { const char* name; double sig; std::vector<Tone> blk; double startFrac; };
 
@@ -123,6 +123,8 @@ static void sdrplaySplit() {
         CHECK(l == 6 && r == 51, "RSPdx 77.5 kHz g68: LNAstate %d gRdB %d, wanted 6 / 51", l, r);
         dect2::native::sdrplayGainSplitForTest(sp::kRspDx, 2.5e6, 77, false, l, r, gl);
         CHECK(l == 6 && r == 42, "RSPdx 2.5 MHz g77: LNAstate %d gRdB %d, wanted 6 / 42 (unchanged above 2 MHz)", l, r);
+        dect2::native::sdrplayGainSplitForTest(sp::kRspDx, 1188e3, 77, true, l, r, gl, true);
+        CHECK(l == 16 && gl == 45 && r == 21, "RSPdx HDR mode g77 linearity: LNAstate %d (%d dB) gRdB %d, wanted 16 (45 dB) / 21 (HDR keeps its own split)", l, gl, r);
         int l2, r2, gl2;   // other models: the same split below 2 MHz as in the rest of their band
         dect2::native::sdrplayGainSplitForTest(sp::kRsp1A, 225e3, 36, true, l, r, gl);
         dect2::native::sdrplayGainSplitForTest(sp::kRsp1A, 7e6, 36, true, l2, r2, gl2);
