@@ -2371,6 +2371,9 @@ if(DECT2_BUILD_TESTS)
   target_link_libraries(test_pluto_duplex PRIVATE dect2core ${CMAKE_DL_LIBS})
   add_dependencies(test_pluto_duplex native_fakes)
   add_test(NAME pluto_duplex COMMAND test_pluto_duplex $<TARGET_FILE:native_fakes>)
+  if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Darwin" OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(NAME pluto_broken_shim COMMAND test_pluto_duplex $<TARGET_FILE:native_fakes> --broken-shim)
+  endif()
 
   if(UNIX)
     # the native radio drivers against fake vendor libraries

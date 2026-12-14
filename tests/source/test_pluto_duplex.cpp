@@ -37,7 +37,8 @@ static void receive(IqRing& ring) {
     CHECK(std::abs(x[0] - cf32(0.5f, -0.25f)) < 0.001f, "RX sample conversion");
 }
 int main(int argc, char** argv) {
-    if (argc != 2) { fprintf(stderr, "usage: test_pluto_duplex <native_fakes library>\n"); return 2; }
+    const bool brokenShim = argc == 3 && std::strcmp(argv[2], "--broken-shim") == 0;
+    if (argc != 2 && !brokenShim) { fprintf(stderr, "usage: test_pluto_duplex <native_fakes library> [--broken-shim]\n"); return 2; }
     // Keep test artifacts next to the supplied library (also for standalone builds).
     const fs::path dir = fs::absolute(argv[1]).parent_path() /
         ("pluto-duplex-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -51,8 +52,17 @@ int main(int argc, char** argv) {
 #endif
     fs::copy_file(argv[1], lib);
     env("DECT2_NATIVE_LIBDIR", dir.string()); env("DECT2_NO_NATIVE", "0");
+    if (brokenShim) {
+        env("FAKE_IIO_BROKEN_COMPAT", "1");
+        std::vector<DeviceInfo> devices;
+        native::listPluto(devices);
+        CHECK(devices.empty(), "a compatibility library that crashes during initialization is skipped");
+        fs::remove_all(dir);
+        return failures ? 1 : 0;
+    }
     native::DynLib fake;
     if (!fake.open({lib.string()}) || !fake.get(state, "fake_state") || !fake.get(set, "fake_set")) return 2;
+    set("pluto.compat", 1);   // the compatibility layer reports 1.x while exporting the 0.x ABI
     for (const char* key : {"pluto.contextOpens", "pluto.contextCloses", "pluto.rateWrites", "pluto.rxBufferOpens",
                            "pluto.txBufferOpens", "pluto.xoWrites", "pluto.firWrites"}) set(key, 0);
     // Attribute reads must respect even empty and truncated caller buffers.

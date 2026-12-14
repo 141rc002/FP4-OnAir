@@ -14,9 +14,111 @@
 #include <functional>
 #include <map>
 
+#if defined(_WIN32)
+#include <cwchar>
+#include <iterator>
+#include <process.h>
+#elif !defined(DECT2_IOS) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__)
+#include <spawn.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+extern char** environ;
+#endif
+
 namespace dect2 {
 namespace native {
 
+namespace {
+
+#if defined(_WIN32) || (defined(__APPLE__) && !defined(DECT2_IOS)) || (defined(__linux__) && !defined(__ANDROID__))
+constexpr char kIioProbeEnv[] = "_ONAIR_LIBIIO_PROBE=";
+constexpr int kIioProbePassed = 73;
+
+// The libiio 1.0 shim can load successfully with a missing backend, then crash
+// on the first forwarded call or at exit. Run both checks in a fresh process.
+// Handle the private request before main so every executable using this driver
+// can run the probe without starting its usual application or shipping a helper.
+[[maybe_unused]] const bool iioProbeStartup = [] {
+    const char* name = std::getenv("_ONAIR_LIBIIO_PROBE");
+    if (!name || !*name) return false;
+#ifdef _WIN32
+    SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+    std::freopen("NUL", "w", stdout);
+#else
+    const rlimit noCore{0, 0};
+    setrlimit(RLIMIT_CORE, &noCore);
+    std::freopen("/dev/null", "w", stdout);
+#endif
+    DynLib candidate;
+    if (!candidate.openExact(name)) std::exit(EXIT_FAILURE);
+    void (DECT2_CALL* version)(unsigned*, unsigned*, char*) = nullptr;
+    if (candidate.opt(version, "iio_library_get_version")) {
+        unsigned major = 0, minor = 0;
+        char tag[8]{};
+        version(&major, &minor, tag);
+    }
+    // Use exit so the loader runs any registered library cleanup too.
+    std::exit(kIioProbePassed);
+}();
+#endif
+
+bool preflightIio(const std::string& name) {
+#if defined(_WIN32)
+    const bool full = name.find_first_of("/\\") != std::string::npos;
+    if (full && GetFileAttributesA(name.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+    wchar_t executable[32768];
+    const DWORD length = GetModuleFileNameW(nullptr, executable, std::size(executable));
+    if (!length || length >= std::size(executable)) return false;
+    const std::string requestBytes = kIioProbeEnv + name;
+    const int wideLength = MultiByteToWideChar(CP_ACP, 0, requestBytes.c_str(), -1, nullptr, 0);
+    if (!wideLength) return false;
+    std::wstring request(wideLength, L'\0');
+    if (!MultiByteToWideChar(CP_ACP, 0, requestBytes.c_str(), -1, request.data(), wideLength)) return false;
+    wchar_t* inherited = GetEnvironmentStringsW();
+    if (!inherited) return false;
+    std::vector<const wchar_t*> environment;
+    for (const wchar_t* entry = inherited; *entry; entry += std::wcslen(entry) + 1)
+        if (_wcsnicmp(entry, request.c_str(), sizeof kIioProbeEnv - 1) != 0) environment.push_back(entry);
+    environment.push_back(request.c_str());
+    environment.push_back(nullptr);
+    const wchar_t* args[]{executable, nullptr};
+    const auto status = _wspawnve(_P_WAIT, executable, args, environment.data());
+    FreeEnvironmentStringsW(inherited);
+    if (status != kIioProbePassed && status != EXIT_FAILURE)
+        fprintf(stderr, "radio library %s failed its libiio initialization check\n", name.c_str());
+    return status == kIioProbePassed;
+#elif (defined(__APPLE__) && !defined(DECT2_IOS)) || (defined(__linux__) && !defined(__ANDROID__))
+    if (!name.empty() && name.front() == '/' && access(name.c_str(), F_OK) != 0) return false;
+#ifdef __APPLE__
+    char executable[4096];
+    uint32_t size = sizeof executable;
+    if (_NSGetExecutablePath(executable, &size) != 0) return false;
+#else
+    char executable[] = "/proc/self/exe";
+#endif
+    std::string request = kIioProbeEnv + name;
+    std::vector<char*> environment;
+    for (char** entry = environ; *entry; ++entry)
+        if (std::strncmp(*entry, kIioProbeEnv, sizeof kIioProbeEnv - 1) != 0) environment.push_back(*entry);
+    environment.push_back(request.data());
+    environment.push_back(nullptr);
+    char* args[]{executable, nullptr};
+    pid_t child;
+    if (posix_spawn(&child, executable, nullptr, nullptr, args, environment.data()) != 0) return false;
+    int status;
+    pid_t waited;
+    do { waited = waitpid(child, &status, 0); } while (waited < 0 && errno == EINTR);
+    if (waited < 0) return false;
+    if (WIFSIGNALED(status))
+        fprintf(stderr, "radio library %s failed its libiio initialization check (signal %d)\n", name.c_str(), WTERMSIG(status));
+    return WIFEXITED(status) && WEXITSTATUS(status) == kIioProbePassed;
+#else
+    (void)name;
+    return true;
+#endif
+}
+
+} // namespace
 
 struct IioApi {
     struct iio_context; struct iio_device; struct iio_channel; struct iio_buffer; struct iio_scan_context; struct iio_context_info;
@@ -52,37 +154,26 @@ struct IioApi {
     int (DECT2_CALL* device_set_kernel_buffers_count)(const iio_device*, unsigned) = nullptr;   // optional: more buffers queued in the kernel
     long long (DECT2_CALL* buffer_push)(iio_buffer*) = nullptr;   // optional: sends a transmit buffer (without it the radio cannot transmit here)
     bool ok = false;
-    bool v1 = false;   // libiio 1.x: another API (iio_create_context(params, uri), blocks instead of buffers), not supported yet
     DynLib lib;
     IioApi() {
+        if (nativeDisabled()) return;
         std::vector<std::string> names = libNames("iio", {".0", ".1"}, {"libiio.dll", "iio.dll"});
 #if defined(__APPLE__)
         names.insert(names.begin(), "/Library/Frameworks/iio.framework/iio");   // Analog Devices' macOS installer ships libiio as a framework
 #endif
-        if (nativeDisabled() || !lib.open(names)) return;
-        {
-            void (DECT2_CALL* get_version)(unsigned*, unsigned*, char*) = nullptr;
-            void* (DECT2_CALL* scan1)(const void*, const char*) = nullptr;
-            unsigned major = 0, minor = 0;
-            char tag[8] = {0};
-            if (lib.opt(get_version, "iio_library_get_version")) get_version(&major, &minor, tag);
-            if (major >= 1 || (!lib.opt(create_scan_context, "iio_create_scan_context") && lib.opt(scan1, "iio_scan"))) {
-                v1 = true;
-                fprintf(stderr, "%s\n", kV1Msg);
-                fflush(stderr);
-                return;
-            }
-        }
-        ok = lib.get(create_scan_context, "iio_create_scan_context") && lib.get(scan_context_destroy, "iio_scan_context_destroy") &&
-             lib.get(scan_context_get_info_list, "iio_scan_context_get_info_list") && lib.get(context_info_list_free, "iio_context_info_list_free") &&
-             lib.get(context_info_get_description, "iio_context_info_get_description") && lib.get(context_info_get_uri, "iio_context_info_get_uri") &&
-             lib.get(create_context_from_uri, "iio_create_context_from_uri") && lib.get(context_destroy, "iio_context_destroy") &&
-             lib.get(context_find_device, "iio_context_find_device") && lib.get(context_set_timeout, "iio_context_set_timeout") &&
-             lib.get(device_find_channel, "iio_device_find_channel") && lib.get(channel_attr_write, "iio_channel_attr_write") &&
-             lib.get(channel_attr_write_longlong, "iio_channel_attr_write_longlong") && lib.get(channel_enable, "iio_channel_enable") &&
-             lib.get(channel_disable, "iio_channel_disable") && lib.get(device_create_buffer, "iio_device_create_buffer") &&
-             lib.get(buffer_destroy, "iio_buffer_destroy") && lib.get(buffer_refill, "iio_buffer_refill") && lib.get(buffer_cancel, "iio_buffer_cancel") &&
-             lib.get(buffer_start, "iio_buffer_start") && lib.get(buffer_end, "iio_buffer_end");
+        // The 1.x compatibility library reports the underlying version and exports the 0.x ABI.
+        ok = lib.open(names, [this] {
+            return lib.opt(create_scan_context, "iio_create_scan_context") && lib.opt(scan_context_destroy, "iio_scan_context_destroy") &&
+                   lib.opt(scan_context_get_info_list, "iio_scan_context_get_info_list") && lib.opt(context_info_list_free, "iio_context_info_list_free") &&
+                   lib.opt(context_info_get_description, "iio_context_info_get_description") && lib.opt(context_info_get_uri, "iio_context_info_get_uri") &&
+                   lib.opt(create_context_from_uri, "iio_create_context_from_uri") && lib.opt(context_destroy, "iio_context_destroy") &&
+                   lib.opt(context_find_device, "iio_context_find_device") && lib.opt(context_set_timeout, "iio_context_set_timeout") &&
+                   lib.opt(device_find_channel, "iio_device_find_channel") && lib.opt(channel_attr_write, "iio_channel_attr_write") &&
+                   lib.opt(channel_attr_write_longlong, "iio_channel_attr_write_longlong") && lib.opt(channel_enable, "iio_channel_enable") &&
+                   lib.opt(channel_disable, "iio_channel_disable") && lib.opt(device_create_buffer, "iio_device_create_buffer") &&
+                   lib.opt(buffer_destroy, "iio_buffer_destroy") && lib.opt(buffer_refill, "iio_buffer_refill") && lib.opt(buffer_cancel, "iio_buffer_cancel") &&
+                   lib.opt(buffer_start, "iio_buffer_start") && lib.opt(buffer_end, "iio_buffer_end");
+        }, preflightIio);
         if (ok) {
             lib.opt(channel_attr_read, "iio_channel_attr_read"); lib.opt(strerror_, "iio_strerror");
             lib.opt(device_attr_read, "iio_device_attr_read"); lib.opt(device_attr_write_longlong, "iio_device_attr_write_longlong"); lib.opt(device_attr_write, "iio_device_attr_write");
@@ -99,14 +190,8 @@ struct IioApi {
         else snprintf(b, sizeof b, "%s", strerror(e));
         return std::string(b) + " (" + std::to_string(e) + ")";
     }
-    static constexpr const char* kV1Msg = "libiio 1.x found: OnAir SDR needs libiio 0.23-0.26 for now";
 };
-#if defined(__APPLE__)
-constexpr const char* kNoIioMsg = "PlutoSDR: libiio is not installed. Install libiio 0.26 (Analog Devices' macOS package, which puts iio.framework in "
-                                  "/Library/Frameworks, or Homebrew), then start OnAir again";
-#else
-constexpr const char* kNoIioMsg = "PlutoSDR: libiio is not installed (OnAir SDR needs libiio 0.23-0.26)";
-#endif
+constexpr const char* kNoIioMsg = "PlutoSDR: install libiio 0.23-0.26 or libiio 1.x with its 0.x compatibility library, then restart OnAir";
 IioApi& iio() { static IioApi a; return a; }
 
 namespace {
@@ -292,7 +377,6 @@ public:
 
 protected:
     bool openDevice(const TuneSettings& s, std::string& err) override {
-        if (iio().v1) { DIAG_ERROR(320896, "The installed libiio is version 1.x, which OnAir SDR does not support, so the PlutoSDR cannot be opened."); err = IioApi::kV1Msg; openFailure_ = OpenFailure::Final; return false; }
         std::lock_guard<std::recursive_mutex> lk(gPlutoMu);
         // Address-based entries can exist even when libiio is missing.
         if (!iio().ok) { DIAG_ERROR(132719, "The libiio library could not be loaded, so the PlutoSDR cannot be opened."); err = kNoIioMsg; openFailure_ = OpenFailure::Final; return false; }
@@ -423,7 +507,7 @@ protected:
             iio().channel_enable(i_);
             if (cs8_) iio().channel_disable(q_); else iio().channel_enable(q_);
             if (dual_) { iio().channel_enable(i2_); iio().channel_enable(q2_); }
-            // 8 kernel buffers (as SDR++ does) to ride out a late reader, on every firmware (libiio 0.x has the call, 1.x does not)
+            // Queue 8 buffers to ride out a late reader.
             if (iio().device_set_kernel_buffers_count) iio().device_set_kernel_buffers_count(rx_, kKernelBuffers);
             // over a network every refill is a round trip to iiod: a buffer of ~25 ms keeps 16 Msps and more flowing (#114); USB keeps 64k
             block_ = uri_.rfind("ip:", 0) == 0 ? netBlock(rate_) : kBlock;
@@ -633,7 +717,6 @@ public:
     bool open(const TxTune& t, std::string& err) override {
         std::lock_guard<std::recursive_mutex> lk(gPlutoMu);
         close();
-        if (iio().v1) { err = IioApi::kV1Msg; return false; }
         if (!iio().ok) { err = kNoIioMsg; return false; }
         if (!iio().buffer_push) { DIAG_ERROR(460156, "This libiio has no iio_buffer_push function, so the PlutoSDR cannot transmit."); err = "PlutoSDR: this libiio has no iio_buffer_push, it cannot transmit"; return false; }
         radio_ = openPluto(uri_, serial_);
@@ -850,7 +933,7 @@ DeviceInfo plutoEntry(const std::string& uri, const std::string& desc, bool prob
         if (t != gTezuka.end()) { tez = t->second; known = true; }
     }
     // a board on the network the user added can be asked which firmware it runs without taking anything from a receiver (a USB one is learnt when opened)
-    if (plutoProbeAllowed(uri, userAdded) && !known && iio().context_get_attr_value && !iio().v1) {
+    if (plutoProbeAllowed(uri, userAdded) && !known && iio().ok && iio().context_get_attr_value) {
         if (IioApi::iio_context* c = (dect2::netgate::uriAllowed(uri) ? iio().create_context_from_uri(uri.c_str()) : nullptr)) {
             tez = isTezukaFw(iio().context_get_attr_value(c, "fw_version"));
             iio().context_destroy(c);
@@ -889,7 +972,7 @@ DeviceInfo plutoDevice(const std::string& uri) { DeviceInfo d = plutoEntry(uri, 
 bool plutoProbeAllowed(const std::string& uri, bool userAdded) { return userAdded && uri.rfind("ip:", 0) == 0; }
 
 void listPluto(std::vector<DeviceInfo>& out) {
-    if (!iio().ok && !iio().v1) return;
+    if (!iio().ok) return;
     auto add = [&](const std::string& uri, const std::string& desc) {
         for (const auto& d : out) if (d.board == "pluto" && d.nativeArgs == uri) return;
         // a scan result is never a network probe, unless the user turned on "Search the network for radios": the network boards found then
@@ -909,7 +992,7 @@ void listPluto(std::vector<DeviceInfo>& out) {
     // listed when the user adds its address (Add network radio), so no network device is contacted just by listing (#215)
     for (const char* backends : {"usb", "ip"}) {
         if (backends[0] == 'i' && !networkDiscovery()) continue;
-        IioApi::iio_scan_context* sc = iio().v1 ? nullptr : iio().create_scan_context(backends, 0);
+        IioApi::iio_scan_context* sc = iio().create_scan_context(backends, 0);
         if (!sc) continue;
         IioApi::iio_context_info** info = nullptr;
         const auto n = iio().scan_context_get_info_list(sc, &info);
@@ -958,7 +1041,6 @@ class PlutoDualSource : public df::MultiChannelSource {
 public:
     ~PlutoDualSource() override { close(); }
     bool open(const std::string& uri, double freqHz, double rateHz, double gainDb, std::string& err) {
-        if (iio().v1) { err = IioApi::kV1Msg; return false; }
         if (!iio().ok) { err = kNoIioMsg; return false; }
         ctx_ = (dect2::netgate::uriAllowed(uri) ? iio().create_context_from_uri(uri.c_str()) : nullptr);
         if (!ctx_) { err = "PlutoSDR: cannot connect (" + uri + ")"; return false; }
