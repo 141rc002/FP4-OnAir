@@ -1476,6 +1476,8 @@ void vfoPopupSection(App& a);
 void vfoAddAt(App& a, double mhz);
 void generalPlotMouse(App& a, int plotId);
 void generalLayoutReset();                      // general_screen.cpp: the General screen's sidebar, spectrum / waterfall bar and drawer back to the defaults
+bool uniSpecFolded(App& a);                    // main_tabs.cpp: the spectrum is folded away in this mode (Unified and Receiver layout)
+void uniSpecFold(App& a, bool fold);
 void uniLayoutReset(App& a);                    // main_tabs.cpp: the unified layout's split shares and fold state (every mode) back to the defaults
 double currentTuneStepHz(const App& a);        // plots.cpp: the step of the wheel and the Step keys in the mode on screen (Hz)
 double generalStepHz(const App& a);             // the step the general receiver tunes by now (Hz)
