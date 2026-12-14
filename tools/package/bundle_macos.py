@@ -142,5 +142,7 @@ for mod in modules:
         subprocess.run(["install_name_tool", "-delete_rpath", rp, mod], capture_output=True)
 for e in exes:
     for rp in rpaths(e):
+        if rp == "/Library/Frameworks":   # libiio's compatibility framework opens its native runtime here
+            continue
         subprocess.run(["install_name_tool", "-delete_rpath", rp, e], capture_output=True)
 print("bundled %d libraries" % len(bundled))

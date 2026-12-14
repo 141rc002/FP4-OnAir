@@ -159,7 +159,9 @@ struct IioApi {
         if (nativeDisabled()) return;
         std::vector<std::string> names = libNames("iio", {".0", ".1"}, {"libiio.dll", "iio.dll"});
 #if defined(__APPLE__)
-        names.insert(names.begin(), "/Library/Frameworks/iio.framework/iio");   // Analog Devices' macOS installer ships libiio as a framework
+        // ADI's framework keeps the 0.x ABI at version 0.99. Current points to native 1.x in the newer packages.
+        names.insert(names.begin(), {"/Library/Frameworks/iio.framework/Versions/0.99/iio",
+                                     "/Library/Frameworks/iio.framework/iio"});
 #endif
         // The 1.x compatibility library reports the underlying version and exports the 0.x ABI.
         ok = lib.open(names, [this] {

@@ -804,6 +804,8 @@ if(IOS)
   set_source_files_properties(core/src/tv/iptv_http_cocoa.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
   target_link_libraries(dect2core PUBLIC "-framework Accelerate" "-framework Foundation" "-framework CoreFoundation" "-framework Security" m)
 elseif(APPLE)
+  # The libiio compatibility framework opens the native framework by a relative path.
+  target_link_options(dect2core INTERFACE "LINKER:-rpath,/Library/Frameworks")
   # Metal LDPC decoder and CoreAudio output
   target_sources(dect2core PRIVATE core/src/dsp/gpu_ldpc.mm core/src/dsp/gpu_viterbi.mm core/src/dsp/gpu_fft.mm core/src/audio/audioout_coreaudio.mm core/src/audio/bitstream_out_coreaudio.mm core/src/audio/audioin_coreaudio.mm core/src/audio/videoin_avfoundation.mm core/src/tv/conceal_apple.mm core/src/tv/iptv_http_cocoa.mm core/src/power/power_apple.mm)
   set_source_files_properties(core/src/dsp/gpu_ldpc.mm core/src/dsp/gpu_viterbi.mm core/src/dsp/gpu_fft.mm core/src/tv/conceal_apple.mm core/src/audio/videoin_avfoundation.mm core/src/tv/iptv_http_cocoa.mm core/src/power/power_apple.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
