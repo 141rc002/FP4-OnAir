@@ -2568,8 +2568,7 @@ colour bars	barres de couleur
 no transmitter (noise only)	pas d'émetteur (bruit seul)
 The test signal is a transmitter on the channel the radio is tuned to: FM video with a 1 kHz tone on the sound subcarrier.	Le signal de test est un émetteur sur le canal où la radio est réglée : vidéo FM avec un son de 1 kHz sur la sous-porteuse son.
 5.8 / 1.2 GHz video	Vidéo 5,8 / 1,2 GHz
-TX sample rate	Fréquence d'échantillonnage TX
-Requested transmit IQ sample rate. For a shared RX/TX radio, set the same hardware rate on both sides. Stop transmitting before changing it.	Fréquence d'échantillonnage IQ d'émission demandée. Pour une radio partagée entre RX et TX, réglez la même fréquence matérielle des deux côtés. Arrêtez l'émission avant de la modifier.
+TX sample rate	Fréq. d'échantillonnage TX
 Manual TX sample rate must be greater than zero.	La fréquence d'échantillonnage TX manuelle doit être supérieure à zéro.
 Data (off)	Données (désactivé)
 Generic	Général
@@ -2894,7 +2893,6 @@ active	actif
 , daytime: best for radio	, de jour : le meilleur pour la radio
 not active	inactif
 start the receiver to see the echoes	démarrez le récepteur pour voir les échos
-echoes: +-500 Hz around the beacon line, the last 30 seconds (brighter = stronger over the background)	échos : +-500 Hz autour de la raie de la balise, les 30 dernières secondes (plus clair = plus fort que le fond)
 beacon	balise
 ping	ping
 long-term spectrum around the beacon (dB over the noise)	spectre à long terme autour de la balise (dB au-dessus du bruit)
@@ -3598,16 +3596,11 @@ Subtitles over the picture (S in the pop-out window)	Subtitles over the picture 
 Subtitle language, or Off (L in the pop-out window)	Subtitle language, or Off (L in the pop-out window)
 #  DVB-T2-Lite in the video generator (machine translation, listed in unreviewed/fr.txt)
 Profile	Profil
-FFT size	Taille de FFT
+FFT size	Taille FFT
 Constellation	Constellation
 QPSK	QPSK
-Per system, set the parameters you want or leave them on Any. The list beside them shows the modes that carry the bitrate within the bandwidth at the C/N, the best first: the smallest bandwidth, then the most C/N margin. Satellite modes have a free symbol rate: their bandwidth is what the bitrate needs, their capacity what the whole bandwidth would carry. The thresholds are the ideal AWGN values of the standards (no implementation margin, phase noise or multipath): keep a few dB in hand. The DVB-T2 bitrate is the ideal cell capacity (P1/P2 symbols and signalling not deducted), so the real one is a few percent lower. DVB-T2 has a Profile: T2-Lite (EN 302 755 annex I, for simple mobile receivers) carries at most 4 Mbit/s a programme and adds the code rates 1/3 and 2/5, which have no C/N figure in the standards and are therefore never proposed.	Pour chaque système, réglez les paramètres voulus ou laissez-les sur Any. La liste à côté montre les modes qui transportent le débit dans la bande passante à ce C/N, les meilleurs d'abord : la plus petite bande passante, puis la plus grande marge de C/N. Les modes satellite ont un débit de symboles libre : leur bande passante est celle dont le débit a besoin, leur capacité celle que toute la bande passante transporterait. Les seuils sont les valeurs AWGN idéales des normes (sans marge d'implémentation, bruit de phase ni trajets multiples) : gardez quelques dB de réserve. Le débit DVB-T2 est la capacité idéale en cellules (symboles P1/P2 et signalisation non déduits), le débit réel est donc inférieur de quelques pour cent. DVB-T2 a un profil : T2-Lite (EN 302 755 annexe I, pour des récepteurs mobiles simples) transporte au plus 4 Mbit/s par programme et ajoute les rendements 1/3 et 2/5, qui n'ont pas de valeur de C/N dans les normes et ne sont donc jamais proposés.
-T2-Lite does not allow these parameters (EN 302 755 annex I): no 1K or 32K FFT, no PP8, 16 200-bit FEC frames only, no code rate 4/5 or 5/6, no 256-QAM with 2/3 or 3/4.	T2-Lite n'autorise pas ces paramètres (EN 302 755 annexe I) : pas de FFT 1K ni 32K, pas de PP8, trames FEC de 16 200 bits uniquement, pas de rendement 4/5 ni 5/6, pas de 256-QAM avec 2/3 ou 3/4.
-The modes that would carry it have no C/N figure in the standards (T2-Lite code rates 1/3 and 2/5: TS 102 831 tables 44 and 45 start at 1/2), so they are not proposed.	Les modes qui le transporteraient n'ont pas de valeur de C/N dans les normes (rendements T2-Lite 1/3 et 2/5 : les tableaux 44 et 45 de TS 102 831 commencent à 1/2), ils ne sont donc pas proposés.
-T2-Lite carries at most 4 Mbit/s for a programme (EN 302 755 annex I.10): lower the bitrate, or choose T2-Base.	T2-Lite transporte au plus 4 Mbit/s par programme (EN 302 755 annexe I.10) : baissez le débit ou choisissez T2-Base.
-A code rate of T2-Lite only (EN 302 755 annex I, table I.1): set the profile to T2-Lite or Any.	Un rendement propre à T2-Lite (EN 302 755 annexe I, tableau I.1) : mettez le profil sur T2-Lite ou Any.
 T2-Lite carries at most	T2-Lite transporte au plus
-The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	Le débit total du flux de transport : vidéo, audio, tables et paquets nuls qui le complètent jusqu'à un débit constant. Gardez-le au niveau ou en dessous du débit net de la liaison DVB, p. ex. DVB-T 8 MHz, 64-QAM, rendement 2/3, intervalle de garde 1/4 transporte environ 19,9 Mbit/s ; QPSK 1/2 environ 5 Mbit/s. Pour DVB-T2-Lite, gardez-le à 4 Mbit/s au plus, le maximum qu'un programme T2-Lite peut transporter (l'émetteur indique alors le débit exact). Auto prend l'estimation de droite plus une petite marge.
+The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	Le débit total du flux de transport : vidéo, audio, tables et paquets nuls qui le complètent à débit constant. Gardez-le inférieur ou égal au débit net de la liaison DVB ; p. ex. DVB-T 8 MHz, 64-QAM, rendement 2/3, intervalle de garde 1/4 transporte environ 19.9 Mbit/s ; QPSK 1/2 environ 5 Mbit/s. Pour DVB-T2-Lite, restez à 4 Mbit/s ou moins, le maximum d'un programme T2-Lite (l'émetteur indique alors le débit exact). Auto utilise l'estimation de droite plus une petite marge.
 Enjoying OnAir SDR? A star on GitHub helps others find it. Thank you!	OnAir SDR vous plaît ? Une étoile sur GitHub aide d'autres personnes à le trouver. Merci !
 Star on GitHub	Étoile sur GitHub
 Maybe later	Plus tard
@@ -5012,7 +5005,10 @@ One WAV file per transmission, for every channel of the span: time, channel and 
 MDC-1200 is the 1200 bit/s data burst of Motorola radios that sends the unit ID when the key is pressed or released. Any FM carrier in the span is followed; the ID appears in the list below. FleetSync (Kenwood) has its own mode.	MDC-1200 est la rafale de données à 1200 bit/s des radios Motorola qui envoie l'identifiant de l'appareil à l'appui ou au relâchement de la touche. Toute porteuse FM de la plage est suivie ; l'identifiant apparaît dans la liste ci-dessous. FleetSync (Kenwood) a son propre mode.
 FleetSync is the 1200 bit/s data burst of Kenwood radios that sends the fleet and unit number at the start of a transmission (FleetSync and FleetSync II). Any FM carrier in the span is followed; each burst appears in the list below. Only the fleet and unit number are decoded: the message type, status text and position bits of the burst are shown as raw words because their layout is not published.	FleetSync est la rafale de données à 1200 bit/s des radios Kenwood qui envoie le numéro de flotte et d'appareil au début d'une émission (FleetSync et FleetSync II). Toute porteuse FM de la plage est suivie ; chaque rafale apparaît dans la liste ci-dessous. Seuls le numéro de flotte et d'appareil sont décodés : le type de message, le texte d'état et les bits de position de la rafale sont affichés en mots bruts car leur format n'est pas publié.
 Finds wireless microphone transmitters: wide FM carriers (about 40 to 200 kHz) in the UHF bands of your region, and narrow FM ones (25 kHz channels) in the VHF bands 169 - 171, 173.8 - 175.0 and 174 - 216 MHz. Pick a band to tune the radio to it. Click a candidate to listen. Many systems compress the audio (companding), which sounds harsh and breathing without the matching expander; digital systems show as wide carriers that are not FM.	Trouve les émetteurs de micros sans fil : porteuses FM larges (environ 40 à 200 kHz) dans les bandes UHF de votre région, et porteuses FM étroites (canaux de 25 kHz) dans les bandes VHF 169 - 171, 173,8 - 175,0 et 174 - 216 MHz. Choisissez une bande pour y accorder la radio. Cliquez sur un candidat pour écouter. Beaucoup de systèmes compressent le son (compandage), ce qui sonne dur et pompe sans l'expandeur correspondant ; les systèmes numériques apparaissent comme des porteuses larges qui ne sont pas en FM.
-Automatic: the strongest open channel plays. Click a channel in the list to listen to it.	Automatique : le canal ouvert le plus fort est joué. Cliquez sur un canal de la liste pour l'écouter.
+Automatic: the tuned frequency plays when it is open, else the strongest open channel. Click a channel in the list to listen to it.	Automatique : la fréquence accordée est diffusée lorsqu'elle est ouverte, sinon le canal ouvert le plus fort. Cliquez sur un canal de la liste pour l'écouter.
+Automatic: the tuned frequency, else the strongest open channel	Automatique : la fréquence accordée, sinon le canal ouvert le plus fort
+DMR voice needs the AMBE+2 codec that you install (docs/CODECS.md).	La voix DMR nécessite le codec AMBE+2 que vous installez (docs/CODECS.md).
+encrypted (silent)	chiffré (silencieux)
 Listen on	Écouter sur
 On the air at minutes	En émission aux minutes
 past the hour (5 minute slots, UTC)	après l'heure (créneaux de 5 minutes, UTC)
@@ -6883,7 +6879,6 @@ Skip the ones I have	Ignorer celles que j'ai
 Replace mine with the file's	Remplacer les miennes par celles du fichier
 Fill in what mine is missing	Compléter ce qui manque aux miennes
 Could not read 	Impossible de lire 
-Reads OnAir SDR memories (JSON or CSV), SDR++ Frequency Manager, SDR# frequency lists, CHIRP CSV, plain frequency CSV files or 'frequency,name' lines. You see what is new and what you have already before anything is added.	Lit les mémoires OnAir SDR (JSON ou CSV), le gestionnaire de fréquences SDR++, les listes de fréquences SDR#, les CSV CHIRP, les simples fichiers CSV de fréquences ou les lignes « fréquence,nom ». Vous voyez ce qui est nouveau et ce que vous avez déjà avant qu'un ajout ne soit fait.
 Export as...	Exporter sous...
 Writes the memories of the lists that are switched on. CHIRP and SDR# files keep repeater offsets, tones and the demodulator; OnAir SDR files keep everything.	Écrit les mémoires des listes activées. Les fichiers CHIRP et SDR# conservent les décalages de relais, les tons et le démodulateur ; les fichiers OnAir SDR conservent tout.
 lines had no frequency and are left out	lignes sans fréquence, laissées de côté
@@ -8441,7 +8436,6 @@ bitstream to the receiver (experimental)	flux binaire vers le récepteur (expér
 stereo, Dolby Surround matrix	stéréo, matrice Dolby Surround
 stereo downmix	mixage stéréo
 Dolby Atmos: OnAir SDR plays the channel bed; the objects need Dolby's renderer. A receiver or soundbar renders them: Settings > Audio > Pass Dolby audio through.	Dolby Atmos : OnAir SDR joue le lit du canal ; les objets exigent le moteur de rendu de Dolby. Un récepteur ou une barre de son les rend : Réglages > Audio > Transmettre l'audio Dolby tel quel.
-Recording from the ATSC 3.0 guide is not supported yet: record the channel from the player while it plays.	L'enregistrement depuis le guide ATSC 3.0 n'est pas encore pris en charge : enregistrez le canal depuis le lecteur pendant sa lecture.
 Schedule	Programme
 min	min
 Open TS file...##tvopents	Ouvrir un fichier TS...##tvopents
@@ -8488,3 +8482,7 @@ RadioReference...	RadioReference...
 Save the list from radioreferenceuk.co.uk as a CSV file, then load it here.	Save the list from radioreferenceuk.co.uk as a CSV file, then load it here.
 User name	User name
 ZIP code	ZIP code
+Transverter offset	Décalage du transverter
+The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.	La radio émet sur la fréquence affichée moins ce décalage, pour un transverter ou un convertisseur élévateur placé après la radio. 0 : aucun changement.
+radio transmits at %.6f MHz	la radio émet sur %.6f MHz
+The radio would have to transmit at %.6f MHz, which it cannot do. Check the frequency and the transverter offset.	La radio devrait émettre sur %.6f MHz, ce qui est impossible. Vérifiez la fréquence et le décalage du transverter.

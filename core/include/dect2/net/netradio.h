@@ -84,9 +84,13 @@ std::vector<NetRadio> networkRadios();
 // The device entries of these radios: a Pluto as the native "ip:<host>" entry, rtl_tcp as the native "rtltcp" one, SoapyRemote as the
 // SoapySDR device "driver=remote,remote=tcp://host:port" (left out when built without SoapySDR)
 std::vector<DeviceInfo> netRadioDevices(const std::vector<NetRadio>& v);
+// A share link of another OnAir ("rtltcp://host:port#token", what its Share dialog copies): fills host, port and the token (in `remote`) of an rtl_tcp radio. False: not a link.
+bool parseShareLink(const std::string& text, NetRadio& r);
+std::string makeShareLink(const std::string& host, int port, const std::string& token);
 // The sources that take what OnAir's own transmitter sends over the network (tx_netsink.h): "OnAir TX (UDP)" and "OnAir TX (TCP)" on the default port.
 // Always in the radio list; the stream says its rate and centre frequency, so the receiver tunes itself.
 std::vector<DeviceInfo> onAirTxDevices();
+DeviceInfo simtxRadioDevice(const std::string& host, int port);   // a SimTX game server as a radio (source_simtx.cpp, dect2/net/simtx.h)
 // "host:port" of r as the radio's device entry keys it (nativeArgs of a native radio)
 std::string netRadioHostPort(const NetRadio& r);
 // The name the entry of r has in the radio list (a Hermes Lite 2 or Red Pitaya: its RX1; one entry per receiver is listed)

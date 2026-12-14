@@ -158,6 +158,7 @@
 #include "dect2/sidewalk/sidewalk_rx.h"
 #include "dect2/p3i/p3i_rx.h"
 #include "dect2/thuraya/thuraya_rx.h"
+#include "dect2/dtr/dtr_rx.h"
 #include "dect2/dvbnip/dvbnip_rx.h"
 #include "dect2/lrfhss/lrfhss_rx.h"
 #include "dect2/auracast/auracast_rx.h"
@@ -294,6 +295,8 @@ struct SampleLoss {
     OverflowCause cpuCause = OverflowCause::None;
 };
 
+class DrmFinder;
+
 class Engine {
     int receiverId_ = 1;
 public:
@@ -349,7 +352,7 @@ public:
     // 8 = DVB-S/S2, 9 = DTMB, 10 = analog TV, 11 = DMR, 12 = DRM, 13 = ADS-B, 14 = GNSS,
     // 15 = radiosonde, 16 = AIS, 17 = marine, 18 = ACARS, 19 = Inmarsat-C, 20 = Inmarsat Aero, 21 = Iridium, 22 = mesh,
     // 23 = HD Radio, 24 = CDR, 25 = pagers, 26 = APRS / packet, 27 = HF digital, 28 = airband, 29 = VDL Mode 2, 30 = ISM sensors, 32 = VOR / ILS, 33 = M17, 34 = cell towers, 35 = D-STAR, 36 = CW, 37 = HFDL, 38 = PSK31, 39 = JS8Call, 42 = DVB-C, 46 = Orbcomm, 40 = NXDN, 41 = GSM-R, 45 = Mode S uplink, 47 = dPMR, 51 = HF ALE, 48 = TETRA, 49 = MAC, 50 = radio astronomy, 51 = HF ALE, 52 = P25, 53 = Bluetooth LE, 54 = ionospheric sounders
-    static constexpr int kPollSeqSlots = 912;   // pollMode() seqs[] indices; LBJ uses slot 76
+    static constexpr int kPollSeqSlots = 914;   // pollMode() seqs[] indices; LBJ uses slot 76
     void setStandard(int m) { stdMode_ = m; stdReq_ = true; refreshIdle(); }
     int standardMode() const { return stdMode_.load(); }
     int activeStandard() const { return activeStd_.load(); }  // 0 = DVB-T2, 1 = DVB-T, 2 = ATSC, 3 = DAB, 4 = ATSC 3.0, 5 = ISDB-T, 6 = FM, 7 = DVB-S/S2, 8 = DTMB, 9 = analog TV, 10 = DMR, 11 = DRM, 12 = ADS-B, 13 = GNSS, 14 to 27 = radiosonde, AIS, marine, ACARS, Inmarsat-C, Inmarsat Aero, Iridium, mesh, HD Radio, CDR, pagers, APRS / packet, HF digital, airband, VDL Mode 2, ISM sensors, VOR / ILS, M17, 34 = D-STAR, 35 = CW, 36 = HFDL, 37 = PSK31, 38 = JS8Call, 41 = DVB-C, 44 = Mode S uplink, 45 = Orbcomm, 46 = dPMR, 39 = NXDN, 47 = TETRA, 48 = MAC, 49 = radio astronomy, 50 = HF ALE, 51 = P25, 52 = Bluetooth LE, 53 = ionospheric sounders , 54 = QO-100, 55 = Wi-Fi networks, 56 = general receiver (always the standard code minus one)
@@ -439,6 +442,7 @@ public:
     void clearSecondary() { setSecondary(0, 0); }
     int secondaryStandard() const { return secStd_.load(); }   // the engine standard code asked for, 0 = none
     bool secondaryRunning() const { return secAct_.load() >= 0; }
+    static double secondaryOffsetHz(const DeviceInfo& dev, int stdMode);   // how far above its frequency the second mode expects the radio centre
     double secondaryHz() const { return secHz_.load(); }
     std::string secondaryNote() const { std::lock_guard<std::mutex> lk(secNoteMu_); return secNote_; }
     uint64_t secondaryDropped() const { return secDropped_.load(); }   // samples the second receiver lost (a live radio only)
@@ -526,6 +530,9 @@ public:
     double fileCentreHz() const { return fileCentreHz_.load(); }
     void setFileCentreHz(double hz);   // the File info dialog: the centre the header lacked (the VFO keeps its offset)
     void setFileVfoHz(double hz);      // the VFO (dial) frequency: the shift follows, nothing else is touched (no hold, no reset of the radio)
+    // A DRM recording whose station is not at the centre: while the VFO is still on the centre, the whole recording is searched and the VFO goes to
+    // the station found. True once, with the new VFO frequency, so that the app can move its frequency box.
+    bool takeAutoVfo(double& hz) { const double v = autoVfoHz_.exchange(0); if (v <= 0) return false; hz = v; return true; }
     // "Ignore DC spike": a notch at the capture's centre in front of the receiver (the spectrum still shows the spike)
     void setDcNotch(bool on) { dcNotch_ = on; }
     bool dcNotch() const { return dcNotch_.load(); }
@@ -594,6 +601,7 @@ public:
     CdrReceiver& cdr() { return rxCdr_; }   // CDR: the receiver's own controls and results (the interface reads telemetry through latestRx)
     PagerReceiver& pager() { return rxPager_; }   // Pagers: the receiver's own controls and results (the interface reads telemetry through latestRx)
     PacketReceiver& packet() { return rxPacket_; }   // APRS / packet: the receiver's own controls and results (the interface reads telemetry through latestRx)
+    const HfdigReceiver& hfdig() const { return rxHfdig_; }
     HfdigReceiver& hfdig() { return rxHfdig_; }   // HF digital: the receiver's own controls and results (the interface reads telemetry through latestRx)
     Vdl2Receiver& vdl2() { return rxVdl2_; }   // VDL Mode 2: the receiver's own controls and results (the interface reads telemetry through latestRx)
     GsmrReceiver& gsmr() { return rxGsmr_; }   // GSM-R: the receiver's own controls and results (the interface reads telemetry through latestRx)
@@ -660,6 +668,7 @@ public:
     RcLinkReceiver& crossfire() { return rxXf_; }   // TBS Crossfire (family 906): identification only (telemetry through latestRx, the RC link layout)
     SidewalkReceiver& sidewalk() { return rxSidewalk_; }   // Amazon Sidewalk (family 905): clear the results (telemetry through latestRx)
     ThurayaReceiver& thuraya() { return rxThuraya_; }   // Thuraya GMR-1 (family 911): carriers at once, clear (telemetry through latestRx)
+    DtrReceiver& dtr() { return rxDtr_; }   // Motorola DTR hop follower (family 912): clear (telemetry through latestRx)
     P3iReceiver& p3i() { return rxP3i_; }   // PilotAware P3i (family 909): receiver position, expiry, clear (telemetry through latestRx)
     WhartReceiver& whart() { return rxWhart_; }   // WirelessHART (family 907): clear the tables, channel mask (telemetry through latestRx)
     MuseReceiver& muse() { return rxMuse_; }   // MUSE Hi-Vision (family 908): pictures (telemetry through latestRx)
@@ -932,6 +941,10 @@ private:
     NotchBank notches_;
     double spurRate_ = 0;
     void fileFollowVfo(const TuneSettings& t);
+    std::atomic<bool> drmSearch_{false};          // armed by start() for a recording opened on its own centre
+    std::shared_ptr<DrmFinder> drmSearchFind_;   // the ingest thread's, made on first use
+    std::atomic<double> autoVfoHz_{0};
+    void drmSearchFile(const cf32* x, size_t n);
     OffsetMixer decodeMix_;
     // with offset tuning the radio runs faster than the mode needs; right after the shift the samples go back to the mode's own rate, so the
     // receivers, the spectrum and the waterfall see exactly what they see without the offset (only the radio's USB stream is larger)
@@ -1053,6 +1066,7 @@ private:
     std::atomic<bool> vfoSoundOn_{true};
     std::unique_ptr<AudioOut> vfoOut_;
     std::atomic<bool> hunterExclusiveAudio_{false};
+    int hunterMuted_ = -1;   // the active standard Hunter muted, -1 none
     std::mutex vfoOutMu_;
     void vfoFeed(const cf32* x, size_t n);
     void vfoCloseSound();
@@ -1190,6 +1204,7 @@ private:
     SidewalkReceiver rxSidewalk_;   // Amazon Sidewalk (family 905)
     P3iReceiver rxP3i_;   // PilotAware P3i (family 909)
     ThurayaReceiver rxThuraya_;   // Thuraya GMR-1 (family 911)
+    DtrReceiver rxDtr_;   // Motorola DTR hop follower (family 912)
     DvbNipReceiver rxDvbNip_;   // DVB-NIP (family 904)
     WhartReceiver rxWhart_;   // WirelessHART (family 907)
     MuseReceiver rxMuse_;   // MUSE (family 908)
@@ -1243,7 +1258,7 @@ private:
     Vdl4Receiver rxVdl4_;
     UatReceiver rxUat_;
     HrptReceiver rxHrpt_;
-    Sd3Receiver rxSd3_[kSd3NumProfiles]{{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10}};   // families 290 - 299, 510
+    Sd3Receiver rxSd3_[kSd3NumProfiles]{{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11}};   // families 290 - 299, 510, 913
     WxsatReceiver rxWx_[kWxNumProfiles]{{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11}};   // the SatDump-list weather links, families 260 - 271 (slots 220 - 231)
     HamsciReceiver rxHs_[kHamsciKinds]{{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14},{15}};   // QRSS, DFCW, FSK441, ISCAT, PI4, Throb, SuperSID, riometer, pulsar: families 460 - 465, 500 - 502 (slots 461 - 466, 501 - 503)
     XbandReceiver rxXb_[kXbNumProfiles]{{0},{1},{2},{3},{4},{5},{6},{7},{8},{9},{10},{11},{12},{13},{14},{15},{16},{17},{18},{19}};   // the X-band links, families 530 - 549 (slots 530 - 549)
@@ -1280,7 +1295,14 @@ private:
     void bandwidthStep(const SpectrumFrame& f, const RxTelemetry& t, bool tLocked);
     void changeBandwidth(double mhz);
     void feedRx(const cf32* x, size_t n);
-    void feedReceiver(int a, const cf32* x, size_t n);   // the receiver of active standard a
+    void feedReceiver(int a, const cf32* x, size_t n);   // the receiver of active standard a; an exception in it resets the receivers (5.2)
+    void feedReceiverImpl(int a, const cf32* x, size_t n);
+public:
+    uint64_t receiverRestarts() const { return rxRestarts_.load(std::memory_order_relaxed); }   // 5.2: receivers reset after an exception (Copy diagnostics)
+private:
+    std::atomic<uint64_t> rxRestarts_{0};
+    int64_t rxRestartLogNs_ = 0;
+    void noteReceiverFault(int a, const char* what);
     void resetReceiver(int a);
     // the report of the receiver of active standard a for the modes from DVB-S on: 1 = a new one in t, 0 = none new, -1 = not one of them
     int pollMode(int a, RxTelemetry& t, uint64_t* seqs);
@@ -1292,8 +1314,10 @@ private:
     void stopSecondaryLocked();
     void refreshSecondary(bool force);        // after a retune: placed again (force: the radio moved), suspended or resumed
     bool placeSecondary(std::string& why);   // checks the pair with the current tuning and shifts the receiver there; false = refused
-    void placeReceiver(int a, double sigOffHz, double centreHz, double dialHz, double chanHz);
-    void placeReceiverAsPrimary(int a);      // back to what start() gave it
+    void placeReceiver(int a, double sigOffHz, double centreHz, double dialHz, double chanHz, bool setOffset = true);
+    void placeReceiverAsPrimary(int a, bool setOffset = true);   // back to what start() gave it
+    void followRetune(const TuneSettings& tune, bool moved);
+    std::atomic<int> placedAct_{-1};
     void configureReceiver(int a, double rateHz);
     void muteReceiver(int a, bool muted);
     std::atomic<bool> secSound_{false};

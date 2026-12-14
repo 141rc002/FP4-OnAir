@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // Live transcripts in the app. See transcribe_app.h and docs/TRANSCRIBE.md.
+#include "dect2/common/incognito.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/common/diag.h"
 #include "transcribe_app.h"
@@ -91,7 +92,7 @@ std::map<int, bool> gTapOn;                   // airband tap installed, per rece
 bool gSinkOn = false;
 
 // speech engine loading, in the background
-std::thread gLoadTh;
+dect2::StaticThread gLoadTh;
 std::atomic<int> gLoadState{0};               // 0 none, 1 loading, 2 ready, 3 failed
 std::string gLoadErr, gLoadedFile, gLoadingFile;
 std::string gLoadedMoonLib, gLoadedOnnxLib, gLoadingMoonLib, gLoadingOnnxLib;
@@ -1341,7 +1342,7 @@ std::string capLine(const dect2::CaptionCue& c) {
 bool writeText(const std::string& path, const std::string& body) {
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::path(dect2::u8file(path)).parent_path(), ec);
-    std::ofstream f(dect2::u8file(path), std::ios::binary);
+    dect2::SaveStream f(dect2::u8file(path), std::ios::binary);
     if (!f) { DIAG_DEBUG(933095, "The text file %s could not be opened for writing, so it was not saved.", path.c_str()); return false; }
     f << body;
     return (bool)f;

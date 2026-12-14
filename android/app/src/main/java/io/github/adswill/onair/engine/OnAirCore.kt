@@ -77,6 +77,10 @@ class OnAirCore internal constructor() {
     fun drmSlide(lastSeq: Long): DrmSlide? = DrmSlide.parse(OnAirNative.nativeDrmSlide(lastSeq))
     /** DRM services of the multiplex (#795 #516). */
     fun drmServices(): List<DrmSvc> = DrmSvc.parse(OnAirNative.nativeDrmServices())
+    /** The DRM alarm or announcement line, empty when there is none. */
+    fun drmAlert(): String = OnAirNative.nativeDrmAlert()
+    /** #904: the text message of the playing service, empty when none. */
+    fun drmText(): String = OnAirNative.nativeDrmText()
     /** Which DRM audio service plays (short id 0..3). */
     fun drmSelect(shortId: Int) = OnAirNative.nativeDrmSelect(shortId)
     /** DRM (#645): one Journaline page ([objectId] < 0: the root); null when it has not arrived. */

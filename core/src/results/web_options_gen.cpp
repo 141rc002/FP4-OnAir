@@ -129,7 +129,7 @@ template <class A> A convert(double v) {
 template <class Obj, class R, class T> void call(Obj& o, void (R::*f)(T), double v) { (o.*f)(convert<std::decay_t<T>>(v)); }
 template <class Obj, class R, class T> void call(Obj& o, void (R::*f)(T) noexcept, double v) { (o.*f)(convert<std::decay_t<T>>(v)); }
 template <class Obj> using Rx = std::remove_reference_t<Obj>;
-static const char kOpt_7[] = R"JSON([{"n":"setStandardHint","k":"choice","c":[{"v":0,"l":"automatic"},{"v":1,"l":"DVB-S only"},{"v":2,"l":"DVB-S2 only"}],"l":"Standard Hint","h":"0 automatic, 1 DVB-S only, 2 DVB-S2 only (S2X signalling is reported either way)","t":"s"},{"n":"setRollOff","k":"num","l":"Roll Off","h":"0 = automatic: the spectrum, then the stream's own signalling","t":"s"},{"n":"setCidSearch","k":"bool","l":"Cid Search","h":"look for the DVB-CID signal under the carrier (costs processing; off by default)","t":"s"},{"n":"setIsi","k":"int","l":"Isi","h":"DVB-S2 multiple input streams: the stream to decode, -1 the first one seen","t":"s"},{"n":"setPlScrambling","k":"int","l":"Pl Scrambling","h":"DVB-S2 physical layer scrambling code, -1 = 0 (the default for broadcast)","t":"a"},{"n":"setBlocking","k":"bool","l":"Blocking","h":"recordings: wait for the decoder threads instead of dropping frames when behind","t":"a"}])JSON";
+static const char kOpt_7[] = R"JSON([{"n":"setStandardHint","k":"choice","c":[{"v":0,"l":"automatic"},{"v":1,"l":"DVB-S only"},{"v":2,"l":"DVB-S2 only"}],"l":"Standard Hint","h":"0 automatic, 1 DVB-S only, 2 DVB-S2 only (S2X signalling is reported either way)","t":"s"},{"n":"setRollOff","k":"num","l":"Roll Off","h":"0 = automatic: the spectrum, then the stream's own signalling","t":"s"},{"n":"setCidSearch","k":"bool","l":"Cid Search","h":"look for the DVB-CID signal under the carrier (costs processing; off by default)","t":"s"},{"n":"setIsi","k":"int","l":"Isi","h":"DVB-S2 multiple input streams: the stream to decode, -1 the first one seen","t":"s"},{"n":"setPlScrambling","k":"int","l":"Pl Scrambling","h":"DVB-S2 physical layer scrambling code, -1 = auto (detects from pilots, defaults to 0)","t":"a"},{"n":"setBlocking","k":"bool","l":"Blocking","h":"recordings: wait for the decoder threads instead of dropping frames when behind","t":"a"}])JSON";
 static bool set_7(Engine& e, const std::string& n, double v) {
     auto& r = e.dvbs();
     if (n == "setStandardHint") { call(r, &Rx<decltype(r)>::setStandardHint, v); return true; }
@@ -478,12 +478,13 @@ static bool set_55(Engine& e, const std::string& n, double v) {
     if (n == "setOfdmQpsk") { call(r, &Rx<decltype(r)>::setOfdmQpsk, v); return true; }
     return false;
 }
-static const char kOpt_56[] = R"JSON([{"n":"setChannelOffsetHz","k":"num","l":"Channel Offset Hz","h":"the channel relative to the dial frequency (click-to-tune)","u":"Hz","t":"s"},{"n":"setDemod","k":"int","l":"Demod","h":"GeneralDemod","t":"s"},{"n":"setWidthHz","k":"num","l":"Width Hz","h":"filter width (clamped to the demodulator's range)","u":"Hz","t":"s"},{"n":"setDeemphUs","k":"num","l":"Deemph Us","h":"NFM / WFM: 0 off, 50, 75, 750","u":"us","t":"s"},{"n":"setFmPll","k":"int","l":"Fm Pll","t":"a"},{"n":"setCwPitchHz","k":"num","l":"Cw Pitch Hz","u":"Hz","t":"a"},{"n":"setAmDetector","k":"int","l":"Am Detector","t":"a"},{"n":"setWfmMono","k":"bool","l":"Wfm Mono","t":"a"},{"n":"setListenHz","k":"num","l":"Listen Hz","u":"Hz","t":"a"}])JSON";
+static const char kOpt_56[] = R"JSON([{"n":"setChannelOffsetHz","k":"num","l":"Channel Offset Hz","h":"the channel relative to the dial frequency (click-to-tune)","u":"Hz","t":"s"},{"n":"setDemod","k":"int","l":"Demod","h":"GeneralDemod","t":"s"},{"n":"setWidthHz","k":"num","l":"Width Hz","h":"filter width (clamped to the demodulator's range)","u":"Hz","t":"s"},{"n":"setDmr","k":"bool","l":"Dmr","t":"s"},{"n":"setDeemphUs","k":"num","l":"Deemph Us","h":"NFM / WFM: 0 off, 50, 75, 750","u":"us","t":"a"},{"n":"setFmPll","k":"int","l":"Fm Pll","t":"a"},{"n":"setCwPitchHz","k":"num","l":"Cw Pitch Hz","u":"Hz","t":"a"},{"n":"setAmDetector","k":"int","l":"Am Detector","t":"a"},{"n":"setWfmMono","k":"bool","l":"Wfm Mono","t":"a"},{"n":"setListenHz","k":"num","l":"Listen Hz","u":"Hz","t":"a"}])JSON";
 static bool set_56(Engine& e, const std::string& n, double v) {
     auto& r = e.general();
     if (n == "setChannelOffsetHz") { call(r, &Rx<decltype(r)>::setChannelOffsetHz, v); return true; }
     if (n == "setDemod") { call(r, &Rx<decltype(r)>::setDemod, v); return true; }
     if (n == "setWidthHz") { call(r, &Rx<decltype(r)>::setWidthHz, v); return true; }
+    if (n == "setDmr") { call(r, &Rx<decltype(r)>::setDmr, v); return true; }
     if (n == "setDeemphUs") { call(r, &Rx<decltype(r)>::setDeemphUs, v); return true; }
     if (n == "setFmPll") { call(r, &Rx<decltype(r)>::setFmPll, v); return true; }
     if (n == "setCwPitchHz") { call(r, &Rx<decltype(r)>::setCwPitchHz, v); return true; }
@@ -1467,7 +1468,7 @@ static bool set_908(Engine& e, const std::string& n, double v) {
     if (n == "setChannelMask") { call(r, &Rx<decltype(r)>::setChannelMask, v); return true; }
     return false;
 }
-static const char kOpt_909[] = R"JSON([{"n":"setDeviationHz","k":"num","l":"Deviation Hz","h":"FM deviation of 112 levels (default 1.9 MHz)","u":"Hz","t":"s"}])JSON";
+static const char kOpt_909[] = R"JSON([{"n":"setDeviationHz","k":"num","l":"Deviation Hz","h":"FM deviation (Hz)","u":"Hz","t":"s"}])JSON";
 static bool set_909(Engine& e, const std::string& n, double v) {
     auto& r = e.muse();
     if (n == "setDeviationHz") { call(r, &Rx<decltype(r)>::setDeviationHz, v); return true; }

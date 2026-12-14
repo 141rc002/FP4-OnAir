@@ -5,6 +5,8 @@
 // setting and per category, a marker for what differs from the default, and an Advanced foldout per category. The rows are in
 // settings_table.h; here each row is bound to the field that holds its value (the same fields the old menus use, saved by
 // app/state/prefs.cpp), so a row without a field is not shown. Docs: docs/SETTINGS.md.
+#include "dect2/audio/clip_min.h"
+#include "dect2/common/incognito.h"
 #include "a11y_options.h"
 #include "dect2/audio/dolby_audio.h"
 #include "../app.h"
@@ -39,6 +41,7 @@
 #include <sstream>
 #include <type_traits>
 #include <filesystem>
+#include "../ext/extension.h"
 
 using namespace settings;
 namespace adsbui { void unitsFromPrefs(); }   // adsb_ui.cpp: the aircraft units again from the preferences (Settings > Units)
@@ -112,7 +115,7 @@ const std::map<std::string, Bind>& binds() {
                                    [](App& a, const std::string& v) { stationloc::setFromText(a, v); }};
         m["rxAltM"] = Bind{[](App&) -> double { return plat::prefs().getD("rxAltM", 0); },
                            [](App&, double v) { plat::prefs().setD("rxAltM", dect2::station::clampHeightM(v)); }, nullptr, nullptr};
-        SW_PT("stationName");
+        SW_PT("stationName"); SW_PB("stationFollowGps", false); SW_PI("sondeChaseSrc", 0); SW_PT("sondeChasePath"); SW_PT("sondeChaseHost"); SW_PI("sondeChasePort", 2947);
         SW_PB("midiOn", false); SW_PT("midiPort"); SW_PI("midiChannel", 0); SW_PI("midiCcLna", -1); SW_PI("midiCcVga", -1); SW_PI("midiCcGain", -1); SW_PI("midiCcBias", -1); SW_PB("midiBiasNote", false);   // #543, app/midi
         SW_PI("threads", -1);   // #372: read in main.cpp before the first thread pool use, so a restart applies it
         PD("rxThread");   // 4.0: Engine::setRxThreadMode at the next Start (toolbar_source.cpp)
@@ -120,6 +123,12 @@ const std::map<std::string, Bind>& binds() {
         NB("updMirrorOn", a.updMirrorOn); SB("updMirror", a.updMirror);
         PS("staleVdl2", -1); PS("staleAcars", -1); PS("staleHfdl", -1); PS("staleAdsb", -1); PS("staleAis", -1); PS("staleUat", -1); PS("staleInmsat", -1); PS("staleCustomMin", 120);
         SB("udpHost", std::string(a.udpHost)); NB("udpPort", a.out.port); NB("udpRtp", a.out.rtp);
+        // rows read straight from the preferences by the code that uses them (#744: a row with no entry here is not shown)
+        SW_PB("modeKeepFreq", false); SW_PB("modeKeepRadio", false); SW_PI("modeRowText", 0);
+        SW_PB("audioMirrorOn", false); SW_PT("audioMirrorDev"); SW_PF("audioMirrorVol", 100); SW_PB("audioMirrorMuteSpk", false);   // applied each frame by audioControlTick
+        SW_PB("mapMyLoc", true); SW_PB("mapMyLocRings", false);
+        m["mapMyLocRingList"] = Bind{nullptr, nullptr, [](App&) -> std::string { return plat::prefs().getS("mapMyLocRingList", "50,100,200"); },
+                                     [](App&, const std::string& v) { plat::prefs().setS("mapMyLocRingList", v); }};
         // ---- 4.0
         SW_PI("openIn", 0); SW_PI("startFreqMode", 0); SW_PF("startFreqMhz", 100); SW_PB("autoStartRx", false); SW_PB("reduceMotion", false); SW_PI("meterStyle", 0); SW_PB("screenReader", false); SW_PB("screenReaderTree", true); SW_PI("a11yKeyboard", 0); SW_PI("a11yFocusRing", 0); SW_PB("a11ySpeakFocus", true); SW_PB("a11ySpeakDecodes", true); SW_PF("a11ySpeechSpeed", 1.0); SW_PF("a11ySpeechVolume", 100); SW_PB("uiSimpleMenus", false); SW_PB("sliderWheel", true); SW_PF("viewSwitchScale", 1.0); SW_PB("streamerMode", false); SW_PB("streamerHideLocation", true); SW_PB("streamerHideCallsign", false); SW_PB("streamerHideNetwork", true); SW_PB("streamerHidePaths", true); SW_PI("sessionRestore", 0); SW_PI("confirmExit", 0);
         SW_PIA("adsbUnits", 0, adsbui::unitsFromPrefs()); SW_PIA("adsbSpeedUnit", 0, adsbui::unitsFromPrefs());
@@ -139,6 +148,7 @@ const std::map<std::string, Bind>& binds() {
         SW_PTA("recNamePattern", dect2::setRecordingNamePattern(plat::prefs().getS("recNamePattern", ""))); SW_PI("recSplitMb", 0); SW_PI("recMinFreeMb", 200);
         SW_NBA("recSigmf", a.recSigmf, a.engine.setRecordSigmf(a.recSigmf));
         NB("audioRecFmt", a.audioRecFmt); NB("audioRecGate", a.audioRecGate); NB("audioRecSplit", a.audioRecSplit); NB("audioRecKeep", a.audioRecKeep);
+        m["clipMinSec"] = Bind{[](App&) -> double { return dect2::clipmin::seconds(); }, [](App&, double v) { dect2::clipmin::setSeconds(v); plat::prefs().setD("clipMinSec", dect2::clipmin::seconds()); }, nullptr, nullptr};
         SW_NBA("tvBufMb", a.tvBufMb, { a.engine.player().setBufferMB(a.tvBufMb); a.tvBufMb = a.engine.player().bufferMB(); });
         SW_PB("notifySystem", true); SW_PB("notifyBanner", true); SW_PI("notifyBannerSec", 10); SW_PB("notifySound", true); SW_PB("cueLock", false); SW_PB("cueLost", false); SW_PB("cueFound", false); SW_PB("cuePass", false); SW_PI("cueVol", 50); SW_PB("notifyQuiet", false); SW_PI("notifyQuietFrom", 1320); SW_PI("notifyQuietTo", 420);
         SW_PT("mapTileUrl"); SW_PI("mapCapMb", 500); SW_PB("mapKeepTiles", true); SW_PB("adsbMap", true);
@@ -245,6 +255,7 @@ int importAll(App& a, const std::string& text) {
 struct Ui {
     char query[64] = "";
     int cat = 0;
+    bool extPage = false;   // the extension module's own page is shown
     bool focusSearch = false;
     std::string status;
     std::map<std::string, double> pendNum;
@@ -281,7 +292,7 @@ std::string profileText(App& a) {
     const size_t nl = e.find('\n');   // the "# OnAir settings" line: the profile has its own header
     return profileCompose(nl == std::string::npos ? e : e.substr(nl + 1), inputmap::exportText(inputmap::settings()));
 }
-bool writeFile(const std::string& path, const std::string& text) { std::ofstream f(dect2::u8file(path)); f << text; return (bool)f; }
+bool writeFile(const std::string& path, const std::string& text) { dect2::SaveStream f(dect2::u8file(path)); f << text; return (bool)f; }
 bool readFile(const std::string& path, std::string& text) { std::ifstream f(dect2::u8file(path)); if (!f) return false; std::stringstream ss; ss << f.rdbuf(); text = ss.str(); return true; }
 // apply a profile's text: the settings, then the keys when the file has them; the number of settings read (-1: not a profile)
 int applyProfile(App& a, const std::string& text) {
@@ -318,7 +329,7 @@ void profilesRow(App& a) {
     else {
         if (ImGui::Button(tr("Yes, delete it"))) {
             std::error_code ec;
-            std::filesystem::remove(u8p(profileDir() + "/" + names[(size_t)U.profSel] + kProfileExt), ec);
+            dect2::saveRemove(u8p(profileDir() + "/" + names[(size_t)U.profSel] + kProfileExt), ec);
             if (cur == names[(size_t)U.profSel]) plat::prefs().setS("settingsProfile", "");
             U.status = ec ? tr("Could not delete it") : tr("Profile deleted");
             U.profSel = -1; U.profDelAsk = false;
@@ -507,14 +518,14 @@ void customRow(App& a, const Info& i) {
             size_t n = 0;
             const std::vector<std::string> lines = a.engine.logSnapshot(n);
             const std::string path = plat::dataDir() + "/onair-log.txt";
-            std::ofstream f(dect2::u8file(path));
+            dect2::SaveStream f(dect2::u8file(path));
             for (const std::string& l : lines) f << l << "\n";
             U.status = f ? std::string(tr("Saved ")) + path : std::string(tr("Could not write ")) + path;
         }
     } else if (k == "exportImport") {
         const std::string path = settingsFilePath();
         if (ImGui::Button(tr("Export"))) {
-            std::ofstream f(dect2::u8file(path));
+            dect2::SaveStream f(dect2::u8file(path));
             f << exportAll(a);
             U.status = f ? std::string(tr("Exported to ")) + path : std::string(tr("Could not write ")) + path;
         }
@@ -648,7 +659,7 @@ void rows(App& a, const std::vector<size_t>& idx, bool showCat) {
 }   // namespace
 
 bool& settingsOpen() { static bool open = false; return open; }
-void settingsOpenPage(const char* name) { settingsOpen() = true; U.cat = catIndex(name); U.query[0] = 0; }
+void settingsOpenPage(const char* name) { settingsOpen() = true; U.extPage = false; U.cat = catIndex(name); U.query[0] = 0; }
 
 void settingsWindow(App& a) {
     ImGuiIO& io = ImGui::GetIO();
@@ -671,6 +682,7 @@ void settingsWindow(App& a) {
     ImGui::InputTextWithHint("##setsearch", tr("Search all settings"), U.query, sizeof U.query);
     const bool searching = U.query[0] != 0;
     const float footer = ImGui::GetTextLineHeightWithSpacing() * 2 + 8 * gUi;
+    if (searching) U.extPage = false;
     ImGui::BeginChild("##setcats", ImVec2(200 * gUi, -footer), ImGuiChildFlags_Borders);
     for (int c = 0; c < (int)cats.size(); c++) {
         // only categories that have a row we can show
@@ -681,11 +693,14 @@ void settingsWindow(App& a) {
         const int n = [&] { int x = 0; for (const Info& i : t) if (cats[(size_t)c] == i.cat && changedNow(a, i)) x++; return x; }();
         if (n) snprintf(l, sizeof l, "%s  (%d)##cat%d", tr(cats[(size_t)c].c_str()), n, c);
         else snprintf(l, sizeof l, "%s##cat%d", tr(cats[(size_t)c].c_str()), c);
-        if (ImGui::Selectable(l, !searching && U.cat == c, 0, ImVec2(0, a.touchUi ? 40 * gUi : 0))) { U.cat = c; U.query[0] = 0; }
+        if (ImGui::Selectable(l, !searching && !U.extPage && U.cat == c, 0, ImVec2(0, a.touchUi ? 40 * gUi : 0))) { U.cat = c; U.query[0] = 0; U.extPage = false; }
     }
+    if (const char* e = ext::settingsTitle()) if (ImGui::Selectable(e, U.extPage, 0, ImVec2(0, a.touchUi ? 40 * gUi : 0))) { U.extPage = true; U.query[0] = 0; }
     ImGui::EndChild();
     ImGui::SameLine();
     ImGui::BeginChild("##setbody", ImVec2(0, -footer));
+    if (U.extPage) ext::settingsPanel();
+    else {
     const std::string catName = cats[(size_t)std::max(0, std::min((int)cats.size() - 1, U.cat))];
     std::vector<size_t> all = filter(t, U.query, catName);
     std::vector<size_t> plain, adv;
@@ -718,6 +733,7 @@ void settingsWindow(App& a) {
     }
     rows(a, plain, searching);
     if (!adv.empty() && ImGui::CollapsingHeader(trw("Advanced##adv"))) rows(a, adv, false);
+    }
     ImGui::EndChild();
     ImGui::Separator();
     if (!U.status.empty()) ImGui::TextWrapped("%s", U.status.c_str());

@@ -73,7 +73,7 @@ public:
     virtual std::string recordingJson() { return std::string(); }     // is a recording running, which file, how long
     virtual bool setVolume(double /*level0to1*/, std::string& err) { err = "not supported"; return false; }
     virtual bool setMute(bool /*on*/, std::string& err) { err = "not supported"; return false; }
-    virtual bool setSquelch(bool /*on*/, bool /*autoLevel*/, double /*levelDb*/, std::string& err) { err = "not supported"; return false; }
+    virtual bool setSquelch(bool /*on*/, bool /*autoLevel*/, double /*levelDb*/, const std::string& /*tone*/, std::string& err) { err = "not supported"; return false; }
     virtual bool setBandwidthHz(double /*hz*/, std::string& err) { err = "not supported"; return false; }
     // The custom capture bandwidth of the mode on screen (the "Custom" bandwidth of the Advanced row): any positive width; 0 = the mode's own bandwidth again
     virtual bool setCaptureBandwidthHz(double /*hz*/, std::string& err) { err = "not supported"; return false; }
@@ -95,6 +95,9 @@ public:
     virtual int handleMcp(const std::string& /*method*/, const std::string& /*body*/, std::string& /*out*/) { return 0; }
     // true: this server carries nothing but /mcp (every /api/v1 path and the page answer 404). Used by the separate MCP listener.
     virtual bool mcpOnly() const { return false; }
+    // The user's band plan for the AI assistant's band plan answers (docs/MCP.md): a built-in plan id ("pl", "us", ...) or a country code, "none" for
+    // none, "" when the host has no setting (the MCP server then goes by the system language and region).
+    virtual std::string bandPlanId() { return std::string(); }
 };
 
 class RemoteApiServer {

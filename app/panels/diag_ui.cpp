@@ -3,6 +3,8 @@
 
 // Radio problems where the user looks: the listing error, a failed start, a frequency the radio cannot tune and the USB hints, all under the
 // radio picker, plus a "Copy diagnostics" button that puts what a bug report needs on the clipboard.
+#include "dect2/audio/clip_min.h"
+#include "dect2/common/incognito.h"
 #include "dect2/common/u8file.h"
 #include "dect2/source/gain.h"
 #include "dect2/audio/audio_rec.h"
@@ -172,6 +174,7 @@ void recordUi(App& a, int part = 0) {
         char b[64];
         snprintf(b, sizeof b, "recorded %.1f s (%s) to ", rs.seconds, sizeText(rs.bytes).c_str());
         a.engine.log(std::string(b) + rs.path);
+        if (rs.segment > 1) a.engine.log("the recording continued in " + std::to_string(rs.segment) + " files (the last is " + rs.currentPath + ")");
         if (!rs.error.empty()) a.engine.log("recording stopped: " + rs.error);
         if (rs.droppedSamples) a.engine.log("the disk was too slow: some samples are missing from the recording");
     }
@@ -186,9 +189,14 @@ void recordUi(App& a, int part = 0) {
         if (ImGui::SmallButton(b)) a.engine.stopRecording();
         ImGui::PopStyleColor();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Stops the recording");
+        if (rs.segment > 1) {   // one file is capped at 4 GiB: the recording carries on in the next numbered file
+            flowNext(4 * gUi);
+            ImGui::TextDisabled("continued in file %d", rs.segment);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("A file holds at most 4 GiB, so the recording carries on in a new numbered file. Now writing %s", rs.currentPath.c_str());
+        }
         if (rs.droppedSamples) {
             flowNext(4 * gUi);
-            ImGui::TextColored(pal::warnAmber(), "Â· dropped");
+            ImGui::TextColored(pal::warnAmber(), "· dropped");
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("The disk was too slow: some samples are missing from the recording. Record to a faster drive or use the 8-bit format.");
         }
     } else {
@@ -310,6 +318,15 @@ void audioRecordUi(App& a, int part = 0) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("One file per transmission: a new file starts after 3 s of silence"));
     }
     flowNext(6 * gUi);
+    {
+        float sec = (float)dect2::clipmin::seconds();
+        ImGui::SetNextItemWidth(ImGui::CalcTextSize("000.0 s").x + 2 * ImGui::GetStyle().FramePadding.x);
+        if (ImGui::DragFloat("##clipmin", &sec, 0.1f, 0.f, 600.f, sec > 0 ? "%.1f s" : tr("off"), ImGuiSliderFlags_AlwaysClamp)) dect2::clipmin::setSeconds(sec);
+        if (ImGui::IsItemDeactivatedAfterEdit()) plat::prefs().setD("clipMinSec", dect2::clipmin::seconds());
+        ImGui::SameLine(); ImGui::TextUnformatted(tr("Delete short clips"));
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Audio clips OnAir SDR makes by itself, one per transmission, are deleted when the transmission was shorter than this. A recording you start and stop yourself as one file is kept. 0: keep everything."));
+    }
+    flowNext(6 * gUi);
     if (ImGui::Checkbox(tr("Keep recording"), &a.audioRecKeep)) plat::prefs().setB("audioRecKeep", a.audioRecKeep);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Audio recording carries on when you change the mode or the frequency, or stop the receiver. Off: it stops by itself then. The Stop button always works."));
     }   // part != 1
@@ -327,7 +344,7 @@ void audioRecordUi(App& a, int part = 0) {
 void audioMonitorUi(App& a) {
     dect2::AudioMonitor& mon = a.engine.monitor();
     dect2::MonitorConfig c;
-    c.on = a.monOn; c.demod = dect2::hfDemodResolve(a.monDemod, a.freqMhz); c.volume = a.monVol; c.device = a.monDev; c.out2 = a.monOut2; c.device2 = a.monDev2;
+    c.on = a.monOn; c.demod = dect2::monitorDemodResolve(a.monDemod, a.freqMhz, a.family); c.volume = a.monVol; c.device = a.monDev; c.out2 = a.monOut2; c.device2 = a.monDev2;
     c.volume2 = a.monVol2; c.latencyMs = a.monLatency; c.yield = a.monYield; c.net = a.monNet; c.port = a.monPort; c.bindAll = a.monBindAll; c.wav = a.monWav;
     static std::string last;
     char key[512];
@@ -474,7 +491,7 @@ bool writeZip(const std::string& path, const std::vector<std::pair<std::string, 
     out += dir;
     put32(out, 0x06054b50); put16(out, 0); put16(out, 0); put16(out, nEntries); put16(out, nEntries);
     put32(out, (uint32_t)dir.size()); put32(out, dirOff); put16(out, 0);
-    std::ofstream o(std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(path.data()), path.size())), std::ios::binary);
+    dect2::SaveStream o(std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(path.data()), path.size())), std::ios::binary);
     o.write(out.data(), (std::streamsize)out.size());
     return (bool)o;
 }

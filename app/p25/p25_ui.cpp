@@ -4,6 +4,7 @@
 // P25 Phase 1 screens: the current call (unit ID, talkgroup, emergency, encryption, voice), the call log (calls, voice grants, data
 // packets), the trunking system (site, adjacent sites, channel identifiers), the talkgroups with their activity, the decoded control
 // messages, and a "?" about the mbelib library the voice needs (docs/CODECS.md). Receive only; encrypted calls are only reported.
+#include "dect2/common/incognito.h"
 #include "../d40/d40_ui.h"
 #include "../ui/typography.h"
 #include "dect2/common/time_fmt.h"
@@ -110,7 +111,7 @@ void tgLoad(const std::string& path, bool merge) {
     T.status = std::to_string(n) + " talkgroups read" + (skipped ? ", " + std::to_string(skipped) + " rows skipped. " + err : std::string());
 }
 void tgSave(const std::string& path) {
-    std::ofstream f(std::filesystem::u8path(path), std::ios::binary);
+    dect2::SaveStream f(std::filesystem::u8path(path), std::ios::binary);
     if (f) f << T.ctl.tgs.exportCsv();
     else { DIAG(404247, "Writing the P25 talkgroup list %s failed (the folder may be read-only), so it was not saved.", path.c_str()); T.status = "cannot write " + path; }
 }
@@ -621,7 +622,7 @@ void trunkTick(App& a) {
         case Action::RecordStart: {
             dect2::AudioRecorder& rec = dect2::AudioRecorder::instance();
             if (!dect2::p25ImbeAvailable() || rec.active()) break;   // no vocoder: there is no sound to save
-            dect2::AudioRecOptions o; o.gated = true;
+            dect2::AudioRecOptions o; o.gated = true; o.autoClip = true;
             char nm[96]; time_t tt = time(nullptr); struct tm g;
 #ifdef _WIN32
             localtime_s(&g, &tt);
@@ -635,7 +636,11 @@ void trunkTick(App& a) {
             break;
         }
         case Action::RecordStop:
-            if (T.recCall == ac.callId) { dect2::AudioRecorder::instance().stop(); T.recCall = 0; }
+            if (T.recCall == ac.callId) {
+                dect2::AudioRecorder& rec = dect2::AudioRecorder::instance();
+                rec.stop(); T.recCall = 0;
+                if (rec.stats().files == 0) if (auto* r = T.ctl.log.byId(ac.callId)) r->audioPath.clear();
+            }
             break;
         default: break;
         }
@@ -838,7 +843,7 @@ void followView(App& a) {
     }
     ImGui::Spacing();
     ImGui::TextDisabled("Call log");
-    if (ImGui::Button("Export log CSV")) { const std::string p = saveFileDialog("call_log.csv"); if (!p.empty()) { std::ofstream f(std::filesystem::u8path(p), std::ios::binary); f << T.ctl.log.exportCsv(&T.ctl.tgs); } }
+    if (ImGui::Button("Export log CSV")) { const std::string p = saveFileDialog("call_log.csv"); if (!p.empty()) { dect2::SaveStream f(std::filesystem::u8path(p), std::ios::binary); f << T.ctl.log.exportCsv(&T.ctl.tgs); } }
     if (ImGui::BeginTable("##tlog", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV, ImVec2(0, std::max(120.f * gUi, ImGui::GetContentRegionAvail().y)))) {
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableSetupColumn(dect2::timefmt::headTime()); ImGui::TableSetupColumn("Talkgroup"); ImGui::TableSetupColumn("Unit"); ImGui::TableSetupColumn("Length"); ImGui::TableSetupColumn("Channel");

@@ -10,6 +10,13 @@
 #include "dect2/atv/atv_gen.h"
 #include "dect2/dab/dab_gen.h"
 #include "dect2/drm/drm_gen.h"
+#include "dect2/drm/drm_xhe_enc.h"
+#include "dect2/cquam/cquam_gen.h"
+#include "dect2/cquam/cquam_rx.h"
+#include "dect2/hdr/hdr_gen.h"
+#include <ctime>
+#include <filesystem>
+#include <fstream>
 #include "dect2/ais/ais_proto.h"
 #include "dect2/airband/airband_rx.h"
 #include "dect2/ale/ale_gen.h"
@@ -39,6 +46,9 @@
 #include "dect2/js8/js8_proto.h"
 #include "dect2/js8/js8_rx.h"
 #include "dect2/loraraw/loraraw_gen.h"
+#include "dect2/loraraw/loraraw_bw.h"
+#include "dect2/loraraw/loraraw_tel.h"
+#include "dect2/mesh/mesh_crypto.h"
 #include "dect2/mesh/mesh_gen.h"
 #include "dect2/mesh/mesh_proto.h"
 #include "dect2/mesh/mesh_rx.h"
@@ -420,7 +430,7 @@ std::string txFtxMessage(const TxRequest& r) {
     return {};
 }
 
-std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxRequest& r, const SynthConfig& s, double rate) {
+std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxRequest& r, const SynthConfig& s, double rate, std::string& err) {
     const std::string id = m.id ? m.id : "";
 
     if (m.stdMode == 27) {
@@ -719,12 +729,129 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         return makeDabSynth(tc, s, rate);
     }
 
-    if (m.stdMode == 12) {   // DRM station label and text
+    if (m.stdMode == 23) {   // HD Radio: station name, HD1's song title and artist, and its logo; an empty field keeps the demo content
+        constexpr size_t kLogoMax = 65536;   // the data carousel moves about 1 KB/s: a larger picture takes minutes to arrive
+        // the texts go on the air as ISO-8859-1, the panel types UTF-8; what Latin-1 has not becomes '?'
+        auto latin1 = [](const std::string& u, size_t max) {
+            std::string o;
+            for (size_t i = 0; i < u.size() && o.size() < max; i++) {
+                const unsigned char ch = (unsigned char)u[i];
+                if (ch < 0x80) o += (char)ch;
+                else if ((ch == 0xC2 || ch == 0xC3) && i + 1 < u.size()) o += (char)(((ch & 3) << 6) | ((unsigned char)u[++i] & 0x3F));
+                else if (ch >= 0xC0) o += '?';
+            }
+            return o;
+        };
+        HdrTestContent c = hdrTestContent();
+        if (!r.name.empty()) c.name = c.longName = c.programs[0].sigName = latin1(r.name, 12);
+        if (!r.text.empty()) c.programs[0].title = latin1(r.text, 120);
+        if (!r.dest.empty()) c.programs[0].artist = latin1(r.dest, 120);
+        if (!r.file.empty()) {
+            std::ifstream in(std::filesystem::u8path(r.file), std::ios::binary);
+            std::vector<uint8_t> b(kLogoMax + 1);
+            in.read(reinterpret_cast<char*>(b.data()), (std::streamsize)b.size());
+            b.resize((size_t)in.gcount());
+            const bool png = b.size() > 8 && b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
+            const bool jpeg = b.size() > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+            const bool ok = (png || jpeg) && b.size() <= kLogoMax;
+            if (ok) { c.logo = std::move(b); c.artName = png ? "logo.png" : "logo.jpg"; }
+            const_cast<TxRequest&>(r).fileNote = ok ? "" : "The logo must be a PNG or JPEG file of at most 64 KB: the built-in logo is sent.";
+        }
+        return makeHdrSynth(s, rate, c);
+    }
+
+    if (m.stdMode == 12) {   // DRM: the channel coding from the panel, the SDC, live sound or the test sound, a slide show
         DrmTxConfig tc = drmTxConfigFromSynth(s);
         if (!r.name.empty()) tc.label = r.name;
         if (!r.text.empty()) tc.text = r.text;
         if (!r.callsign.empty() && r.name.empty()) tc.label = r.callsign;
-        return makeDrmSynth(tc, s, rate);
+        if (tc.label.size() > 16) tc.label.resize(16);
+        tc.audioRateHz = tc.mode == drm::kModeE || r.o("drm.rate", 0) < 0.5 ? 24000 : 12000;
+        tc.serviceId = (uint32_t)r.o("drm.sid", 0xE12345) & 0xFFFFFF;
+        if (tc.serviceId == 0) tc.serviceId = 0xE12345;
+        static const char* kLang3[16] = {"und", "ara", "ben", "zho", "nld", "eng", "fra", "deu", "hin", "jpn", "jav", "kor", "por", "rus", "spa", "mul"};
+        tc.language = std::max(0, std::min(15, (int)r.o("drm.lang", 5)));
+        tc.language3 = kLang3[tc.language];
+        tc.programmeType = std::max(0, std::min(15, (int)r.o("drm.ptype", 10)));
+        {   // the clock of SDC type 8: now, in UTC
+            const std::time_t now = std::time(nullptr);
+            std::tm u{};
+#ifdef _WIN32
+            gmtime_s(&u, &now);
+#else
+            gmtime_r(&now, &u);
+#endif
+            tc.year = u.tm_year + 1900; tc.month = u.tm_mon + 1; tc.day = u.tm_mday; tc.hour = u.tm_hour; tc.minute = u.tm_min;
+        }
+        if (!r.path.empty() && tc.mode != drm::kModeE) {   // the slide show: one picture as a MOT object, again and again
+            std::ifstream in(std::filesystem::u8path(r.path), std::ios::binary);
+            std::vector<uint8_t> b(50 * 1024 + 1);
+            in.read(reinterpret_cast<char*>(b.data()), (std::streamsize)b.size());
+            b.resize((size_t)in.gcount());
+            const bool png = b.size() > 8 && b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
+            const bool jpeg = b.size() > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+            if ((png || jpeg) && b.size() <= 50 * 1024) {
+                DrmMotObject o;
+                o.name = png ? "slide.png" : "slide.jpg";
+                o.contentType = 2; o.subtype = png ? 3 : 1;
+                o.body = std::move(b);
+                tc.dataApp = 0x002;
+                tc.dataPackets = 4;   // 4 x 45 bytes every 400 ms: 3.6 kbit/s next to the sound
+                tc.dataLabel = tc.label;
+                tc.dataSource = makeDrmMotSource({o}, 1024, false);
+            } else const_cast<TxRequest&>(r).fileNote = "The slide show picture must be a JPEG or PNG of at most 50 kB: no slide show is sent.";
+        }
+        std::unique_ptr<DrmAudioSource> audio;
+        TxRequest& rw = const_cast<TxRequest&>(r);
+        if (r.o("drm.codec", 0) > 0.5 && (r.audioSrc == 0 || r.audioSrc == 1)) {   // xHE-AAC through a user-installed exhale
+            DrmTxConfig x = tc;
+            const double cap = drmXheCapacityKbps(x);
+            const int want = (int)r.o("drm.xhech", 0);           // 0 auto, 1 mono, 2 stereo
+            int ch = want == 2 ? 2 : 1;
+            if (want == 0 && xhePresetFor(cap, 2) >= 1) ch = 2;   // stereo only with room for at least preset b
+            int preset = xhePresetFor(cap, ch);
+            if (preset < 0 && ch == 2) { ch = 1; preset = xhePresetFor(cap, 1); }
+            std::string err;
+            const std::string f = r.file;
+            std::string ext = f.size() > 4 ? f.substr(f.size() - 4) : std::string();
+            for (char& c : ext) c = (char)std::tolower((unsigned char)c);
+            if (r.audioSrc == 1 && (ext == ".m4a" || ext == ".mp4")) audio = makeDrmXheM4aSource(x, f, err);   // already xHE-AAC: as it is
+            if (!audio && preset < 0) err = "the channel leaves " + std::to_string((int)cap) + " kbit/s, xHE-AAC needs about 19 (choose a wider channel, 64-QAM or weaker protection)";
+            else if (!audio && r.audioSrc == 1) { err.clear(); audio = makeDrmXheFileEncoded(x, f, preset, ch, err, 600); }
+            else if (!audio && r.pullAudio) { err.clear(); audio = makeDrmXheLiveSource(x, r.pullAudio, preset, ch, err); }
+            if (audio && DrmTransmitter(x, nullptr).ok()) {
+                tc = x;
+                rw.fileNote = audio->describe() + ", channel " + std::to_string((int)cap) + " kbit/s.";
+            } else {
+                audio.reset();
+                const XheEncoderStatus st = xheEncoderStatus();
+                rw.fileNote = "xHE-AAC: " + (err.empty() ? std::string("the encoder refused") : err) +
+                              (st.any() ? std::string() : std::string(" Get exhale with the button under Audio coding.")) + " Sent as AAC instead.";
+            }
+        }
+        if (audio) {}
+        else if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) audio = makeDrmAacPullSource(tc, r.pullAudio);
+        else audio = makeDrmAacSource(tc, r.audioSrc == 3 ? 2 : std::max(0, std::min(2, s.modeOpt[5])));
+        if (tc.audioCoding == 0 && !DrmTransmitter(tc, nullptr).ok()) {   // no room for the sound (a narrow channel with strong protection, or the slide show on top)
+            const_cast<TxRequest&>(r).fileNote = "This bandwidth, modulation and protection leave no room for the sound" + std::string(tc.dataApp ? " and the slide show" : "") +
+                                                 ": the usual signal (mode B, 10 kHz, 64-QAM) is sent. Choose a wider channel, 64-QAM or weaker protection.";
+            return makeDrmSynth(tc, s, rate);   // DrmSynth falls back to the usual signal with the label and text
+        }
+        return makeDrmSynth(tc, s, rate, std::move(audio));
+    }
+
+    if (m.stdMode == 109) {   // AM stereo (C-QUAM): the microphone or a file in stereo, or the left / right test tones
+        CquamTxConfig c;
+        c.carrierHz = -cquamTuning().tuneOffsetHz;
+        if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) { auto pull = r.pullAudio; c.pull48k = [pull](float* st, int n) { pull(st, n); }; }
+        else if (r.audioSrc == 3) c.pull48k = [](float* st, int n) { std::memset(st, 0, (size_t)n * 2 * sizeof(float)); };
+        c.stereo = r.o("cquam.stereo", 0) < 0.5;
+        c.depth = r.o("cquam.depthPct", 90) / 100.0;
+        static const double bw[] = {4500, 5000, 7500, 10000};
+        c.audioBwHz = bw[std::clamp((int)r.o("cquam.bw", 1), 0, 3)];
+        c.pilotPct = r.o("cquam.pilotPct", 5);
+        c.testSound = (int)r.o("cquam.sound", 0);
+        return makeCquamTxSynth(c, rate);
     }
 
     if (m.stdMode == 15 && (!r.callsign.empty() || !r.text.empty())) {
@@ -852,31 +979,57 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         if (!c.frames.empty()) return std::make_unique<WrapGen<LoraRawGenerator>>(std::make_unique<LoraRawGenerator>(c), rate);
     }
 
-    if (m.stdMode == 73 && !r.text.empty()) {
+    if (m.stdMode == 73) {
+        const bool hex = r.o("lora.payloadFormat", 0) > 0.5;
+        const bool implicit = r.o("lora.header", 0) > 0.5;
+        if (!hex && r.text.empty()) {
+            if (implicit) err = "Enter a payload to generate an implicit LoRa frame.";
+            return nullptr;
+        }
+
         LoraRawGenConfig c;
         c.rate = rate;
         c.dialOffsetHz = -loraRawTuning().tuneOffsetHz;
         c.snrDb = 99;
-        auto frames = loraRawTestSchedule(0x12);
-        if (!frames.empty()) {
-            frames.resize(1);
-            frames[0].payload.assign(r.text.begin(), r.text.end());
-            if (frames[0].payload.size() > 255) frames[0].payload.resize(255);
-            frames[0].cfoHz = 0;
-            // the LoRa settings (tx_params.h), the same keys as LoRa APRS's own settings
-            static const double kBw[] = {62500, 125000, 250000, 500000};
-            LoraRawGenFrame& f = frames[0];
-            f.p.sf = std::max(6, std::min(12, (int)std::lround(r.o("lora.sf", 7))));
-            f.p.bwHz = kBw[std::max(0, std::min(3, (int)std::lround(r.o("lora.bwIdx", 1))))];
-            f.p.cr = std::max(5, std::min(8, (int)std::lround(r.o("lora.cr", 5))));
-            f.p.preamble = std::max(6, std::min(65535, (int)std::lround(r.o("lora.preamble", 8))));
-            f.p.syncWord = (uint8_t)std::max(0, std::min(255, (int)std::lround(r.o("lora.sync", 0x12))));
-            f.p.crc = r.o("lora.crc", 1) > 0.5;
-            f.p.ldro = meshLoraLdro(f.p.sf, f.p.bwHz);
-            f.gapSec = std::max(0.1, r.o("lora.gapSec", 2));
+        LoraRawGenFrame f;
+        constexpr size_t maxPayloadBytes = 255;
+        if (hex) {
+            std::string digits;
+            for (unsigned char ch : r.text) if (!std::isspace(ch) && ch != ':') digits += (char)ch;
+            if (digits.empty()) err = "Enter at least one byte in HEX Payload.";
+            else if (digits.size() > maxPayloadBytes * 2) err = "LoRa HEX Payload must be at most 255 bytes.";
+            else if (!meshcrypto::hexDecode(digits, f.payload)) err = "LoRa HEX Payload needs complete pairs of hex digits (0-9, A-F).";
+            if (!err.empty()) return nullptr;
+        } else {
+            f.payload.assign(r.text.begin(), r.text.begin() + std::min(r.text.size(), maxPayloadBytes));
         }
-        c.loop = true;
-        c.frames = std::move(frames);
+
+        // The common LoRa keys also serve LoRa APRS's own settings.
+        const int bwIndex = std::clamp((int)std::lround(r.o("lora.bwIdx", 1)), 0, (int)kLoraRawBandwidths.size() - 1);
+        f.p.sf = std::clamp((int)std::lround(r.o("lora.sf", 7)), 5, 12);
+        f.p.bwHz = loraRawBwHz(kLoraRawBandwidths[(size_t)bwIndex].setting);
+        f.p.cr = std::max(5, std::min(8, (int)std::lround(r.o("lora.cr", 5))));
+        f.p.preamble = std::max(6, std::min(65535, (int)std::lround(r.o("lora.preamble", 8))));
+        if (r.o("lora.syncMode", 0) > 0.5) {
+            const int maxBin = (1 << f.p.sf) - 1;
+            const double bin1 = std::round(r.o("lora.syncBin1", 8));
+            const double bin2 = std::round(r.o("lora.syncBin2", 16));
+            if (!(bin1 >= 0 && bin1 <= maxBin && bin2 >= 0 && bin2 <= maxBin)) {
+                err = "LoRa sync bins must be in 0-" + std::to_string(maxBin) + " for SF" + std::to_string(f.p.sf);
+                return nullptr;
+            }
+            f.p.syncBins[0] = (int)bin1;
+            f.p.syncBins[1] = (int)bin2;
+        } else {
+            f.p.syncWord = (uint8_t)std::clamp((int)std::lround(r.o("lora.sync", 0x12)), 0, 255);
+        }
+        f.p.crc = r.o("lora.crc", 1) > 0.5;
+        f.p.implicitHdr = implicit;
+        if (implicit) f.p.implicitLen = (int)f.payload.size();
+        const double ldro = r.o("lora.ldro", -1);
+        f.p.ldro = ldro < 0 ? meshLoraLdro(f.p.sf, f.p.bwHz) : ldro > 0.5;
+        f.gapSec = std::max(0.1, r.o("lora.gapSec", 2));
+        c.frames.push_back(std::move(f));
         return std::make_unique<WrapGen<LoraRawGenerator>>(std::make_unique<LoraRawGenerator>(c), rate);
     }
 

@@ -106,9 +106,12 @@ struct SdrplayApi {
     bool ensureOpen() {
         std::lock_guard<std::mutex> lk(mu);
         if (opened || !ok) return opened;
-        const sp::ErrT e = Open();
+        // #828: a service started a moment ago (or woken by the first client) may not answer at once: three tries, half a second apart
+        sp::ErrT e = Open();
+        for (int i = 0; i < 2 && e != sp::Success; i++) { std::this_thread::sleep_for(std::chrono::milliseconds(500)); e = Open(); }
         if (e != sp::Success) {
-            problem = "SDRplay API installed but its service is not running: start it, or reinstall the API";
+            // the API's own reason in the message (#828: "not running" was shown while the user had started it)
+            problem = "the SDRplay API service does not answer (" + err(e) + "): start or restart it, or reinstall the SDRplay API";   // "SDRplay API service": the fix-it entry
             if (!warnedService) fprintf(stderr, "SDRplay API found but its service is not running (sdrplay_api_Open: %s): start the \"SDRplay API\" service, or reinstall the SDRplay API from sdrplay.com\n", err(e).c_str());
             warnedService = true;
             fflush(stderr);
@@ -264,8 +267,22 @@ static bool sdrplayIsDx(unsigned char hw) { return hw == sp::kRspDx || hw == sp:
 constexpr double kHdrBelowHz = 2e6;     // the RSPdx's HDR mode is for the bands below 2 MHz
 constexpr double kHiZTopHz = 30e6;      // the Hi-Z inputs of the RSP2 and RSPduo: 1 kHz - 30 MHz (data sheets)
 
+// The gain split in use (#870): the user's choice, else Auto gain's while Auto is on ("gainsplit", never saved), else sensitivity
+static bool sdrplayLinearity(const TuneSettings& s) {
+    const std::string m = radioOption(s, "gainsplitmode", "auto");
+    if (m == "linearity" || m == "sensitivity") return m == "linearity";
+    return radioOption(s, "gainsplit", "sensitivity") == "linearity";
+}
+
 static std::vector<RadioSetting> sdrplaySettings(unsigned char hw) {
     std::vector<RadioSetting> v = {ppmSetting(0.01)};
+    // #870: how one gain is spread over the LNA state and the IF gain. Auto: Auto gain may choose (its choice is not saved); a choice here
+    // is kept and Auto gain leaves it alone. Sensitivity: more LNA gain (weak signals, long and medium wave); linearity: less (strong signals).
+    v.push_back(choiceSetting("gainsplitmode", "Gain split",
+                              "How the one gain value is spread over the LNA state and the IF gain.\n"
+                              "Auto: Sensitivity, or what Auto gain picks while it runs. Sensitivity: more LNA gain, best for weak signals\n"
+                              "and long / medium wave. Linearity: less LNA gain, for strong signals that overload the radio.",
+                              {"auto", "sensitivity", "linearity"}, {"Auto", "Sensitivity", "Linearity"}, "auto"));
     if (sdrplayHasNotch(hw))
         v.push_back(boolSetting("rfnotch", "FM/MW notch", "The radio's notch filter for the FM broadcast band (and on most models medium wave, and the MW notch of the\nRSPduo's Hi-Z input): cuts strong broadcast stations that overload the radio elsewhere. Leave it off to receive FM or MW."));
     if (sdrplayHasDabNotch(hw))
@@ -302,9 +319,15 @@ static std::vector<RadioSetting> sdrplaySettings(unsigned char hw) {
 }
 
 // The analogue IF filter: the narrowest that holds the channel and what the app wants its filter to pass (a narrow channel can sit off the
-// radio's centre), but never wider than the sample rate
-static sp::Bw_MHzT sdrplayBandwidth(double channelHz, double filterHz, double rate, double offCentreHz) {
-    return sp::ifBandwidth(channelHz, filterHz, rate, offCentreHz);
+// radio's centre), but never wider than the sample rate; with a rate the user chose and no filter asked for, the widest for that rate
+static sp::Bw_MHzT sdrplayBandwidth(double channelHz, double filterHz, double rate, double offCentreHz, bool rateChosen = false) {
+    return sp::ifBandwidth(channelHz, filterHz, rate, offCentreHz, rateChosen);
+}
+
+// The engine tunes a narrow-channel mode this far above the channel (engine_tune.cpp): the IF filter must hold the channel there
+static double tuneOffsetHz(const TuneSettings& s) {
+    const auto it = s.radio.find("tune_offset_hz");
+    return it != s.radio.end() ? atof(it->second.c_str()) : 0;
 }
 
 // ------------------------------------------------------------------ the source
@@ -406,7 +429,9 @@ protected:
             double fs = std::max(2e6, want * dec);
             scan_ = s.scanMode;   // a scanner wants the widest hop: zero IF (the only mode with the 8 MHz filter); the user's low-IF choice returns when the radio is opened normally
             const std::string lowIf = scan_ ? std::string("zero") : radioOption(s, "lowif", "zero");
-            const sp::LowIfPlan plan = sp::lowIfPlan(lowIf == "450" ? 450 : lowIf == "1620" ? 1620 : lowIf == "2048" ? 2048 : 0, want, sp::BW_0_200);
+            // at 450 kHz the filter sets the output rate (issue #860), so it is chosen here and stays until the next start
+            const sp::Bw_MHzT ifBw = lowIf != "450" ? sp::BW_0_200 : want > 500e3 + 1 ? sp::BW_0_600 : sdrplayBandwidth(s.bandwidthMhz * 1e6, s.basebandFilterHz, want, tuneOffsetHz(s));
+            const sp::LowIfPlan plan = sp::lowIfPlan(lowIf == "450" ? 450 : lowIf == "1620" ? 1620 : lowIf == "2048" ? 2048 : 0, want, ifBw);
             lowIfBw_ = sp::BW_Undefined;
             if (plan.ifType != sp::IF_Zero) {
                 fs = plan.fsHz; dec = plan.decimation; lowIfBw_ = plan.bw;
@@ -433,16 +458,15 @@ protected:
             } else if ((dev_.hwVer == sp::kRspDx || dev_.hwVer == sp::kRspDxR2) && params_->devParams) {
                 params_->devParams->rspDxParams.antennaSel = port_ == 2 ? sp::RspDx_ANTENNA_C : port_ == 1 ? sp::RspDx_ANTENNA_B : sp::RspDx_ANTENNA_A;
             }
-            rate_ = fs / dec;
+            rate_ = plan.ifType != sp::IF_Zero ? plan.outRate : fs / dec;
             requested_ = s.sampleRate;
             checkRate(s.sampleRate, err);
         }
-        double offHz = 0;   // the engine tunes a narrow-channel mode this far above the channel (engine_tune.cpp): the IF filter must hold the channel there
-        { auto it = s.radio.find("tune_offset_hz"); if (it != s.radio.end()) offHz = atof(it->second.c_str()); }
-        sp::Bw_MHzT bw = sdrplayBandwidth(s.bandwidthMhz * 1e6, s.basebandFilterHz, rate_, offHz);
+        const double offHz = tuneOffsetHz(s);
+        sp::Bw_MHzT bw = sdrplayBandwidth(s.bandwidthMhz * 1e6, s.basebandFilterHz, rate_, offHz, s.rateChosen);
         if (lowIfBw_ != sp::BW_Undefined) {   // a low IF mode accepts only its own filters
             if (lowIfBw_ == sp::BW_1_536) bw = sp::BW_1_536;
-            else if (lowIfBw_ == sp::BW_0_600 || (int)lowIfBw_ <= 600) bw = (int)bw > 600 ? sp::BW_0_600 : bw;
+            else if ((int)lowIfBw_ <= 600) bw = lowIfBw_;
             else bw = (int)bw < 5000 ? sp::BW_5_000 : bw;
         }
         if (scan_ && lowIfBw_ == sp::BW_Undefined) bw = sp::BW_8_000;   // scan mode: the widest analogue filter, the whole 8 MHz is one hop
@@ -455,7 +479,7 @@ protected:
         // scan mode hops send only the frequency: the gain stays what the radio opened with (a different LNA state per band would be a second update)
         int lna = ch.tunerParams.gain.LNAstate, gr = ch.tunerParams.gain.gRdB;
         if (fastscan::sdrplayHopUpdatesGain(live, scan_)) {
-            sdrplayGain(dev_.hwVer, f, s.gainDb, lna, gr, port_ == 2, radioOption(s, "gainsplit", "sensitivity") == "linearity");
+            sdrplayGain(dev_.hwVer, f, s.gainDb, lna, gr, port_ == 2, sdrplayLinearity(s));
             sdrplayStageOverride(dev_.hwVer, f, s, lna, gr, port_ == 2);
         }
         if (lna != ch.tunerParams.gain.LNAstate || gr != ch.tunerParams.gain.gRdB) {
