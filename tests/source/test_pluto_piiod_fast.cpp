@@ -99,6 +99,10 @@ struct MockPiiod {
 
     void stop() {
         stopFlag = true;
+#ifndef _WIN32
+        // On Linux close() alone does not wake a thread blocked in accept(); shutdown() does.
+        if (listenSock != kBadSock) shutdown(listenSock, SHUT_RDWR);
+#endif
         closeSock(listenSock);
         listenSock = kBadSock;
         if (th.joinable()) th.join();
