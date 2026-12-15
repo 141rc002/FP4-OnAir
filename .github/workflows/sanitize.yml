@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ASAN_TESTS: "msgdb integrations feeds aprs_gate feed_targets remote_api server_host common_crc common_bits common_str common_endian common_window common_ring_rs common_ring_wait session_modes"
+  ASAN_TESTS: "msgdb integrations feeds aprs_gate feed_targets remote_api server_host common_crc common_bits common_str common_endian common_window common_ring_rs common_ring_wait session_modes hdr_am"
   TSAN_TESTS: "common_threads common_threads_single spectrum_threads integrations feeds remote_api wide_session session_soak_short"
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_BASEDIR: ${{ github.workspace }}

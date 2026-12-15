@@ -76,12 +76,13 @@ cf32 amQpsk(int w) { return cf32(kAxis4[w & 1], kAxis4[(w >> 1) & 1]); }
 
 // The pulses are built directly at kRateFm (an inverse transform kUp times as long), so there is no interpolation filter.
 // The output runs kSpill samples of kRateAm behind the symbol grid.
-AmTx::AmTx() : X_((size_t)kFftAm * kUp), shape_(amPulse(kUp)), over_((size_t)(2 * kSpill) * kUp) {}
+// The pulse covers centre-reach .. centre+reach inclusive, so the tail carried into the next block is one sample longer than 2*kSpill.
+AmTx::AmTx() : X_((size_t)kFftAm * kUp), shape_(amPulse(kUp)), over_((size_t)(2 * kSpill) * kUp + 1) {}
 
 void AmTx::block(const uint8_t* pl, const uint8_t* pu, const uint8_t* s, const uint8_t* t, const uint8_t* pids, int bc, const AmLevels& lv,
                  std::vector<cf32>& out, bool ma3, bool reduced) {
     const int n = kFftAm * kUp, period = kSymAm * kUp, reach = kReach * kUp;
-    std::vector<cf32> y((size_t)(kBlk * period + 2 * kSpill * kUp), cf32(0, 0));
+    std::vector<cf32> y((size_t)(kBlk * period + 2 * kSpill * kUp) + 1, cf32(0, 0));   // + 1: the last pulse ends at centre + reach, inclusive
     std::copy(over_.begin(), over_.end(), y.begin());
     const uint32_t word = amControlWord(bc, ma3 ? 2 : 1, reduced);
     Fft fft(n);
