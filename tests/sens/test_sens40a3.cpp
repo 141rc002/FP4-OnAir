@@ -65,8 +65,8 @@ int main(int argc, char** argv) {
         {"halow", 6.0, 0, 0, 0.45, 4},          // 3.9: 20 %
         {"halow", 6.0, 18000, 0, 0.45, 4},
         {"halow", 6.0, 0, 50, 0.45, 4},
-        {"pocsag", -4.5, 0, 0, 0.6, 6},         // 3.9: 29 %
-        {"pocsag", -4.5, 0, 50, 0.6, 6},
+        {"pocsag", -4.5, 0, 0, 0.6, 24},        // 3.9: 29 %. Over 80 trials it is 68 %; six trials were 57 % on one build and 66 % on another by chance
+        {"pocsag", -4.5, 0, 50, 0.6, 24},
         {"pocsag", 0.0, 3100, 0, 0.65, 4},      // the second path must not cost the carrier error case (3.9: 62 %)
         {"flex", 8.0, 0, 0, 0.55, 6},            // FLEX at the usual level: 67 % with and without the second path
         {"flex", 0.0, 0, 0, 0.4, 6},            // 3.9: 21 %. The slow FLEX speeds (1600 / 3200 two level) are decoded by the second path too
