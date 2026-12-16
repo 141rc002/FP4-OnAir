@@ -275,7 +275,9 @@ public:
                 sig_.emplace_back((float)(0.22 * std::cos(ph)), (float)(0.22 * std::sin(ph)));
             }
         cycle_ = (size_t)(kFs * 2.0);
-        while (sig_.size() < cycle_) sig_.emplace_back((float)(0.22 * std::cos(ph)), (float)(0.22 * std::sin(ph)));   // carrier between frames
+        // the carrier between frames. Its phase comes round to 0 by the end (under a hertz): a jump where the cycle repeats would hit the next preamble
+        const double back = sig_.size() < cycle_ ? std::remainder(ph, 2.0 * M_PI) / (double)(cycle_ - sig_.size()) : 0;
+        while (sig_.size() < cycle_) { ph -= back; sig_.emplace_back((float)(0.22 * std::cos(ph)), (float)(0.22 * std::sin(ph))); }
         if (sig_.size() > cycle_) cycle_ = sig_.size();
         const double snr = std::pow(10.0, s.snrDb / 10.0);
         const double pSig = 0.22 * 0.22;

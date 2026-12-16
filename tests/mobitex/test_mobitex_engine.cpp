@@ -7,6 +7,7 @@
 #include "dect2/engine/engine.h"
 #include <chrono>
 #include <cstdio>
+#include <string>
 #include <thread>
 #include <vector>
 using namespace dect2;
@@ -27,7 +28,9 @@ static void direct(double cfo, double snr) {
     MobitexTelemetry t;
     rx.telemetry(t, 0);
     // one row a frame: the searchers of the eight symbol phases must not list it several times
-    CHECK(t.frames.size() >= 4 && t.frames.size() <= 5, "carrier %.0f Hz, %.0f dB: %zu frames listed", cfo, snr, t.frames.size());
+    std::string at;
+    for (const MobitexFrameRow& f : t.frames) { char s[48]; snprintf(s, sizeof s, " %.3f s (%d of %d)", f.timeSec, f.crcOk, f.blocks); at += s; }
+    CHECK(t.frames.size() >= 4 && t.frames.size() <= 5, "carrier %.0f Hz, %.0f dB: %zu frames listed:%s", cfo, snr, t.frames.size(), at.c_str());
     CHECK(t.blocksOk == 2 * t.frames.size(), "carrier %.0f Hz, %.0f dB: %llu blocks good", cfo, snr, (unsigned long long)t.blocksOk);
 }
 

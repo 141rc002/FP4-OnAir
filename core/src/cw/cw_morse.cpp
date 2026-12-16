@@ -143,7 +143,7 @@ void Timing::push(bool on, double ms) {
     if (!locked()) {
         if (backlog_.size() > 400) backlog_.erase(backlog_.begin(), backlog_.begin() + 100);
         backlog_.push_back({on, ms});
-        if (on && ms >= 10) { marks_.push_back(ms); if (marks_.size() > 40) marks_.erase(marks_.begin()); }
+        if (on && ms >= minMarkMs()) { marks_.push_back(ms); if (marks_.size() > 40) marks_.erase(marks_.begin()); }
         estimate();
         if (locked()) replay();
         return;
@@ -207,7 +207,7 @@ void Timing::endChar() {
     for (const Ev& v : e) {
         if (!v.on) continue;
         code += v.ms < thr ? '.' : '-';
-        marks_.push_back(v.ms);
+        if (minDotMs <= 24 || v.ms >= minMarkMs()) marks_.push_back(v.ms);
     }
     while (marks_.size() > 30) marks_.erase(marks_.begin());
     if (code.empty()) return;
@@ -232,7 +232,7 @@ void Timing::estimate() {
         if (n1) c1 = s1 / n1;
         if (n2) c2 = s2 / n2;
     }
-    auto clampDot = [](double d) { return std::max(24.0, std::min(240.0, d)); };   // 50 to 5 WPM
+    auto clampDot = [this](double d) { return std::max(minDotMs, std::min(240.0, d)); };   // down to 5 WPM
     const double was = dot_;
     auto changed = [&]() { if (was > 0 && std::fabs(dot_ - was) > 0.3 * was) { gaps_.clear(); charGap_ = 0; } };
     if (n1 && n2 && c2 / c1 >= 2.0) {
@@ -266,7 +266,7 @@ void Timing::estimate() {
 void Timing::resync() {
     if (replaying_) return;
     std::vector<double> mk;
-    for (const Ev& v : cur_) if (v.on && v.ms >= 10) mk.push_back(v.ms);
+    for (const Ev& v : cur_) if (v.on && v.ms >= minMarkMs()) mk.push_back(v.ms);
     const double was = dot_;
     const double wasDash = dash_;
     const std::vector<double> keep = marks_;

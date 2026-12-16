@@ -56,7 +56,10 @@ public:
     // > 0: a key-up is a word space only from this many dots on, whatever the character gap looks like. A beacon ident such as QQ is sent with
     // loose letter spacing (six dots), which the adaptive threshold takes for a word space; between idents the gap is many seconds. 0 for CW.
     double minWordDots = 0;
+    // the shortest dot this sender uses, ms. Beacons key slowly: a mark well below it is a noise click and must not be taken for the dots.
+    double minDotMs = 24;   // 50 WPM
 private:
+    double minMarkMs() const { return minDotMs > 24 ? 0.75 * minDotMs : 10; }   // shorter marks do not count for the speed
     struct Ev { bool on; double ms; };
     void push(bool on, double ms);
     void endChar();
