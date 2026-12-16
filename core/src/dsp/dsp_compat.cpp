@@ -77,7 +77,7 @@ void gemvT(const float* x, int rows, int n, const float* t, float* b) { cblas_sg
 
 #else  // ------------------------------------------------------------------ portable versions
 
-// NEON stage passes for the FFT (clang and GCC: each with the contraction its own scalar loop gets, so the bits stay those of the loop)
+// NEON stage passes for the FFT
 #if defined(__ARM_NEON) && defined(__GNUC__) && !defined(DECT2_NO_SIMD)
 #define DECT2_FFT_NEON 1
 #include <arm_neon.h>
@@ -128,17 +128,12 @@ inline int fftBlock(int n) {
 #if DECT2_FFT_NEON
 // The stages from half-length 4 on, two or three per pass over the data instead of one: for a block of 8 h values, the 8 values
 // j + m h (m = 0..7) only meet each other in the stages h, 2h and 4h, so they are loaded once (four j at a time), go through the three
-// stages in registers and are stored once. Each butterfly is the one of the scalar loop with the same rounding (clang fuses the first product
-// of tr = wr br - wi bi and ti = wr bi + wi br, GCC the second; checked with both: the same bits, tests/dsp/test_fft_bits.cpp).
+// stages in registers and are stored once. In each butterfly the first product of tr = wr br - wi bi and of ti = wr bi + wi br is fused and the
+// second rounded, with every compiler (and in the AVX2 copy below), so all builds give the same bits; tests/dsp/test_fft_bits.cpp.
 // Fewer loads and stores per butterfly (5 passes instead of 13 for 32768 points).
 static inline void bfly(float32x4_t& ar, float32x4_t& ai, float32x4_t& br, float32x4_t& bi, float32x4_t wr, float32x4_t wi) {
-#if defined(__clang__)   // clang fuses the first product of each sum, GCC the second (checked against the scalar loop of each)
     const float32x4_t tr = vfmaq_f32(vnegq_f32(vmulq_f32(wi, bi)), wr, br);
     const float32x4_t ti = vfmaq_f32(vmulq_f32(wi, br), wr, bi);
-#else
-    const float32x4_t tr = vfmsq_f32(vmulq_f32(wr, br), wi, bi);
-    const float32x4_t ti = vfmaq_f32(vmulq_f32(wr, bi), wi, br);
-#endif
     br = vsubq_f32(ar, tr); bi = vsubq_f32(ai, ti);
     ar = vaddq_f32(ar, tr); ai = vaddq_f32(ai, ti);
 }

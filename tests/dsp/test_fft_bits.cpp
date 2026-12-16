@@ -3,7 +3,7 @@
 
 // The faster portable kernels give the same bits as the plain loops they replaced (docs/PERFORMANCE-CORE.md):
 //  - fftSplit (portable radix-2: the bit reversal as a tiled gather with the first stage, NEON passes of three stages) against the old
-//    loop, copied here verbatim, for every size 2 .. 2^20, forward and inverse. On x86 with AVX2 the butterflies' rounding is written out
+//    loop, copied here verbatim, for every size 2 .. 2^20, forward and inverse. With AVX2 and NEON the butterflies' rounding is written out
 //    in the kernel, so there the loop has it written out too, and the error against a double precision transform must not exceed the old loop's;
 //  - RationalResampler (NEON: interleaved samples, outputs in order) against the split path's arithmetic (the portable desamp's
 //    8 partial sums), for several ratios and random block sizes.
@@ -95,6 +95,16 @@ template <class F> void explicitForward(std::vector<F>& re, std::vector<F>& im, 
         }
     }
 }
+// true where the kernel fuses explicitly (NEON, AVX2); elsewhere it is the plain loop
+bool writtenOut() {
+#if defined(__ARM_NEON) && defined(__GNUC__) && !defined(DECT2_NO_SIMD)
+    return true;
+#elif defined(DECT2_X86_DISPATCH)
+    return cpuHasAvx2();
+#else
+    return false;
+#endif
+}
 double rmsError(const std::vector<float>& a, const std::vector<float>& b, const std::vector<double>& x, const std::vector<double>& y) {
     double e = 0, p = 0;
     for (size_t i = 0; i < a.size(); i++) { e += (a[i] - x[i]) * (a[i] - x[i]) + (b[i] - y[i]) * (b[i] - y[i]); p += x[i] * x[i] + y[i] * y[i]; }
@@ -121,8 +131,7 @@ int main() {
             if (inv) refForward(d.data(), c.data(), lg); else refForward(c.data(), d.data(), lg);
             char what[64];
             std::snprintf(what, sizeof what, "fft 2^%d %s", lg, inv ? "inverse" : "forward");
-#if defined(DECT2_X86_DISPATCH)
-            if (cpuHasAvx2()) {
+            if (writtenOut()) {
                 std::vector<double> x(re.begin(), re.end()), y(im.begin(), im.end());
                 if (inv) explicitForward(y, x, lg); else explicitForward(x, y, lg);
                 const double now = rmsError(a, b, x, y), before = rmsError(c, d, x, y);
@@ -131,7 +140,6 @@ int main() {
                 c = re; d = im;
                 if (inv) explicitForward(d, c, lg); else explicitForward(c, d, lg);
             }
-#endif
             check(std::memcmp(a.data(), c.data(), sizeof(float) * n) == 0 && std::memcmp(b.data(), d.data(), sizeof(float) * n) == 0, what);
         }
         // how long one takes
