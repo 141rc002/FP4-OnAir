@@ -13,9 +13,37 @@ A header that cannot be read yet (a file made by a later build step) gets no sum
 """
 import argparse, hashlib, os, re, shlex, subprocess, sys
 
+def split_windows(line):
+    """a command line as Windows programs split it: a backslash is one unless it stands before a quote"""
+    args, cur, quoted, some, i = [], "", False, False, 0
+    while i < len(line):
+        c = line[i]
+        if c == "\\":
+            n = len(line[i:]) - len(line[i:].lstrip("\\"))
+            i += n
+            if i < len(line) and line[i] == '"':
+                cur += "\\" * (n // 2)
+                if n % 2:
+                    cur += '"'
+                    i += 1
+            else:
+                cur += "\\" * n
+            some = True
+            continue
+        if c == '"':
+            quoted, some = not quoted, True
+        elif c in " \t" and not quoted:
+            if some:
+                args.append(cur)
+            cur, some = "", False
+        else:
+            cur, some = cur + c, True
+        i += 1
+    return args + [cur] if some else args
+
 def preprocess_command(line):
     """the header's own compile command, changed to print its contents"""
-    a = shlex.split(line)
+    a = split_windows(line) if re.search(r"^\S*\\\S*\.exe\b", line) else shlex.split(line)
     out, skip = [], 0
     for i, t in enumerate(a):
         if skip:
@@ -42,18 +70,19 @@ def main():
     seen = set()
     for line in r.stdout.splitlines():
         m = re.search(r"\s-o\s+(\S*cmake_pch\S*\.(?:gch|pch))(?:\s|$)", line)
-        if not m or m.group(1) in seen:
+        name = m.group(1).replace("\\", "/") if m else ""
+        if not m or name in seen:
             continue
-        seen.add(m.group(1))
+        seen.add(name)
         p = subprocess.run(preprocess_command(line), cwd=a.build_dir, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if p.returncode != 0:
-            print("ci_pch_sum: no sum for %s: %s" % (m.group(1), p.stderr.decode(errors="replace").strip()[-300:]))
+            print("ci_pch_sum: no sum for %s: %s" % (name, p.stderr.decode(errors="replace").strip()[-300:]))
             continue
-        path = os.path.join(a.build_dir, m.group(1)) + ".sum"
+        path = os.path.join(a.build_dir, name) + ".sum"
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as f:
             f.write(hashlib.sha256(p.stdout).hexdigest() + "\n")
-        print("ci_pch_sum: %s (%.1f MB of headers)" % (m.group(1), len(p.stdout) / 1e6))
+        print("ci_pch_sum: %s (%.1f MB of headers)" % (name, len(p.stdout) / 1e6))
     if not seen:
         print("ci_pch_sum: no precompiled headers in " + a.targets)
 
