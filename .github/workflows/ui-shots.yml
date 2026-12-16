@@ -12,12 +12,12 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "full (every shot) or quick (the mode groups, three tabs, Settings, Light)"
+        description: "full (every shot) or quick (the mode groups, three tabs, Settings, Light); power: no shots, only the processor time and memory against the last release"
         type: choice
-        options: [full, quick]
+        options: [full, quick, power]
         default: full
 concurrency:
-  group: ui-shots-${{ github.ref }}
+  group: ui-shots-${{ github.ref }}-${{ inputs.set == 'power' }}
   cancel-in-progress: true
 jobs:
   build:
@@ -51,6 +51,7 @@ jobs:
   shots:
     name: Shots ${{ matrix.size }} at ${{ matrix.scale }}
     needs: build
+    if: ${{ inputs.set != 'power' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -81,10 +82,34 @@ jobs:
         if: always()
         with: { name: "ui-sheets-${{ matrix.size }}-${{ matrix.scale }}", path: "out/*.png\nout/missing.txt", if-no-files-found: ignore, retention-days: 14 }
 
+  power:
+    name: Power (this build and the last release)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/linux-deps
+        with: { extra: "xvfb libgl1-mesa-dri fonts-dejavu-core", set-name: uishots }
+      - uses: actions/download-artifact@v7
+        with: { name: dect2-bin, path: dist }
+      - name: Processor time, memory and frame rate, idle and receiving
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          chmod +x dist/dect2
+          export LD_LIBRARY_PATH="$PWD/dist${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          mkdir old && gh release download -R "$GITHUB_REPOSITORY" -p '*linux-x86_64-portable.tar.gz' -D old && tar -xzf old/*.tar.gz -C old
+          OLD=$(find old -path '*bin/onair' | head -1); echo "last release: $OLD"
+          xvfb-run -a -s "-screen 0 1664x1064x24" tools/ui_power.sh "last release=$PWD/$OLD" "this build=$PWD/dist/dect2" | tee power.md
+          cat power.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: ui-power, path: power.md, if-no-files-found: ignore, retention-days: 14 }
+
   sheets:
     name: Gather the sheets
     needs: shots
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && inputs.set != 'power' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v7

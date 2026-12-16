@@ -443,9 +443,9 @@ static void frame(void* p) {
         if (autoShot) gAutomationShotPath.clear();
         static gfx::SameFrame onScreen;
         const bool mustDraw = o.shotPath || autoShot || uidrive::active();   // a picture of the window is wanted: every frame
-        if (!mustDraw && (pi.occluded || onScreen.unchanged(ImGui::GetDrawData(), w, h, app.highContrast ? kClearHc : app.lightUi ? kClearLight : kClear, gfx::gPictureEpoch, glfwGetTime())))
-            gfxBackend->skipFrame();   // nobody can see it, or it is the picture on the screen already: no GPU work
-        else gfxBackend->endFrame(ImGui::GetDrawData(), shotNow ? o.shotPath : autoShot ? autoPath.c_str() : nullptr);
+        if (!mustDraw && (pi.occluded || onScreen.unchanged(ImGui::GetDrawData(), w, h, app.highContrast ? kClearHc : app.lightUi ? kClearLight : kClear, gfx::gPictureEpoch, glfwGetTime()))) {
+            gfxBackend->skipFrame(); perfSkipped();   // nobody can see it, or it is the picture on the screen already: no GPU work
+        } else gfxBackend->endFrame(ImGui::GetDrawData(), shotNow ? o.shotPath : autoShot ? autoPath.c_str() : nullptr);
         popOutPresent();
         ownWindowPresent();
         if (shotNow) {

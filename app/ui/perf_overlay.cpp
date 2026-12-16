@@ -13,9 +13,9 @@
 namespace {
 struct Stats {
     double buildAcc = 0, buildMax = 0, t0 = 0;
-    int frames = 0;
+    int frames = 0, skipped = 0;
     // the last completed second
-    float fps = 0, buildAvgMs = 0, buildMaxMs = 0;
+    float fps = 0, drawnFps = 0, buildAvgMs = 0, buildMaxMs = 0;
     double interval = 0;
     bool battery = false, occluded = false;
     ::power::Usage usage;
@@ -24,11 +24,13 @@ struct Stats {
 } P;
 }   // namespace
 
+void perfSkipped() { P.skipped++; }
+
 void perfFrame(double now, double buildSec, double interval, bool battery, bool occluded, bool wanted) {
     P.interval = interval; P.battery = battery; P.occluded = occluded;
     static const bool log = getenv("DECT2_PERF") != nullptr;
     if (!wanted && !log) { P.t0 = 0; return; }   // nothing is read while nobody looks
-    if (P.t0 == 0) { P.t0 = now; P.frames = 0; P.buildAcc = P.buildMax = 0; ::power::sampleUsage(P.usage); return; }
+    if (P.t0 == 0) { P.t0 = now; P.frames = P.skipped = 0; P.buildAcc = P.buildMax = 0; ::power::sampleUsage(P.usage); return; }
     P.frames++;
     P.buildAcc += buildSec;
     P.buildMax = std::max(P.buildMax, buildSec);
@@ -36,12 +38,13 @@ void perfFrame(double now, double buildSec, double interval, bool battery, bool 
     P.fps = (float)(P.frames / (now - P.t0));
     P.buildAvgMs = (float)(1e3 * P.buildAcc / std::max(1, P.frames));
     P.buildMaxMs = (float)(1e3 * P.buildMax);
-    P.frames = 0; P.buildAcc = P.buildMax = 0; P.t0 = now;
+    P.drawnFps = (float)(std::max(0, P.frames - P.skipped) / (now - P.t0));
+    P.frames = P.skipped = 0; P.buildAcc = P.buildMax = 0; P.t0 = now;
     P.haveUsage = ::power::sampleUsage(P.usage);
     if (log && now - P.logT >= 5.0) {
         P.logT = now;
-        fprintf(stderr, "perf: %.1f fps (pace %.0f fps%s%s), build %.2f ms avg / %.1f ms max, process %.1f %% CPU, %.0f %s/s; top:",
-                P.fps, interval > 0 ? 1 / interval : 0.0, battery ? ", battery" : "", occluded ? ", covered" : "", P.buildAvgMs, P.buildMaxMs,
+        fprintf(stderr, "perf: %.1f fps, %.1f drawn (pace %.0f fps%s%s), build %.2f ms avg / %.1f ms max, process %.1f %% CPU, %.0f %s/s; top:",
+                P.fps, P.drawnFps, interval > 0 ? 1 / interval : 0.0, battery ? ", battery" : "", occluded ? ", covered" : "", P.buildAvgMs, P.buildMaxMs,
                 P.usage.processPct, P.usage.wakeupsPerSec, P.usage.wakeupsName);
         for (size_t i = 0; i < P.usage.threads.size() && i < 6; i++) fprintf(stderr, " %s %.1f%%", P.usage.threads[i].name.c_str(), P.usage.threads[i].pct);
         fprintf(stderr, "\n");
