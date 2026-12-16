@@ -33,9 +33,8 @@ static void receiverBody(App& a, float availH) {
         ImGui::EndChild();
         ImGui::SameLine(0, gap);
     } else {
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, T.plotBg);
+        // no background of its own: the line above and the two plots cover it
         ImGui::BeginChild("##main2", ImVec2(W - colW - gap, availH), 0, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-        ImGui::PopStyleColor();
         tgRect(a, TgMain);
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
         const ImVec2 at = ImGui::GetCursorPos();
@@ -179,7 +178,8 @@ void drawShell2(App& a, ImVec2 disp) {
     ImGui::SetNextWindowPos(ImVec2(0, menuH));
     ImGui::SetNextWindowSize(ImVec2(disp.x, disp.y - menuH));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-    ImGui::Begin("##root", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoSavedSettings);
+    const ImGuiWindowFlags cleared = a.lightUi || a.highContrast ? 0 : ImGuiWindowFlags_NoBackground;   // main.cpp cleared the picture to this colour
+    ImGui::Begin("##root", nullptr, cleared | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoSavedSettings);
     ImGui::PopStyleVar();
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 0));   // the rows touch: their 1 px rules are the gaps
     if (tx) txTopBar(a, disp);   // the transmitter has its own control row (the same frequency digits)

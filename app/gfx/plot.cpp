@@ -403,7 +403,8 @@ void finishSetup() {
     if (hov) C.hovered = true;
 
     // background and grid, then the items inside a clip rectangle
-    if (C.look.on) {   // a vertical gradient
+    if (C.flags & Flags_NoBackground) {
+    } else if (C.look.on) {   // a vertical gradient
         const ImU32 t = ImGui::ColorConvertFloat4ToU32(C.look.bgTop), b = ImGui::ColorConvertFloat4ToU32(C.look.bgBottom);
         C.dl->AddRectFilledMultiColor(C.plot.Min, C.plot.Max, t, t, b, b);
     } else C.dl->AddRectFilled(C.plot.Min, C.plot.Max, ImGui::ColorConvertFloat4ToU32(gStyle.PlotBg));

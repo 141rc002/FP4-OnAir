@@ -2235,9 +2235,10 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
     plt::SetNextPlotLook(plotLook(a, false));
     wheelPolicy(a, inputmap::Area::Waterfall, size);
     if (a.specWheelAction == 0 && isGeneralFamily(a.family)) generalVfoWheel(a, ImGui::GetCursorScreenPos(), size, gXLo, gXHi);
+    const int covered = a.wf.viewImg && a.wf.view.cols > 0 && a.wf.rows > 0 ? plt::Flags_NoBackground : 0;   // the picture hides it
     plt::SetNextZoomMarker(a.freqMhz, 10 * gUi);
     plt::SetNextDragTune(specDragTunes(a), 0);   // no frequency labels of its own: right or middle drag pans
-    if (plt::BeginPlot("##wf", size, plt::Flags_NoLegend | plt::Flags_NoTitle | plt::Flags_Overlay | plt::Flags_NoDoubleReset | (a.specSmoothZoom ? plt::Flags_SmoothZoom : 0) | extraFlags | (((isGeneralFamily(a.family) && generalDragging(1)) || bandEdgeDragging(1) || fileBoxDragging(1)) ? plt::Flags_NoPan : 0) | (a.identifyTool ? plt::Flags_NoPan : 0) | (ImGui::GetIO().KeyShift ? plt::Flags_NoDrag : 0))) {
+    if (plt::BeginPlot("##wf", size, covered | plt::Flags_NoLegend | plt::Flags_NoTitle | plt::Flags_Overlay | plt::Flags_NoDoubleReset | (a.specSmoothZoom ? plt::Flags_SmoothZoom : 0) | extraFlags | (((isGeneralFamily(a.family) && generalDragging(1)) || bandEdgeDragging(1) || fileBoxDragging(1)) ? plt::Flags_NoPan : 0) | (a.identifyTool ? plt::Flags_NoPan : 0) | (ImGui::GetIO().KeyShift ? plt::Flags_NoDrag : 0))) {
         drawn = true;
         plt::SetupAxes(nullptr, nullptr, plt::AxisFlags_NoTickLabels | (a.specGrid ? 0 : plt::AxisFlags_NoGridLines), plt::AxisFlags_Inside | (a.specGrid ? 0 : plt::AxisFlags_NoGridLines));   // the spectrum above shows the frequencies
         double fs = (a.engine.sampleRate() > 0 ? a.engine.sampleRate() : a.tune.sampleRate) / 1e6;
@@ -2696,8 +2697,8 @@ void plotInfoLine(App& a, float foldW) {
             peakDb = db[best]; peakMhz = lo + ((double)best + 0.5) / n * fsM;
         }
         if (a.engine.running()) snprintf(t[2], sizeof t[2], "peak %.4f MHz %.1f dBFS", peakMhz, peakDb);
-        const ImVec2 m = ImGui::GetIO().MousePos;   // the plots fill the pane under this line, with the dB sliders at their right end
-        const float plotW = ImGui::GetContentRegionAvail().x - 52 * gUi;
+        const ImVec2 m = ImGui::GetIO().MousePos;   // the plots fill the pane under this line
+        const float plotW = w;
         if (span > 0 && plotW > 60 && m.x >= p.x && m.x < p.x + plotW && m.y > p.y + h && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)) {
             const double f = gXLo + (m.x - p.x) / plotW * span;
             const long i = (long)std::floor((f - lo) / fsM * (double)db.size());

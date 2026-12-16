@@ -38,7 +38,7 @@ for st in "${STATES[@]}"; do
     # shellcheck disable=SC2016
     LC_ALL=C join -j 1 "$home/a" "$home/b" -o 1.2,2.2,2.3,2.4,2.5 | awk -v k="$HZ" -v s="$SPAN" '{p = ($2 - $1) * 100 / k / s; $1 = $2 = ""; sub(/^ +/, ""); sub(/ +$/, ""); if (p >= 0.5) printf "%.1f\t%s\n", p, $0}' | sort -rn > "$home/t"
     draw=$(awk -F'\t' '$2 ~ /llvmpipe/ {n += $1} END {printf "%d", n}' "$home/t")
-    { echo; echo "$name, $label:"; head -12 "$home/t" | awk -F'\t' '{printf "  %5.1f %%  %s\n", $1, $2}'; } >> "$busy"
+    { echo; echo "$name, $label:"; head -12 "$home/t" | awk -F'\t' '{printf "  %5.1f %%  %s\n", $1, $2}'; grep -a '^painted:' "$home/out.log" | tail -1; } >> "$busy"
     frames=$(grep -a '^perf:' "$home/out.log" | tail -1 | sed -E 's/^perf: ([^;]*), process.*/\1/')
     echo "| $name | $label | $(( (t1 - t0) * 100 / HZ / SPAN )) | $(( (t1 - t0) * 100 / HZ / SPAN - draw )) | $draw | $(( $(kb $pid VmRSS) / 1024 )) | $(( $(kb $pid VmHWM) / 1024 )) | $(kb $pid Threads) | $frames |"
     kill $pid 2>/dev/null

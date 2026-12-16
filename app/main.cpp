@@ -31,6 +31,7 @@
 #include <dlfcn.h>
 #endif
 #include "main_internal.h"
+#include <algorithm>
 #include "gfx/render_caps.h"
 #include "gfx/same_frame.h"
 #include "ui/typography.h"
@@ -392,9 +393,13 @@ static void frame(void* p) {
         rcaps::frameGate(anyRunning());   // Linux / software OpenGL: input never draws faster than 60 fps; low-power drawing caps lower
         int w, h;
         if (minimisedFrame(window, app, o, w, h)) return;
-        static const float kClear[4] = {0.04f, 0.045f, 0.05f, 1.f}, kClearLight[4] = {0.955f, 0.95f, 0.96f, 1.f};
+        static const float kClearLight[4] = {0.955f, 0.95f, 0.96f, 1.f};
         static const float kClearHc[4] = {0.f, 0.f, 0.f, 1.f};
-        gfxBackend->newFrame(w, h, app.highContrast ? kClearHc : app.lightUi ? kClearLight : kClear);
+        // dark: the colour of the main window, which then need not paint its background over the whole picture (ui2.cpp, ##root)
+        static float clear[4] = {};
+        if (app.highContrast || app.lightUi) std::copy_n(app.highContrast ? kClearHc : kClearLight, 4, clear);
+        else { const ImVec4 bg = ImGui::GetStyleColorVec4(ImGuiCol_WindowBg); clear[0] = bg.x; clear[1] = bg.y; clear[2] = bg.z; clear[3] = 1.f; }
+        gfxBackend->newFrame(w, h, clear);
         webUiFrame();   // the browser build: canvas size, keys and cursor (empty elsewhere)
         ImGui_ImplGlfw_NewFrame();
         uidrive::input();   // the click-through test (ui/ui_drive.h); nothing otherwise
@@ -443,7 +448,7 @@ static void frame(void* p) {
         if (autoShot) gAutomationShotPath.clear();
         static gfx::SameFrame onScreen;
         const bool mustDraw = o.shotPath || autoShot || uidrive::active();   // a picture of the window is wanted: every frame
-        if (!mustDraw && (pi.occluded || onScreen.unchanged(ImGui::GetDrawData(), w, h, app.highContrast ? kClearHc : app.lightUi ? kClearLight : kClear, gfx::gPictureEpoch, glfwGetTime()))) {
+        if (!mustDraw && (pi.occluded || onScreen.unchanged(ImGui::GetDrawData(), w, h, clear, gfx::gPictureEpoch, glfwGetTime()))) {
             gfxBackend->skipFrame(); perfSkipped();   // nobody can see it, or it is the picture on the screen already: no GPU work
         } else gfxBackend->endFrame(ImGui::GetDrawData(), shotNow ? o.shotPath : autoShot ? autoPath.c_str() : nullptr);
         popOutPresent();

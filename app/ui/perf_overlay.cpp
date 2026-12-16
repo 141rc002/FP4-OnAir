@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <utility>
+#include <vector>
 
 namespace {
 struct Stats {
@@ -22,6 +24,34 @@ struct Stats {
     bool haveUsage = false;
     double logT = 0;
 } P;
+// How many times over the frame paints the window, and the draw lists with the most of it (DECT2_PERF): each triangle's bounding box inside
+// its clip rectangle, halved. Exact for rectangles, which is what large areas are.
+void logPainted() {
+    const ImDrawData* dd = ImGui::GetDrawData();
+    if (!dd || !dd->Valid || dd->DisplaySize.x <= 0 || dd->DisplaySize.y <= 0) return;
+    const double window = (double)dd->DisplaySize.x * dd->DisplaySize.y;
+    std::vector<std::pair<double, const char*>> lists;
+    double total = 0;
+    for (const ImDrawList* l : dd->CmdLists) {
+        double area = 0;
+        for (const ImDrawCmd& c : l->CmdBuffer) {
+            if (c.UserCallback) continue;
+            for (unsigned i = 0; i + 2 < c.ElemCount; i += 3) {
+                const ImDrawIdx* ix = l->IdxBuffer.Data + c.IdxOffset + i;
+                const ImVec2 p0 = l->VtxBuffer[(int)(c.VtxOffset + ix[0])].pos, p1 = l->VtxBuffer[(int)(c.VtxOffset + ix[1])].pos, p2 = l->VtxBuffer[(int)(c.VtxOffset + ix[2])].pos;
+                const float x0 = std::max(c.ClipRect.x, std::min({p0.x, p1.x, p2.x})), x1 = std::min(c.ClipRect.z, std::max({p0.x, p1.x, p2.x}));
+                const float y0 = std::max(c.ClipRect.y, std::min({p0.y, p1.y, p2.y})), y1 = std::min(c.ClipRect.w, std::max({p0.y, p1.y, p2.y}));
+                if (x1 > x0 && y1 > y0) area += 0.5 * (x1 - x0) * (y1 - y0);
+            }
+        }
+        total += area;
+        lists.push_back({area / window, l->_OwnerName ? l->_OwnerName : "?"});
+    }
+    std::sort(lists.begin(), lists.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+    fprintf(stderr, "painted: %.2f windows a frame;", total / window);
+    for (size_t i = 0; i < lists.size() && i < 8; i++) fprintf(stderr, " %s %.2f", lists[i].second, lists[i].first);
+    fprintf(stderr, "\n");
+}
 }   // namespace
 
 void perfSkipped() { P.skipped++; }
@@ -48,6 +78,7 @@ void perfFrame(double now, double buildSec, double interval, bool battery, bool 
                 P.usage.processPct, P.usage.wakeupsPerSec, P.usage.wakeupsName);
         for (size_t i = 0; i < P.usage.threads.size() && i < 6; i++) fprintf(stderr, " %s %.1f%%", P.usage.threads[i].name.c_str(), P.usage.threads[i].pct);
         fprintf(stderr, "\n");
+        logPainted();
     }
 }
 
