@@ -276,7 +276,6 @@ void tuner(App& a, bool&) {
     flowEnd();
 }
 
-template<int P>
 template<int P> constexpr ModeUi makeUi() {
     return ModeUi{.sideTitle = "FRAMES", .tabName = "Pictures", .tabIcon = Ic::Camera, .tab = tab<P>, .receiver = receiver<P>, .list = list<P>, .panels = panels<P>,
                   .status = status<P>, .summary = summary<P>, .tuner = tuner<P>, .meters = meters<P>};
