@@ -682,7 +682,7 @@ void PlotImage(const char*, ImTextureID tex, Point bmin, Point bmax, ImVec2 uv0,
 }
 
 static ImVec4 sampleMap(double t) {
-    const std::vector<ImVec4>* m = gMapStack.empty() ? nullptr : &gMaps[(size_t)gMapStack.back()];
+    const std::vector<ImVec4>* m = gMapStack.empty() || (size_t)gMapStack.back() >= gMaps.size() ? nullptr : &gMaps[(size_t)gMapStack.back()];
     t = std::min(1.0, std::max(0.0, t));
     if (!m || m->empty()) return ImVec4((float)t, (float)t, (float)t, 1);
     const double f = t * ((double)m->size() - 1);

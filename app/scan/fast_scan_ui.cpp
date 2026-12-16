@@ -10,6 +10,7 @@
 #include "dect2/sweep/sweep.h"
 #include "../app.h"
 #include "../gfx/gfx.h"
+#include "../gfx/heat_map.h"
 #include "../memory/memory_ui.h"
 #include "../ui/ui_common.h"
 #include "fast_scan_ui.h"
@@ -540,9 +541,8 @@ void body(App& a) {
             for (const auto& r : S.hist) flat.insert(flat.end(), r.begin(), r.end());
             float lo = 1e9f;
             for (size_t i = 0; i < S.view.bins(); i += 7) lo = std::min(lo, S.view.floor[i]);
-            plt::PushColormap(0);
+            const plt::HeatColours colours;
             plt::PlotHeatmap("wf", flat.data(), (int)S.hist.size(), kHistCols, lo - 3, lo + 35, nullptr, plt::Point(x0, 0), plt::Point(x1, 1));
-            plt::PopColormap();
             plt::EndPlot();
         }
     } else ImGui::TextDisabled("%s", tr("The pseudo-spectrum fills in as the scan goes through the bands."));

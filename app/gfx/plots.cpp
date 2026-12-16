@@ -5,6 +5,7 @@
 #include "../app.h"
 #include "dect2/chanvoice/chv_plan.h"
 #include "imgui_internal.h"   // the drag selftest prints the hovered window and active id on a failure
+#include "heat_map.h"
 #include "plot_util.h"
 #include "plot_split.h"
 #include "tune_drag.h"
@@ -2457,14 +2458,8 @@ void constDensityPlot(App& a, ImVec2 sz) {
             std::vector<float> v(c.grid.size());
             float mx = 0;
             for (size_t i = 0; i < v.size(); i++) { v[i] = std::sqrt(c.grid[i]); mx = std::max(mx, v[i]); }   // square root: faint areas stay visible
-            static int cm = -1;
-            if (cm < 0) {   // black -> accent -> white, instead of the rainbow-like "hot" map
-                const ImVec4 cols[4] = {ImVec4(0.02f, 0.03f, 0.05f, 1), ImVec4(0.10f, 0.28f, 0.45f, 1), pal::accent(), ImVec4(0.95f, 0.98f, 1.f, 1)};
-                cm = plt::AddColormap("onair", cols, 4);
-            }
-            plt::PushColormap(cm);
+            const plt::HeatColours colours;
             plt::PlotHeatmap("density", v.data(), G, G, 0, std::max(1.f, mx * 0.85f), nullptr, plt::Point(-1.4, -1.4), plt::Point(1.4, 1.4));
-            plt::PopColormap();
         }
         const int M = 2 * (a.rx.plpFec.mod + 1);
         std::vector<cf32> grid;

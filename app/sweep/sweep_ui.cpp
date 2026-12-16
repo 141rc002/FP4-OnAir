@@ -12,6 +12,7 @@
 #include "dect2/sweep/sweep.h"
 #include "dect2/sweep/survey.h"
 #include "../gfx/gfx.h"
+#include "../gfx/heat_map.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -206,7 +207,7 @@ void surveyPanel(App& a) {
             const double x0 = S.survey.startHz() / 1e6, x1 = S.survey.freqOf(B - 1) / 1e6;
             plt::SetupAxisLimits(plt::X1, x0, x1, plt::Cond_Always);
             plt::SetupAxisLimits(plt::Y1, 0, 1, plt::Cond_Always);
-            plt::PushColormap(0);
+            const plt::HeatColours colours;
             plt::PlotHeatmap("occ", g.data(), rws, cols, 0.f, 35.f, nullptr, plt::Point(x0, 0), plt::Point(x1, 1));
             plt::EndPlot();
         }
@@ -341,7 +342,7 @@ void surveyTab(App& a) {
             plt::SetupAxes("MHz", "");
             plt::SetupAxisLimits(plt::X1, sw.startHz / 1e6, sw.freqOf(sw.bins() - 1) / 1e6, plt::Cond_Always);
             plt::SetupAxisLimits(plt::Y1, 0, 1, plt::Cond_Always);
-            plt::PushColormap(0);
+            const plt::HeatColours colours;
             plt::PlotHeatmap("wf", hist.data(), rows, kHistCols, sw.floorOverallDb - 5, std::max(sw.floorOverallDb + 35.f, sw.floorOverallDb + 20.f), nullptr,
                              plt::Point(sw.startHz / 1e6, 0), plt::Point(sw.freqOf(sw.bins() - 1) / 1e6, 1));
             plt::EndPlot();
