@@ -173,11 +173,11 @@ jobs:
           fi
       - name: Compile the files this branch changed first (a compile error shows in a minute, not after the whole build)
         continue-on-error: false
-        env: { BASE: "${{ inputs.base || 'main' }}" }
+        env: { BASE: "${{ inputs.base || 'main' }}", EXTRA: "${{ inputs.targets }}" }
         run: |
           git fetch -q --deepen=200 origin 2>/dev/null || true
           git fetch -q --depth=200 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE" 2>/dev/null || true
-          python3 tools/ci_compile_changed.py --build-dir build --base "origin/$BASE"   # changed sources + direct includers of changed headers
+          python3 tools/ci_compile_changed.py --build-dir build --base "origin/$BASE" --targets sel/targets.txt --extra "$EXTRA"   # changed sources + direct includers of changed headers, of the chosen tests
       - name: Build
         env: { TESTS: "${{ env.TESTS_N }}", EXTRA: "${{ inputs.targets }}" }
         run: |
