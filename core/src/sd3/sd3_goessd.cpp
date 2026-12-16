@@ -26,6 +26,7 @@ void sdFrameBits(const uint16_t* words, uint8_t* bits) {
 }
 
 constexpr int kLag = 16;                         // frames kept ahead of the one being decided
+constexpr int kConfirm = 150;                    // frames the sync word must keep its place before it is believed (a chance peak fades within the 48 frames of the average)
 constexpr int kMaxScan = 5600;                   // a scan longer than this is cut
 
 GoesSdDecoder::GoesSdDecoder() {
@@ -41,6 +42,8 @@ void GoesSdDecoder::reset() {
     acc_.assign(kSdFrameBits, 0.f);
     phase_ = -1;
     locked_ = false;
+    cand_ = -1;
+    candFrames_ = 0;
     next_ = 0;
     m2_ = m4_ = 0;
     seen_ = 0;
@@ -89,12 +92,16 @@ void GoesSdDecoder::search() {
     const float mean = (sum - top) / n, dev = std::sqrt(std::max(1e-12f, (sum2 - top * top) / n - mean * mean));
     // the frame begins 13 symbols before the sync word ends
     const int phase = (int)((best + kSdFrameBits - (kSdSyncBits - 1)) % kSdFrameBits);
-    if (seen_ >= 12 * kSdFrameBits && top > mean + 6.f * dev) {   // a dozen frames before anything is believed
-        if (!locked_ || (phase != phase_ && top > acc_[(size_t)((phase_ + kSdSyncBits - 1) % kSdFrameBits)] + 3.f * dev)) {
+    const bool strong = seen_ >= 12 * kSdFrameBits && top > mean + 6.f * dev;
+    if (phase != cand_) { cand_ = phase; candFrames_ = 0; }
+    candFrames_ = strong ? candFrames_ + 1 : std::max(0, candFrames_ - 1);
+    if (strong) {
+        if ((!locked_ && candFrames_ >= kConfirm) || (locked_ && phase != phase_ && top > acc_[(size_t)((phase_ + kSdSyncBits - 1) % kSdFrameBits)] + 3.f * dev)) {
+            const int back = locked_ ? 24 : 24 + kConfirm;   // what went by while it was confirmed is decoded now
             flush();
             phase_ = phase;
             locked_ = true;
-            next_ = std::max(st_.begin() + 1, st_.end() - 24 * kSdFrameBits);
+            next_ = std::max(st_.begin() + 1, st_.end() - back * kSdFrameBits);
             next_ += ((phase_ - next_ % kSdFrameBits) % kSdFrameBits + kSdFrameBits) % kSdFrameBits;
         }
     } else if (locked_ && acc_[(size_t)((phase_ + kSdSyncBits - 1) % kSdFrameBits)] < mean + 2.f * dev) {
@@ -105,7 +112,7 @@ void GoesSdDecoder::search() {
         frame(next_);
         next_ += kSdFrameBits;
     }
-    int64_t keep = locked_ ? next_ - kLag * 2 * kSdFrameBits : st_.end() - 32 * kSdFrameBits;
+    int64_t keep = locked_ ? next_ - kLag * 2 * kSdFrameBits : st_.end() - (kConfirm + 32) * kSdFrameBits;
     if ((inRun_ || pending_) && runStart_ - infoBase_ >= 0 && runStart_ - infoBase_ < (int64_t)info_.size()) keep = std::min(keep, info(runStart_).at);
     st_.trim(keep - 8);
 }

@@ -54,6 +54,7 @@ private:
     float pat_[kSdSyncBits + 1] = {};
     std::vector<float> acc_;
     int phase_ = -1;
+    int cand_ = -1, candFrames_ = 0;               // the place the sync word seems to keep, and for how many frames
     bool locked_ = false;
     int64_t next_ = 0;
     float m2_ = 0, m4_ = 0;                      // of the symbols: their amplitude and noise

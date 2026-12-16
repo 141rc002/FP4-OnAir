@@ -31,8 +31,9 @@ const Row kRows[] = {
     {"cdr", -4, -4, false},
     {"drm16", 9, 9, false},
     {"meteor", 5, 8, true},
-    {"hrpt", 2, 2, true},          // 3.9: 4 -> 2 dB
-    {"fy3ahrpt", 2, 6, true},
+    // since 5.2 both are sent and read at code rate 3/4, as the satellites do; that needs about 3 dB more than the rate 1/2 of the 3.9 figures (2 / 2 and 2 / 6)
+    {"hrpt", 5, 5, true},
+    {"fy3ahrpt", 5, 6, true},
     {"goes", -1, -1, true},
     {"gk2alrit", -1, -1, true},
     {"gk2ahrit", 2, 2, true},

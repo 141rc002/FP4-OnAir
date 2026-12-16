@@ -574,7 +574,7 @@ int main() {
             sock_t s = tcpConnect("127.0.0.1", port, 2000, e);
             if (s == kBadSock) return 0;
             sockSendAll(s, rq.data(), rq.size());
-            const std::string got = readFor(s, 4000);
+            const std::string got = readFor(s, 20000);
             sockClose(s);
             return got.size() > 12 ? atoi(got.c_str() + 9) : 0;
         };
@@ -584,6 +584,8 @@ int main() {
         const std::pair<const char*, const char*> calls[] = {{"GET", "settings"}, {"GET", "codecs"}, {"GET", "viewers"}, {"POST", "settings"}, {"POST", "option"}, {"POST", "codecs/accept"},
                                                              {"POST", "record/start"}, {"POST", "record/stop"}, {"POST", "autostart"}, {"POST", "stop"}, {"POST", "start"}, {"POST", "tx/stop"}};
         std::vector<int> got[3];
+        const int usual = net.timeoutMs;
+        direct.timeoutMs = net.timeoutMs = 20000;   // starting the engine takes seconds on a loaded Windows runner (status 0 = no answer)
         for (int way = 0; way < 3; way++)   // the whole sequence for one, then the next: each meets the same states
             for (const auto& c : calls) {
                 const std::string m = c.first, body = m == "POST" ? "{}" : "";
@@ -593,6 +595,7 @@ int main() {
             const int a = got[0][i], b = got[1][i], d = got[2][i];
             CHECK(a != 0 && a != 401 && a != 403 && a == b && a == d, "%s %s: direct %d, proxy %d, relay %d", calls[i].first, calls[i].second, a, b, d);
         }
+        net.timeoutMs = usual;
         const char* wrongOld = "{\"old\":\"not it at all\",\"password\":\"another long one\"}";
         CHECK(direct.post("password", wrongOld).status == 401 && net.post("password", wrongOld).status == 401 && relayed("POST", "password", wrongOld) == 401, "the password change is reached on all three");
         CHECK(direct.post("tx/start").status == 501, "direct: transmit reaches the host");
@@ -826,8 +829,8 @@ int main() {
     r = vis.get("status");
     CHECK(r.status == 401, "public off: the visitor is out again");
     // recording on the server (owner): starts and stops, the file appears
-    cfg.set("rec_dir", (dir / "rec").string());
-    host.editConfig([&](ConfigFile& c) { c.set("rec_dir", (dir / "rec").string()); });
+    // a folder of its own: the parity checks above left recordings in the first one
+    host.editConfig([&](ConfigFile& c) { c.set("rec_dir", (dir / "rec2").string()); });
     r = lan.post("record/start", "{\"kind\":\"iq\"}");
     CHECK(r.status == 200, "record start: %d %s", r.status, r.body.c_str());
     r = lan.post("record/start", "{\"kind\":\"iq\"}");
@@ -838,7 +841,7 @@ int main() {
     {
         int files = 0;
         std::error_code ec;
-        for (const auto& e : std::filesystem::directory_iterator(dir / "rec", ec)) if (e.path().extension() == ".cf32" && e.file_size(ec) > 0) files++;
+        for (const auto& e : std::filesystem::directory_iterator(dir / "rec2", ec)) if (e.path().extension() == ".cf32" && e.file_size(ec) > 0) files++;
         CHECK(files == 1, "one IQ file was written (%d)", files);
     }
     r = lan.post("stop", "{}");

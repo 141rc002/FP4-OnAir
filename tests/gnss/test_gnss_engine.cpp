@@ -83,8 +83,10 @@ int main() {
     t2.centerHz = 1575.5e6;
     const uint64_t before = rx.seq;
     e.retuneReset(t2);
-    std::this_thread::sleep_for(std::chrono::milliseconds(1500));
-    e.latestRx(rx, 0);
+    for (int i = 0; i < 100 && rx.seq <= before; i++) {   // the next report: up to 10 s on a loaded runner
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        e.latestRx(rx, 0);
+    }
     CHECK(rx.seq > before, "report numbers after the retune: %llu after %llu", (unsigned long long)rx.seq, (unsigned long long)before);
     e.stop();
     printf(fails ? "gnss engine: %d FAILED\n" : "gnss engine: all passed\n", fails);
