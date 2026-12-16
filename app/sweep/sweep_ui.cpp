@@ -4,6 +4,7 @@
 // The band survey (the Survey tab of the Scan view): a fast wideband sweep of a frequency range with a noise-floor measurement, a trace with the floor
 // and the detection threshold, a waterfall of the sweeps, and a log of the signals found. Click a signal to tune it. The sweep itself is in
 // core/src/sweep (docs/scanner.md); this file is the window and the worker thread.
+#include "dect2/common/exit_stop.h"
 #include "../d40/d40_ui.h"
 #include "../ui/typography.h"
 #include "dect2/common/thread_name.h"
@@ -88,6 +89,7 @@ void stopSweep() {
     if (S.th.joinable()) S.th.join();
     S.running = false;
 }
+const dect2::exitstop::AtExit gStop(stopSweep);
 
 void startSweep(App& a) {
     stopSweep();

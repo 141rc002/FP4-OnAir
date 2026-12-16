@@ -1,4 +1,5 @@
 // Small facts about the mode on screen: its name, the antenna it needs, whether its satellite is above the horizon; and the VOR station list.
+#include "dect2/common/exit_stop.h"
 #include "../app.h"
 #include "ease_logic.h"
 #include "dect2/engine/mode_tuning.h"
@@ -26,6 +27,7 @@ struct NavS {
     std::string err;
 };
 NavS& nav() { static NavS n; return n; }
+const dect2::exitstop::AtExit gStop([] { if (nav().th.joinable()) nav().th.join(); });
 std::string navPath() { return plat::dataDir() + "/navaids.csv"; }
 std::string readNavFile() { std::ifstream f(navPath(), std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); }
 

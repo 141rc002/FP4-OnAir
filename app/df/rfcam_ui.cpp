@@ -4,6 +4,7 @@
 // RF camera: the spatial spectrum of the direction finder laid over a picture as a heat map (rfcam.h does the maths). The picture is a built-in
 // demo skyline, a picture or panorama file (reloaded when it changes, so a grabber that rewrites a still gives a live view) or a camera's
 // snapshot URL (JPEG, fetched with curl about once a second). Nothing here talks to a camera or radio: azimuth only, see docs/rf-camera.md.
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/incognito.h"
 #include "../ui/typography.h"
 #include "dect2/common/thread_name.h"
@@ -61,6 +62,7 @@ struct State {
     std::vector<Marker> shown;
 };
 State S;
+const dect2::exitstop::AtExit gStop([] { if (S.th.joinable()) S.th.join(); });
 
 void load() {
     if (S.loaded) return;

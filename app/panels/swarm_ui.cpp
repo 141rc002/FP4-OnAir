@@ -5,6 +5,7 @@
 // channel (swarm_ctl), pooled results and tracks, coordinated scan and memory sync. Off every time the program starts; before it is switched on the
 // exact announcement is shown. The rules and the threat model are in core/include/dect2/net/swarm.h and docs/LAN-SWARM.md.
 // NOT yet compiled in the app (see docs/LAN-SWARM.md, NEEDS BUILD/TEST).
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/incognito.h"
 #include "../app.h"
 #include "../memory/memory_options.h"
@@ -425,6 +426,7 @@ void switchOff(St& s) {
     s.on = false;
     s.pairCode.clear();
 }
+const dect2::exitstop::AtExit gStop([] { St& s = S(); s.host.abort(); if (s.on) switchOff(s); });
 
 std::string groups4(const std::string& c) {
     std::string o;

@@ -3,6 +3,8 @@
 
 // Linux and Windows services. Linux: dialogs through zenity/kdialog, settings in ~/.config/onair/settings.conf.
 // Windows: the standard Open/Save dialogs, settings in %APPDATA%\\OnAir\\settings.conf.
+#include "dect2/common/exit_stop.h"
+#include "dect2/engine/updater.h"
 #include "dect2/common/incognito.h"
 #include "platform.h"
 #include "dect2/net/netgate.h"
@@ -110,16 +112,16 @@ bool fetchUrl(const std::string& url, const std::string& file, const std::string
     si.cb = sizeof si;
     PROCESS_INFORMATION pi{};
     if (!CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return false;
-    if (WaitForSingleObject(pi.hProcess, 15000) != WAIT_OBJECT_0) TerminateProcess(pi.hProcess, 1);
+    DWORD waited = WAIT_TIMEOUT;   // up to 15 s, less when the program is closed
+    for (int i = 0; i < 150 && waited == WAIT_TIMEOUT && !dect2::exitstop::quitting(); i++) waited = WaitForSingleObject(pi.hProcess, 100);
+    if (waited != WAIT_OBJECT_0) TerminateProcess(pi.hProcess, 1);
     DWORD rc = 1;
     GetExitCodeProcess(pi.hProcess, &rc);
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
-    return rc == 0;
+    return waited == WAIT_OBJECT_0 && rc == 0;
 #else
-    auto q = [](const std::string& s) { std::string o = "'"; for (char c : s) { if (c == '\'') o += "'\\''"; else o += c; } return o + "'"; };
-    const std::string cmd = "curl -fsSL --max-time 12 -A " + q(userAgent) + " -o " + q(file) + " " + q(url) + " 2>/dev/null";
-    return system(cmd.c_str()) == 0;
+    return dect2::curlRun({"-fsSL", "--max-time", "12", "-A", userAgent, "-o", file, url}, nullptr, dect2::exitstop::quitting()) == 0;
 #endif
 }
 

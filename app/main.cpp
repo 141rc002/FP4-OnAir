@@ -7,6 +7,7 @@
 #ifdef __linux__
 #include <unistd.h>
 #endif
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/time_source.h"
 #include "dect2/session/mode_adapters.h"
 #include "dect2/session/session_store.h"
@@ -297,6 +298,7 @@ static void shutdownApp(App& app, gfx::Backend* gfxBackend, GLFWwindow* window) 
 #ifndef __EMSCRIPTEN__
     debugReportShutdown();   // the hang watchdog first: shutting down may take longer than a frame
 #endif
+    dect2::exitstop::runAll();   // scans, downloads and checks that panels started end before anything they use goes away
     webshare::stopAll();   // the OnAir Web easy setup's server and tunnel end with the app
     savePrefsFlush();
     plat::prefs().flush();   // anything set since the last write (a retry of a refused write, a key set without a save)

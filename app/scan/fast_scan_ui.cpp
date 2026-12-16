@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // The "Fast scan" scope of the merged Scanner view. See fast_scan_ui.h and docs/fast-scan.md.
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/fastscan/fwsweep.h"
 #include "dect2/fastscan/profile.h"
@@ -343,6 +344,7 @@ void stop() {
     if (S.th.joinable()) S.th.join();
     S.running = false;
 }
+static const dect2::exitstop::AtExit gStop(stop);
 
 void controls(App& a) {
     load();

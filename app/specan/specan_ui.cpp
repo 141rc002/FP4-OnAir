@@ -4,6 +4,7 @@
 // Spectrum analyser screens: the sweep controls (range and presets, resolution, gains, averaging), one wide chart with live, peak-hold
 // and averaged traces or a persistence display, the band allocations in a strip above the chart (height from the font), a hover read-out, a marker and a delta marker,
 // the waterfall of the sweeps below, and CSV export of the current sweep.
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/incognito.h"
 #include "../ui/typography.h"
 #include "dect2/common/thread_name.h"
@@ -122,6 +123,8 @@ void saveAutoPrefs() {
     p.setI("specanAutoSecs", S.autoSecs); p.setI("specanAutoKeep", S.autoKeep); p.setS("specanAutoDir", S.autoDir);
     p.flush();
 }
+
+const dect2::exitstop::AtExit gStop([] { if (S.autoTh.joinable()) S.autoTh.join(); });   // the file being written is finished
 
 // One automatic save: the sweep is copied here, the file is written on a worker thread (the UI keeps running)
 void autoSave(const App& a) {

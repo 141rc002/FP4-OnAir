@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/incognito.h"
 #include "../ui/typography.h"
 #include "voice/radioid_ui.h"
@@ -30,6 +31,7 @@ struct Slot {
     char path[512] = "";
 };
 Slot gSlot[2];
+const dect2::exitstop::AtExit gStop([] { for (Slot& s : gSlot) if (s.th.joinable()) s.th.join(); });
 Slot& slotOf(RadioIdKind k) { return gSlot[k == RadioIdKind::Nxdn ? 1 : 0]; }
 const char* nameOf(RadioIdKind k) { return k == RadioIdKind::Nxdn ? "nxdn" : "dmr"; }
 std::string dirPath() { return plat::dataDir() + "/radioid"; }

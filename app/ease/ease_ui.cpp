@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/incognito.h"
 #include "ease_ui.h"
 #include "dect2/ease/ease.h"
@@ -112,6 +113,7 @@ bool writeAll(const std::string& path, const std::string& data) {
 // Open Repeater download on request: the user's own API key, 30 requests a day per key, so one request per click (up to 3 pages) and a cache
 struct OrJob { std::atomic<bool> busy{false}; std::mutex mu; std::string result, err; bool done = false; std::thread th; };
 OrJob gOr;
+const dect2::exitstop::AtExit gStop([] { if (gOr.th.joinable()) gOr.th.join(); });
 char gKey[96] = {};
 bool gKeyLoaded = false;
 std::string cachedStamp() {
@@ -129,12 +131,11 @@ void orStart(double lat, double lon, std::string key) {
     gOr.th = std::thread([lat, lon, key] {
         std::string all = "[", err;
         const int limit = 100; int total = 0;
-        std::atomic<bool> never{false};
         for (int page = 1; page <= 3; page++) {
             std::string body;
             const int rc = dect2::curlRun({"-sS", "-L", "--max-time", "30", "--max-filesize", "4000000", "--max-redirs", "3", "--proto", "=https", "--proto-redir", "=https",
                                            "-H", "X-API-Key: " + key, "-H", "Accept: application/json", "-w", "\n%{http_code}",
-                                           dect2::ease::openRepeaterSearchUrl(lat, lon, 300, page, limit)}, &body, never);
+                                           dect2::ease::openRepeaterSearchUrl(lat, lon, 300, page, limit)}, &body, dect2::exitstop::quitting());
             const size_t nl = body.rfind('\n');
             const std::string code = nl == std::string::npos ? "" : body.substr(nl + 1);
             if (nl != std::string::npos) body.resize(nl);

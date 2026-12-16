@@ -4,6 +4,7 @@
 // Tools > "nRF24 / ESP32 radio": an ESP32 board (with an nRF24L01+ module on its SPI bus) on a USB serial port as a receiver and, behind the Arm switch,
 // a transmitter. Receive first: nRF24 packets, BLE advertising, WiFi networks / clients / signal / channel load (observation only). Every parameter is under
 // Advanced. The driver is core/src/esp32; the firmware is firmware/esp32. Untested on a real board (docs/ESP32-NRF24-DESIGN.md).
+#include "dect2/common/exit_stop.h"
 #include "app.h"
 #include "../ui/typography.h"
 #include "state/receivers.h"
@@ -47,6 +48,7 @@ struct State {
     bool scanned = false, advOpen = false;
 };
 State S;
+const dect2::exitstop::AtExit gStop([] { if (S.th.joinable()) S.th.join(); });
 
 void say(const std::string& m) { std::lock_guard<std::mutex> l(S.mu); S.msg = m; }
 std::string said() { std::lock_guard<std::mutex> l(S.mu); return S.msg; }

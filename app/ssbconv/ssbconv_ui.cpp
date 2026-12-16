@@ -4,6 +4,7 @@
 // The Conversations window (Decode > Signals in view > Conversations): SSB voice found on the captured span and organised into conversations to listen to. The finding and the
 // grouping are in core/src/ssbconv (docs/SSB-CONVERSATIONS.md); this file is the window, the sample tap, the worker thread, Listen / auto-listen through the
 // Multi-VFO channel (the radio is not retuned while the signal is inside the span), the clip files and the events for the automations / integrations.
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/incognito.h"
 #include "../app.h"
 #include "../ui/window_groups.h"
@@ -39,7 +40,7 @@ struct St {
     sc::Scanner scanner;
     sc::AutoListen autoListen;
     std::unique_ptr<sc::ClipRecorder> rec;
-    std::thread worker;
+    std::thread worker, demoTh;
     std::mutex qmu;
     std::condition_variable qcv;
     std::deque<Block> q;
@@ -153,8 +154,15 @@ void ensureStarted() {
     }
     S.rec.reset(new sc::ClipRecorder(S.clipDir));
     S.worker = std::thread(workerLoop);
-    S.worker.detach();
 }
+
+// both threads end before the state they use goes away
+const dect2::exitstop::AtExit gStop([] {
+    { std::lock_guard<std::mutex> lk(S.qmu); S.stop = true; }
+    S.qcv.notify_all();
+    if (S.worker.joinable()) S.worker.join();
+    if (S.demoTh.joinable()) S.demoTh.join();
+});
 
 // the tap runs on the radio's thread: copy and hand over, drop when the worker falls more than a few seconds behind
 void tapFn(const std::complex<float>* x, size_t n, double rate) {
@@ -194,7 +202,8 @@ void startDemo() {
         S.book.clear(); S.scanner.reset(); S.demo = true; S.demoBusy = true; S.demoNow = 0;
         sc::BookOptions bo = S.book.options(); bo.conversationGapSec = 10; S.book.setOptions(bo);
     }
-    std::thread([] {
+    if (S.demoTh.joinable()) S.demoTh.join();
+    S.demoTh = std::thread([] {
         dect2::setThreadName("ssbconv-demo");
         const sc::synth::Demo d = sc::synth::demo();
         std::vector<sc::cf> iq = sc::synth::make(d.rateHz, d.seconds, d.stations, d.noisePower, 3);
@@ -209,7 +218,7 @@ void startDemo() {
         std::lock_guard<std::mutex> lk(S.mu);
         S.book.tick(t0 + d.seconds);
         S.demoNow = t0 + d.seconds; S.demoBusy = false;
-    }).detach();
+    });
 }
 
 void stopDemo() {

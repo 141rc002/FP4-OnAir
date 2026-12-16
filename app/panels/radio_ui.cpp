@@ -5,6 +5,7 @@
 // correction, direct sampling, notch filters, gain modes, ...), only those the selected radio has. The values live in a.tune.radio, are
 // saved per radio (app_state.cpp: syncRadioSettings / saveRadioSettings) and reach a running radio at once (a retune); one that takes
 // effect when the radio is opened restarts a running receiver. A value set back to its default is dropped, so the driver does what it always did.
+#include "dect2/common/exit_stop.h"
 #include "../app.h"
 #include "../ui/ui_common.h"
 #include "dect2/common/thread_name.h"
@@ -311,6 +312,7 @@ void carrierStop() {
     if (s.th.joinable()) s.th.join();
     s.running = false;
 }
+const dect2::exitstop::AtExit gCarrierStop(carrierStop);
 
 void carrierStart(App& a) {
     CarrierCal& s = carrierCal();

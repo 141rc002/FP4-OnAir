@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
+#include "dect2/common/exit_stop.h"
+#include "dect2/engine/updater.h"
 #include "dect2/common/incognito.h"
 #include "platform.h"
 #include "dect2/net/netgate.h"
@@ -121,9 +123,7 @@ bool decodeImage(const std::string& path, int& w, int& h, std::vector<uint32_t>&
 
 bool fetchUrl(const std::string& url, const std::string& file, const std::string& userAgent) {
     if (!dect2::netgate::urlAllowed(url)) return false;   // incognito
-    auto q = [](const std::string& s) { std::string o = "'"; for (char c : s) { if (c == '\'') o += "'\\''"; else o += c; } return o + "'"; };
-    const std::string cmd = "curl -fsSL --max-time 12 -A " + q(userAgent) + " -o " + q(file) + " " + q(url) + " 2>/dev/null";
-    return system(cmd.c_str()) == 0;
+    return dect2::curlRun({"-fsSL", "--max-time", "12", "-A", userAgent, "-o", file, url}, nullptr, dect2::exitstop::quitting()) == 0;
 }
 
 static bool postImpl(const std::string& url, const std::string& json, const std::string& userAgent, std::string* reply) {

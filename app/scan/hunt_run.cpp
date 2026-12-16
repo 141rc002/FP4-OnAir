@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
+#include "dect2/common/exit_stop.h"
 #include "hunt_run.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/fastscan/handoff.h"
@@ -270,6 +271,7 @@ void stop() {
     S.learn.save(plat::dataDir(), S.locKey, radioKeyOf(S.dev));
     finishHit();
 }
+static const dect2::exitstop::AtExit gStop([] { if (S.active.load() || S.th.joinable()) stop(); });
 
 void tick(App& a) {
     if (!S.active.load()) return;

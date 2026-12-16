@@ -3,6 +3,7 @@
 
 // Mesh (LoRa) mode entry: the screen state, the mode's tick, and the entry points the shell calls (tab, list, receiver,
 // panels, status, summary, tuner, decoder, synth, meters). The tables, views, LoRaWAN screens and settings are in the other mesh_*.cpp.
+#include "dect2/common/exit_stop.h"
 #include "adsb/records_ui.h"
 #include "mesh_internal.h"
 #include "ui/topo_view.h"
@@ -22,6 +23,7 @@ using namespace meshui;
 namespace meshui {
 
 State S;
+static const dect2::exitstop::AtExit gStop([] { if (S.mcThread.joinable()) S.mcThread.join(); });
 
 bool live(const App& a) { return a.rx.standard == 21; }
 
