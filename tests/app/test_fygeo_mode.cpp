@@ -49,7 +49,7 @@ int main() {
         CHECK(has(ui, m.ui), "%s not defined", m.ui);
         CHECK(t && t->minSampleRate > 0 && t->sampleRate >= t->minSampleRate && t->defMhz > 1600 && t->defMhz < 1720, "%s: tuning numbers", m.id);
     }
-    CHECK(has(eng, "case 233: case 234: case 235: rxFy_.reset(); break;"), "engine reset");
+    CHECK(has(eng, "case 233: case 234: case 235: f(rxFy_); break;"), "engine reset");
     CHECK(has(eng, "else if (a >= 233 && a <= 235) rxFy_.feed(x, n);"), "engine feed");
     CHECK(has(place, "case 233: case 234: case 235: rxFy_.setLink(fygeoLinkOfActive(a, rxFy_.lritSatellite())); rxFy_.configure(r); break;"), "engine configure");
     CHECK(has(place, "case 233: case 234: case 235: rxFy_.setLink(fygeoLinkOfActive(a, rxFy_.lritSatellite())); off(rxFy_); break;"), "engine place");

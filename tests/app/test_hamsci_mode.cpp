@@ -34,7 +34,7 @@ int main() {
         CHECK(has(modes, "case " + std::to_string(fam + 2) + ": return makeHamsciSynth(cfg, sampleRate, " + std::to_string(k) + ")"), "synth case %d", fam + 2);
         CHECK(has(modes, "case " + std::to_string(fam + 1) + ":"), "summary case %d", fam + 1);
         CHECK(has(place, "case " + std::to_string(fam + 1) + ": rxHs_[" + std::to_string(k) + "].configure(r)"), "configure case %d", fam + 1);
-        CHECK(has(eng, "case " + std::to_string(fam + 1) + ": rxHs_[" + std::to_string(k) + "].reset()"), "reset case %d", fam + 1);
+        CHECK(has(eng, "case " + std::to_string(fam + 1) + ": f(rxHs_[" + std::to_string(k) + "])"), "reset case %d", fam + 1);
         CHECK(has(nums, "| " + std::to_string(fam) + " | " + std::to_string(fam + 2) + " | " + std::to_string(fam + 1) + " | " + std::to_string(fam + 1) + " |"), "number table row %d", fam);
         CHECK(dect2::hamsciKindOfFamily(fam) == k && dect2::hamsciKindOfStd(fam + 2) == k && dect2::hamsciKindOfActive(fam + 1) == k, "kind lookup %d", k);
     }

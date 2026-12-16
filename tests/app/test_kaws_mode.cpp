@@ -93,7 +93,7 @@ int main() {
     need("core/src/engine/engine_telemetry.cpp", telemetry, "case 134: return pollStd(rxKaws_, 134, t, seqs[136]");
     const std::string engine = readSource("core/src/engine/engine.cpp");
     need("core/src/engine/engine.cpp", engine, "else if (a == 134) rxKaws_.feed(x, n);");
-    need("core/src/engine/engine.cpp", engine, "case 134: rxKaws_.reset(); break;");
+    need("core/src/engine/engine.cpp", engine, "case 134: f(rxKaws_); break;");
     const std::string place = readSource("core/src/engine/engine_place.cpp");
     need("core/src/engine/engine_place.cpp", place, "case 134: rxKaws_.configure(r); break;");
     need("core/src/engine/engine_place.cpp", place, "case 134: off(rxKaws_); break;");

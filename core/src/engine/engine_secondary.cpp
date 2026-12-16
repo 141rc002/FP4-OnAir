@@ -154,6 +154,8 @@ bool Engine::startSecondaryLocked(bool keep) {
                 if (k >= 2) want = rate_.load() / k;
             }
             secRate_ = rate_.load() > want * 1.001 ? want : rate_.load();
+            ensureReceiver(a, false);   // its callbacks and clocks: start() set up the first mode only
+            ranAt_[a] = resets_.load();
             configureReceiver(a, secRate_.load());
             muteReceiver(a, !secSound_.load());   // the first mode keeps the speakers unless the second is asked to play
             resetReceiver(a);   // the first mode does not use it, the second thread is not running yet

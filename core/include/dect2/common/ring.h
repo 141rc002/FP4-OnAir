@@ -20,6 +20,15 @@ namespace dect2 {
 
 using cf32 = std::complex<float>;
 
+// Samples the engine's ring holds for a radio at `rate` samples/s: a power of two of at least 1.5 s up to 11 Msps, 0.8 s at 20 Msps and 0.6 s at 56.
+// 1 M samples (8 MB) at least: files and sound cards write in pieces and may start slowly. It was 16 M (128 MB) at every rate.
+inline size_t ringCapacityFor(double rate) {
+    const size_t top = rate > 32e6 ? size_t(1) << 25 : size_t(1) << 24;
+    size_t n = size_t(1) << 20;
+    while (n < top && (double)n < rate * 1.5) n <<= 1;
+    return n;
+}
+
 class IqRingCpp {
 public:
     explicit IqRingCpp(size_t capacityPow2 = 1u << 24) : buf_(capacityPow2), mask_(capacityPow2 - 1) {}

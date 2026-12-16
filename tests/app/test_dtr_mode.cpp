@@ -30,7 +30,7 @@ int main() {
     const std::string modes = readFile("core/src/engine/modes.cpp");
     CHECK(has(modes, "dtrTuning()") && has(modes, "case 914: return makeDtrSynth") && has(modes, "case 913: return dtrSummary"), "modes.cpp wiring");
     const std::string eng = readFile("core/src/engine/engine.cpp");
-    CHECK(has(eng, "if (a == 913) { rxDtr_.feed(x, n); return; }") && has(eng, "case 913: rxDtr_.reset(); break;"), "engine feed and reset");
+    CHECK(has(eng, "if (a == 913) { rxDtr_.feed(x, n); return; }") && has(eng, "case 913: f(rxDtr_); break;"), "engine feed and reset");
     CHECK(has(readFile("core/src/results/engine_results.cpp"), "DECT2_RESULT_SLOT(\"dtr\", 913, rxDtr_)"), "results slot");
     CHECK(has(readFile("docs/MODE-NUMBERS.md"), "| Motorola DTR (900 MHz FHSS) | 912 | 914 | 913 | 912 |"), "numbers table");
     std::printf(fails ? "dtr mode: %d FAILED\n" : "dtr mode: all passed\n", fails);

@@ -995,7 +995,7 @@ private:
     uint64_t logP1Count_ = 0;
     int logS1_ = -1, logS2_ = -1, logGi_ = -2, logState_ = -1, logFrameSyms_ = 0;
 
-    IqRing ring_;
+    IqRing ring_{size_t(1) << 16};   // start() sizes it by the rate (ringCapacityFor)
     std::mutex primeMu_;
     std::vector<std::complex<float>> prime_;   // primeIq(): taken by the analysis loop before the ring
     // CPU accounts (cpu_meter.h): "rx<N> front" (the sample path), "rx<N> spectrum", "rx<N> decoder", "rx<N> second"; made from receiverId_
@@ -1304,6 +1304,16 @@ private:
     int64_t rxRestartLogNs_ = 0;
     void noteReceiverFault(int a, const char* what);
     void resetReceiver(int a);
+    template <class F> void visitReceivers(int a, F&& f);   // the receivers active standard a feeds (engine.cpp)
+    void wantReceivers();                     // start(): which receivers it sets up
+    void ensureReceiver(int a, bool first);   // sets up one that start() left out; under secFeedMu_
+    void freshenReceivers();
+    bool keepsOverRetune(const void* r) const;
+    template <class R> bool wants(const R& r) const { for (const void* w : wanted_) if (w == &r) return true; return false; }
+    std::vector<const void*> wanted_;         // the receivers being set up (start(), ensureReceiver())
+    std::vector<int> wideReady_;              // the wide-span banks set up
+    std::map<int, uint64_t> ranAt_;           // active standard -> resets_ when its receiver was last reset or run
+    bool ensuring_ = false;
     // the report of the receiver of active standard a for the modes from DVB-S on: 1 = a new one in t, 0 = none new, -1 = not one of them
     int pollMode(int a, RxTelemetry& t, uint64_t* seqs);
     // the second mode (setSecondary): the queue to its thread, the receiver's placement in the capture
