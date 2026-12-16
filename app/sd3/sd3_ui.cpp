@@ -296,7 +296,6 @@ template<int P> void meters(const App& a, std::vector<ModeMeter>& out) {
     out.push_back({"FRAMES", "%.0f", (double)t.blocksOk, 0, 5000, t.state >= 3 ? 1 : 0});
 }
 
-template<int P>
 template<int P> constexpr ModeUi makeUi() {
     return ModeUi{.sideTitle = "FRAMES", .tabName = "Frames", .tabIcon = Ic::Camera, .tab = tab<P>, .receiver = receiver<P>, .list = list<P>, .panels = panels<P>,
                   .status = status<P>, .summary = summary<P>, .tuner = tuner<P>, .meters = meters<P>};

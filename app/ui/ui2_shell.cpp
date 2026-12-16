@@ -14,6 +14,8 @@
 #include "dect2/dsp/baseband_filter.h"
 #include "ui2_internal.h"
 #include "menu_groups.h"
+#include "panel_layout.h"
+#include "typography.h"
 #include "../general/general_panels.h"
 #include "../state/listen_freq.h"
 #include "../memory/memory_options.h"
