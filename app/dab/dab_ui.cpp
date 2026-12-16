@@ -759,8 +759,7 @@ void dabStations(App& a) {
         }
         const ImVec2 p = ImGui::GetCursorScreenPos();
         const float cw = ImGui::GetContentRegionAvail().x;
-        if (!pal::dev()) icons::draw(Ic::Radio, ImVec2(p.x + cw * 0.5f, p.y + 28), 36.f, cur >= 0 ? pal::remap(IM_COL32(120, 200, 255, 255)) : IM_COL32(70, 80, 92, 255));
-        ImGui::Dummy(ImVec2(1 * gUi, (pal::dev() ? 6 : 52) * gUi));
+        ImGui::Dummy(ImVec2(1 * gUi, 6 * gUi));
         const ImVec2 ts = ImGui::CalcTextSize(name.c_str());
         ImGui::SetCursorPosX(std::max(0.f, (cw - ts.x) * 0.5f));
         ImGui::TextUnformatted(name.c_str());
@@ -778,7 +777,7 @@ void dabRadioTab(App& a) {
     if (ens.services.empty()) { { ImGui::PushTextWrapPos(0); ImGui::TextDisabled(a.engine.running() ? "waiting for the ensemble information (a second or two)..." : "start the receiver on a DAB channel (5A to 13F)"); ImGui::PopTextWrapPos(); } return; }
     ImGui::AlignTextToFramePadding();
     ImGui::PushFont(a.ui, 20.f);
-    ImGui::TextColored(pal::dev() ? pal::accent() : ImVec4(0.55f, 0.80f, 1.f, 1), "%s", ens.label.empty() ? "DAB ensemble" : ens.label.c_str());
+    ImGui::TextColored(pal::accent(), "%s", ens.label.empty() ? "DAB ensemble" : ens.label.c_str());
     ImGui::PopFont();
     {   // what does not fit goes on the next line (a narrow tab)
         char info[64]; snprintf(info, sizeof info, "%zu stations   ensemble id %04X", ens.services.size(), ens.eid);

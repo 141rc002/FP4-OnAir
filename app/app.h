@@ -302,34 +302,22 @@ struct App {
     bool isdbtMode = false;   // ISDB-T (family 4)
     bool dabMode = false;     // DAB / DAB+ (family 2)
     bool fmMode = false;      // FM radio (family 5)
-    bool newUi = true;        // the new interface (ui2.cpp) instead of the classic one (View > Classic interface)
-    bool dockOn = false;      // View > Docking: the new interface's panels and floating windows dock into a layout (ui2_dock.cpp); off = floating as before
+    bool dockOn = false;      // View > Docking: the panels and floating windows dock into a layout (ui2_dock.cpp); off = floating as before
     struct FamGain { int lna = 32, vga = 34; bool amp = false, known = false; } famGain[kNumSlots];   // the radio gains remembered for each mode
     double famFreq[kNumSlots] = {};  // the frequency each of the modes added after FM was last tuned to (0 = never)
     std::string modeHidden, modeHiddenGroups, modeFavs;   // Mode > Modes shown...: the modes and groups left out of the lists, and the favourites, by name, separated by |
     std::string modeRecent;      // the Mode Browser's Recent tab: names separated by |, most recent first
     bool modeFavsOnly = false;   // list only the favourites (and the active mode)
     bool modeVisOpen = false;    // the Modes shown window
-    std::string modeGroupsOpen;   // the mode list groups left unfolded, by name, separated by |
-    int uiVariant = 0;        // layout of the new interface: 0 sidebar (the default), 1 scope, 2 tiles, 3 faceplate, 4-6 scope children, 7 panel
-    bool lookNotice = false;  // 3.2: moved from the old default look to Dev A: a one-time notice with a way back (not saved; "lookNoticeDone" is)
     bool touchNarrow = false; // 5.2: touchUi is on only because the window is narrow (touch_logic.h narrowTouch); not saved, off again when wide
     bool touchUi = false;     // the touch interface (ui/touch.h): big targets, a bottom dock, full-screen picker and sheets; Settings > Touch interface, --touch
     float touchScale = 1.35f; // the touch interface's own text scale, on top of uiTextScale: 1.0 .. 2.0
     int touchSize = 2;        // the touch interface's control size (#139): 0 Small .. 4 Extra large, 2 = the size it always had (ui/touch_logic.h)
     float uiTextScale = 1.f;  // View > Text size: 0.8 .. 2.0, on top of the display scale (Ctrl +, Ctrl -, Ctrl 0)
-    float splitSide = 0, splitRight = 0, splitBottom = 0, splitDock = 0, splitBot2 = 0;   // dragged panel sizes in unscaled points (0 = automatic): sidebar, instruments, lower row; scope layout: instruments, lower row
-    int uiTheme = 3;          // its palette: 0 terminal, 1 instrument, 2 mono, 3 Dev A (graphite), 4 Dev B (terminal green)
-    int devViewMenu = 0;          // dev: --viewmenu (1) or --viewmenu2 (2, with the Layout submenu): a hidden shot with the View menu open
+    float splitSide = 0, splitRight = 0, splitBottom = 0;   // dragged panel sizes in unscaled points (0 = automatic): the settings, the data column, its list
+    int devViewMenu = 0;          // dev: --viewmenu (1) or --viewmenu2 (2, with its first submenu): a hidden shot with the View menu open
     bool kitGallery = false;      // dev: --kitgallery
-    bool layoutUnified = true;    // Settings > Display > Layout: Unified = spectrum and waterfall always above the decoded views (main_tabs.cpp); off = Classic tabs
-    bool sideCollapsed = false;   // Unified layout: the left controls panel is a thin icon rail
-    int uniSide = 3;              // Unified layout on a wide window: 0 automatic, 1 spectrum above, 2 spectrum on the left, 3 Receiver (5.2 default: spectrum in the
-                                  // middle, the decoded views and the mode's list in one column on the right; spectrum above on a narrow window)
-    bool layoutNotice = false;    // 5.2: an older install moved to the Receiver layout: a one-time notice with a way back (not saved; "layout52" is)
-    std::string uniSplit;         // Unified layout: per mode "family=share,collapsed;..." (remembered splitter positions)
-    bool fitPanels = true;        // View > Fit panels to their content: the sidebar layout sizes the list and the lower row to what they show (ui/overview_layout.h)
-    std::string panelSizes;       // per mode "family=rightW,bottomH;..." in unscaled points (0 = automatic): the sizes dragged in that layout
+    std::string uniSplit;         // per mode "family=share,collapsed;..." (remembered splitter positions)
     std::string uiLang;       // the interface language chosen in View > Language ("de", "lt" ...), empty: the system's
     int dtmbBwMhz = 8;        // DTMB channel width: 8 MHz (China, Hong Kong), 6 MHz (Cuba)
     bool dtmbAuto = true;     // DTMB: the channel width is measured from the spectrum; picking one below turns it off
@@ -391,7 +379,7 @@ struct App {
     dect2::ShareConfig share; // "Share my radio": the rtl_tcp server (off by default; feeds_ui.cpp), saved with the preferences
     dect2::PskReporterConfig pskr;   // PSK Reporter spots (off by default; feeds_ui.cpp), saved with the preferences
     dect2::WsprNetConfig wsprNet;    // WSPRnet spots (off by default; feeds_ui.cpp), saved with the preferences
-    bool highContrast = false; // View > Theme > High contrast: black, white and yellow, thick outlines, dim text lifted to 7:1 (ui2.cpp, main.cpp); wins over lightUi
+    bool highContrast = false; // View > Brightness > High contrast: black, white and yellow, thick outlines, dim text lifted to 7:1 (ui2.cpp, main.cpp); wins over lightUi
     bool lightUi = false;     // View > Light: every colour drawn with its lightness turned over (dark on white), hues kept (main.cpp)
     int family = 68;           // 68 DVB, 1 ATSC, 2 DAB, 3 ATSC 3.68, 4 ISDB-T, 5 FM, 6 DVB-S/S2, 7 DTMB, 8 analog TV, 9 DMR, 168 DRM, 11 ADS-B, 12 GNSS, 13 radiosonde, 14 AIS, 15 marine, 16 ACARS, 17 Inmarsat-C, 18 Inmarsat Aero, 19 Iridium, 268 mesh, 21 HD Radio, 22 CDR, 23 pagers, 24 APRS / packet, 25 HF digital, 26 airband, 27 VDL Mode 2, 28 ISM sensors, 368 VOR / ILS, 31 M17, 33 D-STAR, 34 CW, 35 HFDL, 36 PSK31, 37 JS8Call, 42 spectrum analyser, 38 NXDN, 468 DVB-C, 45 dPMR, 44 Orbcomm, 43 Mode S uplink, 46 TETRA, 49 HF ALE, 47 MAC, 48 radio astronomy, 568 P25, 51 Bluetooth LE, 52 ionospheric sounders, 53 QO-16868, 54 Wi-Fi networks, 55 general receiver, 61 CubeSat telemetry, 64 HRPT / AHRPT (6 and up: see ModeUi; engine standard code = family + 2)
     int sub = 0;              // 1 .. kNumSubModes: the protocol entry (dect2::subModes() index + 1) of HF digital, mesh, pagers, marine or VOR / ILS; 0 none
@@ -747,7 +735,7 @@ extern int gSpaceClaimFrame;
 ImVec2 fitButton(const char* label, float minW);
 // a combo box of translated items: each item is marked with N_() where it is written and passed through tr() here
 bool comboTr(const char* label, int* v, std::initializer_list<const char*> items);
-// the interface language: menu items (View > Language) or a small button with a list (the classic interface); both save the choice
+// the interface language: menu items (View > Language) or a small button with a list (the settings window); both save the choice
 void languageMenuItems(App& a);
 void languageButton(App& a);
 void setUiLanguage(App& a, const std::string& code);   // empty: the system's language
@@ -785,9 +773,8 @@ void cellMapTowers(const dect2::CellTelemetry& t, std::vector<MapCellTower>& out
 void mapWindow(App& a);                             // map_ui.cpp: Decode > Map (a.mapOpen): coordinates, Maidenhead locators, distance and bearing
 void propagationWindow(App& a);                     // prop_ui.cpp: Analyse > Propagation (a.propOpen): Simple / Advanced coverage prediction (prop_adv.cpp)
 void menuAccelOpen(int menu, const char* popupId);  // ui2_shell.cpp: call just before BeginMenu: opens that top-level menu when its Alt+letter (menugroups::TopMenu) was pressed this frame (#596)
-void mapSendServerMenu(App& a);                     // map_send.cpp: Server menu (opt-in public map)
+void mapSendServerMenu(App& a, bool menuOpen);      // map_send.cpp: Tools > Server (opt-in public map); menuOpen false: only its pop-ups
 void antennaDesignerWindow(App& a);                 // antd_ui.cpp: Analyse > Antenna designer (a.antdOpen): templates, wires, SWR, pattern, optimiser
-void mapSendButton(App& a);                         // classic interface: the same choice as a button
 void mapSendTick(App& a);                           // POST current decoded positions when opted in
 bool mapPauseForTransmit(App& a);                   // turn the map connection off before the radio is keyed; true if it was on
 void mapTransmitAbort(App& a);                      // the radio did not start: put the connection back if it was on
@@ -828,7 +815,7 @@ void memoryDev(int what);                          // memory_ui.cpp: --memdev (s
 void memoryQuickBar(App& a);                       // memory_lists_ui.cpp: the starred memories of the switched-on lists as one row of buttons (every mode)
 void memoryToolbarButton(App& a);                  // memory_ui.cpp: the same quick list as a small "M" button with a pop-up (the classic toolbar)
 void serverToolItems(App& a);                       // ui2_shell.cpp: the Feeds and network submenu of the Server menu (data feeds, EchoLink, Wireshark, LAN swarm, Integrations)
-void memoryMenu(App& a, bool altE = true);                           // memory_ui.cpp: the "M" menu of the menu bar: open, store, the favourites and the ten most recent
+void memoryMenu(App& a);                           // memory_ui.cpp: the "M" menu of the menu bar: open, store, the favourites and the ten most recent
 double generalListenHz(const App& a);
 void generalSetListenHz(App& a, double hz);       // general_ui.cpp: move the listening frequency (SDR++: the VFO inside the captured band, else the radio)
 void amFindPanel(App& a);                    // am_find_ui.cpp: find the AM signals of the span, listen, Auto
@@ -1143,7 +1130,7 @@ void rotatorPassEnd();                         // pass over or tracking cancelle
 // The transmitter (tx_ui.cpp): independent of the receivers, with its own radio. The state is not an App's; transmitting is never saved.
 struct ModeDef;
 bool& txViewFlag();                // the RX / TX switch: true = TX view (never saved: the program opens in RX view)
-void txViewSwitch(App& a);         // the slider at the top left of both interfaces
+float txViewSwitch(App& a, float rowH);   // Receive / Transmit / Ham / Scan in the menu row; returns its width
 bool& hamViewFlag();               // the Ham view (third choice of the switch, exclusive with TX)
 bool& scanViewFlag();              // the Scan view (fourth choice; app/scan/scan_view.cpp); app/ui/view_switch.h keeps exactly one view
 void hamPanel(App& a);             // app/ham/ham_ui.cpp
@@ -1236,8 +1223,6 @@ void sourceOptions(App& a);
 bool sourceOptionsOpen(const App& a);   // synthetic, a file not playing, or a sound card
 void statusBar(App& a);
 void gainControl(App& a);
-void standardSwitch(App& a, float reserve = 0);   // reserve: the width the caller keeps free right of it (0: 150 px)
-extern float gSwitchWidth;
 // The receiver modes (mode_table.cpp). Adding a mode is one row there.
 // subId: one protocol of a shared receiver (dect2::subModes()), a mode of its own with its own settings, decoder and views
 struct ModeDef { int family; const char* name; int group; ImU32 col; const char* blurb; const char* tip; const char* sub; ImVec4 accent; const char* subId = nullptr; const char* keys = nullptr;
@@ -1351,7 +1336,7 @@ inline float specDefaultHi() { const double lo = plat::prefs().getD("specDefLo",
 void startReceiver(App& a);     // what the Start button does
 double audioViewOffsetHz(const App& a);   // a sound card in a Real mode with the audio-range view: where the spectrum's centre lies from the dial (else 0)
 void applyAudioSettings(App& a);   // the sound-card options into a.tune.radio (toolbar_source.cpp)
-enum TbPart { TbSource = 1, TbFreq = 2, TbTuner = 4, TbGain = 8, TbDecoder = 16, TbAll = 31 };
+enum TbPart { TbSource = 1, TbRate = 2, TbTuner = 4, TbGain = 8, TbDecoder = 16 };   // source, sample rate, the mode's tuner, gain, the mode's decoder settings
 void bbfSyncPrefs();   // toolbar.cpp: once, the saved baseband filters into the registry the receivers read (dsp/baseband_filter.h)
 void toolbarParts(App& a, int mask, bool vertical);   // pieces of the top bar, for the sidebar of the new interface
 void receiverGlance(App& a, float w, float h);       // analysis_tabs.cpp: a few key/value lines about the receiver
@@ -1374,7 +1359,7 @@ void wbDevSelect(double t0Sec, double t1Sec, double f0Hz, double f1Hz);
 void wbDevDemod(int kind, double baud, bool runMeasure, bool runDemod);
 void mainTabs(App& a);          // the tab bar with the tabs that fit the current mode (main.cpp)
 void decoderColumn(App& a);     // 5.2 Receiver layout: the mode's tabs without the spectrum (the shell draws it), for the right column (main_tabs.cpp)
-void drawShell2(App& a, ImVec2 disp);   // ui2.cpp: the new interface (its parts: ui2_theme.cpp, ui2_widgets.cpp, ui2_shell.cpp, ui2_faces.cpp)
+void drawShell2(App& a, ImVec2 disp);   // ui2.cpp: the main window (its parts: ui2_theme.cpp, ui2_widgets.cpp, ui2_shell.cpp)
 void applyUiTheme(App& a);              // ui2.cpp: classic or new colours and shapes
 // ui2_dock.cpp: docking of the new interface (View > Docking; issue #242)
 bool dockActive(const App& a);          // docking is on and usable (new interface, touch interface off)
@@ -1394,6 +1379,7 @@ std::string widthText(double mhz);   // "7 MHz", "1.536 MHz", "12.5 kHz"
 void channelWidthPopup(App& a);      // automatic or manual where the mode allows, otherwise what fixes the width
 void panoramaStrip(App& a);                      // panorama_ui.cpp: the 5/10/20 MHz overview strip above the spectrum (#658), when it is on
 void panoramaButton(App& a, ImVec2 p, float w);  // panorama_ui.cpp: the one button that turns it on (a radio below 10 Msps only)
+void plotInfoLine(App& a, float foldW);   // the line over the spectrum: span, RBW, peak, cursor; foldW is kept free at its right end
 void spectrumWaterfall(App& a, float& frac, bool drag);   // the spectrum on top of the waterfall, one panel
 void specFreqViewUpdate(const App& a);                                     // plots.cpp: keep linked frequency pan/zoom in sync with the radio
 void specFreqViewGet(double& loMhz, double& hiMhz);

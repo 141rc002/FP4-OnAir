@@ -152,38 +152,10 @@ static void toolbarSource(App& a, bool vertical, bool running) {
     }
 }
 
-// the frequency box (typed or scrolled) and the sample-rate control beside it
-static void toolbarFreq(App& a, bool vertical, bool& retune) {
-    if (!vertical) vSeparator();
-    ImGui::TextDisabled("%s", tr("FREQ"));
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", a.devices[a.devIdx].isAudio()
-        ? tr("Dial frequency the decoder should assume (the sound card is not tuned)")
-        : tr("Centre frequency"));
-    ImGui::SameLine(0, 5 * gUi);
-    ImGui::SetNextItemWidth(110 * gUi);
-    ImGui::InputDouble("##freq", &a.freqMhz, 0, 0, "%.3f MHz");
-    if (ImGui::IsItemHovered() && !ImGui::IsItemActive() && ImGui::GetIO().MouseWheel != 0) {   // scroll the frequency: 100 kHz a notch, Shift 1 MHz, Ctrl 1 kHz
-        ImGuiIO& io = ImGui::GetIO();
-        static float wheelAcc = 0;
-        wheelAcc += io.MouseWheel;
-        const int steps = (int)wheelAcc;
-        if (steps != 0) {
-            const double stepMhz = io.KeyShift ? 1.0 : io.KeyCtrl ? 0.001 : 0.1;
-            a.freqMhz = std::max(0.0, a.freqMhz + steps * stepMhz);
-            wheelAcc -= (float)steps;
-            retune = true;
-        }
-        io.MouseWheel = 0;
-    }
-    if (!std::isfinite(a.freqMhz) || a.freqMhz < 0) a.freqMhz = 0;   // the only guard: no radio takes a negative frequency (any other value is passed on as typed)
-    if (ImGui::IsItemDeactivatedAfterEdit()) retune = true;
-    if (vertical) sampleRateControl(a); else { ImGui::SameLine(0, 10 * gUi); sampleRateControl(a); }   // the sample rate, next to the frequency
-}
-
 // the mode's own tuner controls, or the channel bandwidth / DAB channel / FM station box
-static void toolbarTuner(App& a, int mask, bool vertical, bool& retune, const ModeUi* mu) {
-    if (mu) { if (mu->tuner) { if (!vertical && (mask & TbFreq)) flowNext(10 * gUi); mu->tuner(a, retune); } } else {
-    if (!vertical && (mask & TbFreq)) flowNext(10 * gUi);   // one bar: the groups wrap in a narrow window
+static void toolbarTuner(App& a, bool vertical, bool& retune, const ModeUi* mu) {
+    if (mu) { if (mu->tuner) { if (!vertical) flowNext(10 * gUi); mu->tuner(a, retune); } } else {
+    if (!vertical) flowNext(10 * gUi);   // one bar: the groups wrap in a narrow window
     ImGui::TextDisabled("%s", tr(a.dabMode ? "CH" : a.fmMode ? "FM" : "BW"));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(a.dabMode ? "DAB channel" : a.fmMode ? "FM station" : "Channel bandwidth"));
     ImGui::SameLine(0, 5 * gUi);
@@ -249,7 +221,6 @@ static void toolbarGain(App& a, bool vertical, bool running, bool& retune) {
     const DeviceInfo& curDev = a.devices[a.devIdx];
     const bool isHw = curDev.isRadio();
     const bool generic = curDev.isGeneric();
-    if (!a.newUi) vSeparator();   // the new interface starts the gain controls on a second row
     ImGui::BeginDisabled(!isHw);
     if (vertical) panel::subHeading(tr("Level"));
     if (!vertical) { ImGui::TextDisabled("%s", tr("GAIN")); ImGui::SameLine(0, 5 * gUi); }
@@ -348,28 +319,6 @@ static void toolbarGain(App& a, bool vertical, bool running, bool& retune) {
         if ((a.family == 12 || a.family == 150) && !a.tune.biasTee) helpHint(tr("GNSS antennas"), tr("Most GNSS antennas are active and need this on."));
     }
     if (vertical) radioSettingsUi(a, true);   // radio_ui.cpp: the selected radio's own settings (frequency correction, notch filters, ...); a one-line bar has its button elsewhere
-}
-
-// the Start / Stop button of the classic interface
-static void toolbarStartStop(App& a, bool running) {
-    vSeparator();
-    if (!running) {
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.10f, 0.42f, 0.28f, 1)); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.14f, 0.56f, 0.36f, 1));
-        const bool startClicked = iconButton(Ic::Play, tr("Start"), IM_COL32(40, 70, 82, 255), IM_COL32(56, 94, 110, 255)) || a.wizStart;
-        a.wizStart = false;
-        ImGui::PopStyleColor(2);
-        if (startClicked) startReceiver(a);
-    } else {
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.16f, 0.16f, 1)); ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.70f, 0.22f, 0.22f, 1));
-        const bool stopClicked = iconButton(Ic::Stop, tr("Stop"), IM_COL32(112, 48, 48, 255), IM_COL32(146, 62, 62, 255));
-        ImGui::PopStyleColor(2);
-        if (stopClicked) a.engine.stop();
-    }
-    flowNext(8 * gUi);
-    memoryToolbarButton(a);   // the quick list of the memories (app/memory)
-    flowNext(8 * gUi);
-    presetsapp::toolbarButton(a);   // per-mode presets (app/state/presets_app.cpp)
-    memoryQuickBar(a);        // the starred memories in one row
 }
 
 // the decoding backend: CPU, GPU or Auto (the DVB-T2 and ATSC 3.0 LDPC, the DVB-T and ISDB-T Viterbi)
@@ -499,7 +448,6 @@ void toolbarParts(App& a, int mask, bool vertical) {
     bool running = a.engine.running();
     bool retune = false;
     ImGui::AlignTextToFramePadding();
-    if (!a.newUi) { ImGui::TextColored(pal::accent(), "%s", tr("ONAIR")); ImGui::SameLine(0, 16 * gUi); }
     if (mask & TbSource) toolbarSource(a, vertical, running);
 
 
@@ -509,21 +457,15 @@ void toolbarParts(App& a, int mask, bool vertical) {
     // whose full scale is the reference level: a signal far below it is the normal case, not a converter that sees nothing
     setAdcLevelCompensated(curDev.board == "airspyhf" || curDev.board == "signalhound");
 
-    if (mask & TbFreq) toolbarFreq(a, vertical, retune);
+    if (mask & TbRate) { sampleRateControl(a); if (!vertical) flowNext(10 * gUi); }
     const ModeUi* mu = modeUi(a.family);
-    if ((mask & TbTuner) && !(mask & TbFreq)) {   // the side panels: the frequency is in the top bar, the sample rate heads the tuner
-        sampleRateControl(a);
-        if (!vertical) flowNext(10 * gUi);
-    }
-    if (mask & TbTuner) toolbarTuner(a, mask, vertical, retune, mu);
+    if (mask & TbTuner) toolbarTuner(a, vertical, retune, mu);
 
     if (mask & TbTuner) secondModeControl(a, vertical);
     if (mask & TbTuner) { if (!vertical) flowNext(10 * gUi); freqdbKnownCombo(a, vertical ? -1.f : 170 * gUi); }
 
     if (mask & TbGain) toolbarGain(a, vertical, running, retune);
-    if (a.newUi && (mask & TbGain)) presetsapp::toolbarButton(a);   // the classic bar has it beside the Start button
-
-    if (!a.newUi) toolbarStartStop(a, running);   // the new interface has its Start button in the side rail
+    if (mask & TbGain) presetsapp::toolbarButton(a);
 
     if ((mask & TbDecoder) && (a.family == 0 || a.family == 3 || a.family == 4)) toolbarCompute(a, vertical, running);   // DVB-T2 / ATSC 3.0 (LDPC), DVB-T / ISDB-T (Viterbi)
     if ((mask & TbDecoder) && a.family == 0) toolbarStandard(a, vertical);   // the other families have one standard each: nothing to choose
@@ -557,8 +499,6 @@ void toolbarParts(App& a, int mask, bool vertical) {
     }
 
 }
-
-void toolbar(App& a) { toolbarParts(a, TbAll, false); }
 
 static double dialMhzFromAbs(const App& a, double absMhz) {
     const ModeTuning* mt = a.family >= 6 ? modeTuning(a.family + 2) : nullptr;

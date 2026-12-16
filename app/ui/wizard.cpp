@@ -285,7 +285,7 @@ void doneStep(App& a) {
     ImGui::TextDisabled("%s", tr("Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them)."));
     ImGui::Unindent(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x);
     ImGui::Spacing();
-    ImGui::TextDisabled("%s", tr("Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look."));
+    ImGui::TextDisabled("%s", tr("Change any of this at any time: Help > Run setup again, Tools > Modes shown, View > Language."));
 }
 
 void helpButton() {

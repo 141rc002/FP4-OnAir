@@ -1,5 +1,5 @@
 # The click-through test of the real app (docs/UI-DRIVE.md): every mode opened, every search box typed into, the buttons pressed, in
-# the new, classic and touch interfaces. A crash, a hang or a mode that does not open fails it. Linux on every run; macOS when asked
+# the desktop and touch interfaces. A crash, a hang or a mode that does not open fails it. Linux on every run; macOS when asked
 # (the Windows and macOS release packages are also driven by release.yml).
 #   gh workflow run ui-drive.yml -R adswill/OnAir-SDR --ref <branch> [-f macos=true]
 # Until this file is on the default branch it cannot be dispatched: push the commit to a branch named ui-drive/<anything> instead
@@ -64,14 +64,13 @@ jobs:
       matrix:
         include:
           - { name: search new, runs: "search:new" }
-          - { name: search classic and touch, runs: "search:classic search:touch" }
+          - { name: search touch, runs: "search:touch" }
           - { name: modes new 1 of 2, runs: "modes:new:1/2" }
           - { name: modes new 2 of 2, runs: "modes:new:2/2" }
-          - { name: modes classic and touch, runs: "modes:classic:1/2 modes:touch:2/4" }
+          - { name: modes touch, runs: "modes:touch:2/4" }
           - { name: buttons new 1 of 3, runs: "buttons:new:1/3" }
           - { name: buttons new 2 of 3, runs: "buttons:new:2/3" }
           - { name: buttons new 3 of 3, runs: "buttons:new:3/3" }
-          - { name: buttons classic, runs: "buttons:classic:1/2" }
           - { name: buttons touch, runs: "buttons:touch" }
     steps:
       - uses: actions/checkout@v7
@@ -120,7 +119,7 @@ jobs:
       - name: Drive the app
         run: |
           APP=$(find "$PWD/build" -maxdepth 4 -type f \( -name dect2 -o -name OnAir \) -perm +111 | head -1)
-          tools/ui_drive.sh "$APP" out search:new search:classic modes:new:1/4 modes:classic:2/4 buttons:new
+          tools/ui_drive.sh "$APP" out search:new modes:new:1/4 buttons:new
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: uidrive-logs-macos, path: out, retention-days: 7, if-no-files-found: ignore }

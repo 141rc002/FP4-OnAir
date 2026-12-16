@@ -23,7 +23,6 @@ DATV (DVB-S/S2 file)	DATV（DVB-S/S2 文件）
 Default input	默认输入
 Destination	目的地
 Device ID	设备 ID
-Dial frequency the decoder should assume (the sound card is not tuned)	解码器应假定的刻度频率（声卡不会调谐）
 DVB standard	DVB 标准
 File	文件
 Free text	自由文本
@@ -76,7 +75,6 @@ Start the receiver	启动接收机
 Stop the receiver	停止接收机
 %s (space)	%s（空格键）
 Start the receiver first	请先启动接收机
-Click to switch mode and restart receiver automatically	点击切换模式，接收机将自动重启
 Start	开始
 Stop	停止
 Receiving	正在接收
@@ -137,69 +135,30 @@ Listen	收听
 Mute	静音
 Unmute	取消静音
 Light (dark on white)	浅色（白底深色）
-Sidebar	侧边栏
-Scope	示波器
-Tiles	平铺
-Faceplate	面板
-Scope: Cinema	示波器：影院
-Scope: Meters	示波器：仪表
-Scope: Dock	示波器：停靠
-Panel	控制面板
-Terminal palette	终端配色
-Instrument palette	仪器配色
-Mono palette	单色配色
 Show in Discord	在 Discord 中显示
 Show the frequency	显示频率
 Shows on your Discord profile that you are using OnAir SDR, the mode and the frequency. Needs the Discord desktop app running.	在你的 Discord 资料中显示正在使用 OnAir SDR，以及模式和频率。需要运行 Discord 桌面应用。
 Discord application ID not set in this build	此版本未设置 Discord 应用 ID
 Passes	过境
 Data feeds	数据源
-Classic interface	经典界面
-New interface	新界面
-Try the new interface. You can switch back at any time.	试用新界面。随时可以切换回来。
-Tour	导览
 by: Kristijonas Adomaitis, made with help from the community	作者：Kristijonas Adomaitis，在社区的帮助下完成
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	感谢所有报告问题、提供录制文件和提交拉取请求的朋友。
 Source	信号源
-source	信号源
 Tuner	调谐
-Tuner (FM)	调谐（FM）
-Tuner (DAB)	调谐（DAB）
-tuner	调谐
 Gain	增益
-gain	增益
 GAIN	增益
 Display	显示
 Decoder	解码器
-decoder	解码器
 Log	日志
 mode	模式
-MODE	模式
 Peak hold	峰值保持
-peak hold	峰值保持
 Spectrum	频谱
 Waterfall	瀑布图
-search modes (FT8, LoRa, APRS...)	搜索模式（FT8、LoRa、APRS...）
 search (FT8, LoRa, APRS...)	搜索（FT8、LoRa、APRS...）
-no mode matches "%s"	没有与“%s”匹配的模式
 Controls  ▴	控制  ▴
 Controls  ▾	控制  ▾
-INSTRUMENTS	仪表
 Analysis	分析
-ANALYSIS	分析
 Receiver	接收机
-CONTROLS	控制
-LOG	日志
-DISPLAY	显示
-SPECTRUM	频谱
-SPECTRUM / WATERFALL	频谱 / 瀑布图
-SOURCE / GAIN	信号源 / 增益
-MODE / TUNER	模式 / 调谐
-STATUS	状态
-CONSTELLATIONS	星座图
-ADC level	ADC 电平
-no stations yet: run the scan	还没有电台：请先扫描
-no saved channels yet: run the scan	还没有保存的频道：请先扫描
 Hz	Hz
 Frequency in MHz (%.3f to %.3f)	频率，单位 MHz（%.3f 至 %.3f）
 OnAir SDR crashed	OnAir SDR 崩溃了
@@ -314,7 +273,6 @@ FREQ	频率
 RATE	采样率
 STD	制式
 COMPUTE	计算
-Centre frequency	中心频率
 DAB channel	DAB 频道
 FM station	FM 电台
 Channel bandwidth	信道带宽
@@ -554,7 +512,6 @@ restart to update	重启以更新
 6 MHz (Cuba)	6 MHz（古巴）
 DAB ensemble, transmission mode I	DAB 节目集，传输模式 I
 ATSC 8-VSB receiver: matched filter, pilot loop, symbol clock, field sync, per-field equaliser, trellis, Reed-Solomon	ATSC 8-VSB 接收机：匹配滤波、导频环、符号时钟、场同步、逐场均衡、网格解码、Reed-Solomon
-Overview	概览
 Stream	流
 Scan	扫描
 Antenna	天线
@@ -570,8 +527,6 @@ Saves the radio's raw samples to a file, for a bug report	把设备的原始样�
 Copy diagnostics	复制诊断信息
 Copied	已复制
 Copies the version, system, radios, messages and radio log lines, for a bug report	复制版本、系统、设备、消息和设备日志行，用于问题报告
-spectrum dB	频谱 dB
-waterfall dB	瀑布图 dB
   (mirrored: I/Q swapped)	  (镜像：I/Q 已交换)
 %s, %d client%s, %llu sent, %llu dropped	%s，%d 个客户端%s，已发送 %llu，已丢弃 %llu
 A Linux driver for TV sticks took the radio before the SDRplay software could.	Linux 的电视棒驱动抢在 SDRplay 软件之前占用了这台电台。
@@ -711,7 +666,6 @@ Open the device list	打开设备列表
 Or choose another radio from the list.	或从列表中选择另一台电台。
 Or install OnAir SDR's blacklist file (the .deb package does it).	或安装 OnAir SDR 的黑名单文件（.deb 包会自动安装）。
 Or set the UHD_IMAGES_DIR variable to the folder with the images.	或将变量 UHD_IMAGES_DIR 设置为存放镜像的文件夹。
-Own accent colour	自定义强调色
 PSK Reporter	PSK Reporter
 Pagers, tones and FFSK	寻呼机、音调和 FFSK
 Pause	暂停
@@ -740,7 +694,6 @@ Run in a terminal: sudo systemctl restart sdrplay	在终端中运行：sudo syst
 Run once in a terminal: uhd_images_downloader	在终端中运行一次：uhd_images_downloader
 Run: sudo modprobe -r msi2500 msi001	运行：sudo modprobe -r msi2500 msi001
 Running several radios at the same time needs a lot of processing power. Performance may limit what is possible: with too many or too fast receivers samples are dropped and decoding gets worse.	同时运行多台电台需要大量计算能力。性能可能会限制可行的范围：接收器过多或速度过快会丢失采样，解码效果变差。
-SDR	SDR
 SNR dB	SNR dB
 Satellites	卫星
 Satellites, 1.6 GHz	卫星，1.6 GHz
@@ -802,8 +755,6 @@ Try another USB port and a short cable.	请换一个 USB 端口并使用短线�
 Try another USB port, directly on the computer (not a hub), and a short cable.	请换一个直接插在电脑上的 USB 端口（不要用集线器），并使用短线缆。
 Try another USB port, directly on the computer (not a hub).	请换一个直接插在电脑上的 USB 端口（不要用集线器）。
 Try another USB port, directly on the computer.	请换一个直接插在电脑上的 USB 端口。
-Tuner (DAB)###Tuner	调谐器 (DAB)###Tuner
-Tuner (FM)###Tuner	调谐器 (FM)###Tuner
 Unit	单位
 United Kingdom and Ireland	英国和爱尔兰
 Unplug and replug the radio, then press the refresh button.	拔下并重新插入电台，然后点击刷新按钮。
@@ -840,8 +791,6 @@ point %s	点 %s
 searching for Hermes Lite 2 radios…	正在查找 Hermes Lite 2 电台…
 up-converter	上变频器
 waiting	等待中
-waterfall dB##wfdb	瀑布图 dB##wfdb
-spectrum dB##specdb	频谱 dB##specdb
 Clear##log	清除##log
 ADS-B	ADS-B
 AFSK, 144.8 MHz	AFSK, 144.8 MHz
@@ -858,7 +807,6 @@ GI	GI
 LNB	LNB
 LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
-ONAIR	ONAIR
 SNR	SNR
 SRO	SRO
 TR	TR
@@ -927,8 +875,6 @@ I understand	我已了解
 TX VGA 0 to 47 dB; the +14 dB amplifier has its own switch	TX VGA 0 至 47 dB；+14 dB 放大器有独立开关
 the AD9361's TX attenuation shown as a gain: -89.75 dB (least power) to 0 dB (most)	AD9361 的发射衰减以增益显示：-89.75 dB（最小功率）至 0 dB（最大）
 the driver's own TX gain scale (known after the radio has been opened once)	驱动程序自身的发射增益范围（无线电打开过一次后可知）
-RX	RX
-TX	TX
 Transmit radio	发射用无线电
 Choose a radio to transmit with.	请选择用于发射的无线电。
 %s (in use by RX %d)	%s（被 RX %d 使用）
@@ -1119,8 +1065,6 @@ The audio frequency of the signal's centre in the sound card, for example 12000 
 Mirror the spectrum: for a receiver whose output is the other sideband.	镜像频谱：用于输出为另一边带的接收机。
 The sound card's sample rate, 8 to 192 kHz. A wider rate shows more of an IF. It applies when the receiver is started.	声卡采样率，8 至 192 kHz。更高的采样率可显示更多中频。在接收机启动时生效。
 For WebSDR, a virtual audio cable (VAC), or a radio's speaker or line into the computer. Not a replacement for an SDR when you need megahertz of bandwidth.	用于 WebSDR、虚拟声卡线（VAC）或把电台扬声器/线路接入电脑。需要兆赫带宽时不能代替 SDR。
-Touch	触控
-Switch to the touch interface (big buttons, on-screen keypad). You can switch back at any time.	切换到触控界面（大按钮、屏幕数字键盘）。随时可以切换回来。
 Touch interface	触控界面
 For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker.	适用于平板和触摸屏：大按钮、用于输入频率的屏幕数字键盘、全屏模式选择。
 now %s MHz	当前 %s MHz
@@ -4017,14 +3961,10 @@ pilots	名飞手
 Channels that nobody is using (from the last scan), spaced so the pilots do not clash: not within 20 MHz of a transmitter, at least 37 MHz apart. Channels never measured are not offered: scan first.	上次扫描中无人使用的信道，间隔安排避免飞手互扰：距任何发射机不少于 20 MHz，彼此相距至少 37 MHz。从未测量过的信道不提供：请先扫描。
 Scan first.	请先扫描。
 No free channel found.	未找到空闲信道。
-Screen arrangement	界面布局
 Panels	面板
-Theme	主题
-Colour scheme	配色方案
 Brightness	亮度
 Power and system	电源和系统
 Reset view	重置视图
-Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode	恢复默认界面：新界面加经典面板、侧栏布局、无停靠、无触控模式
 Forgets the saved window positions of every mode and the sizes of the panels	清除各模式保存的窗口位置和面板尺寸
 Digital voice, DCR 6.25 kHz	数字语音，DCR 6.25 kHz
 Nothing in that file could be read: the keys are unchanged.	该文件中没有可读取的内容：按键未更改。
@@ -4089,7 +4029,6 @@ Memory panel	存储面板
 Frequencies database	频率数据库
 Radio clips	无线电片段
 Keyboard and mouse settings	键盘和鼠标设置
-Classic or Unified layout	经典或统一布局
 Docking on or off	开关停靠
 Video only (picture over the whole screen)	仅视频（画面铺满屏幕）
 Identify tool (click a signal to identify it)	识别工具（点击信号进行识别）
@@ -4313,9 +4252,6 @@ Pink	粉色
 Light blue	浅蓝色
 Fast	快
 Slow	慢
-Previews of the looks	外观预览
-Hover a colour palette, layout, font look, text size or waterfall colour map (in Settings and the View menu) to see a small picture of the interface with it. Nothing changes until you pick one.	将鼠标悬停在配色、布局、字体外观、文字大小或瀑布图色表上（在“设置”和“视图”菜单中），即可查看应用该项后的界面缩略图。选定前不做任何更改。
-Applies after a restart	重启后生效
 HF MFSK, 10 / 20 Bd	HF MFSK，10 / 20 Bd
 HF MFSK, 7.8 Bd	HF MFSK，7.8 Bd
 HF MFSK, 40 Bd	HF MFSK，40 Bd
@@ -4622,7 +4558,6 @@ udp	udp
 4 Line code	4 线路编码
 4 or 6 characters, e.g. KO24 or KO24pq. The Map view of OnAir SDR shows the locator of any place.	4 或 6 个字符，例如 KO24 或 KO24pq。OnAir SDR 的地图视图可显示任何位置的网格定位器。
 4. Preview	4. 预览
-4.0 General layout	4.0 总体布局
 433.92 MHz is the app's default; the Flippers must all use the same frequency	433.92 MHz 是本应用的默认值；所有 Flipper 必须使用同一频率
 433.92 MHz, 250 kHz. RTL-SDR or HackRF; 315, 868 and 915 MHz work the same way.	433.92 MHz，250 kHz。RTL-SDR 或 HackRF；315、868 和 915 MHz 用法相同。
 446 MHz, NFM + CTCSS / DCS	446 MHz，NFM + CTCSS / DCS
@@ -5129,7 +5064,6 @@ Back to built-in##aptback	恢复内置##aptback
 Back to the bundled data: 	恢复到内置数据： 
 Back to the flat spectrum and waterfall (the waterfall history is kept)	返回平面频谱和瀑布图（瀑布历史保留）
 Back to the gain from before the last Optimise once / Safe start	恢复到上次“一次性优化 / 安全启动”之前的增益
-Back to the new interface, Sidebar layout, no touch mode, no docking. Also Ctrl+Shift+M and View > Restore the default view.	恢复为新界面、侧边栏布局、无触控模式、无停靠。也可用 Ctrl+Shift+M 和“视图 > 恢复默认视图”。
 Back to the usual frequency of this mode on this band (forgets the remembered one).	恢复到此模式在该频段的常用频率（忘记记忆的频率）。
 Back up once a week (without secrets)	每周备份一次（不含机密）
 Back up the log now	立即备份日志
@@ -5220,7 +5154,6 @@ Bottom of the dB range (raises or lowers the trace on screen)	dB 范围下限（
 Broadcast bands (AM)	广播频段（AM）
 Broadcast schedule (drm.org)	广播时间表（drm.org）
 Broker address	代理服务器地址
-Browse all modes as buttons (M)	以按钮浏览所有模式（M）
 Browse all modes...	浏览所有模式...
 Browse...##vglogo	浏览...##vglogo
 Browse...##vgts	浏览...##vgts
@@ -5419,7 +5352,6 @@ Chooses for the picture: Chart for a black and white weather chart, Colour SSTV 
 Chosen from your position as the highest satellite.	根据您的位置选择仰角最高的卫星。
 Circles around the marker at the distances below.	在标记周围按下列距离画圆。
 Classic	经典
-Clean	简洁
 Cleaning up an earlier run ...	正在清理上一次运行 ...
 Clear DX	清除 DX
 Clear all markers	清除所有标记
@@ -5494,7 +5426,6 @@ Colour code (DMR)##k	色码（DMR）##k
 Colour fringes	彩色镶边
 Colour intensity	色彩强度
 Colour of the hold lines	保持线颜色
-Colour palette	调色板
 Colour the area under the spectrum line.	为频谱线下方区域着色。
 Colour##vgcol	颜色##vgcol
 Combinations that heard a preamble (best first):	收到前导码的组合（最佳优先）：
@@ -5605,8 +5536,6 @@ Crystal %+.3f ppm +/- %.3f, trend %+.4f ppm a minute	晶振 %+.3f ppm +/- %.3f�
 Ctrl+Enter saves	Ctrl+Enter 保存
 Ctrl-click to type any value (no limit). Keep the signal and its sidebands inside it, and the neighbours outside.	按住 Ctrl 单击可输入任意值（无限制）。请让信号及其边带位于其内，相邻信号位于其外。
 CubeSat	立方星
-Current	当前
-Clean (default), Current or Compact.	简洁（默认）、当前或紧凑。
 Custom (OBT, VHF / UHF)	自定义（OBT，VHF / UHF）
 Custom decoder (rtl_433 flex syntax)	自定义解码器（rtl_433 flex 语法）
 Custom decoders	自定义解码器
@@ -5653,8 +5582,6 @@ Datasets	数据集
 Date (UTC)	日期 (UTC)
 Date (YYYYMMDD)	日期 (YYYYMMDD)
 Day	日
-Daylight	日光
-Daylight (light, blue)	日光（浅色，蓝）
 Days	天数
 Days CSV...	按天导出 CSV...
 Days CSV...##aisseen	按天导出 CSV...##aisseen
@@ -5732,10 +5659,6 @@ Detail and colour	细节与色彩
 Detect: off	检测：关
 Detected	检测到
 Detector: auto	检波器：自动
-Dev A	Dev A
-Dev A (graphite)	Dev A（石墨色）
-Dev B	Dev B
-Dev B (terminal green)	Dev B（终端绿）
 Deviation %.0f Hz, tone spacing %.0f Hz, modulation index %.2f	频偏 %.0f Hz，音调间隔 %.0f Hz，调制指数 %.2f
 Deviation (Hz, 0 = symbol rate / 2)	频偏（Hz，0 = 符号率 / 2）
 Deviation at 100 % (kHz)	100 % 时频偏 (kHz)
@@ -6062,7 +5985,6 @@ First start: scanning your country's TV channels, this takes a few minutes.	首�
 Fit	适应
 Fit Hz	适应 Hz
 Fit dB range	适应 dB 范围
-Fit panels to their content	面板适应内容大小
 Fit them all in one capture	将它们全部放进一次采集
 Fix	修复
 Fix age	定位时长
@@ -6076,7 +5998,6 @@ Flat	平坦
 Flat (no de-emphasis)	平坦（无去加重）
 Flight	航班
 Focus RX here	将 RX 聚焦到此
-Fold the controls panel to icons	将控制面板折叠为图标
 Fold the drawer: the spectrum and the waterfall take the room	收起抽屉：频谱和瀑布图占用空间
 Fold the spectrum and waterfall to a strip	将频谱和瀑布图折叠为窄条
 Folded profile (one pulse period)	折叠轮廓（一个脉冲周期）
@@ -6101,8 +6022,6 @@ Follow the schedule	按时间表执行
 Follow the strongest MUSIC peak	跟随最强的 MUSIC 峰值
 Follow the suggestion for this codec, resolution, frame rate and frame types	按此编解码器、分辨率、帧率和帧类型的建议值
 Follows the link: Carson's rule on the measured deviation and the multiplex content (RDS, SCA), or the occupied width, plus a margin; the carrier offset is removed first.	跟随链路：按实测频偏和复用内容（RDS、SCA）的卡森准则，或按占用带宽，再加余量；先去除载波偏移。
-Font look	字体外观
-Font look (applies after a restart)	字体外观（重启后生效）
 Font size	字号
 For ADS-B, a 1090 MHz antenna (6.9 cm vertical) high up and near a window sees planes much further away.	对于 ADS-B，架高并靠近窗户的 1090 MHz 天线（6.9 cm 垂直振子）能看到远得多的飞机。
 For TV, a roof or loft TV antenna pointed at the transmitter works far better than the whip.	对于电视，对准发射台的屋顶或阁楼电视天线效果远好于鞭状天线。
@@ -6379,7 +6298,6 @@ Hourly rate: the first full hour is still being counted	每小时速率：第一
 Hours:	小时：
 Hover a line for the file names, the folder and the official source.	悬停某行查看文件名、文件夹和官方来源。
 How far a crackle must stand over the noise floor to count. Lower finds weaker (more distant) strikes but also counts noise.	噼啪声需高出噪声底多少才计数。越低能发现越弱（越远）的雷击，但也会计入噪声。
-How far the listening frequency is from the radio's centre frequency	收听频率距电台中心频率的偏移
 How far under the noise floor the colours start: more lifts the noise into brighter colours (the floor is followed over about 2 s; double click: the look's value)	颜色起点低于噪声底多少：越多，噪声颜色越亮（噪声底按约 2 s 跟踪；双击：恢复该外观的值）
 How fast the max-hold line falls. 0 keeps it until reset.	最大保持线下落速度。0 表示保持到复位。
 How long each blank lasts after a click: as short as removes the click	每次点击噪声后的消隐时长：能消除噪声即可，越短越好
@@ -6635,7 +6553,6 @@ Launches	发射任务
 Layer (ft)	层（ft）
 Layer (m)	层（m）
 Layout	布局
-Layout of the interface	界面布局
 Leaderboard	排行榜
 Leaderboard##badges	排行榜##badges
 Learn	学习
@@ -6792,7 +6709,6 @@ Longest (bytes)	最长（字节）
 Longest call (min, 0 = no limit)	最长通话（分钟，0 = 不限）
 Longest distance	最远距离
 Longitude (deg E)	经度（东经度）
-Look	外观
 Look again##optlibs	重新查找##optlibs
 Look again##wizcodecs	重新查找##wizcodecs
 Look for a new official version when the app starts.	应用启动时检查新的官方版本。
@@ -6947,8 +6863,6 @@ Modulation of unknown carriers##csm_mod	未知载波的调制##csm_mod
 Modulation peaks +%.0f / -%.0f %%, clipped %.2f %%, carrier shift %.1f %%	调制峰值 +%.0f / -%.0f %%，削波 %.2f %%，载波偏移 %.1f %%
 Modulation##csm_nm	调制##csm_nm
 Modulation: healthy	调制：正常
-Mono Pro	Mono Pro
-Mono Pro (OLED, amber)	Mono Pro（OLED，琥珀色）
 Mono saves some bitrate; stereo needs more.	单声道节省少量码率；立体声需要更多。
 More bitrate generally gives a better picture but uses more of the channel. Auto follows a rule of thumb for this codec, resolution, frame rate and frame types; the estimate on the right shows what the whole stream then needs. Untick Auto to set your own. MPEG-2 has a lowest bitrate for each picture size (about 160 bit/s per 16x16 block, e.g. 150 kbit/s at 640x360): a picture must reach the receiver within about 0.7 s.	码率越高画质通常越好，但占用更多信道。自动按该编解码器、分辨率、帧率和帧类型的经验值；右侧估算显示整个流所需。取消自动可自行设置。MPEG-2 对每种图像尺寸有最低码率（每个 16x16 块约 160 bit/s，如 640x360 时 150 kbit/s）：图像须在约 0.7 s 内到达接收机。
 More modes	更多模式
@@ -7307,7 +7221,6 @@ Off by default. When on, a Telnet gateway in the list connects over the internet
 Off by default. When on, the landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- pressure-level winds of the GFS model for up to three points near the flight (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder.\nNothing else is sent. Offline mode (Settings) turns all of it off.	默认关闭。开启后落点预测可能获取：\n- 高程瓦片（1 x 1 度 SRTM，s3.amazonaws.com/elevation-tiles-prod，每个 10 至 25 MB，保存在地形文件夹），\n- 飞行附近最多三个点的 GFS 模型气压层风（api.open-meteo.com；它接收这些点（舍入到 0.25 度）和小时），最多每 2 分钟一次，保存在 sonde-wind 文件夹。\n不发送其他内容。离线模式（设置）会全部关闭。
 Off: dragging past the band moves the radio and the view, the tuned frequency stays. On: the tuned frequency travels with the radio.	关：拖过频段边缘移动电台和视图，调谐频率不变。开：调谐频率随电台移动。
 Off: only the input, the resolution and the frame rate; every other setting keeps its value. On: the output (file or stream), the sound and every encoder and transport stream setting.	关：仅输入、分辨率和帧率；其他设置保持原值。开：输出（文件或流）、声音以及每项编码器和传输流设置。
-Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	关：通用接收机恢复 3.9 的布局（收听标签页）。其收听标签页中有同一开关。
 Off: the list shows only radios on USB, and the network radios you added. On: SoapyRemote servers, PlutoSDRs\n(mDNS, pluto.local), network USRPs and other boards on your network are looked for and contacted when the list is built.	关：列表仅显示 USB 电台和您添加的网络电台。开：构建列表时查找并联系网络上的 SoapyRemote 服务器、PlutoSDR\n（mDNS，pluto.local）、网络 USRP 和其他板卡。
 Off: the mode's own (%.0f dB). How far the signal's peaks stay below the ADC's full scale.	关：用模式自身值（%.0f dB）。信号峰值低于 ADC 满量程的幅度。
 Off: the payload of each UDP datagram goes to the address, so a player can open udp://@:port (port 0 keeps each datagram's own port). On: every IP packet is sent whole, for an analyser.	关：每个 UDP 数据报的载荷发往该地址，播放器可打开 udp://@:port（端口 0 保留各数据报自身端口）。开：完整发送每个 IP 包，供分析器使用。
@@ -7353,7 +7266,6 @@ OnAir SDR keeps the mode it has.	OnAir SDR 保留当前模式。
 OnAir SDR loaded the RX888 firmware, and the radio then reconnects as USB ID 04B4:00F1. The Cypress driver from the official RX-888 setup (the one HDSDR and ExtIO use) has that device. OnAir SDR talks to the radio with libusb instead, and it does not ship a driver.	OnAir SDR 已加载 RX888 固件，随后电台会以 USB ID 04B4:00F1 重新连接。官方 RX-888 安装包（HDSDR 和 ExtIO 使用的那个）中的 Cypress 驱动支持该设备。OnAir SDR 改用 libusb 与电台通信，不附带驱动。
 OnAir SDR looks at the spectrum in the background every few seconds, spots signals it knows and labels them. Nothing is decoded until you press Decode.	OnAir SDR 每隔几秒在后台查看频谱，发现认识的信号并加以标注。在你按「解码」前不会解码任何内容。
 OnAir SDR never fetches datasets by itself. With this switched on, the buttons below fetch a small manifest (manifest.json) from the sources you list, and only from them. Each file is checked against the sha256 and size in the manifest before it is installed. The data you imported yourself is never replaced without your click.	OnAir SDR 从不自行获取数据集。开启此开关后，下方按钮从你列出的来源获取一个小清单（manifest.json），且仅从那些来源获取。每个文件在安装前都对照清单中的 sha256 和大小校验。你自行导入的数据未经你点击绝不会被替换。
-OnAir SDR now uses the new Dev A look. You can switch back in View > Theme.	OnAir SDR 现在使用新的 Dev A 外观。可在「视图 > 主题」中切回。
 OnAir SDR plays television that is streamed over the internet. It comes with no channels: add a playlist (M3U / M3U8) from your provider or another source you are allowed to use, or paste the address of one stream. You are responsible for what you open.	OnAir SDR 播放通过互联网串流的电视。它不附带频道：添加你提供商或其他有权使用的来源的播放列表（M3U / M3U8），或粘贴某个串流的地址。你须对打开的内容负责。
 OnAir SDR relay only (a stable link, no open ports)	仅 OnAir SDR 中继（链路稳定，无开放端口）
 OnAir SDR ships no repeater list. Download one from Open Repeater with your own free API key, or export a CSV from a repeater directory you use (columns for the output frequency and the position) and import it here. It stays on this computer.	OnAir SDR 不附带中继台列表。用你自己的免费 API 密钥从 Open Repeater 下载，或从你使用的中继目录导出 CSV（含输出频率和位置的列）并导入此处。数据只保留在本机。
@@ -7803,7 +7715,6 @@ Read the source first	请先阅读源码
 Reads a CSV: the RadioReference talkgroup export (Decimal, Alpha Tag, Description, Tag), or this list's own export. Names for the same number are replaced.	读取 CSV：RadioReference 通话组导出文件（Decimal、Alpha Tag、Description、Tag），或本列表自己的导出文件。相同号码的名称会被替换。
 Reads every station inside the capture at the same time, without tuning. A wider capture covers more of the band.	无需调谐，同时读取采集范围内的所有电台。采集带宽越宽，覆盖的频段越多。
 Reads the rate, format and centre from the SigMF / BLUE / WAV header, else from the file name (for example 100.5MHz_2Msps).	从 SigMF / BLUE / WAV 文件头读取速率、格式和中心频率，否则从文件名读取（例如 100.5MHz_2Msps）。
-Reads the same with the common colour blindnesses	常见色觉障碍下读数相同
 Really reset	确认重置
 Reads OnAir SDR memories (JSON or CSV), SDR++ Frequency / Bookmarks Manager, SDR# frequency lists, CHIRP CSV, plain frequency CSV files or 'frequency,name' lines. SDR++ notes and geoinfo are added to memory Notes. You see what is new and what you have already before anything is added.	读取 OnAir SDR 存储（JSON 或 CSV）、SDR++ 频率/书签管理器、SDR# 频率列表、CHIRP CSV、纯频率 CSV 文件或“频率,名称”行。SDR++ 的备注和地理信息会添加到存储的备注中。添加之前，你会看到哪些是新的、哪些已经有了。
 Rebuild index	重建索引
@@ -7909,7 +7820,6 @@ Repeats	重复次数
 Repetition	重复
 Repetitions	重复次数
 Replace mine with the file's	用文件中的替换我的
-Replace the accent colour of the interface.	替换界面的强调色。
 Replace: overwrite with the backup's copy	替换：用备份中的副本覆盖
 Replay: the last 30 s of transmissions on this channel (the gaps left out), saved as a clip in Recordings.	回放：本信道最近 30 秒的发射（去掉间隙），另存为“录音”中的片段。
 Reply	回复
@@ -8172,7 +8082,6 @@ Send a test message##web	发送测试消息##web
 Send advert	发送广告包
 Send data to map server	向地图服务器发送数据
 Send decoded messages as UDP JSON lines (network only, no file; use Server > Data feeds > Integrations > Save messages for files)	以 UDP JSON 行发送解码消息（仅网络，不写文件；写文件请用“视图 > 集成 > 保存消息”）
-Send decoded positions to the public map	将解码位置发送到公共地图
 Send keys	发送密钥
 Send my node info first	先发送我的节点信息
 Send next	发送下一个
@@ -8322,7 +8231,6 @@ Shows your badges and stats at map.on-air.dev/u/<your GitHub login>, lists you o
 Side	侧面
 Sideband audio, 0 - 3500 Hz above the dial, newest at the top. The yellow band is the tone range of the signal found.	边带音频，刻度盘频率以上 0 - 3500 Hz，最新的在顶部。黄色带是所发现信号的音调范围。
 Sideband level: needs the whole HD Radio signal (+/- 200 kHz) in the capture.	边带电平：采集范围内需包含整个 HD Radio 信号 (+/- 200 kHz)。
-Sidebar (default), Scope, Tiles, Faceplate and the Scope variants, Panel.	侧边栏（默认）、示波、磁贴、面板及示波变体、Panel。
 Sign and upload with TQSL	用 TQSL 签名并上传
 Sign in with GitHub	使用 GitHub 登录
 Sign in with GitHub and earn badges for what you share to the live map (Server > Badges). Off until you sign in and turn on Earn badges; your profile and the leaderboard are on map.on-air.dev.	使用 GitHub 登录，凭您共享到实时地图的内容赢取徽章（服务器 > 徽章）。登录并开启“赢取徽章”前关闭；您的资料和排行榜在 map.on-air.dev。
@@ -8425,8 +8333,6 @@ Span reached %.3f MHz (at most %.3f), overlap %.0f kHz, stitched rate %.3f Msps,
 Speakers	扬声器
 Spectral comb	频谱梳
 Spectral efficiency	频谱效率
-Spectrum above the decoded views, or on their left	频谱在解码视图上方，或在其左侧
-Spectrum and waterfall stay above the decoded views instead of separate tabs.	频谱和瀑布图保持在解码视图上方，而不是分开的标签页。
 Spectrum averaging (seconds)	频谱平均（秒）
 Spectrum click	频谱点击
 Spectrum click (a pan past the band retunes the radio)	频谱点击（平移超出频段时重调电台）
@@ -8554,8 +8460,6 @@ Strikes	雷击
 Strikes per minute, last 60 minutes (right = now)	每分钟雷击数，最近 60 分钟（右端 = 现在）
 Stronger and slower than the default bilateral filter (not used while a picture is still arriving)	比默认双边滤波更强更慢（图像仍在接收时不使用）
 Strongest path comes from bearing	最强路径来自方位
-Studio	Studio
-Studio (slate, rounded)	Studio（石板灰，圆角）
 Sub-GHz sensors (readings)	Sub-GHz 传感器（读数）
 Sub-mode	子模式
 Subcarriers	子载波
@@ -8579,7 +8483,6 @@ Sweden	瑞典
 Sweep one parameter over a list and write one file per value. Key: a parameter key (wpm, baudIdx, kind, toneHz, ... or an advanced key such as am.depth), or impair.snr / impair.cfo. Values: 10, 20, 30 or first:last:step.	让一个参数遍历列表，每个值写一个文件。键：参数键（wpm、baudIdx、kind、toneHz ... 或 am.depth 之类的高级键），或 impair.snr / impair.cfo。值：10, 20, 30 或 first:last:step。
 Sweeps everything this radio can tune (RTL-SDR 25-1700 MHz, HackRF 1-6000 MHz ...) with an automatic step and dwell. Confirmed channels appear in the list below.	以自动步进和驻留扫描此电台可调的全部范围（RTL-SDR 25-1700 MHz，HackRF 1-6000 MHz ...）。确认的信道出现在下面列表中。
 Sweeps ±24° on the rotator and picks the strongest DVB-S/S2 lock (Ku or L-band) or spectrum carrier, then sets the offset to the selected satellite. Tune near the signal first.	在旋转器上扫描 ±24°，选取最强的 DVB-S/S2 锁定（Ku 或 L 波段）或频谱载波，再将偏移设到所选卫星。请先调到信号附近。
-Switch back to Classic	切回经典
 Switch on	开启
 Switches the whole chain below. Off: the sound is exactly as the mode makes it.	控制下面整条处理链。关闭：声音与模式原始输出完全一致。
 Switches this receiver to Airband, tuned to the nearest airport. The channel is a best guess from the aircraft's height and position.	将此接收机切换到航空波段，调到最近的机场。信道是根据航空器高度和位置的最佳猜测。
@@ -8671,7 +8574,6 @@ Temp C	温度 C
 Temperature	温度
 Temperature (infrared)	温度（红外）
 Templates	模板
-Terminal, Instrument, Mono, Dev A (graphite) or Dev B (terminal green).	Terminal、Instrument、Mono、Dev A（石墨色）或 Dev B（终端绿）。
 Test card	测试卡
 Test card / bars / ramp	测试卡 / 彩条 / 渐变
 Test generator	测试发生器
@@ -8731,7 +8633,6 @@ The audio is the built-in tones / melody: this encoder does not take a playlist.
 The audio level sent to the rig while transmitting (the Level slider). The rig's own ALC and power meters are what count.	发射时送往电台的音频电平（电平滑块）。以电台自身的 ALC 和功率表为准。
 The backup does not match its manifest: 	备份与其清单不符： 
 The band bar warns when the dial is outside your region's band.	拨盘超出你所在区域的波段时，波段条会发出警告。
-The bandwidth of the mode's channel filter (Reset this mode puts the default back)	模式信道滤波器的带宽（“重置此模式”恢复默认值）
 The baseband gain after the mixer (2 dB steps)	混频器后的基带增益（2 dB 步进）
 The beacon's modulation as this receiver measures it, averaged over 20 s, against the ICAO Annex 10 limits. A receiver is not a flight check: filters, AGC and reflections move the figures a little, so a value just outside a limit is shown as marginal. The limits are quoted from memory of Annex 10 Vol I.	本接收机测得的信标调制（20 s 平均）与 ICAO Annex 10 限值对比。接收机不等于飞行校验：滤波器、AGC 和反射会使数值略有偏移，因此刚超限的值显示为临界。限值凭记忆引自 Annex 10 Vol I。
 The big readout shows	大读数显示
@@ -8798,9 +8699,7 @@ The link is too long for a QR code.	链接太长，无法生成二维码。
 The link must start with https://	链接必须以 https:// 开头
 The link now goes through the OnAir SDR relay. The earlier Cloudflare address no longer works.	链接现在走 OnAir SDR 中继。之前的 Cloudflare 地址不再有效。
 The list of cities could not be loaded (%s). Check the connection and try again.	无法加载城市列表（%s）。请检查连接后重试。
-The list on the right and the lower row take only the room they need: an empty row is hidden, a small plot moves beside the list, a list of a line or two becomes a strip over the spectrum. Off: the fixed sizes.	右侧列表和下方行只占所需空间：空行隐藏，小图移到列表旁，只有一两行的列表变为频谱上方的横条。关闭：固定尺寸。
 The list shows only the encoders that work on this computer. A hardware encoder needs the matching graphics card and driver.	列表只显示本机可用的编码器。硬件编码器需要相应的显卡和驱动。
-The listening frequency, to the hertz	收听频率，精确到赫兹
 The listing did not work.	发布未成功。
 The listing program could not be started.	无法启动发布程序。
 The lower sideband is much worse: probably a station on the channel below. The decoder relies on the cleaner side.	下边带差得多：下方频道可能有电台。解码器依靠较干净的一侧。
@@ -9077,7 +8976,6 @@ True elevation now (°)	当前真仰角 (°)
 Trunking and voice	集群和语音
 Try again	重试
 Try once more.	再试一次。
-Try the new layout: the spectrum and waterfall stay on screen above the decoded views	试用新布局：频谱和瀑布图保持在解码视图上方
 Try the rest again	重试其余项
 Tune (like SDR++)	调谐（类似 SDR++）
 Tune an aeronautical voice channel (HF in USB, VHF in AM). Each SELCAL call is logged.	调谐到航空语音信道（HF 用 USB，VHF 用 AM）。每个 SELCAL 呼叫都会记录。
@@ -9141,9 +9039,6 @@ Undo##easesat	撤销##easesat
 Undo##gnsspos	撤销##gnsspos
 Undo##picdel	撤销##picdel
 Undock all	全部取消停靠
-Unified	统一
-Unified layout	统一布局
-Unified: the spectrum and waterfall stay on screen above the decoded views (F6 folds them)	统一：频谱和瀑布图保持在解码视图上方（F6 折叠）
 Unit / radio id	单元 / 电台 ID
 Unit / radio id##k	单元 / 电台 ID##k
 Unit ID	单元 ID
@@ -9199,7 +9094,6 @@ Use my area for range badges	用我的区域获取距离徽章
 Use my location from Settings	使用设置中的我的位置
 Use my position: 	使用我的位置: 
 Use only letters, digits, spaces and _ - . in the name.	名称只能使用字母、数字、空格和 _ - .。
-Use the 4.0 layout	使用 4.0 布局
 Use the conference's own callsign (*NAME*), registered for it at echolink.org.	使用会议自己的呼号（*NAME*），须已在 echolink.org 注册。
 Use the default	使用默认值
 Use the radio's GPS time when it has it	电台有 GPS 时间时使用它
@@ -9584,8 +9478,6 @@ automatic settings	自动设置
 automatic step and dwell	自动步进和驻留
 average	平均
 averaged message	平均后的消息
-averaging %.2f s	平均 %.2f s
-averaging off	平均关闭
 az %.0f  el %.0f  range %.0f km	方位 %.0f  仰角 %.0f  距离 %.0f km
 backups (one a day, the last 30 kept) in	备份（每天一份，保留最近 30 份）位于
 bad	错误
@@ -9621,7 +9513,6 @@ burst altitude (km)##sondepb	爆破高度 (km)##sondepb
 bursts	突发
 bursts added together (none decoded alone)	多个突发叠加（单独均未解出）
 busy	忙
-bw	带宽
 by rate	按速率
 byte container	字节容器
 byte errors corrected	已纠正字节错误
@@ -10523,8 +10414,6 @@ volume	音量
 waiting for samples	等待采样
 waiting for the track	等待航迹
 watch list: calls or patterns, e.g. 3Y0J VP8* */MM	关注列表：呼号或模式，例如 3Y0J VP8* */MM
-waterfall: %g rows/s	瀑布图：%g 行/s
-waterfall: max speed	瀑布图：最大速度
 waveform	波形
 west	西
 what the sensor showed, one number per packet, newest first, comma separated	传感器显示值，每包一个数，最新在前，逗号分隔
@@ -10887,7 +10776,6 @@ Streamer mode	直播模式
 LE Audio broadcast	LE Audio 广播
 Turn off	关闭
 MIDI controller	MIDI 控制器
-Simple layout	简洁布局
 hop seed	跳频种子
 Map colours	地图颜色
 Payloads are encrypted: headers only.	载荷已加密，仅显示头部。
@@ -10901,7 +10789,6 @@ Keep the frequency when changing mode	切换模式时保持频率
 MIDI port	MIDI 端口
 Record on decode...	解码时录制…
 Reduce motion	减少动效
-RX / TX / Ham / Scan buttons size	RX / TX / Ham / Scan 按钮大小
 Skip bytes	跳过字节
 %llu samples of the stream lost	流中丢失 %llu 个采样
 A MIDI knob moves the radio gain: the HackRF LNA and VGA, or the overall gain of a radio that has one. Set the controller numbers below. Buttons with a light (antenna power) get the light switched on and off from the app.	MIDI 旋钮调节电台增益：HackRF 的 LNA 和 VGA，或带有总增益的电台的总增益。在下方设置控制器编号。带指示灯的按钮（天线供电）会由应用开关指示灯。
@@ -10927,14 +10814,12 @@ Bookmarked. Click to remove	已收藏。点击可移除
 Casting to a TV or speaker	正在投屏到电视或音箱
 Changing mode keeps the frequency the radio is on instead of jumping to the new mode's default (the Mode Browser has the same checkbox; Shift-click does it once).	切换模式时保持电台当前频率，而不跳到新模式的默认频率（模式浏览器中也有同样的复选框；按住 Shift 点击则只生效一次）。
 China, mobile TV	中国，移动电视
-Choose a mode...	选择模式…
 Click to bookmark this frequency, mode and filter	点击收藏此频率、模式和滤波器
 Ctrl+D opens Report a problem	Ctrl+D 打开问题报告
 Custom step in Hz (0: the mode's own step)	自定义步进，单位 Hz（0：使用模式自身的步进）
 Decoding threads (-1 = automatic)	解码线程数（-1 = 自动）
 Device string help	设备字符串帮助
 Extra gain after the volume slider, with a soft limiter against clipping. Raise it when the sound is too quiet even at full volume; 0 is the old level.	音量滑块之后的额外增益，带软限幅以防削波。音量已调到最大仍然太小时再提高；0 为旧的音量级别。
-Fewer menus: Listen, Decode, Record, Settings and Help, larger buttons, everything else under More. Off by default; nothing else changes.	菜单更少：收听、解码、录制、设置和帮助，按钮更大，其余都放在“更多”下。默认关闭；其他不变。
 Height of the antenna above sea level in metres. Used by the pass planner's look angles and Doppler.	天线海拔高度（米）。用于过境规划器的仰角和多普勒计算。
 Hidden in Streamer mode	直播模式下隐藏
 Hide callsigns and serial numbers	隐藏呼号和序列号
@@ -10983,12 +10868,10 @@ Part of the port's name. Empty uses the first MIDI input.	端口名称的一部�
 Perseus: an HF receiver, 10 kHz to 40 MHz. Needs the libperseus-sdr library, see the ? in Radio settings.	Perseus：短波接收机，10 kHz 至 40 MHz。需要 libperseus-sdr 库，参见电台设置中的 ?。
 Picking a mode leaves the radio on the frequency it is on now (Shift-click does this for one pick)	选择模式时电台保持当前频率（按住 Shift 点击则只对本次选择生效）
 Receive (RX), transmit (TX), Ham (amateur operation with a rig: FT8 / FT4 / FT2 contacts, log) or Scan (find and follow channels). The transmitter has its own radio, so a receiver can keep receiving while you transmit.	接收（RX）、发射（TX）、业余无线电（Ham，用电台进行业余通联：FT8 / FT4 / FT2 通联、日志）或扫描（查找并跟踪频道）。发射机有自己的电台，因此发射时接收机仍可继续接收。
-Record the radio signal (IQ)	录制电台信号（IQ）
 Satellite, IP	卫星，IP
 searching for ANAN / OpenHPSDR radios…	正在搜索 ANAN / OpenHPSDR 电台…
 Server setup	服务器设置
 Show the status line above the tabs	在标签页上方显示状态栏
-Size of the big RX, TX, Ham and Scan buttons at the top. 1 is the default; smaller leaves more room.	顶部大号 RX、TX、Ham 和 Scan 按钮的大小。1 为默认；更小则留出更多空间。
 Speak the interface (screen reader)	朗读界面（屏幕阅读器）
 Station height (m)	电台高度（米）
 Station locator	电台网格定位
@@ -11865,7 +11748,6 @@ Decode only the signal you click on the waterfall (no threshold, so a weak signa
 Download Signal Hound's SDK from signalhound.com and install the library of your device (libbb_api, libsp_api or libsm_api) to /usr/local/lib as its notes explain, with its udev rule.	从 signalhound.com 下载 Signal Hound 的 SDK，并按其说明将你的设备所用的库（libbb_api、libsp_api 或 libsm_api）安装到 /usr/local/lib，同时安装其 udev 规则。
 Draw the station names over the waterfall too. Turn it off to keep the waterfall clear and the names on the spectrum.	也在瀑布图上绘制电台名称。关闭后瀑布图保持清爽，名称只显示在频谱上。
 Duty cycle per second over the last minute	最近一分钟内每秒的占空比
-Each row of the mode list shows the mode name and a short description. Both (default), only the title, or only the subtitle. Long text is cut with an ellipsis; hover a row to read all of it.	模式列表的每一行显示模式名称和简短说明。可选：两者都显示（默认）、仅标题或仅副标题。过长的文字以省略号截断；将鼠标悬停在某一行上可阅读全文。
 Eccentricity	偏心率
 Every digital voice mode (DMR, P25, NXDN, dPMR, D-STAR, Yaesu System Fusion, TETRA, M17) has the same monitor.\n\nScan and hold: one call is played at a time. With no hold, the first call heard is played and keeps the sound until it has been quiet for the hang time; then the next one may take over. Hold (in the card or a row) plays only that talkgroup until you release it.\n\nPriority: a call on the priority list takes the sound from any other call, and no other call takes it from a priority call.\n\nMute and allow: muted talkgroups and IDs are never played. With 'Play only the allow list' on, only the listed ones are.\n\nSquelch: frames with too many bit errors are not played. The error meter in the card shows the bit errors of the call.\n\nStatus: locked means a signal of the mode is being decoded. 'codec missing' means the voice codec plug-in is not installed: the calls are still listed. Install it with the ? button next to the codec line (Help > Voice codecs lists them all). Encrypted calls are shown as encrypted and are never decoded.\n\nConversations: the calls of a talkgroup (or the two radios of a private call) on one slot, grouped while the quiet between them stays under the gap you choose. Open a row to see every call with its talker, length, signal (bit errors) and recording; Play opens the recording in your sound player. Search and the filters narrow the list, Export CSV / JSON write it into the recordings folder (exports). Encrypted calls are listed as encrypted and have no audio.\n\nRecording: each played call becomes a WAV file and a JSON file of its details. The history keeps the last 1000 calls of this session and can be searched by talkgroup, ID, callsign, name or state.	所有数字语音模式（DMR、P25、NXDN、dPMR、D-STAR、Yaesu System Fusion、TETRA、M17）都使用相同的监听器。\n\n扫描与保持：一次只播放一路呼叫。未保持时，先听到的呼叫先播放，并一直占用声音，直到安静超过挂起时间；之后下一路呼叫才可接替。保持（在卡片或某一行中）则只播放该通话组，直到你解除保持。\n\n优先：优先列表中的呼叫可从任何其他呼叫手中夺取声音，而其他呼叫都不能从优先呼叫手中夺取声音。\n\n静音与允许：被静音的通话组和 ID 永远不会播放。开启“仅播放允许列表”后，只播放列表中的那些。\n\n静噪：误码过多的帧不会播放。卡片中的误码表显示该呼叫的误码数。\n\n状态：已锁定表示正在解码该模式的信号。“缺少编解码器”表示语音编解码器插件尚未安装：呼叫仍会列出。点击编解码器一行旁边的 ? 按钮进行安装（帮助 > 语音编解码器列出了全部）。加密呼叫显示为加密，永远不会被解码。\n\n会话：同一时隙上某个通话组（或私人呼叫的两部电台）的呼叫，只要它们之间的静默时间低于你选择的间隔，就归为一组。展开某一行可查看每路呼叫的讲话者、时长、信号（误码）和录音；“播放”会在你的音频播放器中打开录音。搜索和筛选可缩小列表范围，导出 CSV / JSON 会写入录音文件夹（exports）。加密呼叫列为加密，没有音频。\n\n录音：每路已播放的呼叫都会生成一个 WAV 文件和一个包含其详情的 JSON 文件。历史记录保留本次会话的最近 1000 路呼叫，可按通话组、ID、呼号、名称或状态搜索。
 Exact, if the radio reaches the frequency.	精确，前提是电台能到达该频率。
@@ -11915,7 +11797,6 @@ MOBITEX: receive only, 8 kbit/s GMSK, the frequency is set in the tuning bar	MOB
 Measure	测量
 Measured %.5f MHz (%+.2f kHz from the channel)	测得 %.5f MHz（距信道 %+.2f kHz）
 Measuring...	测量中…
-Mode list: title and subtitle	模式列表：标题和副标题
 More cell parameters	更多小区参数
 Move between controls, change a slider or a list	在控件之间移动，调整滑块或列表
 Move through every control with Tab, Shift+Tab, the arrow keys, Space and Enter; Esc closes a pop-up. Automatic: on while Speak the interface is on. Always on, or off.	用 Tab、Shift+Tab、方向键、空格和回车逐个移动控件；Esc 关闭弹出框。“自动”：在“朗读界面”开启时启用。也可设为始终开启或关闭。
@@ -12037,7 +11918,6 @@ The read-out keys and the main keys for use without a mouse.	朗读快捷键和�
 The signal is made at this rate. A mode that needs a wider signal than the card can play is not offered here: use the network or an IQ file.	信号按此速率生成。声卡无法播放所需更宽信号的模式不会在此提供：请使用网络或 IQ 文件。
 The volume of the signal on the cable. Keep it low enough that the radio on the other end is not overdriven.	线缆上信号的音量。请保持足够低，以免另一端的电台过载。
 This browser has no WebUSB. Use Chrome or Edge, or the OnAir SDR helper.	此浏览器不支持 WebUSB。请使用 Chrome 或 Edge，或 OnAir SDR 辅助程序。
-Title and subtitle|Title only|Subtitle only	标题和副标题|仅标题|仅副标题
 Tunes through the 38 Band III channels (5A to 13F) and lists the ensembles with their stations. Channels without DAB are left after 0.7 s, so it takes 30 s to a minute.	依次调谐 38 个 Band III 信道（5A 至 13F），并列出集合及其电台。没有 DAB 的信道在 0.7 秒后跳过，因此整个过程需要 30 秒到一分钟。
 Type the carrier's frequency first	请先输入载波频率
 UDP: sent to the address below, the receiver listens (start order does not matter). TCP: served on the address below, the receiver connects.	UDP：发送到下面的地址，接收机负责监听（启动顺序无关）。TCP：在下面的地址上提供服务，接收机来连接。
@@ -12348,14 +12228,9 @@ The one mode out of all six systems that needs the least bandwidth; between equa
 The standards give no C/N for the modes that would carry this (T2-Lite 1/3 and 2/5), so none is proposed.	能够承载该码率的模式（T2-Lite 1/3 和 2/5）在标准中没有给出 C/N，因此不予推荐。
 VL-SNR set 1	VL-SNR 集 1
 VL-SNR set 2	VL-SNR 集 2
-Go back to the old layout	恢复旧布局
-Keep it	保留
-New layout: the spectrum in the middle, the decoder on the right. View > Layout has the others.	新布局：频谱在中间，解码器在右侧。其他布局在“视图 > 布局”中。
-The spectrum and waterfall in the middle, the decoder and its list in one column on the right	频谱和瀑布图在中间，解码器及其列表在右侧一列
 Touch layout in a narrow window	窄窗口使用触控布局
 When the window is made narrow (a phone, or a window beside another), it shows the touch layout, and the desktop layout again when it is wide.	窗口变窄时（手机，或与另一窗口并排）显示触控布局，变宽后恢复桌面布局。
 Keep radio	保持电台
-What a mode change keeps: the frequency, the radio	切换模式时保持的内容：频率、电台
 Keep the radio when changing mode	切换模式时保持电台
 Delete clips shorter than N seconds (0 = keep all)	删除短于 N 秒的片段（0 = 全部保留）
 Applies to every voice mode. Starred clips are exempt from all the limits.	适用于所有语音模式。加星标的片段不受任何限制。
@@ -12405,8 +12280,6 @@ Nobody transmits in SimTX right now.	目前 SimTX 中没有人在发射。
 Open in browser	在浏览器中打开
 Open the page again	再次打开页面
 Opens this address from the broadcast in your web browser. HbbTV pages are made for TV sets: many show little or nothing in a desktop browser.	在网页浏览器中打开广播中的此地址。HbbTV 页面是为电视机设计的：许多页面在桌面浏览器中显示很少内容或什么都不显示。
-Real	真实
-Real: your own radio, and Transmit goes where you set it.	真实：使用您自己的无线电，发射发送到您设置的位置。
 Receive at	接收位置
 Saves the carousel files and opens this page in your web browser. The page comes from the broadcast: it is not checked.	保存轮播文件并在网页浏览器中打开此页面。页面来自广播：未经检查。
 Show file	显示文件
@@ -12416,16 +12289,13 @@ Signed in to SimTX	已登录 SimTX
 SimTX is made by the SimTX team. Thank you for letting OnAir join your world.	SimTX 由 SimTX 团队制作。感谢你们让 OnAir 加入你们的世界。
 SimTX settings	SimTX 设置
 SimTX: receive what the SimTX game world hears at your station's place, see who transmits there, and send Transmit into the SimTX app on this computer. Nothing goes on the air.	SimTX：接收 SimTX 游戏世界在您站点位置听到的内容，查看谁在那里发射，并将发射信号送入本机的 SimTX 应用。不会真正发射到空中。
-Stop transmitting first.	请先停止发射。
 Text strings	文本字符串
 The PMT of this service announces no application table (AIT) and no DSM-CC carousel.	此服务的 PMT 未声明应用表 (AIT) 和 DSM-CC 轮播。
-The SimTX server, and an optional sign-in to receive at your own stations.	SimTX 服务器，以及可选的登录以在您自己的站点接收。
 This service is not in the stream being received.	此服务不在正在接收的码流中。
 To transmit and run your own stations, get the SimTX app:	要发射并运行您自己的站点，请获取 SimTX 应用：
 Waiting for the PMT of this service...	正在等待此服务的 PMT...
 Waiting for the application table (AIT)...	正在等待应用表 (AIT)...
 What this service carries beside picture and sound: HbbTV applications with their addresses, and the files of its data carousel (MHEG-5, pictures, pages).	此服务在图像和声音之外携带的内容：HbbTV 应用及其地址，以及数据轮播中的文件（MHEG-5、图片、页面）。
-Who transmits in SimTX now: click one to tune to it.	现在谁在 SimTX 中发射：点击即可调谐到该信号。
 carousel file	轮播文件
 no readable text in this file	此文件中没有可读文本
 service	服务
@@ -12464,3 +12334,33 @@ Record on decode	解码时录制
 Survey	勘测
 Uses	使用
 Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	声音设置(Alt+上 / Alt+下:音量,Alt+M:静音)
+Averaging	平均
+Choose a mode (M)	选择模式 (M)
+Hide the spectrum and waterfall (F6)	隐藏频谱和瀑布图 (F6)
+Show the spectrum and waterfall (F6)	显示频谱和瀑布图 (F6)
+Leave SimTX	退出 SimTX
+Search: ft8, 1090, pager	搜索：ft8、1090、pager
+Spectrum dB	频谱 dB
+Waterfall dB	瀑布图 dB
+Tools	工具
+The memory this program uses now	本程序当前占用的内存
+Back to the default interface: no workspace, no docking, no touch mode	恢复默认界面：无工作区、无停靠、无触摸模式
+Change any of this at any time: Help > Run setup again, Tools > Modes shown, View > Language.	这些随时可以更改：帮助 > 重新运行设置，工具 > 显示的模式，视图 > 语言。
+Every decoded message, and one search for a call sign, ICAO address, MMSI or frequency	所有已解码的消息，并可统一搜索呼号、ICAO 地址、MMSI 或频率
+Every recording in one list, the timed jobs that make them, and the decoded pictures	一个列表包含所有录制、生成录制的定时任务以及解码出的图片
+Every signal of the capture found and decoded at once, and SSB voice organised into conversations	同时查找并解码捕获范围内的所有信号，并将 SSB 语音整理为对话
+Make a transmit signal as a file, or an MPEG transport stream from a camera, picture or video. No radio, nothing is transmitted.	将发射信号生成为文件，或由摄像头、图片或视频生成 MPEG 传输流。不使用电台，不会发射任何信号。
+Night flow and continuous flow from this meter's volume register; a rule in Decode > Alerts > Automations can act on the findings. Only meters you mark are followed.	根据此表的体积读数判断夜间流量和持续流量；解码 > 警报 > 自动化 中的规则可对结果作出反应。仅跟踪您标记的表。
+No workspace, no docking, no touch mode. Also Ctrl+Shift+M and View > Restore the default view.	无工作区、无停靠、无触摸模式。也可使用 Ctrl+Shift+M 或 视图 > 恢复默认视图。
+Reference data, maps and airports to use without internet, and a backup of everything you set up	可离线使用的参考数据、地图和机场，以及您所有设置的备份
+SNR: how far the signal stands above the noise, as this mode's receiver measures it. ADC: the level at the radio's converter; keep it below about -3 dBFS (less gain), above that the input overloads.	SNR：此模式的接收机测得的信号高出噪声的程度。ADC：电台转换器处的电平；请保持在约 -3 dBFS 以下（降低增益），超过则输入过载。
+Send what is decoded to websites and other programs, MQTT, a webhook or Wireshark	将解码内容发送到网站和其他程序、MQTT、Webhook 或 Wireshark
+The frequencies you keep, the known frequencies of every mode, and the satellite transmitters	您保存的频率、每种模式的已知频率以及卫星发射机
+Watchlists, rules and scripts, recording when a decode matches, and what a scan hit does	监视列表、规则和脚本、解码匹配时录制，以及扫描命中时的动作
+Close the setup for now. It continues at this step next time, or from Help > Run setup again.	暂时关闭设置。下次启动时从此步骤继续，也可通过 帮助 > 重新运行设置 继续。
+Hides the capcodes that send the same text at a steady pace (test and keep-alive pages).	隐藏以固定间隔发送相同文本的 Capcode（测试和保活寻呼）。
+SimTX	SimTX
+drop	丢失
+Steps through the memories marked 'Include in the memory scan' and stops on activity. A memory with another mode switches the receiver.	逐个扫描标记为“包含在存储扫描中”的存储，有活动时停下。使用其他模式的存储会切换接收机。
+Steps through the memories marked 'Include in the memory scan' in this demodulator and stops while the squelch is open. A memory that needs another mode hands the scan to the Scan view.	在此解调器中逐个扫描标记为“包含在存储扫描中”的存储，静噪打开时停下。需要其他模式的存储会将扫描交给“扫描”视图。
+Steps through the memories marked 'Include in the memory scan': tunes each one, switches the mode, listens for its dwell time and stops while the receiver reports a signal or a lock. Memories without a mode are left out.	逐个扫描标记为“包含在存储扫描中”的存储：调谐、切换模式、按驻留时间监听，接收机报告信号或锁定时停下。没有模式的存储会被跳过。

@@ -248,7 +248,6 @@ OnAir does not include or download these codecs (they are patented). You build o
 Antenna: %s
 Easy mode (recommended)
 Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).
-Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.
 The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.
 Interests
 Codecs
@@ -773,17 +772,11 @@ Marks this memory as the priority channel (one at a time): it is looked at every
 Resume delay: how long after the squelch closes the scan stays before moving on.
 Squelch is off: the scan will not stop.
 FFT size: bins in the spectrum. More is finer but costs more CPU; Auto follows the sample rate.
-averaging off
-averaging %.2f s
 Time constant of the averaged spectrum line: longer is calmer
-waterfall: max speed
-waterfall: %g rows/s
 max (a row a frame)
 %g rows/s (CW, fast)
 %g rows/s
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.
-4.0 General layout
-Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.
 Bookmarks
 Signals
 MORE  receiver details, history, memories, second mode
@@ -821,7 +814,6 @@ Min
 Bottom of the dB range (raises or lowers the trace on screen)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.
-Reads the same with the common colour blindnesses
 Start from
 Add a stop
 Reset spectrum

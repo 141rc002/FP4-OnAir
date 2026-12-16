@@ -32,7 +32,6 @@ Destination
 Destination / ID
 Destination ID
 Device ID
-Dial frequency the decoder should assume (the sound card is not tuned)
 DVB standard
 Empty: the demo 802.15.4 scene.
 Empty: the demo FLARM scene. This ID is not packed into the unpublished newer protocol.
@@ -121,7 +120,6 @@ Start the receiver
 Stop the receiver
 %s (space)
 Start the receiver first
-Click to switch mode and restart receiver automatically
 Start
 Stop
 Receiving
@@ -184,17 +182,6 @@ Listen
 Mute
 Unmute
 Light (dark on white)
-Sidebar
-Scope
-Tiles
-Faceplate
-Scope: Cinema
-Scope: Meters
-Scope: Dock
-Panel
-Terminal palette
-Instrument palette
-Mono palette
 Show in Discord
 Show the frequency
 Shows on your Discord profile that you are using OnAir, the mode and the frequency. Needs the Discord desktop app running.
@@ -203,52 +190,24 @@ Passes
 Data feeds
 Scanner (highly experimental)...
 HIGHLY EXPERIMENTAL: step through a list of frequencies and modes, or a band, and stop on activity
-Classic interface
-New interface
-Try the new interface. You can switch back at any time.
-Tour
 by: Kristijonas Adomaitis, made with help from the community
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.
 Source
-source
 Tuner
-Tuner (FM)
-Tuner (DAB)
-tuner
 Gain
-gain
 GAIN
 Display
 Decoder
-decoder
 Log
 mode
-MODE
 Peak hold
-peak hold
 Spectrum
 Waterfall
-search modes (FT8, LoRa, APRS...)
 search (FT8, LoRa, APRS...)
-no mode matches "%s"
 Controls  ▴
 Controls  ▾
-INSTRUMENTS
 Analysis
-ANALYSIS
 Receiver
-CONTROLS
-LOG
-DISPLAY
-SPECTRUM
-SPECTRUM / WATERFALL
-SOURCE / GAIN
-MODE / TUNER
-STATUS
-CONSTELLATIONS
-ADC level
-no stations yet: run the scan
-no saved channels yet: run the scan
 Hz
 Frequency in MHz (%.3f to %.3f)
 OnAir crashed
@@ -363,7 +322,6 @@ FREQ
 RATE
 STD
 COMPUTE
-Centre frequency
 DAB channel
 FM station
 Channel bandwidth
@@ -618,7 +576,6 @@ restart to update
 6 MHz (Cuba)
 DAB ensemble, transmission mode I
 ATSC 8-VSB receiver: matched filter, pilot loop, symbol clock, field sync, per-field equaliser, trellis, Reed-Solomon
-Overview
 Stream
 Scan
 Antenna
@@ -634,8 +591,6 @@ Saves the radio's raw samples to a file, for a bug report
 Copy diagnostics
 Copied
 Copies the version, system, radios, messages and radio log lines, for a bug report
-spectrum dB
-waterfall dB
   (mirrored: I/Q swapped)
 %s, %d client%s, %llu sent, %llu dropped
 A Linux driver for TV sticks took the radio before the SDRplay software could.
@@ -759,7 +714,6 @@ Open the device list
 Or choose another radio from the list.
 Or install OnAir's blacklist file (the .deb package does it).
 Or set the UHD_IMAGES_DIR variable to the folder with the images.
-Own accent colour
 PSK Reporter
 Pagers, tones and FFSK
 Pause
@@ -788,7 +742,6 @@ Run in a terminal: sudo systemctl restart sdrplay
 Run once in a terminal: uhd_images_downloader
 Run: sudo modprobe -r msi2500 msi001
 Running several radios at the same time needs a lot of processing power. Performance may limit what is possible: with too many or too fast receivers samples are dropped and decoding gets worse.
-SDR
 SNR dB
 Satellites
 Satellites, 1.6 GHz
@@ -850,8 +803,6 @@ Try another USB port and a short cable.
 Try another USB port, directly on the computer (not a hub), and a short cable.
 Try another USB port, directly on the computer (not a hub).
 Try another USB port, directly on the computer.
-Tuner (DAB)###Tuner
-Tuner (FM)###Tuner
 Unit
 United Kingdom and Ireland
 Unplug and replug the radio, then press the refresh button.
@@ -887,8 +838,6 @@ point %s
 searching for Hermes Lite 2 radios…
 up-converter
 waiting
-waterfall dB##wfdb
-spectrum dB##specdb
 Clear##log
 ADS-B
 AFSK, 144.8 MHz
@@ -905,7 +854,6 @@ GI
 LNB
 LoRa, 433.175 MHz
 LoRa, 433.775 MHz
-ONAIR
 SNR
 SRO
 TR
@@ -991,8 +939,6 @@ I understand
 TX VGA 0 to 47 dB; the +14 dB amplifier has its own switch
 the AD9361's TX attenuation shown as a gain: -89.75 dB (least power) to 0 dB (most)
 the driver's own TX gain scale (known after the radio has been opened once)
-RX
-TX
 Transmit radio
 Choose a radio to transmit with.
 %s (in use by RX %d)
@@ -1187,8 +1133,6 @@ The audio frequency of the signal's centre in the sound card, for example 12000 
 Mirror the spectrum: for a receiver whose output is the other sideband.
 The sound card's sample rate, 8 to 192 kHz. A wider rate shows more of an IF. It applies when the receiver is started.
 For WebSDR, a virtual audio cable (VAC), or a radio's speaker or line into the computer. Not a replacement for an SDR when you need megahertz of bandwidth.
-Touch
-Switch to the touch interface (big buttons, on-screen keypad). You can switch back at any time.
 Touch interface
 For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker.
 now %s MHz
@@ -3428,7 +3372,6 @@ Calls are saved in the recordings folder, trunk. Sound needs the vocoder add-on.
 Canada
 Carriers
 Carriers followed at once
-Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.
 Channel options
 Channel plan
 Channel width (Hz, 0: automatic, any value)
@@ -4014,7 +3957,6 @@ How finely the narrowband spectrum and waterfall are resolved: fine has half the
 4. Add a gateway with link type External modem, pick the profile, enter the gateway's call sign.
 4. BW: 500, 2300 (the default) or 2750. Add a gateway with link type External modem and pick the profile.
 4. Preview
-4.0 General layout
 433.92 MHz is the app's default; the Flippers must all use the same frequency
 433.92 MHz, 250 kHz. RTL-SDR or HackRF; 315, 868 and 915 MHz work the same way.
 446 MHz, NFM + CTCSS / DCS

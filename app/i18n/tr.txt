@@ -22,7 +22,6 @@ DATV (DVB-S/S2 file)	DATV (DVB-S/S2 dosyası)
 Default input	Varsayılan giriş
 Destination	Hedef
 Device ID	Aygıt kimliği
-Dial frequency the decoder should assume (the sound card is not tuned)	Kod çözücünün varsayacağı kadran frekansı (ses kartı ayarlanmaz)
 DVB standard	DVB standardı
 File	Dosya
 Free text	Serbest metin
@@ -75,7 +74,6 @@ Start the receiver	Alıcıyı başlat
 Stop the receiver	Alıcıyı durdur
 %s (space)	%s (boşluk)
 Start the receiver first	Önce alıcıyı başlatın
-Click to switch mode and restart receiver automatically	Mod değiştirip alıcıyı otomatik yeniden başlatmak için tıklayın
 Start	Başlat
 Stop	Durdur
 Receiving	Alınıyor
@@ -136,69 +134,30 @@ Listen	Dinle
 Mute	Sessize al
 Unmute	Sesi aç
 Light (dark on white)	Açık (beyaz üzerine koyu)
-Sidebar	Kenar çubuğu
-Scope	Skop
-Tiles	Döşemeler
-Faceplate	Ön panel
-Scope: Cinema	Skop: Sinema
-Scope: Meters	Skop: Göstergeler
-Scope: Dock	Skop: Dock
-Panel	Panel
-Terminal palette	Terminal paleti
-Instrument palette	Cihaz paleti
-Mono palette	Tek renk paleti
 Show in Discord	Discord'da göster
 Show the frequency	Frekansı göster
 Shows on your Discord profile that you are using OnAir SDR, the mode and the frequency. Needs the Discord desktop app running.	Discord profilinizde OnAir SDR kullandığınızı, kipi ve frekansı gösterir. Discord masaüstü uygulamasının çalışıyor olması gerekir.
 Discord application ID not set in this build	Bu sürümde Discord uygulama kimliği ayarlı değil
 Passes	Geçişler
 Data feeds	Veri akışları
-Classic interface	Klasik arayüz
-New interface	Yeni arayüz
-Try the new interface. You can switch back at any time.	Yeni arayüzü deneyin. İstediğiniz zaman geri dönebilirsiniz.
-Tour	Tur
 by: Kristijonas Adomaitis, made with help from the community	yazan: Kristijonas Adomaitis, topluluğun yardımıyla yapıldı
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Hata bildiren, kayıt gönderen ve pull request açan herkese teşekkürler.
 Source	Kaynak
-source	kaynak
 Tuner	Alıcı ayarı
-Tuner (FM)	Alıcı ayarı (FM)
-Tuner (DAB)	Alıcı ayarı (DAB)
-tuner	alıcı ayarı
 Gain	Kazanç
-gain	kazanç
 GAIN	KAZANÇ
 Display	Ekran
 Decoder	Kod çözücü
-decoder	kod çözücü
 Log	Günlük
 mode	mod
-MODE	MOD
 Peak hold	Tepe tutma
-peak hold	tepe tutma
 Spectrum	Spektrum
 Waterfall	Şelale
-search modes (FT8, LoRa, APRS...)	mod ara (FT8, LoRa, APRS...)
 search (FT8, LoRa, APRS...)	ara (FT8, LoRa, APRS...)
-no mode matches "%s"	"%s" ile eşleşen mod yok
 Controls  ▴	Denetimler  ▴
 Controls  ▾	Denetimler  ▾
-INSTRUMENTS	GÖSTERGELER
 Analysis	Analiz
-ANALYSIS	ANALİZ
 Receiver	Alıcı
-CONTROLS	DENETİMLER
-LOG	GÜNLÜK
-DISPLAY	EKRAN
-SPECTRUM	SPEKTRUM
-SPECTRUM / WATERFALL	SPEKTRUM / ŞELALE
-SOURCE / GAIN	KAYNAK / KAZANÇ
-MODE / TUNER	MOD / AYAR
-STATUS	DURUM
-CONSTELLATIONS	TAKIMYILDIZLAR
-ADC level	ADC seviyesi
-no stations yet: run the scan	henüz istasyon yok: taramayı çalıştırın
-no saved channels yet: run the scan	henüz kayıtlı kanal yok: taramayı çalıştırın
 Hz	Hz
 Frequency in MHz (%.3f to %.3f)	MHz cinsinden frekans (%.3f - %.3f)
 OnAir SDR crashed	OnAir SDR çöktü
@@ -313,7 +272,6 @@ FREQ	FREK
 RATE	HIZ
 STD	STD
 COMPUTE	İŞLEM
-Centre frequency	Merkez frekansı
 DAB channel	DAB kanalı
 FM station	FM istasyonu
 Channel bandwidth	Kanal bant genişliği
@@ -553,7 +511,6 @@ restart to update	güncellemek için yeniden başlat
 6 MHz (Cuba)	6 MHz (Küba)
 DAB ensemble, transmission mode I	DAB ensemble, iletim modu I
 ATSC 8-VSB receiver: matched filter, pilot loop, symbol clock, field sync, per-field equaliser, trellis, Reed-Solomon	ATSC 8-VSB alıcısı: uyumlu filtre, pilot döngüsü, sembol saati, alan eşzamanı, alan başına dengeleyici, trellis, Reed-Solomon
-Overview	Genel bakış
 Stream	Akış
 Scan	Tarama
 Antenna	Anten
@@ -569,8 +526,6 @@ Saves the radio's raw samples to a file, for a bug report	Hata bildirimi için r
 Copy diagnostics	Tanılama bilgisini kopyala
 Copied	Kopyalandı
 Copies the version, system, radios, messages and radio log lines, for a bug report	Hata bildirimi için sürüm, sistem, radyolar, mesajlar ve radyo günlüğü satırlarını kopyalar
-spectrum dB	spektrum dB
-waterfall dB	şelale dB
   (mirrored: I/Q swapped)	  (aynalı: I/Q yer değiştirmiş)
 %s, %d client%s, %llu sent, %llu dropped	%s, %d istemci%s, %llu gönderildi, %llu düştü
 A Linux driver for TV sticks took the radio before the SDRplay software could.	Bir Linux TV çubuğu sürücüsü, radyoyu SDRplay yazılımından önce aldı.
@@ -694,7 +649,6 @@ Open the device list	Aygıt listesini aç
 Or choose another radio from the list.	Veya listeden başka bir radyo seçin.
 Or install OnAir SDR's blacklist file (the .deb package does it).	Veya OnAir SDR'in kara liste dosyasını kurun (.deb paketi bunu yapar).
 Or set the UHD_IMAGES_DIR variable to the folder with the images.	Veya UHD_IMAGES_DIR değişkenini imajların bulunduğu klasöre ayarlayın.
-Own accent colour	Özel vurgu rengi
 PSK Reporter	PSK Reporter
 Pagers, tones and FFSK	Çağrı cihazı, ton ve FFSK
 Pause	Duraklat
@@ -723,7 +677,6 @@ Run in a terminal: sudo systemctl restart sdrplay	Terminalde çalıştırın: su
 Run once in a terminal: uhd_images_downloader	Terminalde bir kez çalıştırın: uhd_images_downloader
 Run: sudo modprobe -r msi2500 msi001	Çalıştırın: sudo modprobe -r msi2500 msi001
 Running several radios at the same time needs a lot of processing power. Performance may limit what is possible: with too many or too fast receivers samples are dropped and decoding gets worse.	Birkaç radyoyu aynı anda çalıştırmak çok işlem gücü ister. Başarım sınırlayıcı olabilir: çok fazla veya çok hızlı alıcıda örnekler düşer ve kod çözme kötüleşir.
-SDR	SDR
 SNR dB	SNR dB
 Satellites	Uydular
 Satellites, 1.6 GHz	Uydular, 1.6 GHz
@@ -785,8 +738,6 @@ Try another USB port and a short cable.	Başka bir USB portu ve kısa bir kablo 
 Try another USB port, directly on the computer (not a hub), and a short cable.	Doğrudan bilgisayardaki (hub değil) başka bir USB portu ve kısa bir kablo deneyin.
 Try another USB port, directly on the computer (not a hub).	Doğrudan bilgisayardaki (hub değil) başka bir USB portunu deneyin.
 Try another USB port, directly on the computer.	Doğrudan bilgisayardaki başka bir USB portunu deneyin.
-Tuner (DAB)###Tuner	Alıcı ayarı (DAB)###Tuner
-Tuner (FM)###Tuner	Alıcı ayarı (FM)###Tuner
 Unit	Birim
 United Kingdom and Ireland	Birleşik Krallık ve İrlanda
 Unplug and replug the radio, then press the refresh button.	Radyoyu çıkarıp yeniden takın, ardından yenile düğmesine basın.
@@ -822,8 +773,6 @@ point %s	nokta %s
 searching for Hermes Lite 2 radios…	Hermes Lite 2 radyoları aranıyor…
 up-converter	yukarı dönüştürücü
 waiting	bekliyor
-waterfall dB##wfdb	şelale dB##wfdb
-spectrum dB##specdb	spektrum dB##specdb
 Clear##log	Temizle##log
 ADS-B	ADS-B
 AFSK, 144.8 MHz	AFSK, 144.8 MHz
@@ -840,7 +789,6 @@ GI	GI
 LNB	LNB
 LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
-ONAIR	ONAIR
 SNR	SNR
 SRO	SRO
 TR	TR
@@ -908,8 +856,6 @@ I understand	Anladım
 TX VGA 0 to 47 dB; the +14 dB amplifier has its own switch	TX VGA 0 - 47 dB; +14 dB yükseltecin kendi anahtarı vardır
 the AD9361's TX attenuation shown as a gain: -89.75 dB (least power) to 0 dB (most)	AD9361'in TX zayıflatması kazanç olarak: -89.75 dB (en az güç) - 0 dB (en çok)
 the driver's own TX gain scale (known after the radio has been opened once)	sürücünün kendi TX kazanç ölçeği (radyo bir kez açıldıktan sonra bilinir)
-RX	RX
-TX	TX
 Transmit radio	Verici radyo
 Choose a radio to transmit with.	Gönderim için bir radyo seçin.
 %s (in use by RX %d)	%s (RX %d kullanıyor)
@@ -1100,8 +1046,6 @@ The audio frequency of the signal's centre in the sound card, for example 12000 
 Mirror the spectrum: for a receiver whose output is the other sideband.	Spektrumu aynala: çıkışı diğer yan bant olan alıcılar için.
 The sound card's sample rate, 8 to 192 kHz. A wider rate shows more of an IF. It applies when the receiver is started.	Ses kartının örnekleme hızı, 8 - 192 kHz. Yüksek hız IF'in daha fazlasını gösterir. Alıcı başlatıldığında uygulanır.
 For WebSDR, a virtual audio cable (VAC), or a radio's speaker or line into the computer. Not a replacement for an SDR when you need megahertz of bandwidth.	WebSDR, sanal ses kablosu (VAC) veya radyonun hoparlör ya da hat çıkışının bilgisayara bağlanması için. Megahertz'lerce bant genişliği gerektiğinde SDR'nin yerini tutmaz.
-Touch	Dokunmatik
-Switch to the touch interface (big buttons, on-screen keypad). You can switch back at any time.	Dokunmatik arayüze geç (büyük düğmeler, ekran tuş takımı). İstediğiniz zaman geri dönebilirsiniz.
 Touch interface	Dokunmatik arayüz
 For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker.	Tabletler ve dokunmatik ekranlar için: büyük düğmeler, frekans için ekran tuş takımı, tam ekran mod seçici.
 now %s MHz	şimdi %s MHz
@@ -3192,7 +3136,6 @@ Calls are saved in the recordings folder, trunk. Sound needs the vocoder add-on.
 Canada	Kanada
 Carriers	Taşıyıcılar
 Carriers followed at once	Aynı anda izlenen taşıyıcılar
-Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.	Bunların hepsini istediğiniz zaman değiştirebilirsiniz: Yardım > Kurulumu yeniden çalıştır, Mod > Gösterilen modlar, Görünüm > Dil, Ayarlar > Görünüm > Yazı biçimi.
 Channel options	Kanal seçenekleri
 Channel plan	Kanal planı
 Channel width (Hz, 0: automatic, any value)	Kanal genişliği (Hz, 0: otomatik, herhangi bir değer)
@@ -3804,7 +3747,6 @@ Put back	Geri yerleştir
 4. Add a gateway with link type External modem, pick the profile, enter the gateway's call sign.	4. Bağlantı türü Harici modem olan bir ağ geçidi ekleyin, profili seçin, ağ geçidinin çağrı işaretini girin.
 4. BW: 500, 2300 (the default) or 2750. Add a gateway with link type External modem and pick the profile.	4. BW: 500, 2300 (varsayılan) ya da 2750. Bağlantı türü Harici modem olan bir ağ geçidi ekleyin ve profili seçin.
 4. Preview	4. Önizle
-4.0 General layout	4.0 Genel yerleşim
 433.92 MHz is the app's default; the Flippers must all use the same frequency	433.92 MHz uygulamanın varsayılanıdır; tüm Flipper'lar aynı frekansı kullanmalıdır
 433.92 MHz, 250 kHz. RTL-SDR or HackRF; 315, 868 and 915 MHz work the same way.	433.92 MHz, 250 kHz. RTL-SDR ya da HackRF; 315, 868 ve 915 MHz de aynı şekilde çalışır.
 446 MHz, NFM + CTCSS / DCS	446 MHz, NFM + CTCSS / DCS
@@ -4029,14 +3971,6 @@ Reads the rate, format and centre from the SigMF / BLUE / WAV header, else from 
 Ignore DC spike	DC pikini yoksay
 Hamlib CAT	Hamlib CAT
 Frequency and mode go to the rig over the serial port. Set a sound card id when adding the rig for IQ or a speaker tap; leave it empty for CAT-only (silence IQ).	Frekans ve kip, seri bağlantı noktası üzerinden cihaza gönderilir. IQ ya da hoparlör sesi için cihaz eklerken bir ses kartı kimliği verin; yalnızca CAT için boş bırakın (IQ sessiz olur).
-Unified	Birleşik
-Unified: the spectrum and waterfall stay on screen above the decoded views (F6 folds them)	Birleşik: spektrum ve şelale, kodu çözülmüş görünümlerin üstünde ekranda kalır (F6 bunları katlar)
-Look	Görünüm
-Dev A	Geliştirici A
-Dev B	Geliştirici B
-Studio	Stüdyo
-Mono Pro	Mono Pro
-Daylight	Gündüz
 Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators	Tel antenleri tasarlayın ve modelleyin: şablonlar, bir bant boyunca empedans ve SWR, ışıma örüntüsü, optimize edici, hesaplayıcılar
 Verbose	Ayrıntılı
 Adds USB transfer counts, bytes per second, stall restarts and frame times to the log.	USB aktarım sayılarını, saniyedeki baytları, akış yeniden başlatmalarını ve kare sürelerini günlüğe ekler.
@@ -4045,23 +3979,11 @@ This mode is too slow for this computer: samples are being dropped. Try a lower 
 load	yükle
 The receiver is running; the word follows the mode's lock	Alıcı çalışıyor; kelime kipin kilidini izler
 The receiver is stopped: press Start (Space)	Alıcı durdu: Başlat'a basın (Boşluk)
-The listening frequency, to the hertz	Dinlenen frekans, hertz hassasiyetinde
 The time, as set in Settings > Time display	Saat, Ayarlar > Zaman gösterimi altında ayarlandığı gibi
 Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording	Bilinmeyen dijital bir sinyalin kör analizi: spektrumda seçin (Tanımla ya da Shift+sürükle) ya da bir kayıt yükleyin
 Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.	Bir vericinin nerede alınabileceği: güç, frekans, zaman ve ihtiyaç duyduğunuz SNR'den haritada tahmini SNR. Arazi verisi yok.
 Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.	Dijital ses (P25, NXDN) için kendi şifre çözme anahtarlarınız. Eklediğiniz bir anahtar olmadan hiçbir şey çözülmez.
 Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see	Bu radyonun frekans hatasını (ppm) bir FM istasyonuna, bir ATSC pilotuna, bir zaman sinyali taşıyıcısına karşı ölçün ya da gördüğünüzü yazarak
-Screen arrangement	Ekran düzeni
-Try the new layout: the spectrum and waterfall stay on screen above the decoded views	Yeni düzeni deneyin: spektrum ve şelale, kodu çözülmüş görünümlerin üstünde ekranda kalır
-Fit panels to their content	Panelleri içeriğine göre sığdır
-The list on the right and the lower row take only the room they need: an empty row is hidden, a small plot moves beside the list, a list of a line or two becomes a strip over the spectrum. Off: the fixed sizes.	Sağdaki liste ve alt sıra yalnızca ihtiyaç duydukları alanı alır: boş bir sıra gizlenir, küçük bir grafik listenin yanına geçer, bir ya da iki satırlık bir liste spektrumun üstünde bir şeride dönüşür. Kapalıyken: sabit boyutlar.
-Theme	Tema
-Colour scheme	Renk şeması
-Dev A (graphite)	Geliştirici A (grafit)
-Dev B (terminal green)	Geliştirici B (terminal yeşili)
-Studio (slate, rounded)	Stüdyo (arduvaz, yuvarlak)
-Mono Pro (OLED, amber)	Mono Pro (OLED, kehribar)
-Daylight (light, blue)	Gündüz (açık, mavi)
 Controls (keys and mouse) ...	Denetimler (tuşlar ve fare) ...
 What the mouse wheel, keys and extra mouse buttons do on the spectrum and waterfall: zoom, tune, pan, step size, shortcuts	Fare tekerleği, tuşlar ve ek fare düğmeleri spektrum ve şelalede ne yapar: yakınlaştırma, ayar, kaydırma, adım boyutu, kısayollar
 Power and system	Güç ve sistem
@@ -4074,7 +3996,6 @@ Save power when hidden: off	Gizlendiğinde gücü koru: kapalı
 Save power when hidden: on battery	Gizlendiğinde gücü koru: pildeyken
 Save power when hidden: always	Gizlendiğinde gücü koru: her zaman
 While the window is minimised or hidden: the spectrum and telemetry update a few times a second and scans wait. Decoding and audio go on.	Pencere küçültüldüğünde ya da gizlendiğinde: spektrum ve telemetri saniyede birkaç kez güncellenir ve taramalar bekler. Kodçözme ve ses devam eder.
-Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode	Varsayılan arayüze dön: klasik panelli yeni arayüz, Kenar çubuğu düzeni, yerleştirme yok, dokunmatik kipi yok
 Forgets the saved window positions of every mode and the sizes of the panels	Her kipin kayıtlı pencere konumlarını ve panel boyutlarını unutur
 Fill the display, hiding the taskbar (F11 or Alt+Enter). The same shortcut leaves it.	Ekranı doldurur, görev çubuğunu gizler (F11 ya da Alt+Enter). Aynı kısayol çıkar.
 Exit program	Programdan çık
@@ -4084,10 +4005,6 @@ Run setup again	Kurulumu yeniden çalıştır
 This computer, the minimum requirements and which video and audio formats work here	Bu bilgisayar, asgari gereksinimler ve burada hangi video ve ses biçimlerinin çalıştığı
 Voice codecs	Ses kodekleri
 Voice monitor	Ses izleyici
-Choose a mode...	Bir kip seçin...
-Record the radio signal (IQ)	Radyo sinyalini kaydet (IQ)
-How far the listening frequency is from the radio's centre frequency	Dinlenen frekansın radyonun merkez frekansından uzaklığı
-The bandwidth of the mode's channel filter (Reset this mode puts the default back)	Kip kanal filtresinin bant genişliği (Bu kipi sıfırla varsayılanı geri koyar)
 Ham voice	Amatör ses
 Click: tune	Tıklayın: ayarla
 Amateur voice by the IARU band plan of your region: lower sideband below 10 MHz, upper sideband above (60 m upper), FM for the 10 m, 6 m, 2 m and 70 cm segments. A click tunes the segment's calling or middle frequency and sets the demodulator and filter. The segments are the IARU plans; your country's plan can be narrower. 30 m has no voice; 11 m is CB, not amateur. The region follows your locator (Ham setup, receiver position or setup location); choose it by hand under Advanced. See docs/ham-voice.md.	Bölgenizin IARU bant planına göre amatör ses: 10 MHz'in altında alt yan bant, üstünde üst yan bant (60 m üst yan bant), 10 m, 6 m, 2 m ve 70 cm dilimleri için FM. Tıklamak, dilimin çağrı ya da orta frekansına ayarlar ve demodülatör ile filtreyi seçer. Dilimler IARU planlarıdır; ülkenizin planı daha dar olabilir. 30 m'de ses yoktur; 11 m CB'dir, amatör değildir. Bölge, konum belirleyicinizi izler (Ham kurulumu, alıcı konumu ya da kurulum yeri); Gelişmiş altında elle seçin. Bkz. docs/ham-voice.md.
@@ -4106,7 +4023,6 @@ Detector: auto	Dedektör: otomatik
 Synchronous	Senkron
 Sync upper only	Yalnızca üst senkron
 Sync lower only	Yalnızca alt senkron
-Use the 4.0 layout	4.0 düzenini kullan
 Auto from the band plan##gautom	Bant planından otomatik##gautom
 Auto from the band plan	Bant planından otomatik
 shortcuts	kısayollar
@@ -4196,28 +4112,14 @@ Never|While receiving or recording|Always	Hiçbir zaman|Alırken ya da kaydederk
 Rich Presence: tell Discord which mode you listen to. Off until you turn it on.	Rich Presence: Discord'a hangi kipi dinlediğinizi söyler. Açana kadar kapalı.
 Show the frequency in Discord	Frekansı Discord'da göster
 Include the tuned frequency in the Discord status.	Ayarlanan frekansı Discord durumuna ekle.
-Colour palette	Renk paleti
-Terminal, Instrument, Mono, Dev A (graphite) or Dev B (terminal green).	Terminal, Enstrüman, Mono, Geliştirici A (grafit) ya da Geliştirici B (terminal yeşili).
-Simple layout	Basit düzen
-Fewer menus: Listen, Decode, Record, Settings and Help, larger buttons, everything else under More. Off by default; nothing else changes.	Daha az menü: Dinle, Kodçöz, Kaydet, Ayarlar ve Yardım, daha büyük düğmeler; diğer her şey Daha fazla altında. Varsayılan olarak kapalı; başka hiçbir şey değişmez.
 Speak the interface (screen reader)	Arayüzü seslendir (ekran okuyucu)
 Reduce motion	Hareketi azalt
 Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Yanıp sönen göstergeler (iletim lambası, yön bulucu, rehberli tur) bunun yerine sabit kalır.
 Light or high contrast	Açık ya da yüksek kontrast
 Dark (default), light, or black/white/yellow high contrast.	Koyu (varsayılan), açık ya da siyah/beyaz/sarı yüksek kontrast.
-Replace the accent colour of the interface.	Arayüzün vurgu rengini değiştirin.
-Layout of the interface	Arayüzün düzeni
-Sidebar (default), Scope, Tiles, Faceplate and the Scope variants, Panel.	Kenar çubuğu (varsayılan), Kapsam, Kutular, Ön panel ve Kapsam çeşitleri, Panel.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Seviye, kazanç ve S-metre çubukları: Çubuklar (varsayılan) ya da Analog göstergeler; iğneli küçük hareketli bobin ölçerler, tepe işaretçisi ve renkli bölgeler.
 Bars|Analogue dials	Çubuklar|Analog göstergeler
-Unified layout	Birleşik düzen
-Spectrum and waterfall stay above the decoded views instead of separate tabs.	Spektrum ve şelale, ayrı sekmeler yerine kodu çözülmüş görünümlerin üstünde kalır.
-RX / TX / Ham / Scan buttons size	RX / TX / Ham / Tara düğmelerinin boyutu
-Size of the big RX, TX, Ham and Scan buttons at the top. 1 is the default; smaller leaves more room.	Üstteki büyük RX, TX, Ham ve Tara düğmelerinin boyutu. 1 varsayılandır; daha küçük olan daha fazla alan bırakır.
 Scale of all text and controls (also Ctrl+ and Ctrl-).	Tüm metin ve denetimlerin ölçeği (Ctrl+ ve Ctrl- ile de).
-Font look	Yazı görünümü
-Clean (default), Current or Compact.	Temiz (varsayılan), Mevcut ya da Kompakt.
-Back to the new interface, Sidebar layout, no touch mode, no docking. Also Ctrl+Shift+M and View > Restore the default view.	Yeni arayüze, Kenar çubuğu düzenine, dokunmatik kipi olmadan ve yerleştirme olmadan dön. Ayrıca Ctrl+Shift+M ve Görünüm > Varsayılan görünümü geri yükle.
 Big buttons, an on-screen keypad and a full-screen mode picker for tablets.	Tabletler için büyük düğmeler, ekran tuş takımı ve tam ekran kip seçici.
 Touch control size	Dokunmatik denetim boyutu
 Height and padding of the touch interface's buttons, top bar and dock. Smaller leaves more room for the panels on small screens.	Dokunmatik arayüzün düğmelerinin, üst çubuğunun ve dock'unun yüksekliği ve iç boşluğu. Küçük olan, küçük ekranlarda paneller için daha fazla yer bırakır.
@@ -4231,8 +4133,6 @@ ADS-B, Mode A/C and HFDL: aviation units (knots, feet, nautical miles) or metric
 Aviation (kt, ft, nm)|Metric	Havacılık (kt, ft, nm)|Metrik
 Metric speed	Metrik hız
 km/h or m/s, when the aircraft units are metric.	Uçak birimleri metrik olduğunda km/s ya da m/s.
-Previews of the looks	Görünümlerin önizlemesi
-Hover a colour palette, layout, font look, text size or waterfall colour map (in Settings and the View menu) to see a small picture of the interface with it. Nothing changes until you pick one.	Ayarlarda ve Görünüm menüsünde bir renk paletine, düzene, yazı görünümüne, metin boyutuna ya da şelale renk haritasına üzerinize gelin; arayüzün küçük bir resmini görün. Birini seçene kadar hiçbir şey değişmez.
 Mouse wheel action	Fare tekerleği eylemi
 Without modifiers, choose whether the wheel tunes by the step on the VFO band and zooms elsewhere, always tunes, or always zooms. Ctrl and Shift retain their usual zoom actions.	Değiştirici tuşlar olmadan tekerleğin VFO bandında adım kadar ayarlayıp başka yerde yakınlaştırıp yakınlaştırmayacağını, her zaman ayarlayacağını ya da her zaman yakınlaştıracağını seçin. Ctrl ve Shift olağan yakınlaştırma eylemlerini korur.
 tune on VFO band else zoom|tune only|zoom only	VFO bandında ayarla, yoksa yakınlaştır|yalnızca ayarla|yalnızca yakınlaştır
@@ -6023,14 +5923,9 @@ Marks this memory as the priority channel (one at a time): it is looked at every
 Resume delay: how long after the squelch closes the scan stays before moving on.	Devam gecikmesi: susturma kapandıktan sonra tarama ilerlemeden önce ne kadar bekler.
 Squelch is off: the scan will not stop.	Susturma kapalı: tarama durmaz.
 FFT size: bins in the spectrum. More is finer but costs more CPU; Auto follows the sample rate.	FFT boyutu: spektrumdaki kutular. Daha fazlası daha ince ama daha çok CPU harcar; Otomatik örnekleme hızını izler.
-averaging off	ortalama kapalı
-averaging %.2f s	ortalama %.2f sn
 Time constant of the averaged spectrum line: longer is calmer	Ortalanmış spektrum çizgisinin zaman sabiti: daha uzun daha sakin
-waterfall: max speed	şelale: en yüksek hız
-waterfall: %g rows/s	şelale: %g satır/sn
 max (a row a frame)	en yüksek (kare başına bir satır)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Şelale hızı. Daha yavaş satırlar görüntüde daha uzun kalır; Şelale köşe düğmesinde her hız, ayrıntı ve dışa aktarma bulunur.
-Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Kapalı: Genel alıcı 3.9 düzenine (Dinle sekmesi) döner. Aynı anahtar Dinle sekmesinde de bulunur.
 Bookmarks	Yer imleri
 Signals	Sinyaller
 MORE  receiver details, history, memories, second mode	DAHA FAZLA  alıcı ayrıntıları, geçmiş, bellekler, ikinci mod
@@ -6064,7 +5959,6 @@ Min	En düşük
 Bottom of the dB range (raises or lowers the trace on screen)	dB aralığının altı (ekrandaki izi yükseltir ya da alçaltır)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	Spektrum ve şelale aralıklarını görünümün gürültü tabanında tutar (izlemeyi durdurmak için yeniden tıklayın; En düşük ya da En yüksek'i taşımak da onu durdurur)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	Şelalenin renkleri. Lacivert ısı (varsayılan) ve Mavi yeşil, gürültü tabanını dokusuyla koyu tutar; otomatik aralık, tabanı her paletin en iyi okunduğu yere koyar.
-Reads the same with the common colour blindnesses	Yaygın renk körlüklerinde de aynı okunur
 Start from	Başlangıç
 Add a stop	Durak ekle
 Reset spectrum	Spektrumu sıfırla
@@ -6894,7 +6788,6 @@ Retrying connecting with server	Sunucuya bağlanma yeniden deneniyor
 Map sharing paused while transmitting	Yayın yaparken harita paylaşımı duraklatıldı
 Send data to map server	Veriyi harita sunucusuna gönder
 The map is at map.on-air.dev	Harita map.on-air.dev adresinde
-Send decoded positions to the public map	Çözümlenen konumları herkese açık haritaya gönder
 connecting	bağlanıyor
 retrying	yeniden deneniyor
 Point antenna rotator	Anten rotorunu yönlendir
@@ -7895,3 +7788,14 @@ Survey	Tarama özeti
 Schedule	Zamanlama
 Uses	Kullanır
 Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Ses ayarları (Alt+Yukarı / Alt+Aşağı: ses düzeyi, Alt+M: sessiz)
+Averaging	Ortalama
+Choose a mode (M)	Mod seç (M)
+Hide the spectrum and waterfall (F6)	Spektrumu ve şelaleyi gizle (F6)
+Show the spectrum and waterfall (F6)	Spektrumu ve şelaleyi göster (F6)
+Leave SimTX	SimTX'ten çık
+Search: ft8, 1090, pager	Ara: ft8, 1090, pager
+Spectrum dB	Spektrum dB
+Waterfall dB	Şelale dB
+Tools	Araçlar
+The memory this program uses now	Bu programın şu anda kullandığı bellek
+Back to the default interface: no workspace, no docking, no touch mode	Varsayılan arayüze dön: çalışma alanı, yerleştirme ve dokunmatik mod yok

@@ -144,7 +144,7 @@ void tunerSheet(App& a) {
     if (gOpenTuner) { ImGui::OpenPopup("tsheet_full_tuner"); gOpenTuner = false; }
     if (!beginSheet("tuner", tr("Tuner"), true)) return;
     ImGui::BeginChild("##ttuner", ImVec2(0, 0), 0);
-    toolbarParts(a, TbSource | TbTuner | TbDecoder, true);
+    toolbarParts(a, TbSource | TbRate | TbTuner | TbDecoder, true);
     if (sourceOptionsOpen(a)) sourceOptions(a);
     if (a.devices[a.devIdx].isRadio()) radioSettingsUi(a, true);
     ImGui::EndChild();

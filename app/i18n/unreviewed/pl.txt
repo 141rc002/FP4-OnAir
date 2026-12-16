@@ -266,7 +266,6 @@ OnAir does not include or download these codecs (they are patented). You build o
 Antenna: %s
 Easy mode (recommended)
 Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).
-Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.
 The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.
 Interests
 Codecs
@@ -683,14 +682,6 @@ Ignore DC spike
 A notch at the recording's centre in front of the demodulator: the SDR's own DC spike / LO leakage does not reach the signal. The spectrum still shows the spike.
 Hamlib CAT
 Frequency and mode go to the rig over the serial port. Set a sound card id when adding the rig for IQ or a speaker tap; leave it empty for CAT-only (silence IQ).
-Unified
-Unified: the spectrum and waterfall stay on screen above the decoded views (F6 folds them)
-Look
-Dev A
-Dev B
-Studio
-Mono Pro
-Daylight
 Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators
 Verbose
 Adds USB transfer counts, bytes per second, stall restarts and frame times to the log.
@@ -700,23 +691,11 @@ load
 The receiver is running; the word follows the mode's lock
 A channel scan has the radio
 The receiver is stopped: press Start (Space)
-The listening frequency, to the hertz
 The time, as set in Settings > Time display
 Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording
 Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.
 Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.
 Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see
-Screen arrangement
-Try the new layout: the spectrum and waterfall stay on screen above the decoded views
-Fit panels to their content
-The list on the right and the lower row take only the room they need: an empty row is hidden, a small plot moves beside the list, a list of a line or two becomes a strip over the spectrum. Off: the fixed sizes.
-Theme
-Colour scheme
-Dev A (graphite)
-Dev B (terminal green)
-Studio (slate, rounded)
-Mono Pro (OLED, amber)
-Daylight (light, blue)
 Controls (keys and mouse) ...
 What the mouse wheel, keys and extra mouse buttons do on the spectrum and waterfall: zoom, tune, pan, step size, shortcuts
 Power and system
@@ -729,7 +708,6 @@ Save power when hidden: off
 Save power when hidden: on battery
 Save power when hidden: always
 While the window is minimised or hidden: the spectrum and telemetry update a few times a second and scans wait. Decoding and audio go on.
-Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode
 Forgets the saved window positions of every mode and the sizes of the panels
 Fill the display, hiding the taskbar (F11 or Alt+Enter). The same shortcut leaves it.
 Exit program
@@ -739,10 +717,6 @@ Run setup again
 This computer, the minimum requirements and which video and audio formats work here
 Voice codecs
 Voice monitor
-Choose a mode...
-Record the radio signal (IQ)
-How far the listening frequency is from the radio's centre frequency
-The bandwidth of the mode's channel filter (Reset this mode puts the default back)
 Ham voice
 Click: tune
 Amateur voice by the IARU band plan of your region: lower sideband below 10 MHz, upper sideband above (60 m upper), FM for the 10 m, 6 m, 2 m and 70 cm segments. A click tunes the segment's calling or middle frequency and sets the demodulator and filter. The segments are the IARU plans; your country's plan can be narrower. 30 m has no voice; 11 m is CB, not amateur. The region follows your locator (Ham setup, receiver position or setup location); choose it by hand under Advanced. See docs/ham-voice.md.
@@ -761,7 +735,6 @@ Detector: auto
 Synchronous
 Sync upper only
 Sync lower only
-Use the 4.0 layout
 Auto from the band plan##gautom
 Auto from the band plan
 shortcuts
@@ -856,29 +829,15 @@ Never|While receiving or recording|Always
 Rich Presence: tell Discord which mode you listen to. Off until you turn it on.
 Show the frequency in Discord
 Include the tuned frequency in the Discord status.
-Colour palette
-Terminal, Instrument, Mono, Dev A (graphite) or Dev B (terminal green).
-Simple layout
-Fewer menus: Listen, Decode, Record, Settings and Help, larger buttons, everything else under More. Off by default; nothing else changes.
 Speak the interface (screen reader)
 OnAir SDR says the item you reach with the Tab and arrow keys, the mode and the frequency out loud through the system voice (Windows speech, VoiceOver voice on macOS, speech-dispatcher on Linux). Works together with the keyboard: Tab, the arrow keys, Space and Enter. Off by default.
 Reduce motion
 Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.
 Light or high contrast
 Dark (default), light, or black/white/yellow high contrast.
-Replace the accent colour of the interface.
-Layout of the interface
-Sidebar (default), Scope, Tiles, Faceplate and the Scope variants, Panel.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.
 Bars|Analogue dials
-Unified layout
-Spectrum and waterfall stay above the decoded views instead of separate tabs.
-RX / TX / Ham / Scan buttons size
-Size of the big RX, TX, Ham and Scan buttons at the top. 1 is the default; smaller leaves more room.
 Scale of all text and controls (also Ctrl+ and Ctrl-).
-Font look
-Clean (default), Current or Compact.
-Back to the new interface, Sidebar layout, no touch mode, no docking. Also Ctrl+Shift+M and View > Restore the default view.
 Big buttons, an on-screen keypad and a full-screen mode picker for tablets.
 Touch control size
 Height and padding of the touch interface's buttons, top bar and dock. Smaller leaves more room for the panels on small screens.

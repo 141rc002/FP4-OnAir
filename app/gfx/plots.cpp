@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // spectrum, waterfall, histogram and constellation plots
-#include "../ui/ui_preview.h"
 #include "../app.h"
 #include "dect2/chanvoice/chv_plan.h"
 #include "imgui_internal.h"   // the drag selftest prints the hovered window and active id on a failure
@@ -16,6 +15,8 @@
 #include "spec_axis.h"
 #include "spec_paint.h"
 #include "../ui/input_map.h"
+#include "../ui/kit/kit.h"
+#include "../ui/typography.h"
 #include "vfo_marker.h"
 #include "../drm/drm_filter_logic.h"
 #include "../state/tune_worker.h"
@@ -520,7 +521,7 @@ static void channelBandMain(const App& a, bool fill) {
     if (lookOn(a)) { specLookBand(a, boxCentre(a, cw) - std::max(0.0, cw.mhz) / 2, boxCentre(a, cw) + std::max(0.0, cw.mhz) / 2, a.freqMhz, fill, bandEdgeDragging(fill ? 0 : 1)); return; }
     if (cw.mhz <= 0) return;
     const double x0 = boxCentre(a, cw) - cw.mhz / 2, x1 = boxCentre(a, cw) + cw.mhz / 2;
-    if (fill) { plt::Spec band; band.FillColor = pal::accent(pal::dev() ? 0.14f : 0.16f); plt::PlotVBand("band", x0, x1, band); }
+    if (fill) { plt::Spec band; band.FillColor = pal::accent(0.14f); plt::PlotVBand("band", x0, x1, band); }
     const double edges[2] = {x0, x1};
     plt::Spec es; es.LineColor = pal::accent(fill ? 0.40f : 0.55f); es.LineWeight = 1.f;
     plt::PlotInfLines("bandedges", edges, 2, es);
@@ -1144,7 +1145,6 @@ void wfAutoButton(App& a) {
 // The waterfall colours that live outside the Waterfall: the custom gradient (the setting wfCustom) and, with "each mode its own colours"
 // on, the map the mode used last (wfMapMode<family>). Called every frame before the waterfall is drawn.
 static void waterfallColourSync(App& a) {
-    Waterfall::themeMode() = pal::wfMode();
     static std::string applied = "\x01";
     if (a.wfCustom != applied) {
         applied = a.wfCustom;
@@ -1183,7 +1183,6 @@ void specLookCombo(App& a, float width) {
     if (ImGui::BeginCombo("##specpalette", tr(Waterfall::mapName(a.wf.effMap())))) {
         for (int i = 0; i < Waterfall::NumMaps; i++) {
             if (ImGui::Selectable(tr(Waterfall::mapName(i)), a.wf.effMap() == i)) setWaterfallMap(a, i);
-            uiprev::item(a, uiprev::Opt::WfMap, i);   // a strip and a tiny waterfall in that map (ui/ui_preview.h)
         }
         ImGui::EndCombo();
     }
@@ -1208,7 +1207,6 @@ static void colourMapList(App& a) {
         const bool sel = a.wf.effMap() == i;
         const ImVec2 p = ImGui::GetCursorScreenPos();
         if (ImGui::Selectable("##map", sel, 0, ImVec2(nameW + w + 4 * gUi, h))) setWaterfallMap(a, i);
-        uiprev::item(a, uiprev::Opt::WfMap, i, cmap::colourBlindSafe(i) ? tr("Reads the same with the common colour blindnesses") : nullptr);
         dl->AddText(ImVec2(p.x + 4 * gUi, p.y + (h - ImGui::GetTextLineHeight()) * 0.5f), ImGui::GetColorU32(ImGuiCol_Text), tr(Waterfall::mapName(i)));
         mapStrip(dl, i, p.x + nameW, p.y + 3 * gUi, w, p.y + h - 3 * gUi);
         if (cmap::colourBlindSafe(i)) {
@@ -1402,7 +1400,6 @@ void specDisplayPopup(App& a) {
         if (ImGui::BeginCombo(tr("Tuner style"), tr(ts[std::max(0, std::min(1, a.tunerStyle))]))) {
             for (int i = 0; i < 2; i++) {
                 if (ImGui::Selectable(tr(ts[i]), a.tunerStyle == i)) { a.tunerStyle = i; savePrefs(a); }
-                uiprev::item(a, uiprev::Opt::TunerStyle, i);
             }
             ImGui::EndCombo();
         }
@@ -1509,7 +1506,6 @@ void specDisplayPopup(App& a) {
                 ImGui::SameLine(0, 6 * gUi);
                 ImGui::PushID(i);
                 if (ImGui::Selectable(tr(cmap::kTracePresets[i].name), a.traceColor == i)) { a.traceColor = i; save = true; }
-                uiprev::item(a, uiprev::Opt::TraceColour, i);
                 ImGui::PopID();
             }
             ImGui::EndCombo();
@@ -2743,4 +2739,51 @@ int dragTuneSelfTest(App& a) {
     }
     gi++; t = 0;
     return -1;
+}
+
+// the line over the spectrum: the span in view, the width of one bin, the strongest signal in view and what is under the mouse
+void plotInfoLine(App& a, float foldW) {
+    const kit::Tokens& k = kit::tokens();
+    const float h = std::floor(kit::px(k.headerH)), w = ImGui::GetContentRegionAvail().x;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), kit::u32(k.bg1));
+    dl->AddLine(ImVec2(p.x, p.y + h - 1), ImVec2(p.x + w, p.y + h - 1), kit::u32(k.border), 1.f);
+    ImFont* mono = typo::fonts().mono ? typo::fonts().mono : a.mono;
+    const float fs = ImGui::GetFontSize(), y = p.y + (h - fs) * 0.5f, right = p.x + w - foldW - 8 * gUi;
+    const auto width = [&](const char* t) { return mono->CalcTextSizeA(fs, FLT_MAX, 0.f, t).x; };
+    char t[4][64] = {};
+    const double fsM = sampleRateMhz(a), lo = radioCenterMhz(a) - fsM / 2;
+    const std::vector<float>& db = a.spec.dbfs;
+    const double span = gXHi > gXLo ? gXHi - gXLo : fsM;
+    if (span >= 1) snprintf(t[0], sizeof t[0], "span %.3f MHz", span); else snprintf(t[0], sizeof t[0], "span %.2f kHz", span * 1e3);
+    if (fsM > 0 && !db.empty()) {
+        const double hz = fsM * 1e6 / (double)db.size();
+        if (hz >= 1000) snprintf(t[1], sizeof t[1], "RBW %.2f kHz", hz / 1e3); else snprintf(t[1], sizeof t[1], "RBW %.0f Hz", hz);
+        // the strongest bin in view, looked up four times a second (a long FFT has a quarter of a million bins)
+        static double at = -1, peakMhz = 0; static float peakDb = 0; static const void* owner = nullptr;
+        if (owner != &a || ImGui::GetTime() - at > 0.25) {
+            owner = &a; at = ImGui::GetTime();
+            const double n = (double)db.size();
+            const size_t i0 = (size_t)std::clamp((gXLo - lo) / fsM * n, 0.0, n - 1), i1 = (size_t)std::clamp((gXHi - lo) / fsM * n, (double)i0 + 1, n);
+            const size_t best = (size_t)(std::max_element(db.begin() + (long)i0, db.begin() + (long)i1) - db.begin());
+            peakDb = db[best]; peakMhz = lo + ((double)best + 0.5) / n * fsM;
+        }
+        if (a.engine.running()) snprintf(t[2], sizeof t[2], "peak %.4f MHz %.1f dBFS", peakMhz, peakDb);
+        const ImVec2 m = ImGui::GetIO().MousePos;   // the plots fill the pane under this line, with the dB sliders at their right end
+        const float plotW = ImGui::GetContentRegionAvail().x - 52 * gUi;
+        if (span > 0 && plotW > 60 && m.x >= p.x && m.x < p.x + plotW && m.y > p.y + h && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)) {
+            const double f = gXLo + (m.x - p.x) / plotW * span;
+            const long i = (long)std::floor((f - lo) / fsM * (double)db.size());
+            if (i >= 0 && i < (long)db.size()) snprintf(t[3], sizeof t[3], "cursor %.4f MHz %.1f dBFS", f, db[(size_t)i]);
+        }
+    }
+    float x = p.x + 8 * gUi;
+    for (int i = 0; i < 3; i++) {
+        if (!t[i][0] || x + width(t[i]) > right) break;
+        dl->AddText(mono, fs, ImVec2(x, y), kit::u32(k.textDim), t[i]);
+        x += width(t[i]) + 18 * gUi;
+    }
+    if (t[3][0] && right - width(t[3]) > x) dl->AddText(mono, fs, ImVec2(right - width(t[3]), y), kit::u32(k.text), t[3]);
+    ImGui::Dummy(ImVec2(w, h));
 }

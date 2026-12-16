@@ -298,7 +298,7 @@ jobs:
       matrix:
         include:
           - { part: 1, runs: "search:new" }
-          - { part: 2, runs: "search:classic modes:new:1/2" }
+          - { part: 2, runs: "modes:new:1/2" }
           - { part: 3, runs: "buttons:new:1/2" }
           - { part: 4, runs: "buttons:new:2/2" }
     env: { MESA_VER: "26.3.1" }
@@ -593,8 +593,7 @@ jobs:
         include:
           - { arch: x86_64, part: 1, runs: "buttons:new" }
           - { arch: x86_64, part: 2, runs: "search:new modes:new:1/4" }
-          - { arch: x86_64, part: 3, runs: "search:classic" }
-          - { arch: arm64, part: 1, runs: "search:classic buttons:new" }
+          - { arch: arm64, part: 1, runs: "buttons:new" }
           - { arch: arm64, part: 2, runs: "search:new modes:new:1/4" }
     steps:
       - uses: actions/checkout@v7
@@ -657,7 +656,7 @@ jobs:
         part: [1, 2, 3, 4]
         include:
           - { part: 1, runs: "search:new" }
-          - { part: 2, runs: "search:classic modes:new:1/4" }
+          - { part: 2, runs: "modes:new:1/4" }
           - { part: 3, runs: "buttons:new:1/2" }
           - { part: 4, runs: "buttons:new:2/2" }
     steps:

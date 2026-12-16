@@ -260,7 +260,6 @@ OnAir does not include or download these codecs (they are patented). You build o
 Antenna: %s
 Easy mode (recommended)
 Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).
-Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.
 The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.
 Interests
 Codecs
@@ -919,14 +918,10 @@ pilots
 Channels that nobody is using (from the last scan), spaced so the pilots do not clash: not within 20 MHz of a transmitter, at least 37 MHz apart. Channels never measured are not offered: scan first.
 Scan first.
 No free channel found.
-Screen arrangement
 Panels
-Theme
-Colour scheme
 Brightness
 Power and system
 Reset view
-Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode
 Forgets the saved window positions of every mode and the sizes of the panels
 Digital voice, DCR 6.25 kHz
 Nothing in that file could be read: the keys are unchanged.
@@ -991,7 +986,6 @@ Memory panel
 Frequencies database
 Radio clips
 Keyboard and mouse settings
-Classic or Unified layout
 Docking on or off
 Video only (picture over the whole screen)
 Identify tool (click a signal to identify it)
@@ -1215,9 +1209,6 @@ Pink
 Light blue
 Fast
 Slow
-Previews of the looks
-Hover a colour palette, layout, font look, text size or waterfall colour map (in Settings and the View menu) to see a small picture of the interface with it. Nothing changes until you pick one.
-Applies after a restart
 HF MFSK, 10 / 20 Bd
 HF MFSK, 7.8 Bd
 HF MFSK, 40 Bd
@@ -1312,10 +1303,8 @@ Spectrum detail: normal
 Spectrum detail: fine
 Spectrum detail: finest
 How finely the narrowband spectrum and waterfall are resolved: fine has half the bin width of normal, finest a quarter, so CW and digital carriers stand out and close stations separate. Costs a little more CPU, and the lock restarts when you change it.
-bw
 Fix
 Cyan
-Look
 Oman
 Peru
 Seam
@@ -1327,9 +1316,6 @@ pace
 role
 west
 Chile
-Clean
-Dev A
-Dev B
 Egypt
 India
 Italy
@@ -1354,7 +1340,6 @@ Mexico
 Norway
 Russia
 Serbia
-Studio
 Sweden
 Turkey
 button
@@ -1364,7 +1349,6 @@ Bahrain
 Belarus
 Belgium
 Croatia
-Current
 Czechia
 Denmark
 Docking
@@ -1382,7 +1366,6 @@ Privacy
 RC link
 Romania
 Ukraine
-Unified
 Use GPU
 Verbose
 Vietnam
@@ -1397,7 +1380,6 @@ Built-in
 Bulgaria
 Colombia
 Controls
-Daylight
 Dropouts
 Fix more
 Malaysia
@@ -1429,7 +1411,6 @@ Delivered
 Drift ppm
 FM stereo
 File info
-Font look
 Ham radio
 Indonesia
 Keys held
@@ -1530,7 +1511,6 @@ NFM, 12.5 kHz
 Recordings...
 Reduce motion
 Satellite, IP
-Simple layout
 Streamer mode
 Undo##gnsspos
 Voice monitor
@@ -1540,7 +1520,6 @@ identify only
 A loop antenna
 Advanced: hide
 Busiest relays
-Colour palette
 ESP32, 2.4 GHz
 FM de-emphasis
 FM: force mono
@@ -1560,7 +1539,6 @@ Skip this step
 Spectrum click
 Station checks
 Total span MHz
-Unified layout
 Yes, reset all
 built-in sound
 diversity pair
@@ -1600,8 +1578,6 @@ About CAT radios
 About the search
 Chat, 433.92 MHz
 China, mobile TV
-Choose a mode...
-Dev A (graphite)
 EME, 144.120 MHz
 FFmpeg libraries
 FM and DAB radio
@@ -1723,8 +1699,6 @@ Add a network radio...
 Centre frequency (MHz)
 Contactless, 13.56 MHz
 Country not recognised
-Daylight (light, blue)
-Dev B (terminal green)
 Diversity pair running
 Hide network addresses
 IoT mesh, headers only
@@ -1733,7 +1707,6 @@ Low power mode: always
 MIDI channel (0 = any)
 Reset every setting...
 Save power when hidden
-Switch back to Classic
 Wheel notches per step
 You can still pick it.
 2 m / 70 cm, FM + CTCSS
@@ -1743,7 +1716,6 @@ Degrees, east positive.
 From the computer clock
 Hidden in Streamer mode
 Identification only, HF
-Layout of the interface
 Light aircraft, 868 MHz
 Lightning, below 30 MHz
 Mesh radio, header only
@@ -1751,7 +1723,6 @@ Packet radio, sync only
 Pick at least 2 radios.
 S-band CCSDS satellites
 Spectrum line thickness
-Studio (slate, rounded)
 Use GPU where available
 Vehicle safety, 5.9 GHz
 balloon packet, 9600 bd
@@ -1932,7 +1903,6 @@ Video link, structure only
 365 days
 3D view
 4. Preview
-4.0 General layout
 433.92 MHz is the app's default; the Flippers must all use the same frequency
 48 kHz is the broadcast standard; use 32 or 44.1 kHz only if your receiver needs it.
 5 minutes

@@ -332,9 +332,9 @@ int main(int argc, char** argv) {
         }
     }
 
-    // 6. the control is in every layout: the Advanced row where the source places it (the classic bar, the side panels, the setup rows) and the
+    // 6. the control is in every layout: the Advanced row where the source places it (the parts of the side panel, the side panel itself) and the
     // Simple view's chip in the Command view; the chip and the row share one implementation of the change
-    const char* layouts[] = {"app/ui/toolbar.cpp", "app/ui/ui2.cpp", "app/ui/ui2_faces.cpp", "app/ui/ui2_shell.cpp"};
+    const char* layouts[] = {"app/ui/toolbar.cpp", "app/ui/ui2_shell.cpp"};
     for (const char* f : layouts) CHECK(readFile(f).find("captureRowShown") != std::string::npos, "%s does not place the Advanced bandwidth row", f);
     CHECK(readFile("app/ui/toolbar.cpp").find("rxWidthControl(a, retune)") != std::string::npos, "the Advanced row is not drawn by the toolbar");
     CHECK(readFile("app/ui/kit/mode_panel.cpp").find("rxWidthChip(a)") != std::string::npos, "the Simple view has no bandwidth chip");

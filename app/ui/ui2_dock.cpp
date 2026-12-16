@@ -222,7 +222,7 @@ void iniWrite(ImGuiContext*, ImGuiSettingsHandler* h, ImGuiTextBuffer* buf) {
 
 void dockDevTree(const char* text) { dock::Node t; if (dock::parse(text, t)) { gTree = t; gSaved = true; } }
 
-bool dockActive(const App& a) { return a.dockOn && a.newUi && !a.touchUi && !canvas::on(); }   // the Workspace layout places its own windows
+bool dockActive(const App& a) { return a.dockOn && !a.touchUi && !canvas::on(); }   // the Workspace layout places its own windows
 
 void dockRegisterIni() {
     static bool done = false;
@@ -265,10 +265,7 @@ void dockBody(App& a, float bodyH) {
     ImGui::PopStyleVar();
     const float gap = 4 * gUi;
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(gap, gap));
-    if (sourceOptionsOpen(a)) { beginPane("##srcopt", ImVec2(0, 0), true); sourceOptions(a); endPane(); }
-    beginPane("##status", ImVec2(0, 0), true);
-    statusBar(a);
-    endPane();
+    dataPanel(a);
     ImGui::PopStyleVar();
     if (!gSaved && gTree.empty()) gTree = defaultTree();
     collectWindows();
@@ -584,7 +581,7 @@ void dockDevSelfTest() { gST.on = true; }
 void dockFrameEnd(App& a) {
     struct Run { App& a; ~Run() { if (gST.on) selfTestFrame(a); } } run{a};
     ImGuiIO& io = ImGui::GetIO();
-    if (!a.touchUi && a.newUi && inputmap::pressed(inputmap::Action::DockToggle)) { a.dockOn = !a.dockOn; savePrefs(a); }   // Ctrl+Alt+D by default
+    if (!a.touchUi && inputmap::pressed(inputmap::Action::DockToggle)) { a.dockOn = !a.dockOn; savePrefs(a); }   // Ctrl+Alt+D by default
     if (!dockActive(a)) { gPend.on = false; return; }
     ImGuiContext& g = *GImGui;
     if (!gF.space) collectWindows();

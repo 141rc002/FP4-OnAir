@@ -1034,9 +1034,8 @@ void sendToggle(App& a, bool menu) {
 
 } // namespace
 
-void mapSendServerMenu(App& a) {
-    menuAccelOpen(6, tr("Server"));   // Alt+R (menugroups::TopMenu::Server)
-    if (!ImGui::BeginMenu(tr("Server"))) { mapPopups(a); webshare::drawPopups(a); return; }   // the Share on web window stays up after the menu closes
+void mapSendServerMenu(App& a, bool menuOpen) {
+    if (!menuOpen || !ImGui::BeginMenu(tr("Server"))) { mapPopups(a); webshare::drawPopups(a); return; }   // the Share on web window stays up after the menu closes
     sendToggle(a, true);
     nameItem(rootApp(a), true);
     badgesui::openItem(true);
@@ -1053,29 +1052,6 @@ void mapSendServerMenu(App& a) {
     ImGui::Separator();
     serverToolItems(a);   // Data feeds, EchoLink, LAN swarm
     ImGui::EndMenu();
-    mapPopups(a);
-    webshare::drawPopups(a);
-}
-
-void mapSendButton(App& a) {
-    if (ImGui::SmallButton(tr("Server"))) ImGui::OpenPopup("##serverpop");
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Send decoded positions to the public map"));
-    if (ImGui::BeginPopup("##serverpop")) {
-        sendToggle(a, false);
-        nameItem(rootApp(a), false);
-        badgesui::openItem(false);
-        if (rootApp(a).mapSend) msgsToggle(rootApp(a), false);
-        if (rootApp(a).mapSend) voiceToggle(rootApp(a), false);
-        if (rootApp(a).mapSend) jamToggle(rootApp(a), false);
-        if (rootApp(a).mapSend) hamToggle(rootApp(a), false);
-        if (rootApp(a).mapSend && rootApp(a).mapHam) hamPrecisionToggle(rootApp(a), false);
-        ImGui::Separator();
-        roomsMenu(rootApp(a), false);
-        ImGui::TextDisabled("%s", tr("The map is at map.on-air.dev"));
-        ImGui::Separator();
-        webshare::drawItems(a, false);
-        ImGui::EndPopup();
-    }
     mapPopups(a);
     webshare::drawPopups(a);
 }

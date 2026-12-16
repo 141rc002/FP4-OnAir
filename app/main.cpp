@@ -392,7 +392,7 @@ static void frame(void* p) {
         if (minimisedFrame(window, app, o, w, h)) return;
         static const float kClear[4] = {0.04f, 0.045f, 0.05f, 1.f}, kClearLight[4] = {0.955f, 0.95f, 0.96f, 1.f};
         static const float kClearHc[4] = {0.f, 0.f, 0.f, 1.f};
-        gfxBackend->newFrame(w, h, app.highContrast ? kClearHc : (app.lightUi || (app.newUi && app.uiTheme == 7)) ? kClearLight : kClear);
+        gfxBackend->newFrame(w, h, app.highContrast ? kClearHc : app.lightUi ? kClearLight : kClear);
         webUiFrame();   // the browser build: canvas size, keys and cursor (empty elsewhere)
         ImGui_ImplGlfw_NewFrame();
         uidrive::input();   // the click-through test (ui/ui_drive.h); nothing otherwise
@@ -431,7 +431,7 @@ static void frame(void* p) {
         a11y::treeFrame(window);   // #667: the screen reader tree of this frame (ui/a11y_tree.h)
         uidrive::frameEnd(app, window);
         if (app.highContrast) lightenDrawData(ImGui::GetDrawData(), false, true);   // High contrast wins over Light
-        else if (app.lightUi || (app.newUi && app.uiTheme == 7)) lightenDrawData(ImGui::GetDrawData());
+        else if (app.lightUi) lightenDrawData(ImGui::GetDrawData());
         perfLog(tUi0);
         perfFrame(glfwGetTime(), glfwGetTime() - tUi0, pi.interval, pi.battery, pi.occluded, app.perfOverlay);
         const bool shotNow = o.shotPath && (o.shotAfter > 0 ? glfwGetTime() > o.shotAfter : ++o.shotFrame == (o.hackrfStart ? (app.playReq >= 0 || app.engine.player().selected() >= 0 ? 2400 : 900) : 400));
@@ -499,10 +499,7 @@ static int appMain(int argc, char** argv) {
 
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
-    {   // the font look saved in View > Font look (Clean when never changed); read here, before the fonts load
-        const long v = plat::prefs().getI("uiTypography", 1);
-        typo::setVariant(v == 1 ? typo::Clean : v == 2 ? typo::Compact : typo::Classic);
-    }
+    typo::setVariant(typo::Clean);   // before the fonts load; Classic is what they fall back to
     {   // #372: the number of decoding threads (0 = none beyond the caller, 1..64), saved as "threads" in the settings; automatic when absent. Read before the first pool use;
         // DECT2_THREADS in the environment wins. Takes effect at the next start.
         if (plat::prefs().has("threads") && !std::getenv("DECT2_THREADS")) {

@@ -218,7 +218,7 @@ void dataPanel(App& a, float w, float h, const DrmService& s) {
     ImGui::BeginChild("##drm_data", ImVec2(w, h), ImGuiChildFlags_Borders);
     serviceButtons(a.rx.drm);
     ImGui::PushFont(a.ui, 26.f);
-    ImGui::TextColored(pal::dev() ? pal::accent() : ImVec4(0.55f, 0.80f, 1.f, 1), "%s", serviceName(s).c_str());
+    ImGui::TextColored(pal::accent(), "%s", serviceName(s).c_str());
     ImGui::PopFont();
     ImGui::PushTextWrapPos(0);
     ImGui::TextDisabled("%s: %s", s.appName.empty() ? "data service" : s.appName.c_str(), s.appMode.empty() ? "waiting for the application information" : s.appMode.c_str());
@@ -362,7 +362,7 @@ void nowPlaying(App& a, float w, float h) {
     }
     serviceButtons(t);
     ImGui::PushFont(a.ui, 26.f);
-    ImGui::TextColored(pal::dev() ? pal::accent() : ImVec4(0.55f, 0.80f, 1.f, 1), "%s", serviceName(*s).c_str());
+    ImGui::TextColored(pal::accent(), "%s", serviceName(*s).c_str());
     ImGui::PopFont();
     { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", s->audio ? "audio service" : s->appName.empty() ? "data service" : (s->appName + ", " + s->appMode).c_str()); ImGui::PopTextWrapPos(); }
     ImGui::Spacing();

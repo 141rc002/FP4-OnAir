@@ -584,9 +584,6 @@ void rightPanel(App& a) {
         if (!a.engine.running() && a.rx.standard > 0) ImGui::TextDisabled(tr("stopped - showing saved results"));
         mu->list(a); return;
     }
-    // a mode with no list of its own that makes no transport stream (CIS HF, the cell modes, KAAL ...): nothing here, rather than the TV
-    // modes' clock and an empty service list (the sidebar layout then gives the spectrum the width: docs/LAYOUT-4.0.md)
-    if (const ModeUi* mu = modeUi(a.family)) if (!mu->list && !mu->stream && a.fitPanels && a.newUi && a.uiVariant == 0 && !a.layoutUnified && !a.touchUi && !a.dockOn) return;
     const bool run = a.engine.running();
     ImDrawList* dl = ImGui::GetWindowDrawList();
     // ---- clock: broadcast time (TDT) when the stream has one, otherwise this computer's clock
@@ -595,20 +592,9 @@ void rightPanel(App& a) {
         time_t t = (time_t)now; struct tm m; dect2::gmTime(t, &m);
         char hm[16], ss[8], date[40];
         strftime(hm, sizeof hm, "%H:%M", &m); strftime(ss, sizeof ss, ":%S", &m); strftime(date, sizeof date, "%a %d %b %Y", &m);
-        if (pal::dev()) {   // one plain line: 14:41:34 UTC
-            ImGui::Text("%s%s", hm, ss);
-            ImGui::SameLine(0, 6 * gUi);
-            ImGui::TextDisabled(tr("UTC"));
-        } else {
-        ImGui::PushFont(a.ui, 40.f);
-        ImGui::TextUnformatted(hm);
-        ImGui::PopFont();
-        ImGui::SameLine(0, 4 * gUi);
-        ImGui::BeginGroup();
+        ImGui::Text("%s%s", hm, ss);
+        ImGui::SameLine(0, 6 * gUi);
         ImGui::TextDisabled(tr("UTC"));
-        ImGui::TextDisabled("%s", ss);
-        ImGui::EndGroup();
-        }
         ImGui::TextDisabled("%s", date);
         {   // the parts that do not fit go on the next line (a narrow list)
             const std::string loc = "local " + fmtLocal(now, "%H:%M"), src = a.ts.utcNow ? "(broadcast time)" : "(computer clock)";
@@ -675,7 +661,7 @@ void rightPanel(App& a) {
                 if (sv.type == 0x0C || (!hasVideo && ac.empty() && !sv.interactive.empty())) tvDataInspectorOpen(sv.id);   // a data service has nothing to play: show what it carries
             }
         }
-        dl->AddRectFilled(p, ImVec2(p.x + w, p.y + cardH - 4), sel ? IM_COL32(30, 36, 40, 255) : hov ? IM_COL32(26, 27, 29, 255) : IM_COL32(16, 17, 19, 255), pal::rnd(4.f));
+        dl->AddRectFilled(p, ImVec2(p.x + w, p.y + cardH - 4), sel ? IM_COL32(30, 36, 40, 255) : hov ? IM_COL32(26, 27, 29, 255) : IM_COL32(16, 17, 19, 255));
         dl->AddRect(p, ImVec2(p.x + w, p.y + cardH - 4), sel ? pal::remap(IM_COL32(115, 184, 209, 255)) : IM_COL32(48, 50, 52, 255), 4.f, 0, sel ? 1.6f : 1.f);
         // name and bit rate
         const std::string name = sv.name.empty() ? "service " + std::to_string(sv.id) : sv.name;
@@ -687,7 +673,7 @@ void rightPanel(App& a) {
             const float iw = (float)logo->w * sc, ih = (float)logo->h * sc;
             dl->AddImage(logo->img->texture(), ImVec2(p.x + 8 * gUi, p.y + 4 * gUi + (bh - ih) / 2), ImVec2(p.x + 8 * gUi + iw, p.y + 4 * gUi + (bh - ih) / 2 + ih));
             nameX = 8 * gUi + bw + 6 * gUi;
-        } else if (!pal::dev()) icons::draw(isRadio ? Ic::Radio : Ic::Tv, ImVec2(p.x + 20 * gUi, p.y + 15 * gUi), 17.f * gUi, sel ? pal::remap(IM_COL32(120, 200, 255, 255)) : IM_COL32(120, 136, 156, 255), dl);
+        }
         char kbs[32]; fmtKbps(kbs, sizeof kbs, kb);
         const ImVec2 ks = ImGui::CalcTextSize(kbs);
         dl->AddText(a.ui, 16.f * gUi, ImVec2(p.x + nameX, p.y + 6 * gUi), IM_COL32(245, 247, 250, 255), ellipsize(name, w - nameX - ks.x - 18 * gUi, 16.f * gUi).c_str());
@@ -851,10 +837,10 @@ void rightPanel(App& a) {
         iconLabel(Ic::Link, "Outputs", iconAccent());
         ImGui::SameLine(0, 10 * gUi);
         iconInline(Ic::File, os.fileOpen ? IM_COL32(120, 190, 235, 255) : IM_COL32(86, 94, 104, 255), 0.9f); ImGui::SameLine(0, 3 * gUi);
-        ImGui::TextColored(os.fileOpen ? (pal::dev() ? pal::accent() : ImVec4(0.55f, 0.76f, 0.92f, 1)) : ImVec4(0.45f, 0.48f, 0.52f, 1), tr("file"));
+        ImGui::TextColored(os.fileOpen ? pal::accent() : ImVec4(0.45f, 0.48f, 0.52f, 1), tr("file"));
         ImGui::SameLine(0, 10 * gUi);
         iconInline(Ic::Globe, os.udpOpen ? IM_COL32(120, 190, 235, 255) : IM_COL32(86, 94, 104, 255), 0.9f); ImGui::SameLine(0, 3 * gUi);
-        ImGui::TextColored(os.udpOpen ? (pal::dev() ? pal::accent() : ImVec4(0.55f, 0.76f, 0.92f, 1)) : ImVec4(0.45f, 0.48f, 0.52f, 1), tr("udp"));
+        ImGui::TextColored(os.udpOpen ? pal::accent() : ImVec4(0.45f, 0.48f, 0.52f, 1), tr("udp"));
         if (os.fileOpen) { ImGui::SameLine(); ImGui::TextDisabled("%.1f MB", os.fileBytes / 1e6); }
         if (os.udpOpen) { ImGui::SameLine(); ImGui::TextDisabled("%s:%d%s", a.udpHost, a.out.port, a.out.rtp ? " RTP" : ""); }
     }

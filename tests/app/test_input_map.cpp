@@ -106,7 +106,7 @@ int main() {
         check(d.bind[(int)Action::Fullscreen] == key(ImGuiKey_F11) && d.alt[(int)Action::Fullscreen] == key(ImGuiKey_Enter, M_Alt), "F11 and Alt+Enter");
         check(d.bind[(int)Action::TextBigger] == key(ImGuiKey_Equal, M_Ctrl) && d.alt[(int)Action::TextBigger] == key(ImGuiKey_KeypadAdd, M_Ctrl), "Ctrl+= and Ctrl+Keypad+");
         check(d.bind[(int)Action::HamCq] == key(ImGuiKey_F6) && d.bind[(int)Action::UnifiedColumn] == key(ImGuiKey_F6), "F6 is CQ in the FT8 screen and the side column elsewhere");
-        check(d.bind[(int)Action::LayoutToggle] == key(ImGuiKey_L, M_Ctrl | M_Shift) && d.bind[(int)Action::HamAddLog] == key(ImGuiKey_L, M_Ctrl), "Ctrl+Shift+L and Ctrl+L");
+        check(d.bind[(int)Action::HamAddLog] == key(ImGuiKey_L, M_Ctrl), "Ctrl+L");
         check(!anyConflict(d) && conflictCount(d) == 0, "the 4.0 defaults have no conflicts");
         // ids are unique and found by name
         bool uniq = true;

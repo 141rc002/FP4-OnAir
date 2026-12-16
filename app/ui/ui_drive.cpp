@@ -369,9 +369,9 @@ void firstStart() {
 }
 
 // ---------------------------------------------------------------------------------------------------- the interfaces' mode lists
-enum class Ui { New, Classic, Touch };
+enum class Ui { New, Touch };
 Ui gUi_ = Ui::New;
-const char* uiName() { return gUi_ == Ui::New ? "new" : gUi_ == Ui::Classic ? "classic" : "touch"; }
+const char* uiName() { return gUi_ == Ui::New ? "new" : "touch"; }
 
 // What is scrolled out of view is not drawn: every scrolling area goes down a step at a time until the item shows
 ImGuiID findScrolled(const std::string& label) {
@@ -396,15 +396,15 @@ void scrollTops() {
 }
 // Start without a radio: the app picks the first radio it finds, and a runner has a network transmitter entry that never starts
 void useTestSignal() { if (!gApp->engine.running()) gApp->devIdx = 0; }
-// Starts or stops with the run button of whatever is on screen: an icon in most of the new interface ("##run", "##railRun"),
-// a "Start"/"Stop" button elsewhere. The new interface's Space key covers a layout that draws neither.
+// Starts or stops with the run button of whatever is on screen: the one of the control row ("##run"), or
+// a "Start"/"Stop" button elsewhere; the Space key where neither is drawn.
 void setRunning(bool want) {
     if (gApp->engine.running() == want) return;
     if (want) useTestSignal();
     const std::string word = tr(want ? "Start" : "Stop");
     ImGuiID id = 0;
     for (const Item& it : gLast) {
-        const bool icon = it.label == "##railRun" || (it.label.size() >= 5 && it.label.compare(it.label.size() - 5, 5, "##run") == 0);
+        const bool icon = it.label.size() >= 5 && it.label.compare(it.label.size() - 5, 5, "##run") == 0;
         if (!it.disabled && (icon || shown(it.label) == word)) { id = it.id; break; }
     }
     if (id) click(id);
@@ -413,31 +413,6 @@ void setRunning(bool want) {
     while (now() - t0 < 0.6) wait();
 }
 
-// the search box of the interface's own mode list, opened when it is not on screen
-ImGuiID modeListBox() {
-    const char* label = gUi_ == Ui::New ? "##modeside" : gUi_ == Ui::Classic ? "##modeq" : "##tmodeq";
-    if (ImGuiID id = findLabel(label)) return id;
-    if (gUi_ == Ui::Classic) { if (ImGuiID c = findLabel("##mode")) click(c); }
-    else if (gUi_ == Ui::Touch) {
-        for (const Item& it : gLast)   // the mode button of the top bar ("<mode>  v##modechip", touch_shell.cpp)
-            if (!it.disabled && it.label.find("##modechip") != std::string::npos) { click(it.id); break; }
-    } else {   // the side panel: the list may be below the bottom of a short window
-        if (ImGuiID id = findScrolled(label)) return id;
-        // the General screen keeps the list in a folding section, and hides its side panel in a narrow window
-        ImGuiID head = findScrolled(trw("Mode"));
-        if (!head) if (ImGuiID b = findLabel("##gsidebtn")) {
-            click(b);
-            wait(3);
-            if (ImGuiID id = findScrolled(label)) return id;
-            head = findScrolled(trw("Mode"));
-        }
-        if (head) click(head);
-        wait(3);
-        return findScrolled(label);
-    }
-    wait(3);
-    return findLabel(label);
-}
 // a shortcut typed while a text box has the keyboard goes into the box: leave the box first
 void leaveBox() { if (GImGui->ActiveId) { ImGui::ClearActiveID(); wait(2); } }
 ImGuiID pickerBox() {
@@ -446,6 +421,15 @@ ImGuiID pickerBox() {
     press(ImGuiKey_M);
     wait(3);
     return findLabel("##mpq");
+}
+// the search box of the mode list, opened when it is not on screen
+ImGuiID modeListBox() {
+    if (gUi_ == Ui::New) return pickerBox();
+    if (ImGuiID id = findLabel("##tmodeq")) return id;
+    for (const Item& it : gLast)   // the mode button of the top bar ("<mode>  v##modechip", touch_shell.cpp)
+        if (!it.disabled && it.label.find("##modechip") != std::string::npos) { click(it.id); break; }
+    wait(3);
+    return findLabel("##tmodeq");
 }
 ImGuiID paletteBox() {
     if (ImGuiID id = findLabel("##cmdq")) return id;
@@ -485,11 +469,12 @@ void typeAll(const char* name, ImGuiID (*open)(), bool bigrams, bool names, bool
 
 void scenarioSearch() {
     const std::set<ImGuiID> base = windowIds();
-    typeAll("mode list", modeListBox, true, true, false);
-    if (ImGuiID box = modeListBox()) replaceText(box, "");
-    closeExtras(base);
-    if (gUi_ != Ui::Touch) {
-        typeAll("mode browser (M)", pickerBox, true, true, true);
+    if (gUi_ == Ui::Touch) {
+        typeAll("mode list", modeListBox, true, true, false);
+        if (ImGuiID box = modeListBox()) replaceText(box, "");
+        closeExtras(base);
+    } else {
+        typeAll("mode list (M)", pickerBox, true, true, true);
         closeExtras(base);
         typeAll("command palette (Ctrl+K)", paletteBox, false, true, true);
         closeExtras(base);
@@ -548,7 +533,6 @@ void scenarioModes(int shard, int shards) {
         if (!modeSelected(*gApp, m)) { fail("modes: clicking " + std::string(m.name) + " does not select it"); continue; }
         gModesOpened++;
         closeExtras(base);
-        if (gUi_ == Ui::New) if (ImGuiID q = findLabel("##modeside")) { replaceText(q, ""); }
         startStopAndTabs(m);
         closeExtras(base);
     }
@@ -693,25 +677,6 @@ void scenarioButtons(int shard, int shards) {
         closeExtras(base);
         setRunning(false);
     }
-    // every layout of the new interface, receiver running
-    if (gUi_ == Ui::New) {
-        for (int v = 0; v < 8; v++) {
-            say("buttons: layout " + std::to_string(v));
-            gApp->uiVariant = v;
-            wait(10);
-            setRunning(true);
-            wait(20);
-            Crawl l;
-            l.budget = 60;
-            l.deadline = now() + 20;
-            l.windows("layout " + std::to_string(v), {}, 1);
-            closeExtras(base);
-            setRunning(false);
-            wait(3);
-        }
-        gApp->uiVariant = 0;
-        wait(5);
-    }
     const size_t least = gUi_ == Ui::Touch ? 25 : shards > 1 ? 40 : 60;
     if (c.pressed.size() < least) fail("buttons: only " + std::to_string(c.pressed.size()) + " controls were found: the test is not seeing the interface");
 }
@@ -793,8 +758,7 @@ void start(App& a) {
     gSync = new Sync;
     const char* u = std::getenv("DECT2_UIDRIVE_UI");
     const std::string ui = u ? u : "new";
-    gUi_ = ui == "classic" ? Ui::Classic : ui == "touch" ? Ui::Touch : Ui::New;
-    a.newUi = gUi_ != Ui::Classic;
+    gUi_ = ui == "touch" ? Ui::Touch : Ui::New;
     a.touchUi = gUi_ == Ui::Touch;
     a.muted = true;
     a.volume = 0;

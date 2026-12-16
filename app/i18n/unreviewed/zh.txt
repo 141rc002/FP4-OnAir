@@ -90,14 +90,9 @@ Transverter offset
 The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.
 radio transmits at %.6f MHz
 The radio would have to transmit at %.6f MHz, which it cannot do. Check the frequency and the transverter offset.
-Go back to the old layout
-Keep it
-New layout: the spectrum in the middle, the decoder on the right. View > Layout has the others.
-The spectrum and waterfall in the middle, the decoder and its list in one column on the right
 Touch layout in a narrow window
 When the window is made narrow (a phone, or a window beside another), it shows the touch layout, and the desktop layout again when it is wide.
 Keep radio
-What a mode change keeps: the frequency, the radio
 Keep the radio when changing mode
 Delete clips shorter than N seconds (0 = keep all)
 Applies to every voice mode. Starred clips are exempt from all the limits.
@@ -148,8 +143,6 @@ Nobody transmits in SimTX right now.
 Open in browser
 Open the page again
 Opens this address from the broadcast in your web browser. HbbTV pages are made for TV sets: many show little or nothing in a desktop browser.
-Real
-Real: your own radio, and Transmit goes where you set it.
 Receive at
 Saves the carousel files and opens this page in your web browser. The page comes from the broadcast: it is not checked.
 Show file
@@ -159,16 +152,13 @@ Signed in to SimTX
 SimTX is made by the SimTX team. Thank you for letting OnAir join your world.
 SimTX settings
 SimTX: receive what the SimTX game world hears at your station's place, see who transmits there, and send Transmit into the SimTX app on this computer. Nothing goes on the air.
-Stop transmitting first.
 Text strings
 The PMT of this service announces no application table (AIT) and no DSM-CC carousel.
-The SimTX server, and an optional sign-in to receive at your own stations.
 This service is not in the stream being received.
 To transmit and run your own stations, get the SimTX app:
 Waiting for the PMT of this service...
 Waiting for the application table (AIT)...
 What this service carries beside picture and sound: HbbTV applications with their addresses, and the files of its data carousel (MHEG-5, pictures, pages).
-Who transmits in SimTX now: click one to tune to it.
 carousel file
 no readable text in this file
 service

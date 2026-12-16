@@ -37,51 +37,15 @@ bool sec(const char* title, int s) {
     if (open != was) { L.open = open ? (L.open | genlayout::bit(s)) : (L.open & ~genlayout::bit(s)); saveLay(); }
     return open;
 }
-struct Ind { Ind() { ImGui::Indent(6 * gUi); } ~Ind() { ImGui::Unindent(6 * gUi); ImGui::Spacing(); } };
-
-// the most used spectrum and waterfall settings; the rest stay in the corner buttons of the plots (Spectrum, Waterfall)
-void displayExtras(App& a) {
-    static const int kFft[] = {0, 4096, 8192, 16384, 32768, 65536, 131072, 262144};
-    char cur[32];
-    if (a.specFft == 0) snprintf(cur, sizeof cur, "%s (%zu)", tr("Auto"), a.spec.dbfs.size()); else snprintf(cur, sizeof cur, "%d", a.specFft);
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ImGui::BeginCombo("##gfft", cur)) {
-        for (int v : kFft) {
-            char lb[24]; if (v == 0) snprintf(lb, sizeof lb, "%s", tr("Auto")); else snprintf(lb, sizeof lb, "%d", v);
-            if (ImGui::Selectable(lb, a.specFft == v)) { a.specFft = v; a.engine.setSpectrumFft(v); savePrefs(a); }
-        }
-        ImGui::EndCombo();
-    }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("FFT size: bins in the spectrum. More is finer but costs more CPU; Auto follows the sample rate."));
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    ImGui::SliderFloat("##gavg", &a.specAvgSec, 0.f, 2.f, a.specAvgSec <= 0.001f ? tr("averaging off") : tr("averaging %.2f s"), ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
-    if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Time constant of the averaged spectrum line: longer is calmer"));
-    static const float kRates[] = {0, 30, 15, 10, 5, 2, 1, 0.5f, 0.2f, 100};
-    char rc[32];
-    if (a.wf.rowsPerSec <= 0) snprintf(rc, sizeof rc, "%s", tr("waterfall: max speed")); else snprintf(rc, sizeof rc, tr("waterfall: %g rows/s"), a.wf.rowsPerSec);
-    ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ImGui::BeginCombo("##gwfrate", rc)) {
-        for (float r : kRates) {
-            char lb[32]; if (r <= 0) snprintf(lb, sizeof lb, "%s", tr("max (a row a frame)")); else snprintf(lb, sizeof lb, r >= 50 ? tr("%g rows/s (CW, fast)") : tr("%g rows/s"), r);
-            if (ImGui::Selectable(lb, std::fabs(a.wf.rowsPerSec - r) < 1e-4f)) { a.wf.setRate(r); savePrefs(a); }
-        }
-        ImGui::EndCombo();
-    }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export."));
-    bool on = plat::prefs().getB("gen40Screen", true);
-    if (ImGui::Checkbox(tr("4.0 General layout"), &on)) plat::prefs().setB("gen40Screen", on);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab."));
-}
+struct Ind { Ind() { ImGui::Indent(8 * gUi); } ~Ind() { ImGui::Unindent(8 * gUi); ImGui::Spacing(); } };
 
 void sidebarBody(App& a) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8 * gUi, 4 * gUi));
-    const float x0 = ImGui::GetWindowPos().x, x1 = x0 + ImGui::GetWindowSize().x;
     using namespace genlayout;
     if (sec(N_("Status"), SecStatus)) { Ind i; statusBar(a); }
     if (sec(N_("Source"), SecSource)) {
         Ind i;
-        toolbarParts(a, TbSource, true);
+        toolbarParts(a, TbSource | TbRate, true);
         if (sourceOptionsOpen(a)) sourceOptions(a);
         ImGui::TextDisabled("%s", tr("Gain"));
         toolbarParts(a, TbGain, true);
@@ -90,18 +54,12 @@ void sidebarBody(App& a) {
         if (a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && a.devices[a.devIdx].isRadio()) radioSettingsUi(a, false);
     }
     if (sec(N_("Radio"), SecRadio)) { Ind i; generalSideRadio(a); }
-    if (sec(N_("Display"), SecDisplay)) { Ind i; sideDisplayBody(a); displayExtras(a); }
+    if (sec(N_("Display"), SecDisplay)) { Ind i; sideDisplayBody(a); }
     if (sec(N_("Recording"), SecRecording)) { Ind i; generalSideRecording(a); }
     if (sec(N_("Bookmarks"), SecBookmarks)) { Ind i; generalSideBookmarks(a); }
     if (sec(N_("Signals"), SecSignals)) { Ind i; generalSideSignals(a); }
     if (sec(N_("Channels"), SecChannels)) { Ind i; generalSideChannels(a); }
-    if (sec(N_("Mode"), SecMode)) {
-        Ind i;
-        a.tgMin[TgSwitch] = ImGui::GetCursorScreenPos();
-        modeList(a);
-        a.tgMax[TgSwitch] = ImVec2(x1, ImGui::GetCursorScreenPos().y);
-        if (sideDecoderShown(a)) { ImGui::TextDisabled("%s", tr("Decoder")); toolbarParts(a, TbDecoder, true); }
-    }
+    if (sideDecoderShown(a) && sec(N_("Decoder"), SecMode)) { Ind i; toolbarParts(a, TbDecoder, true); }
     if (sec(N_("Log"), SecLog)) sideLogBody(a);
     ImGui::PopStyleVar();
 }
@@ -113,7 +71,7 @@ void drawerTabs(App& a) {
     if (!memFirst && !memoryBank().empty()) { memFirst = true; gForceTab = "Memory"; }
     gTabOwner = &a;
     gMainTabBar = nullptr;
-    if (pal::dev() ? kit::beginTabs("##gdrawer") : ImGui::BeginTabBar("##gdrawer")) {
+    if (kit::beginTabs("##gdrawer")) {
         gMainTabBar = ImGui::GetCurrentTabBar();
         const ModeUi* mu = modeUi(a.family);
         if (mu && mu->receiver && tabItem(N_("Receiver"), Ic::Antenna)) { mu->receiver(a); ImGui::EndTabItem(); }
@@ -129,8 +87,7 @@ void drawerTabs(App& a) {
 }  // namespace
 
 bool generalScreenActive(const App& a) {
-    return a.family == 55 && a.newUi && !a.touchUi && !txViewFlag() && !hamViewFlag() && !scanViewFlag() && !dockActive(a) && (a.uiVariant == 0 || a.uiVariant == 1) &&
-           plat::prefs().getB("gen40Screen", true);
+    return a.family == 55 && !a.touchUi && !txViewFlag() && !hamViewFlag() && !scanViewFlag() && !dockActive(a);
 }
 
 void generalScreen(App& a, float bodyH, ImVec2 disp) {
@@ -148,7 +105,7 @@ void generalScreen(App& a, float bodyH, ImVec2 disp) {
     }
     if (sideW > 0) {
         ImGui::PushStyleColor(ImGuiCol_ChildBg, kRail);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8 * gUi, 6 * gUi));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
         ImGui::BeginChild("##gside", ImVec2(sideW, bodyH), ImGuiChildFlags_AlwaysUseWindowPadding);
         ImGui::PopStyleVar();
         sidebarBody(a);

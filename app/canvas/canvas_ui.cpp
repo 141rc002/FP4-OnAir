@@ -37,7 +37,6 @@ namespace ui2 {   // ui2_widgets.cpp / ui2_shell.cpp (ui2_internal.h is for the 
 float freqDigits(App& a, float fontSize);
 void volumeControl(App& a, float w, bool record);
 void logConsole(App& a, float h);
-void modeCombo(App& a, float w);
 }
 
 namespace canvas {
@@ -503,7 +502,7 @@ void sourceBody(Workspace& w, Block& b) {
     const bool heard = receiverHeard() == r;
     ImGui::TextColored(run ? pal::okGreen() : ImVec4(0.6f, 0.6f, 0.6f, 1), "RX %d  %s%s", r->rxId, run ? tr("receiving") : tr("stopped"), heard ? "  (heard)" : "");
     ui2::freqDigits(*r, 22.f);
-    toolbarParts(*r, TbSource | TbTuner | TbGain, true);
+    toolbarParts(*r, TbSource | TbRate | TbTuner | TbGain, true);
     if (sourceOptionsOpen(*r)) sourceOptions(*r);
     if (ImGui::TreeNode(trw("Status"))) { statusBar(*r); ImGui::TreePop(); }
     // the settings that go with the workspace: refreshed while the receiver is stopped or now and then
@@ -517,7 +516,7 @@ void sourceBody(Workspace& w, Block& b) {
 }
 
 void decoderBody(Workspace& w, Block& b, App& r) {
-    ui2::modeCombo(r, std::min(260 * gUi, ImGui::GetContentRegionAvail().x * 0.5f));
+    modePickerButton(r);
     ImGui::SameLine();
     if (ImGui::Button(b.paused ? tr("Resume") : tr("Pause"))) { b.paused = !b.paused; markDirty(); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Paused: the source's decoder stops (it runs the General receiver at the same frequency), the other blocks keep working"));
@@ -909,7 +908,7 @@ void setOn(bool v) {
     if (v && S.loaded) freshState();
 }
 
-bool active(const App& a) { return on() && a.newUi && !a.touchUi; }
+bool active(const App& a) { return on() && !a.touchUi; }
 
 void devStart(const std::string& arg) { S.devArg = arg; S.prefsRead = true; S.on = true; }   // for this run only: not saved
 

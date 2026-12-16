@@ -655,10 +655,6 @@ void recordingUi(App& a) {
 
 void controls(App& a) {
     load();
-    if (a.family == 55 && a.newUi && !a.touchUi && !plat::prefs().getB("gen40Screen", true)) {   // the 3.9 layout chosen: the way back
-        if (ImGui::SmallButton(tr("Use the 4.0 layout"))) plat::prefs().setB("gen40Screen", true);
-        tip("The spectrum and the waterfall over the whole window, every control in one sidebar (docs/GENERAL-4.0.md). Needs View > Layout: Sidebar or Scope.");
-    }
     // the listening frequency and the step
     ImGui::PushFont(a.mono, 0);
     ImGui::Text("%.4f MHz", listenHz(a) / 1e6);

@@ -594,7 +594,6 @@ static void zoomIngest(App& a, double now, float dt) {
 void ingestSpectrum(App& a) {
     syncSpectrumEngine(a);
     ghostTick(a);
-    Waterfall::themeMode() = pal::wfMode();
     static const bool legacy = getenv("DECT2_SPEC_LEGACY") != nullptr;   // the pre-3.0 pipeline, for CPU comparisons (core spectrum.cpp too)
     if (legacy) { a.wf.detail = 0; a.wf.rowTau = 0; }
     if (a.specDemo && !a.engine.running()) {   // --specdemo: the synthetic test spectrum (spec_look.h), 30 frames a second, no radio needed

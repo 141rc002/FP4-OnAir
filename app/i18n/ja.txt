@@ -17,7 +17,6 @@ DATV (DVB-S/S2 file)	DATV (DVB-S/S2 ファイル)
 Default input	既定の入力
 Destination	宛先
 Device ID	デバイス ID
-Dial frequency the decoder should assume (the sound card is not tuned)	デコーダーが仮定するダイヤル周波数（サウンドカードはチューニングしません）
 DVB standard	DVB 規格
 File	ファイル
 Free text	フリーテキスト
@@ -69,7 +68,6 @@ Start the receiver	受信機を開始
 Stop the receiver	受信機を停止
 %s (space)	%s (スペース)
 Start the receiver first	先に受信機を開始してください
-Click to switch mode and restart receiver automatically	クリックでモードを切り替え、受信機は自動的に再起動します
 Start	開始
 Stop	停止
 Receiving	受信中
@@ -131,69 +129,30 @@ Mute	ミュート
 Unmute	ミュート解除
 #  the new interface: menus and layout
 Light (dark on white)	ライト (白地に暗い文字)
-Sidebar	サイドバー
-Scope	スコープ
-Tiles	タイル
-Faceplate	フェースプレート
-Scope: Cinema	スコープ: シネマ
-Scope: Meters	スコープ: メーター
-Scope: Dock	スコープ: ドック
-Panel	パネル
-Terminal palette	ターミナルのパレット
-Instrument palette	計器のパレット
-Mono palette	モノクロのパレット
 Show in Discord	Discord に表示
 Show the frequency	周波数を表示
 Shows on your Discord profile that you are using OnAir SDR, the mode and the frequency. Needs the Discord desktop app running.	OnAir SDR を使用中であることを、モードと周波数とともに Discord のプロフィールに表示します。Discord のデスクトップアプリが起動している必要があります。
 Discord application ID not set in this build	このビルドでは Discord のアプリケーション ID が設定されていません
 Passes	衛星パス
 Data feeds	データフィード
-Classic interface	クラシックインターフェース
-New interface	新しいインターフェース
-Try the new interface. You can switch back at any time.	新しいインターフェースを試せます。いつでも元に戻せます。
-Tour	ツアー
 by: Kristijonas Adomaitis, made with help from the community	作者: Kristijonas Adomaitis、コミュニティの協力で制作
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	不具合の報告、録音の提供、プルリクエストをしてくださったみなさん、ありがとうございます。
 Source	ソース
-source	ソース
 Tuner	チューナー
-Tuner (FM)	チューナー (FM)
-Tuner (DAB)	チューナー (DAB)
-tuner	チューナー
 Gain	ゲイン
-gain	ゲイン
 GAIN	ゲイン
 Display	表示
 Decoder	デコーダー
-decoder	デコーダー
 Log	ログ
 mode	モード
-MODE	モード
 Peak hold	ピークホールド
-peak hold	ピークホールド
 Spectrum	スペクトラム
 Waterfall	ウォーターフォール
-search modes (FT8, LoRa, APRS...)	モードを検索 (FT8, LoRa, APRS...)
 search (FT8, LoRa, APRS...)	検索 (FT8, LoRa, APRS...)
-no mode matches "%s"	「%s」に一致するモードはありません
 Controls  ▴	コントロール  ▴
 Controls  ▾	コントロール  ▾
-INSTRUMENTS	計器
 Analysis	解析
-ANALYSIS	解析
 Receiver	受信機
-CONTROLS	コントロール
-LOG	ログ
-DISPLAY	表示
-SPECTRUM	スペクトラム
-SPECTRUM / WATERFALL	スペクトラム / ウォーターフォール
-SOURCE / GAIN	ソース / ゲイン
-MODE / TUNER	モード / チューナー
-STATUS	状態
-CONSTELLATIONS	コンスタレーション
-ADC level	ADC レベル
-no stations yet: run the scan	放送局がまだありません: スキャンを実行してください
-no saved channels yet: run the scan	保存されたチャンネルがまだありません: スキャンを実行してください
 Hz	Hz
 Frequency in MHz (%.3f to %.3f)	周波数 (MHz) (%.3f ～ %.3f)
 OnAir SDR crashed	OnAir SDR がクラッシュしました
@@ -311,7 +270,6 @@ FREQ	周波数
 RATE	レート
 STD	規格
 COMPUTE	計算
-Centre frequency	中心周波数
 DAB channel	DAB チャンネル
 FM station	FM 局
 Channel bandwidth	チャンネル帯域幅
@@ -561,7 +519,6 @@ restart to update	再起動して更新
 DAB ensemble, transmission mode I	DAB アンサンブル、伝送モード I
 ATSC 8-VSB receiver: matched filter, pilot loop, symbol clock, field sync, per-field equaliser, trellis, Reed-Solomon	ATSC 8-VSB 受信機: マッチドフィルター、パイロットループ、シンボルクロック、フィールド同期、フィールドごとのイコライザー、トレリス、リード・ソロモン
 #  the classic interface's tabs, the diagnostics buttons
-Overview	概要
 Stream	ストリーム
 Scan	スキャン
 Antenna	アンテナ
@@ -577,8 +534,6 @@ Saves the radio's raw samples to a file, for a bug report	不具合報告用に�
 Copy diagnostics	診断情報をコピー
 Copied	コピーしました
 Copies the version, system, radios, messages and radio log lines, for a bug report	不具合報告用に、バージョン、システム、無線機、メッセージ、無線機のログ行をコピーします
-spectrum dB	スペクトラム dB
-waterfall dB	ウォーターフォール dB
 # added for 0.2.6: setup wizard, radio troubleshooting, converter, spectrum and waterfall options
   (mirrored: I/Q swapped)	  (ミラー: I/Q 入れ替え)
 %s, %d client%s, %llu sent, %llu dropped	%s、クライアント %d%s、送信 %llu、破棄 %llu
@@ -703,7 +658,6 @@ Open the device list	デバイス一覧を開く
 Or choose another radio from the list.	または、一覧から別の無線機を選んでください。
 Or install OnAir SDR's blacklist file (the .deb package does it).	または、OnAir SDR のブラックリストファイルをインストールしてください (.deb パッケージなら自動で行われます)。
 Or set the UHD_IMAGES_DIR variable to the folder with the images.	または、環境変数 UHD_IMAGES_DIR をイメージのあるフォルダーに設定してください。
-Own accent colour	独自のアクセントカラー
 PSK Reporter	PSK Reporter
 Pagers, tones and FFSK	ポケットベル、トーンと FFSK
 Pause	一時停止
@@ -732,7 +686,6 @@ Run in a terminal: sudo systemctl restart sdrplay	ターミナルで次を実行
 Run once in a terminal: uhd_images_downloader	ターミナルで一度だけ実行してください: uhd_images_downloader
 Run: sudo modprobe -r msi2500 msi001	次を実行してください: sudo modprobe -r msi2500 msi001
 Running several radios at the same time needs a lot of processing power. Performance may limit what is possible: with too many or too fast receivers samples are dropped and decoding gets worse.	複数の無線機を同時に動かすには多くの処理能力が必要です。性能によって実行できる範囲が制限される場合があります。受信機が多すぎたり速すぎたりすると、サンプルが欠落してデコード性能が低下します。
-SDR	SDR
 SNR dB	SNR dB
 Satellites	衛星
 Satellites, 1.6 GHz	衛星、1.6 GHz
@@ -792,8 +745,6 @@ Try another USB port and a short cable.	別の USB ポートと短いケーブ�
 Try another USB port, directly on the computer (not a hub), and a short cable.	コンピューター本体の (ハブではない) 別の USB ポートと、短いケーブルを試してください。
 Try another USB port, directly on the computer (not a hub).	コンピューター本体の (ハブではない) 別の USB ポートを試してください。
 Try another USB port, directly on the computer.	コンピューター本体の別の USB ポートを試してください。
-Tuner (DAB)###Tuner	チューナー (DAB)###Tuner
-Tuner (FM)###Tuner	チューナー (FM)###Tuner
 Unit	単位
 United Kingdom and Ireland	イギリスとアイルランド
 Unplug and replug the radio, then press the refresh button.	無線機を抜いて差し直してから、更新ボタンを押してください。
@@ -830,8 +781,6 @@ point %s	地点 %s
 searching for Hermes Lite 2 radios…	Hermes Lite 2 を検索中…
 up-converter	アップコンバーター
 waiting	待機中
-waterfall dB##wfdb	ウォーターフォール dB##wfdb
-spectrum dB##specdb	スペクトラム dB##specdb
 Clear##log	クリア##log
 # added for 0.2.6: remaining acronyms, frequency labels and long texts
 ADS-B	ADS-B
@@ -849,7 +798,6 @@ GI	GI
 LNB	LNB
 LoRa, 433.175 MHz	LoRa、433.175 MHz
 LoRa, 433.775 MHz	LoRa、433.775 MHz
-ONAIR	ONAIR
 SNR	SNR
 SRO	SRO
 TR	TR
@@ -929,8 +877,6 @@ I understand	了解しました
 TX VGA 0 to 47 dB; the +14 dB amplifier has its own switch	TX VGA は 0〜47 dB。+14 dB アンプには専用のスイッチがあります
 the AD9361's TX attenuation shown as a gain: -89.75 dB (least power) to 0 dB (most)	AD9361 の送信減衰量をゲインとして表示: -89.75 dB(最小出力)〜0 dB(最大)
 the driver's own TX gain scale (known after the radio has been opened once)	ドライバー自身の送信ゲイン範囲(無線機を一度開くと分かります)
-RX	RX
-TX	TX
 Transmit radio	送信用無線機
 Choose a radio to transmit with.	送信に使う無線機を選んでください。
 %s (in use by RX %d)	%s(RX %d が使用中)
@@ -1125,8 +1071,6 @@ Mirror the spectrum: for a receiver whose output is the other sideband.	スペ�
 The sound card's sample rate, 8 to 192 kHz. A wider rate shows more of an IF. It applies when the receiver is started.	サウンドカードのサンプルレート（8〜192 kHz）。高いほどIFをより広く表示します。受信機の開始時に適用されます。
 For WebSDR, a virtual audio cable (VAC), or a radio's speaker or line into the computer. Not a replacement for an SDR when you need megahertz of bandwidth.	WebSDR、仮想オーディオケーブル（VAC）、無線機のスピーカー／ライン入力用。MHz単位の帯域が必要なときのSDRの代わりにはなりません。
 # the touch interface (app/ui/touch*.cpp)
-Touch	タッチ
-Switch to the touch interface (big buttons, on-screen keypad). You can switch back at any time.	タッチ操作用の画面に切り替えます（大きなボタン、画面上のテンキー）。いつでも元に戻せます。
 Touch interface	タッチ操作画面
 For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker.	タブレットやタッチ画面向け：大きなボタン、周波数用の画面テンキー、全画面のモード選択。
 now %s MHz	現在 %s MHz
@@ -3222,7 +3166,6 @@ OnAir SDR does not include or download these codecs (they are patented). You bui
 Antenna: %s	アンテナ: %s
 Easy mode (recommended)	かんたんモード(推奨)
 Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	各モードはシンプル表示で開きます。スペクトラムと、スタートボタンと主要な操作がある1つの画面です。詳細タブは1クリックで開けます(上の シンプル | 詳細)。
-Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.	これらはいつでも変更できます: ヘルプ > セットアップをもう一度実行、モード > 表示するモード、表示 > 言語、設定 > 外観 > フォントの見た目。
 The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.	セットアップは短い6つの画面で、どれもスキップできます。強制されるものはありません。\n\n無線機: OnAir SDR は USB とネットワークの無線機を探し、1つを選びます。無線機の横の「?」でヘルプページを開きます。無線機がなくてもテスト信号で OnAir SDR を試せます。\n\n場所: 地域プリセット(リトアニア、EU など)をクリックするか、都市・ロケーター・座標で、国、バンドプラン、TV チャンネル、FM 帯とステップ、既定の周波数、単位が設定されます。\n\nアンテナ: お持ちのアンテナで何が聞けるかのヒント。\n\n興味: 星印を付けて先頭に並べるモード、OnAir SDR の開始場所、いくつかの開始プリセットを決めます。すべて引き続き利用できます。\n\nコーデック: デジタル音声にはご自身でインストールするコーデックのプラグインが必要です。もう一度探すでフォルダーを確認します。\n\n最後の画面のかんたんモードで、すべてのモードがシンプル表示で開きます。セットアップはいつでも ヘルプ > セットアップをもう一度実行、または設定から再実行できます。
 Interests	興味
 Codecs	コーデック
@@ -3647,14 +3590,6 @@ Ignore DC spike	DC スパイクを無視
 A notch at the recording's centre in front of the demodulator: the SDR's own DC spike / LO leakage does not reach the signal. The spectrum still shows the spike.	録音の中心に復調器の前段のノッチを入れます。SDR 自身の DC スパイク / LO 漏れが信号に届かなくなります。スペクトラムにはスパイクが表示されたままです。
 Hamlib CAT	Hamlib CAT
 Frequency and mode go to the rig over the serial port. Set a sound card id when adding the rig for IQ or a speaker tap; leave it empty for CAT-only (silence IQ).	周波数とモードはシリアルポート経由でリグに送られます。IQ やスピーカー出力のためにリグ追加時にサウンドカード ID を設定してください。CAT のみの場合は空欄 (IQ は無音)。
-Unified	統合
-Unified: the spectrum and waterfall stay on screen above the decoded views (F6 folds them)	統合: スペクトラムとウォーターフォールはデコード表示の上に残ります (F6 で折りたたみ)
-Look	見た目
-Dev A	開発 A
-Dev B	開発 B
-Studio	スタジオ
-Mono Pro	モノプロ
-Daylight	デイライト
 Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators	ワイヤーアンテナの設計とモデリング: テンプレート、帯域全体のインピーダンスと SWR、放射パターン、最適化、計算機
 Verbose	詳細
 Adds USB transfer counts, bytes per second, stall restarts and frame times to the log.	USB 転送回数、1 秒あたりのバイト数、ストール再開、フレーム時間をログに追加します。
@@ -3664,23 +3599,11 @@ load	読み込み
 The receiver is running; the word follows the mode's lock	受信機は動作中です。表示はモードのロックに従います
 A channel scan has the radio	チャンネルスキャン中はラジオを使用しています
 The receiver is stopped: press Start (Space)	受信機は停止中です: 開始 (Space) を押してください
-The listening frequency, to the hertz	受信周波数 (ヘルツ単位)
 The time, as set in Settings > Time display	時刻 (設定 > 時刻表示 で設定したもの)
 Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording	未知のデジタル信号のブラインド解析: スペクトラムで選択 (特定または Shift+ドラッグ) するか、録音を読み込んでください
 Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.	送信機がどこで受信できるか: 出力、周波数、時刻、必要な SNR から予測 SNR を地図に表示。地形は考慮しません。
 Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.	デジタル音声 (P25、NXDN) の自分の復号鍵。追加した鍵がない限り復号されません。
 Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see	FM 局、ATSC パイロット、時刻信号の搬送波、または見えた値の入力によって、このラジオの周波数誤差 (ppm) を測定
-Screen arrangement	画面の配置
-Try the new layout: the spectrum and waterfall stay on screen above the decoded views	新しいレイアウトを試す: スペクトラムとウォーターフォールはデコード表示の上に残ります
-Fit panels to their content	パネルを内容に合わせる
-The list on the right and the lower row take only the room they need: an empty row is hidden, a small plot moves beside the list, a list of a line or two becomes a strip over the spectrum. Off: the fixed sizes.	右側のリストと下段は必要なスペースだけを使います。空の行は隠れ、小さなプロットはリストの横に移動し、1、2 行のリストはスペクトラム上の帯になります。オフ: 固定サイズ。
-Theme	テーマ
-Colour scheme	配色
-Dev A (graphite)	開発 A (グラファイト)
-Dev B (terminal green)	開発 B (ターミナルグリーン)
-Studio (slate, rounded)	スタジオ (スレート、角丸)
-Mono Pro (OLED, amber)	モノプロ (OLED、アンバー)
-Daylight (light, blue)	デイライト (ライト、ブルー)
 Controls (keys and mouse) ...	操作 (キーとマウス) ...
 What the mouse wheel, keys and extra mouse buttons do on the spectrum and waterfall: zoom, tune, pan, step size, shortcuts	スペクトラムとウォーターフォールでマウスホイール、キー、追加のマウスボタンが行う操作: ズーム、同調、パン、ステップ幅、ショートカット
 Power and system	電源とシステム
@@ -3693,7 +3616,6 @@ Save power when hidden: off	非表示時の省電力: オフ
 Save power when hidden: on battery	非表示時の省電力: バッテリー駆動時
 Save power when hidden: always	非表示時の省電力: 常にオン
 While the window is minimised or hidden: the spectrum and telemetry update a few times a second and scans wait. Decoding and audio go on.	ウィンドウが最小化または非表示の間: スペクトラムとテレメトリーは数回/秒の更新になり、スキャンは待機します。デコードと音声は続きます。
-Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode	標準のインターフェースに戻す: 従来のパネルを使う新しいインターフェース、サイドバー配置、ドッキングなし、タッチモードなし
 Forgets the saved window positions of every mode and the sizes of the panels	すべてのモードの保存済みウィンドウ位置とパネルのサイズを忘れます
 Fill the display, hiding the taskbar (F11 or Alt+Enter). The same shortcut leaves it.	タスクバーを隠して画面全体に表示 (F11 または Alt+Enter)。同じショートカットで戻ります。
 Exit program	プログラムを終了
@@ -3703,10 +3625,6 @@ Run setup again	セットアップをやり直す
 This computer, the minimum requirements and which video and audio formats work here	このコンピューター、最低要件、ここで動作する映像・音声形式
 Voice codecs	音声コーデック
 Voice monitor	音声モニター
-Choose a mode...	モードを選択…
-Record the radio signal (IQ)	ラジオの信号を録音 (IQ)
-How far the listening frequency is from the radio's centre frequency	受信周波数がラジオの中心周波数からどれだけ離れているか
-The bandwidth of the mode's channel filter (Reset this mode puts the default back)	モードのチャンネルフィルターの帯域幅 (このモードをリセットすると既定値に戻ります)
 Ham voice	アマチュア無線音声
 Click: tune	クリック: 同調
 Amateur voice by the IARU band plan of your region: lower sideband below 10 MHz, upper sideband above (60 m upper), FM for the 10 m, 6 m, 2 m and 70 cm segments. A click tunes the segment's calling or middle frequency and sets the demodulator and filter. The segments are the IARU plans; your country's plan can be narrower. 30 m has no voice; 11 m is CB, not amateur. The region follows your locator (Ham setup, receiver position or setup location); choose it by hand under Advanced. See docs/ham-voice.md.	地域の IARU バンドプランによるアマチュア音声。10 MHz 未満は下側波帯、それ以上は上側波帯 (60 m は上側波帯)、10 m、6 m、2 m、70 cm の区間は FM。クリックで区間の呼出しまたは中央周波数に同調し、復調器とフィルターを設定します。区間は IARU のプランで、国のプランはより狭い場合があります。30 m は音声なし、11 m は CB でアマチュアではありません。地域はロケーター (ハムのセットアップ、受信機の位置、またはセットアップ場所) に従います。詳細で手動選択できます。docs/ham-voice.md を参照。
@@ -3725,7 +3643,6 @@ Detector: auto	検出器: 自動
 Synchronous	同期
 Sync upper only	上側波帯のみ同期
 Sync lower only	下側波帯のみ同期
-Use the 4.0 layout	4.0 のレイアウトを使う
 Auto from the band plan##gautom	バンドプランから自動##gautom
 Auto from the band plan	バンドプランから自動
 shortcuts	ショートカット
@@ -3820,28 +3737,14 @@ Never|While receiving or recording|Always	しない|受信または録音中|常
 Rich Presence: tell Discord which mode you listen to. Off until you turn it on.	リッチプレゼンス: 聴いているモードを Discord に表示します。オンにするまでオフです。
 Show the frequency in Discord	Discord に周波数を表示
 Include the tuned frequency in the Discord status.	Discord のステータスに同調中の周波数を含めます。
-Colour palette	配色
-Terminal, Instrument, Mono, Dev A (graphite) or Dev B (terminal green).	ターミナル、インストゥルメント、モノ、開発 A (グラファイト)、開発 B (ターミナルグリーン)。
-Simple layout	シンプルなレイアウト
-Fewer menus: Listen, Decode, Record, Settings and Help, larger buttons, everything else under More. Off by default; nothing else changes.	メニューを減らします: 受信、デコード、録音、設定、ヘルプ。ボタンは大きくなり、その他はすべて「その他」の下に入ります。既定はオフで、他は変わりません。
 Speak the interface (screen reader)	インターフェースを読み上げる (スクリーンリーダー)
 Reduce motion	動きを減らす
 Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	点滅するインジケーター (送信ランプ、方向探知、ガイドツアー) は点滅せず、常時表示になります。
 Light or high contrast	明るい配色またはハイコントラスト
 Dark (default), light, or black/white/yellow high contrast.	暗い (既定)、明るい、または黒・白・黄のハイコントラスト。
-Replace the accent colour of the interface.	インターフェースのアクセント色を変えます。
-Layout of the interface	インターフェースのレイアウト
-Sidebar (default), Scope, Tiles, Faceplate and the Scope variants, Panel.	サイドバー (既定)、スコープ、タイル、フェースプレート、スコープの派生、パネル。
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	レベル、ゲイン、S メーターのバー: バー (既定) またはアナログ計器 (針、ピークマーカー、色分けされた小型可動コイルメーター)。
 Bars|Analogue dials	バー|アナログ計器
-Unified layout	統合レイアウト
-Spectrum and waterfall stay above the decoded views instead of separate tabs.	スペクトラムとウォーターフォールは、別タブではなく、デコード表示の上に残ります。
-RX / TX / Ham / Scan buttons size	RX / TX / ハム / スキャン ボタンのサイズ
-Size of the big RX, TX, Ham and Scan buttons at the top. 1 is the default; smaller leaves more room.	上部の大きな RX、TX、ハム、スキャンボタンのサイズ。1 が既定です。小さくすると余白が増えます。
 Scale of all text and controls (also Ctrl+ and Ctrl-).	すべての文字と操作部の拡大率 (Ctrl+ と Ctrl- でも可)。
-Font look	フォントの見た目
-Clean (default), Current or Compact.	クリーン (既定)、現在、またはコンパクト。
-Back to the new interface, Sidebar layout, no touch mode, no docking. Also Ctrl+Shift+M and View > Restore the default view.	新しいインターフェース、サイドバー配置、タッチモードなし、ドッキングなしに戻します。Ctrl+Shift+M、または 表示 > 既定の表示に戻す でも可能です。
 Big buttons, an on-screen keypad and a full-screen mode picker for tablets.	タブレット向けの大きなボタン、画面上のキーパッド、全画面のモード選択。
 Touch control size	タッチ操作のサイズ
 Height and padding of the touch interface's buttons, top bar and dock. Smaller leaves more room for the panels on small screens.	タッチインターフェースのボタン、上部バー、ドックの高さと余白。小さくすると、小さな画面でパネルの余白が増えます。
@@ -3855,8 +3758,6 @@ ADS-B, Mode A/C and HFDL: aviation units (knots, feet, nautical miles) or metric
 Aviation (kt, ft, nm)|Metric	航空 (kt、ft、nm)|メートル法
 Metric speed	メートル法の速度
 km/h or m/s, when the aircraft units are metric.	航空機の単位がメートル法のとき、km/h または m/s。
-Previews of the looks	見た目のプレビュー
-Hover a colour palette, layout, font look, text size or waterfall colour map (in Settings and the View menu) to see a small picture of the interface with it. Nothing changes until you pick one.	配色、レイアウト、フォントの見た目、文字サイズ、ウォーターフォールのカラーマップ (設定と表示メニュー) にマウスを重ねると、その見た目の小さな画像が表示されます。選ぶまで何も変わりません。
 Mouse wheel action	マウスホイールの動作
 Without modifiers, choose whether the wheel tunes by the step on the VFO band and zooms elsewhere, always tunes, or always zooms. Ctrl and Shift retain their usual zoom actions.	修飾キーなしのとき、ホイールが VFO 帯ではステップ幅で同調し、他では拡大するか、常に同調するか、常に拡大するかを選びます。Ctrl と Shift は通常のズーム動作を保ちます。
 tune on VFO band else zoom|tune only|zoom only	VFO 帯で同調、それ以外は拡大|同調のみ|拡大のみ
@@ -5736,17 +5637,11 @@ Marks this memory as the priority channel (one at a time): it is looked at every
 Resume delay: how long after the squelch closes the scan stays before moving on.	再開遅延: スケルチが閉じてから、スキャンが次へ進むまで待つ時間。
 Squelch is off: the scan will not stop.	スケルチがオフ: スキャンは停止しません。
 FFT size: bins in the spectrum. More is finer but costs more CPU; Auto follows the sample rate.	FFT サイズ: スペクトラムのビン数。多いほど細かくなりますが CPU 負荷が増えます。自動はサンプルレートに従います。
-averaging off	平均化オフ
-averaging %.2f s	平均化 %.2f 秒
 Time constant of the averaged spectrum line: longer is calmer	平均化したスペクトラム線の時定数: 長いほど穏やかになります
-waterfall: max speed	ウォーターフォール: 最高速度
-waterfall: %g rows/s	ウォーターフォール: %g 行/秒
 max (a row a frame)	最大 (1 フレームに 1 行)
 %g rows/s (CW, fast)	%g 行/秒 (CW、高速)
 %g rows/s	%g 行/秒
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	ウォーターフォールの速度。遅いほど行が画面に長く残ります。ウォーターフォールの隅のボタンで、すべての速度、詳細、書き出しを設定できます。
-4.0 General layout	4.0 全般レイアウト
-Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	オフ: 全般受信機は 3.9 のレイアウト (受信タブ) に戻ります。同じスイッチは受信タブにもあります。
 Bookmarks	ブックマーク
 Signals	信号
 MORE  receiver details, history, memories, second mode	もっと見る  受信機の詳細、履歴、メモリー、2 つ目のモード
@@ -5784,7 +5679,6 @@ Min	最小
 Bottom of the dB range (raises or lowers the trace on screen)	dB 範囲の下限 (画面上の波形を上下させる)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	スペクトラムとウォーターフォールの範囲を表示のノイズフロアに保ちます (もう一度クリックで追従を停止。最小または最大を動かすと停止します)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	ウォーターフォールの色。ネイビーヒート (既定) と青緑は、ノイズフロアをテクスチャーとともに暗く保ちます。自動範囲は各パレットが最もよく読める位置にフロアを置きます。
-Reads the same with the common colour blindnesses	一般的な色覚特性でも同じように読めます
 Start from	開始点
 Add a stop	色の段階を追加
 Reset spectrum	スペクトラムをリセット
@@ -6665,7 +6559,6 @@ Retrying connecting with server	サーバーへの接続を再試行していま
 Map sharing paused while transmitting	送信中は地図への共有を一時停止しています
 Send data to map server	地図サーバーにデータを送信
 The map is at map.on-air.dev	地図は map.on-air.dev にあります
-Send decoded positions to the public map	復号した位置を公開地図に送信
 connecting	接続中
 retrying	再試行中
 Point antenna rotator	アンテナローテーターを向ける
@@ -7173,3 +7066,14 @@ Survey	サーベイ
 Schedule	スケジュール
 Uses	使用
 Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	音声設定(Alt+上 / Alt+下: 音量、Alt+M: ミュート)
+Averaging	平均化
+Choose a mode (M)	モードを選ぶ (M)
+Hide the spectrum and waterfall (F6)	スペクトラムとウォーターフォールを隠す (F6)
+Show the spectrum and waterfall (F6)	スペクトラムとウォーターフォールを表示 (F6)
+Leave SimTX	SimTX を終了
+Search: ft8, 1090, pager	検索: ft8, 1090, pager
+Spectrum dB	スペクトラム dB
+Waterfall dB	ウォーターフォール dB
+Tools	ツール
+The memory this program uses now	このプログラムが現在使っているメモリ
+Back to the default interface: no workspace, no docking, no touch mode	標準の画面に戻す: ワークスペース、ドッキング、タッチモードなし

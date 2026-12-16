@@ -21,7 +21,6 @@
 #include "ui/touch.h"
 #include "canvas/canvas.h"
 #include "ui/setup_logic.h"
-#include "ui/ui_guard_logic.h"
 #include "ui/start_open_logic.h"
 #include "dect2/source/iq_file.h"
 #include "panels/gallery.h"
@@ -36,13 +35,11 @@
 #include "state/workspace.h"
 #include "gfx/render_caps.h"
 #include "voice/tgdir_ui.h"
-#include "ui/ui_preview.h"
 
 // the startup guard (a start that keeps crashing), the first-start tour and setup, the radio list and the results of the last run
 void startApp(App& app, int argc, char** argv) {
-    // startup guard: a start that keeps crashing (a saved setting that breaks it, #59) must not repeat forever. After one unfinished
-    // start the other interface is tried (the classic and the new one share little drawing code); after two in a row the saved
-    // settings are set aside and OnAir starts with the defaults
+    // startup guard: a start that keeps crashing (a saved setting that breaks it, #59) must not repeat forever: after two unfinished
+    // starts in a row the saved settings are set aside and OnAir starts with the defaults
     // a start with arguments (the dev and test runs: --shot, --hidden ...) is left out: it neither changes the settings nor counts
     const int failedStarts = argc > 1 ? 0 : dect2::crash::failedStarts();
     if (argc > 1) dect2::crash::startupDone();
@@ -55,26 +52,6 @@ void startApp(App& app, int argc, char** argv) {
     stationloc::migrate();   // #453: the older per-screen positions fold into the one station location before any screen reads them
     loadPrefs(app);
     modeVisibilityLoad(app);   // Modes shown has a file of its own that settings.conf resets do not touch
-    if (argc == 1) {   // the interface after an unfinished start, and back once an update came (ui/ui_guard_logic.h, #827)
-        uiguard::State g;
-        g.newUi = app.newUi;
-        g.flipVer = plat::prefs().getS("uiGuardVer", "");
-        g.flipTo = plat::prefs().getB("uiGuardTo", false);
-        g.fix827Done = plat::prefs().getB("uiFix827", false);
-        const uiguard::Note n = uiguard::decide(g, failedStarts, ONAIR_VERSION, failedStarts == 0 ? dect2::crash::lastReportHead() : std::string());
-        const bool changed = g.newUi != app.newUi;
-        app.newUi = g.newUi;
-        plat::prefs().setS("uiGuardVer", g.flipVer);
-        plat::prefs().setB("uiGuardTo", g.flipTo);
-        plat::prefs().setB("uiFix827", g.fix827Done);
-        if (n == uiguard::Note::Flipped)
-            guardNote = std::string("OnAir SDR did not finish starting last time, so it opens with the ") + (app.newUi ? "new" : "classic")
-                      + " interface this time. The other one is under View (new interface) or the \"New interface\" button (classic).";
-        else if (n == uiguard::Note::Restored && changed) {
-            savePrefs(app);
-            fprintf(stderr, "startup guard: back to the %s interface used before the crash\n", app.newUi ? "new" : "classic");
-        }
-    }
     if (!guardNote.empty()) {
         fprintf(stderr, "%s\n", guardNote.c_str());
         gCrashNote = gCrashNote.empty() ? guardNote : gCrashNote + "\n\n" + guardNote;
@@ -255,22 +232,16 @@ void parseDevFlags(App& app, int argc, char** argv, DevOpts& o) {
             for (int m = 0; m < kNumModes && pick < 0; m++) if (modeMatches(kModes[m], q)) pick = m;
             if (pick >= 0) selectMode(app, kModes[pick].family, kModes[pick].subId);
         }
-        if (std::string(argv[i]) == "--ui2") app.newUi = true;
         if (std::string(argv[i]) == "--lang" && i + 1 < argc) i18n::set(argv[++i]);   // dev: the interface in this language (not saved)
-        if (std::string(argv[i]) == "--layout" && i + 1 < argc) app.layoutUnified = std::string(argv[++i]) == "unified";   // dev: classic | unified, not saved
         if (std::string(argv[i]) == "--viewmenu") app.devViewMenu = 1;
         if (std::string(argv[i]) == "--viewmenu2") app.devViewMenu = 2;
         if (std::string(argv[i]) == "--kitgallery") app.kitGallery = true;   // dev: the UI kit gallery page instead of the main window
-        if (std::string(argv[i]) == "--previewgallery") uiprev::galleryOn() = true;   // dev: every hover preview of the looks on one page (ui/ui_preview.h)
-        if (std::string(argv[i]) == "--theme" && i + 1 < argc) app.uiTheme = atoi(argv[++i]);
-        if (std::string(argv[i]) == "--light") app.lightUi = true;   // dev: View > Theme > Light
+        if (std::string(argv[i]) == "--light") app.lightUi = true;   // dev: View > Brightness > Light
         if (std::string(argv[i]) == "--touch") app.touchUi = true;   // the touch interface (not saved)
         if (std::string(argv[i]) == "--touchsheet" && i + 1 < argc) { app.touchUi = true; touch::devOpen(argv[++i]); }   // dev: a touch sheet open at the start (keypad[:7.1], step, modes, menu, gain, vol, tuner, more[1-3])
         if (std::string(argv[i]) == "--touchsize" && i + 1 < argc) app.touchSize = touch::clampTouchSize(atoi(argv[++i]));   // 0 Small .. 4 Extra large (not saved unless changed in the program)
         if (std::string(argv[i]) == "--touchscale" && i + 1 < argc) app.touchScale = std::max(1.f, std::min(2.f, (float)atof(argv[++i])));
-        if (std::string(argv[i]) == "--hc") app.highContrast = true;   // dev: View > Theme > High contrast
-        if (std::string(argv[i]) == "--variant" && i + 1 < argc) app.uiVariant = std::max(0, std::min(7, atoi(argv[++i])));
-        if (std::string(argv[i]) == "--classic") app.newUi = false;
+        if (std::string(argv[i]) == "--hc") app.highContrast = true;   // dev: View > Brightness > High contrast
         if (std::string(argv[i]) == "--dock") app.dockOn = true;   // dev: View > Docking on
         if (std::string(argv[i]) == "--workspace" && i + 1 < argc) canvas::devStart(argv[++i]);   // dev: the Workspace layout on a template (0-3) or a workspace file (app/canvas)
         if (std::string(argv[i]) == "--dockselftest") { app.dockOn = true; dockDevSelfTest(); }   // dev: drives docking with scripted input and exits (ui2_dock.cpp)

@@ -123,18 +123,14 @@ SHOTS=(
   "x-light-ft8|--light --pick FT8"
   "x-light-modes|--light --pick ACARS"
   "x-specdemo|--specdemo --pick FM"
-  "s-studio-fm|--pick FM"
-  "s-studio-adsb|--pick ADS-B"
-  "s-studio-settings|--settings"
 )
-[ "$SET" = quick ] && SHOTS=("${SHOTS[@]:0:17}" "${SHOTS[@]:27:3}" "d-settings|--settings" "x-light-dvb|--light --pick DVB" "m-fm|--pick FM" "s-studio-fm|--pick FM" "s-studio-adsb|--pick ADS-B")
+[ "$SET" = quick ] && SHOTS=("${SHOTS[@]:0:17}" "${SHOTS[@]:27:3}" "d-settings|--settings" "x-light-dvb|--light --pick DVB" "m-fm|--pick FM")
 
 shoot() {   # name, args string
   local name=$1 args=$2 home png
   home=$(mktemp -d); png="$OUT/shots/$name.png"
   # "keep full drawing" answered, so the software-OpenGL hint does not cover the bottom right of every shot
   mkdir -p "$home/.config/onair"; echo "lowPowerDraw=2" > "$home/.config/onair/settings.conf"
-  case $name in s-*) echo "uiTheme=5" >> "$home/.config/onair/settings.conf" ;; esac   # s-*: the Studio palette
   # "env:K=V " first in the arguments sets that variable for this shot only
   local -a envs=()
   while [[ $args == env:* ]]; do envs+=("${args%% *}"); envs[-1]=${envs[-1]#env:}; args=${args#* }; done

@@ -3,6 +3,7 @@
 
 #include "window_groups.h"
 #include "../app.h"
+#include "ui_common.h"
 #include "../i18n/i18n.h"
 #include <map>
 

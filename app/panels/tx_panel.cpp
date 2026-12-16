@@ -305,13 +305,13 @@ void txTopBar(App& a, ImVec2 disp) {
         const float W = ImGui::GetContentRegionAvail().x;
         const bool can = canStart(a, s, c.radio, c.conflict, c.mode);
         ImGui::BeginDisabled(!can && !running && !s.pendingStart);
-        if (runButton(running || s.pendingStart || s.schedArmed, 40 * gUi, running || s.pendingStart || s.schedArmed ? tr("Stop transmitting") : txNeedsArm(s) && !s.armed ? tr("Arm the transmitter (press again to transmit)") : tr("Start transmitting")) && !(s.pttHold)) {
+        if (runButton(running || s.pendingStart || s.schedArmed, std::floor(30 * gUi), running || s.pendingStart || s.schedArmed ? tr("Stop transmitting") : txNeedsArm(s) && !s.armed ? tr("Arm the transmitter (press again to transmit)") : tr("Start transmitting")) && !(s.pttHold)) {
             if (running || s.pendingStart || s.schedArmed) { stopTx(a, s, "by the user"); txArm(s, false); }
             else if (txNeedsArm(s) && !s.armed) txArm(s, true);   // the same two steps as the panel: the first press arms
             else s.pendingStart = true;
         }
         ImGui::EndDisabled();
-        ImGui::SetCursorScreenPos(ImVec2(o.x + 58 * gUi, o.y));
+        ImGui::SetCursorScreenPos(ImVec2(ImGui::GetItemRectMax().x + 12 * gUi, o.y - 1 * gUi));
         const float digitsEnd = freqDigitsFor(a, s.freqMhz, [&s](double v) { s.freqMhz = v; s.linkRx = false; });
 
         // linked or independent, and the band presets

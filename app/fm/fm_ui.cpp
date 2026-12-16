@@ -610,66 +610,42 @@ void fmRadioPanel(App& a) {
         else rdsBlockMaxH = h;
     }
     fmSavedPanel(a);   // the saved-stations library, under the RDS decoder
-    if (pal::dev()) {   // compact now-playing, then the scanned stations fill the rest of the panel
-        ImGui::BeginChild("fmnow", ImVec2(0, 74 * gUi), ImGuiChildFlags_Borders);
-        const std::string ps = live ? fmTrim(fm.psName) : "";
-        char big[48];
-        snprintf(big, sizeof big, "%.1f MHz", a.freqMhz);
-        ImGui::PushFont(a.ui, 20.f);
-        ImGui::TextUnformatted(big);
-        ImGui::PopFont();
-        ImGui::SameLine(0, 10 * gUi);
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(!run ? "stopped" : !live ? "no station" : ps.empty() ? "reading name..." : ps.c_str());
-        if (live && !fm.radioText.empty()) { ImGui::PushTextWrapPos(ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX()); ImGui::TextDisabled("%s", fm.radioText.c_str()); ImGui::PopTextWrapPos(); }
-        ImGui::EndChild();
-        ImGui::Spacing();
-        sectionHeader(Ic::Radio, "Stations");
-        ImGui::BeginChild("##fmstations", ImVec2(0, 0));
-        size_t found = 0;
-        for (const auto& r : a.fmScan.results) if (r.found) found++;
-        if (!found) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("Run the band scan (Scan tab) to list stations."); ImGui::PopTextWrapPos(); }
-        else if (ImGui::BeginTable("fmst", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
-            ImGui::TableSetupColumn("MHz", ImGuiTableColumnFlags_WidthFixed, 52 * gUi); ImGui::TableSetupColumn("Station"); ImGui::TableSetupColumn("SNR", ImGuiTableColumnFlags_WidthFixed, 44 * gUi);
-            for (size_t i = 0; i < a.fmScan.results.size(); i++) {
-                const auto& r = a.fmScan.results[i];
-                if (!r.found) continue;
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::PushID((int)i);
-                char fl[16]; snprintf(fl, sizeof fl, "%.1f", r.mhz);
-                if (ImGui::Selectable(fl, std::fabs(r.mhz - a.freqMhz) < 0.05, ImGuiSelectableFlags_SpanAllColumns) && !a.fmScan.running) fmTune(a, r.mhz);
-                ImGui::PopID();
-                ImGui::TableNextColumn(); ImGui::TextUnformatted(r.name.empty() ? "-" : r.name.c_str());
-                ImGui::TableNextColumn(); ImGui::TextDisabled("%.0f dB", r.snr);
-            }
-            ImGui::EndTable();
+    // compact now-playing, then the scanned stations fill the rest of the panel
+    ImGui::BeginChild("fmnow", ImVec2(0, 74 * gUi), ImGuiChildFlags_Borders);
+    const std::string ps = live ? fmTrim(fm.psName) : "";
+    char big[48];
+    snprintf(big, sizeof big, "%.1f MHz", a.freqMhz);
+    ImGui::PushFont(a.ui, 20.f);
+    ImGui::TextUnformatted(big);
+    ImGui::PopFont();
+    ImGui::SameLine(0, 10 * gUi);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(!run ? "stopped" : !live ? "no station" : ps.empty() ? "reading name..." : ps.c_str());
+    if (live && !fm.radioText.empty()) { ImGui::PushTextWrapPos(ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX()); ImGui::TextDisabled("%s", fm.radioText.c_str()); ImGui::PopTextWrapPos(); }
+    ImGui::EndChild();
+    ImGui::Spacing();
+    sectionHeader(Ic::Radio, "Stations");
+    ImGui::BeginChild("##fmstations", ImVec2(0, 0));
+    size_t found = 0;
+    for (const auto& r : a.fmScan.results) if (r.found) found++;
+    if (!found) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("Run the band scan (Scan tab) to list stations."); ImGui::PopTextWrapPos(); }
+    else if (ImGui::BeginTable("fmst", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("MHz", ImGuiTableColumnFlags_WidthFixed, 52 * gUi); ImGui::TableSetupColumn("Station"); ImGui::TableSetupColumn("SNR", ImGuiTableColumnFlags_WidthFixed, 44 * gUi);
+        for (size_t i = 0; i < a.fmScan.results.size(); i++) {
+            const auto& r = a.fmScan.results[i];
+            if (!r.found) continue;
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::PushID((int)i);
+            char fl[16]; snprintf(fl, sizeof fl, "%.1f", r.mhz);
+            if (ImGui::Selectable(fl, std::fabs(r.mhz - a.freqMhz) < 0.05, ImGuiSelectableFlags_SpanAllColumns) && !a.fmScan.running) fmTune(a, r.mhz);
+            ImGui::PopID();
+            ImGui::TableNextColumn(); ImGui::TextUnformatted(r.name.empty() ? "-" : r.name.c_str());
+            ImGui::TableNextColumn(); ImGui::TextDisabled("%.0f dB", r.snr);
         }
-        ImGui::EndChild();
-        return;
+        ImGui::EndTable();
     }
-    {
-        const float vh = std::max(60.f, ImGui::GetContentRegionAvail().y - 30.f);
-        ImGui::BeginChild("fmnow", ImVec2(0, vh), ImGuiChildFlags_Borders);
-        const std::string ps = live ? fmTrim(fm.psName) : "";
-        const ImVec2 p = ImGui::GetCursorScreenPos();
-        const float cw = ImGui::GetContentRegionAvail().x;
-        if (!pal::dev()) icons::draw(Ic::Radio, ImVec2(p.x + cw * 0.5f, p.y + 28), 36.f, live ? pal::remap(IM_COL32(120, 200, 255, 255)) : IM_COL32(70, 80, 92, 255));
-        ImGui::Dummy(ImVec2(1 * gUi, (pal::dev() ? 6 : 52) * gUi));
-        char big[48];
-        snprintf(big, sizeof big, "%.1f MHz", a.freqMhz);
-        ImGui::PushFont(a.ui, 26.f);
-        const ImVec2 ts = ImGui::CalcTextSize(big);
-        ImGui::SetCursorPosX(std::max(0.f, (cw - ts.x) * 0.5f));
-        ImGui::TextUnformatted(big);
-        ImGui::PopFont();
-        const std::string name = !run ? "stopped" : !live ? "no station" : ps.empty() ? "reading name..." : ps;
-        const ImVec2 ns = ImGui::CalcTextSize(name.c_str());
-        ImGui::SetCursorPosX(std::max(0.f, (cw - ns.x) * 0.5f));
-        ImGui::TextUnformatted(name.c_str());
-        if (live && !fm.radioText.empty()) { ImGui::SetCursorPosX(8); ImGui::PushTextWrapPos(cw - 8); ImGui::TextDisabled("%s", fm.radioText.c_str()); ImGui::PopTextWrapPos(); }
-        ImGui::EndChild();
-    }
+    ImGui::EndChild();
 }
 
 void fmRadioTab(App& a) {
@@ -677,7 +653,7 @@ void fmRadioTab(App& a) {
     const bool live = a.engine.running() && a.rx.standard == 6 && fm.carrier;
     ImGui::AlignTextToFramePadding();
     ImGui::PushFont(a.ui, 26.f);
-    ImGui::TextColored(pal::dev() ? pal::accent() : ImVec4(0.55f, 0.80f, 1.f, 1), "%.1f MHz", a.freqMhz);
+    ImGui::TextColored(pal::accent(), "%.1f MHz", a.freqMhz);
     ImGui::PopFont();
     ImGui::SameLine(0, 14 * gUi);
     const std::string ps = live ? fmTrim(fm.psName) : "";

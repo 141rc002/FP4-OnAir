@@ -17,7 +17,6 @@ DATV (DVB-S/S2 file)	DATV (DVB-S/S2-bestand)
 Default input	Standaardingang
 Destination	Bestemming
 Device ID	Apparaat-ID
-Dial frequency the decoder should assume (the sound card is not tuned)	Kiesfrequentie die de decoder moet aannemen (de geluidskaart wordt niet afgestemd)
 DVB standard	DVB-standaard
 File	Bestand
 Free text	Vrije tekst
@@ -69,7 +68,6 @@ Start the receiver	De ontvanger starten
 Stop the receiver	De ontvanger stoppen
 %s (space)	%s (spatie)
 Start the receiver first	Start eerst de ontvanger
-Click to switch mode and restart receiver automatically	Klik om van modus te wisselen; de ontvanger start automatisch opnieuw
 Start	Start
 Stop	Stop
 Receiving	Ontvangst
@@ -131,69 +129,30 @@ Mute	Dempen
 Unmute	Geluid aan
 #  the new interface: menus and layout
 Light (dark on white)	Licht (donker op wit)
-Sidebar	Zijbalk
-Scope	Scope
-Tiles	Tegels
-Faceplate	Frontpaneel
-Scope: Cinema	Scope: Bioscoop
-Scope: Meters	Scope: Meters
-Scope: Dock	Scope: Dock
-Panel	Paneel
-Terminal palette	Terminalpalet
-Instrument palette	Instrumentenpalet
-Mono palette	Monopalet
 Show in Discord	Tonen in Discord
 Show the frequency	De frequentie tonen
 Shows on your Discord profile that you are using OnAir SDR, the mode and the frequency. Needs the Discord desktop app running.	Toont op je Discord-profiel dat je OnAir SDR gebruikt, met de modus en de frequentie. De Discord-desktopapp moet draaien.
 Discord application ID not set in this build	In deze versie is geen Discord-applicatie-ID ingesteld
 Passes	Overvluchten
 Data feeds	Datafeeds
-Classic interface	Klassieke interface
-New interface	Nieuwe interface
-Try the new interface. You can switch back at any time.	Probeer de nieuwe interface. Je kunt op elk moment terugschakelen.
-Tour	Rondleiding
 by: Kristijonas Adomaitis, made with help from the community	door: Kristijonas Adomaitis, gemaakt met hulp van de community
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Dank aan iedereen die bugs meldde, opnames instuurde en pull requests opende.
 Source	Bron
-source	bron
 Tuner	Tuner
-Tuner (FM)	Tuner (FM)
-Tuner (DAB)	Tuner (DAB)
-tuner	tuner
 Gain	Versterking
-gain	versterking
 GAIN	VERSTERKING
 Display	Weergave
 Decoder	Decoder
-decoder	decoder
 Log	Logboek
 mode	modus
-MODE	MODUS
 Peak hold	Piekhouder
-peak hold	piekhouder
 Spectrum	Spectrum
 Waterfall	Waterval
-search modes (FT8, LoRa, APRS...)	modi zoeken (FT8, LoRa, APRS...)
 search (FT8, LoRa, APRS...)	zoeken (FT8, LoRa, APRS...)
-no mode matches "%s"	geen modus past bij "%s"
 Controls  ▴	Bediening  ▴
 Controls  ▾	Bediening  ▾
-INSTRUMENTS	INSTRUMENTEN
 Analysis	Analyse
-ANALYSIS	ANALYSE
 Receiver	Ontvanger
-CONTROLS	BEDIENING
-LOG	LOGBOEK
-DISPLAY	WEERGAVE
-SPECTRUM	SPECTRUM
-SPECTRUM / WATERFALL	SPECTRUM / WATERVAL
-SOURCE / GAIN	BRON / VERSTERKING
-MODE / TUNER	MODUS / TUNER
-STATUS	STATUS
-CONSTELLATIONS	CONSTELLATIES
-ADC level	ADC-niveau
-no stations yet: run the scan	nog geen zenders: start de scan
-no saved channels yet: run the scan	nog geen opgeslagen kanalen: start de scan
 Hz	Hz
 Frequency in MHz (%.3f to %.3f)	Frequentie in MHz (%.3f tot %.3f)
 OnAir SDR crashed	OnAir SDR is gecrasht
@@ -311,7 +270,6 @@ FREQ	FREQ
 RATE	RATE
 STD	NORM
 COMPUTE	REKENEN
-Centre frequency	Middenfrequentie
 DAB channel	DAB-kanaal
 FM station	FM-zender
 Channel bandwidth	Kanaalbandbreedte
@@ -561,7 +519,6 @@ restart to update	herstart om bij te werken
 DAB ensemble, transmission mode I	DAB-ensemble, transmissiemodus I
 ATSC 8-VSB receiver: matched filter, pilot loop, symbol clock, field sync, per-field equaliser, trellis, Reed-Solomon	ATSC 8-VSB-ontvanger: matched filter, pilootlus, symboolklok, veldsync, equalizer per veld, trellis, Reed-Solomon
 #  the classic interface's tabs, the diagnostics buttons
-Overview	Overzicht
 Stream	Stream
 Scan	Scan
 Antenna	Antenne
@@ -577,8 +534,6 @@ Saves the radio's raw samples to a file, for a bug report	Bewaart de ruwe sample
 Copy diagnostics	Diagnose kopiëren
 Copied	Gekopieerd
 Copies the version, system, radios, messages and radio log lines, for a bug report	Kopieert de versie, het systeem, de radio's, berichten en radiologregels, voor een bugmelding
-spectrum dB	spectrum dB
-waterfall dB	waterval dB
 # added for 0.2.6: setup wizard, radio troubleshooting, converter, spectrum and waterfall options
   (mirrored: I/Q swapped)	  (gespiegeld: I/Q verwisseld)
 %s, %d client%s, %llu sent, %llu dropped	%s, %d client%s, %llu verzonden, %llu verworpen
@@ -703,7 +658,6 @@ Open the device list	De apparatenlijst openen
 Or choose another radio from the list.	Of kies een andere radio uit de lijst.
 Or install OnAir SDR's blacklist file (the .deb package does it).	Of installeer het blacklistbestand van OnAir SDR (het .deb-pakket doet dat).
 Or set the UHD_IMAGES_DIR variable to the folder with the images.	Of stel de variabele UHD_IMAGES_DIR in op de map met de images.
-Own accent colour	Eigen accentkleur
 PSK Reporter	PSK Reporter
 Pagers, tones and FFSK	Pagers, tonen en FFSK
 Pause	Pauze
@@ -732,7 +686,6 @@ Run in a terminal: sudo systemctl restart sdrplay	Voer uit in een terminal: sudo
 Run once in a terminal: uhd_images_downloader	Voer eenmalig uit in een terminal: uhd_images_downloader
 Run: sudo modprobe -r msi2500 msi001	Voer uit: sudo modprobe -r msi2500 msi001
 Running several radios at the same time needs a lot of processing power. Performance may limit what is possible: with too many or too fast receivers samples are dropped and decoding gets worse.	Meerdere radio's tegelijk gebruiken vraagt veel rekenkracht. De prestaties kunnen beperken wat mogelijk is: bij te veel of te snelle ontvangers gaan samples verloren en wordt het decoderen slechter.
-SDR	SDR
 SNR dB	SNR dB
 Satellites	Satellieten
 Satellites, 1.6 GHz	Satellieten, 1.6 GHz
@@ -792,8 +745,6 @@ Try another USB port and a short cable.	Probeer een andere USB-poort en een kort
 Try another USB port, directly on the computer (not a hub), and a short cable.	Probeer een andere USB-poort, rechtstreeks op de computer (geen hub), en een korte kabel.
 Try another USB port, directly on the computer (not a hub).	Probeer een andere USB-poort, rechtstreeks op de computer (geen hub).
 Try another USB port, directly on the computer.	Probeer een andere USB-poort, rechtstreeks op de computer.
-Tuner (DAB)###Tuner	Tuner (DAB)###Tuner
-Tuner (FM)###Tuner	Tuner (FM)###Tuner
 Unit	Eenheid
 United Kingdom and Ireland	Verenigd Koninkrijk en Ierland
 Unplug and replug the radio, then press the refresh button.	Haal de radio los en steek hem er weer in en druk dan op de vernieuwknop.
@@ -830,8 +781,6 @@ point %s	punt %s
 searching for Hermes Lite 2 radios…	zoeken naar Hermes Lite 2-radio's…
 up-converter	upconverter
 waiting	wachten
-waterfall dB##wfdb	waterval dB##wfdb
-spectrum dB##specdb	spectrum dB##specdb
 Clear##log	Wissen##log
 # added for 0.2.6: remaining acronyms, frequency labels and long texts
 ADS-B	ADS-B
@@ -849,7 +798,6 @@ GI	GI
 LNB	LNB
 LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
-ONAIR	ONAIR
 SNR	SNR
 SRO	SRO
 TR	TR
@@ -929,8 +877,6 @@ I understand	Ik begrijp het
 TX VGA 0 to 47 dB; the +14 dB amplifier has its own switch	TX VGA 0 tot 47 dB; de +14 dB-versterker heeft een eigen schakelaar
 the AD9361's TX attenuation shown as a gain: -89.75 dB (least power) to 0 dB (most)	de TX-verzwakking van de AD9361 getoond als versterking: -89,75 dB (minste vermogen) tot 0 dB (meeste)
 the driver's own TX gain scale (known after the radio has been opened once)	de eigen TX-versterkingsschaal van de driver (bekend nadat de radio één keer is geopend)
-RX	RX
-TX	TX
 Transmit radio	Zendradio
 Choose a radio to transmit with.	Kies een radio om mee te zenden.
 %s (in use by RX %d)	%s (in gebruik door RX %d)
@@ -1125,8 +1071,6 @@ Mirror the spectrum: for a receiver whose output is the other sideband.	Spiegelt
 The sound card's sample rate, 8 to 192 kHz. A wider rate shows more of an IF. It applies when the receiver is started.	De samplefrequentie van de geluidskaart, 8 tot 192 kHz. Een hogere frequentie toont meer van een MF. Geldt bij het starten van de ontvanger.
 For WebSDR, a virtual audio cable (VAC), or a radio's speaker or line into the computer. Not a replacement for an SDR when you need megahertz of bandwidth.	Voor WebSDR, een virtuele audiokabel (VAC) of de luidspreker/lijn van een radio naar de computer. Geen vervanging voor een SDR als u megahertz bandbreedte nodig hebt.
 # the touch interface (app/ui/touch*.cpp)
-Touch	Touch
-Switch to the touch interface (big buttons, on-screen keypad). You can switch back at any time.	Overschakelen naar de aanraakinterface (grote knoppen, schermtoetsenbord). Je kunt altijd terugschakelen.
 Touch interface	Aanraakinterface
 For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker.	Voor tablets en aanraakschermen: grote knoppen, een schermtoetsenbord voor de frequentie, een modekeuze op volledig scherm.
 now %s MHz	nu %s MHz
@@ -3650,14 +3594,6 @@ Ignore DC spike	DC-piek negeren
 A notch at the recording's centre in front of the demodulator: the SDR's own DC spike / LO leakage does not reach the signal. The spectrum still shows the spike.	Een notch op het midden van de opname voor de demodulator: de eigen DC-piek / LO-lekkage van de SDR bereikt het signaal niet. Het spectrum toont de piek nog wel.
 Hamlib CAT	Hamlib CAT
 Frequency and mode go to the rig over the serial port. Set a sound card id when adding the rig for IQ or a speaker tap; leave it empty for CAT-only (silence IQ).	Frequentie en modus gaan naar de zender via de seriële poort. Stel bij het toevoegen van de zender een geluidskaart-id in voor IQ of een luidsprekeraftakking; laat dit leeg voor alleen CAT (stilte als IQ).
-Unified	Uniform
-Unified: the spectrum and waterfall stay on screen above the decoded views (F6 folds them)	Uniform: het spectrum en de waterval blijven boven de gedecodeerde weergaven in beeld (F6 klapt ze in)
-Look	Uiterlijk
-Dev A	Dev A
-Dev B	Dev B
-Studio	Studio
-Mono Pro	Mono Pro
-Daylight	Daglicht
 Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators	Ontwerp en modelleer draadantennes: sjablonen, impedantie en SWR over een band, stralingspatroon, optimalisatie, rekenmodules
 Verbose	Uitgebreid
 Adds USB transfer counts, bytes per second, stall restarts and frame times to the log.	Voegt USB-overdrachttellingen, bytes per seconde, herstarts bij vastlopen en beeldtijden toe aan het logboek.
@@ -3667,23 +3603,11 @@ load	laden
 The receiver is running; the word follows the mode's lock	De ontvanger draait; het woord volgt de vergrendeling van de modus
 A channel scan has the radio	Een kanaalscan gebruikt de radio
 The receiver is stopped: press Start (Space)	De ontvanger staat stil: druk op Start (Spatie)
-The listening frequency, to the hertz	De luisterfrequentie, tot op de hertz
 The time, as set in Settings > Time display	De tijd, zoals ingesteld bij Instellingen > Tijdweergave
 Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording	Blinde analyse van een onbekend digitaal signaal: selecteer het in het spectrum (Herkennen of Shift+slepen) of laad een opname
 Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.	Waar een zender ontvangen kan worden: voorspelde SNR op de kaart op basis van vermogen, frequentie, tijd en de SNR die je nodig hebt. Geen terrein.
 Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.	Je eigen ontsleutelsleutels voor digitale spraak (P25, NXDN). Niets wordt ontsleuteld zonder een sleutel die je toevoegt.
 Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see	Meet de frequentiefout (ppm) van deze radio ten opzichte van een FM-zender, een ATSC-pilot, een tijdsignaaldrager, of door in te typen wat je ziet
-Screen arrangement	Schermindeling
-Try the new layout: the spectrum and waterfall stay on screen above the decoded views	Probeer de nieuwe indeling: het spectrum en de waterval blijven boven de gedecodeerde weergaven in beeld
-Fit panels to their content	Panelen passen bij hun inhoud
-The list on the right and the lower row take only the room they need: an empty row is hidden, a small plot moves beside the list, a list of a line or two becomes a strip over the spectrum. Off: the fixed sizes.	De lijst rechts en de onderste rij nemen alleen de ruimte die ze nodig hebben: een lege rij is verborgen, een klein plot schuift naast de lijst, een lijst van een of twee regels wordt een strook over het spectrum. Uit: de vaste formaten.
-Theme	Thema
-Colour scheme	Kleurenschema
-Dev A (graphite)	Dev A (grafiet)
-Dev B (terminal green)	Dev B (terminalgroen)
-Studio (slate, rounded)	Studio (leisteen, afgerond)
-Mono Pro (OLED, amber)	Mono Pro (OLED, amber)
-Daylight (light, blue)	Daglicht (licht, blauw)
 Controls (keys and mouse) ...	Bediening (toetsen en muis) ...
 What the mouse wheel, keys and extra mouse buttons do on the spectrum and waterfall: zoom, tune, pan, step size, shortcuts	Wat het muiswiel, de toetsen en extra muisknoppen doen op het spectrum en de waterval: zoomen, afstemmen, verschuiven, stapgrootte, sneltoetsen
 Power and system	Stroom en systeem
@@ -3696,7 +3620,6 @@ Save power when hidden: off	Stroom sparen als verborgen: uit
 Save power when hidden: on battery	Stroom sparen als verborgen: op batterij
 Save power when hidden: always	Stroom sparen als verborgen: altijd
 While the window is minimised or hidden: the spectrum and telemetry update a few times a second and scans wait. Decoding and audio go on.	Terwijl het venster geminimaliseerd of verborgen is: het spectrum en de telemetrie worden een paar keer per seconde bijgewerkt en scans wachten. Decoderen en audio gaan door.
-Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode	Terug naar de standaardinterface: de nieuwe interface met klassieke panelen, de zijbalkindeling, geen andocken, geen aanraakmodus
 Forgets the saved window positions of every mode and the sizes of the panels	Vergeet de opgeslagen vensterposities van elke modus en de formaten van de panelen
 Fill the display, hiding the taskbar (F11 or Alt+Enter). The same shortcut leaves it.	Vul het scherm en verberg de taakbalk (F11 of Alt+Enter). Dezelfde sneltoets verlaat het.
 Exit program	Programma afsluiten
@@ -3706,10 +3629,6 @@ Run setup again	Installatie opnieuw uitvoeren
 This computer, the minimum requirements and which video and audio formats work here	Deze computer, de minimumeisen en welke video- en audioformaten hier werken
 Voice codecs	Spraakcodecs
 Voice monitor	Spraakmonitor
-Choose a mode...	Kies een modus...
-Record the radio signal (IQ)	Het radiosignaal opnemen (IQ)
-How far the listening frequency is from the radio's centre frequency	Hoe ver de luisterfrequentie van de middenfrequentie van de radio ligt
-The bandwidth of the mode's channel filter (Reset this mode puts the default back)	De bandbreedte van het kanaalfilter van de modus (Deze modus resetten zet de standaard terug)
 Ham voice	Amateurspraak
 Click: tune	Klik: afstemmen
 Amateur voice by the IARU band plan of your region: lower sideband below 10 MHz, upper sideband above (60 m upper), FM for the 10 m, 6 m, 2 m and 70 cm segments. A click tunes the segment's calling or middle frequency and sets the demodulator and filter. The segments are the IARU plans; your country's plan can be narrower. 30 m has no voice; 11 m is CB, not amateur. The region follows your locator (Ham setup, receiver position or setup location); choose it by hand under Advanced. See docs/ham-voice.md.	Amateurspraak volgens het IARU-bandplan van je regio: lower sideband onder 10 MHz, upper sideband erboven (60 m upper), FM voor de segmenten 10 m, 6 m, 2 m en 70 cm. Een klik stemt af op de roep- of middenfrequentie van het segment en zet de demodulator en het filter. De segmenten zijn de IARU-plannen; het plan van je land kan smaller zijn. 30 m heeft geen spraak; 11 m is CB, niet amateur. De regio volgt je locator (Ham-instelling, ontvangerpositie of instellingslocatie); kies hem zelf onder Geavanceerd. Zie docs/ham-voice.md.
@@ -3728,7 +3647,6 @@ Detector: auto	Detector: automatisch
 Synchronous	Synchroon
 Sync upper only	Alleen synchroon boven
 Sync lower only	Alleen synchroon onder
-Use the 4.0 layout	Gebruik de indeling van 4.0
 Auto from the band plan##gautom	Automatisch uit het bandplan##gautom
 Auto from the band plan	Automatisch uit het bandplan
 shortcuts	sneltoetsen
@@ -3823,28 +3741,14 @@ Never|While receiving or recording|Always	Nooit|Terwijl ontvangen of opnemen|Alt
 Rich Presence: tell Discord which mode you listen to. Off until you turn it on.	Rich Presence: laat Discord zien welke modus je luistert. Uit tot je het aanzet.
 Show the frequency in Discord	Frequentie tonen in Discord
 Include the tuned frequency in the Discord status.	Neem de afgestelde frequentie op in de Discord-status.
-Colour palette	Kleurenpalet
-Terminal, Instrument, Mono, Dev A (graphite) or Dev B (terminal green).	Terminal, Instrument, Mono, Dev A (grafiet) of Dev B (terminalgroen).
-Simple layout	Eenvoudige lay-out
-Fewer menus: Listen, Decode, Record, Settings and Help, larger buttons, everything else under More. Off by default; nothing else changes.	Minder menu's: Luisteren, Decoderen, Opnemen, Instellingen en Help, grotere knoppen, al het andere onder Meer. Standaard uit; verder verandert er niets.
 Speak the interface (screen reader)	Interface voorlezen (schermlezer)
 Reduce motion	Beweging verminderen
 Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Knipperende indicatoren (het zendlampje, de richtingzoeker, de rondleiding) blijven in plaats daarvan stil.
 Light or high contrast	Licht of hoog contrast
 Dark (default), light, or black/white/yellow high contrast.	Donker (standaard), licht, of zwart/wit/geel hoog contrast.
-Replace the accent colour of the interface.	Vervang de accentkleur van de interface.
-Layout of the interface	Indeling van de interface
-Sidebar (default), Scope, Tiles, Faceplate and the Scope variants, Panel.	Zijbalk (standaard), Scope, Tegels, Frontpaneel en de Scope-varianten, Paneel.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Niveau-, versterkings- en S-meterbalken: Balken (standaard) of Analoge wijzers, kleine draaispoelmeters met een naald, een piekmarkering en gekleurde zones.
 Bars|Analogue dials	Balken|Analoge wijzers
-Unified layout	Gecombineerde indeling
-Spectrum and waterfall stay above the decoded views instead of separate tabs.	Spectrum en waterval blijven boven de gedecodeerde weergaven staan in plaats van op aparte tabbladen.
-RX / TX / Ham / Scan buttons size	Grootte van de RX-, TX-, Ham- en Scan-knoppen
-Size of the big RX, TX, Ham and Scan buttons at the top. 1 is the default; smaller leaves more room.	Grootte van de grote RX-, TX-, Ham- en Scan-knoppen bovenaan. 1 is de standaard; kleiner geeft meer ruimte.
 Scale of all text and controls (also Ctrl+ and Ctrl-).	Schaal van alle tekst en bedieningselementen (ook Ctrl+ en Ctrl-).
-Font look	Lettertypelook
-Clean (default), Current or Compact.	Schoon (standaard), Huidig of Compact.
-Back to the new interface, Sidebar layout, no touch mode, no docking. Also Ctrl+Shift+M and View > Restore the default view.	Terug naar de nieuwe interface, zijbalklay-out, geen touchmodus, geen docking. Ook Ctrl+Shift+M en Weergave > Standaardweergave herstellen.
 Big buttons, an on-screen keypad and a full-screen mode picker for tablets.	Grote knoppen, een schermtoetsenbord en een schermvullende modiskiezer voor tablets.
 Touch control size	Grootte van bedieningselementen (touch)
 Height and padding of the touch interface's buttons, top bar and dock. Smaller leaves more room for the panels on small screens.	Hoogte en opvulling van de knoppen, de bovenbalk en het dock van de touch-interface. Kleiner geeft meer ruimte voor de panelen op kleine schermen.
@@ -3858,8 +3762,6 @@ ADS-B, Mode A/C and HFDL: aviation units (knots, feet, nautical miles) or metric
 Aviation (kt, ft, nm)|Metric	Luchtvaart (kt, ft, nm)|Metrisch
 Metric speed	Metrische snelheid
 km/h or m/s, when the aircraft units are metric.	km/u of m/s, wanneer de vliegtuigeenheden metrisch zijn.
-Previews of the looks	Voorbeelden van de looks
-Hover a colour palette, layout, font look, text size or waterfall colour map (in Settings and the View menu) to see a small picture of the interface with it. Nothing changes until you pick one.	Ga met de muis over een kleurenpalet, lay-out, lettertypelook, tekstgrootte of watervalkleurenkaart (in Instellingen en het menu Weergave) om een klein beeld van de interface ermee te zien. Er verandert niets totdat je kiest.
 Mouse wheel action	Actie van het muiswiel
 Without modifiers, choose whether the wheel tunes by the step on the VFO band and zooms elsewhere, always tunes, or always zooms. Ctrl and Shift retain their usual zoom actions.	Zonder modifiers kies je of het wiel per stap afstemt op de VFO-band en elders zoomt, altijd afstemt, of altijd zoomt. Ctrl en Shift behouden hun gebruikelijke zoomacties.
 tune on VFO band else zoom|tune only|zoom only	afstemmen op VFO-band anders zoomen|alleen afstemmen|alleen zoomen
@@ -5740,17 +5642,11 @@ Marks this memory as the priority channel (one at a time): it is looked at every
 Resume delay: how long after the squelch closes the scan stays before moving on.	Hervatvertraging: hoe lang de scan na het sluiten van de squelch blijft staan voordat hij verdergaat.
 Squelch is off: the scan will not stop.	Squelch staat uit: de scan stopt niet.
 FFT size: bins in the spectrum. More is finer but costs more CPU; Auto follows the sample rate.	FFT-grootte: bins in het spectrum. Meer is fijner maar kost meer CPU; Auto volgt de samplefrequentie.
-averaging off	middeling uit
-averaging %.2f s	middeling %.2f s
 Time constant of the averaged spectrum line: longer is calmer	Tijdconstante van de gemiddelde spectrumlijn: langer is rustiger
-waterfall: max speed	waterval: maximale snelheid
-waterfall: %g rows/s	waterval: %g rijen/s
 max (a row a frame)	max (een rij per beeld)
 %g rows/s (CW, fast)	%g rijen/s (CW, snel)
 %g rows/s	%g rijen/s
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Snelheid van de waterval. Langzamere rijen blijven langer in beeld; de knop Waterval in de hoek bevat elke snelheid, het detail en de export.
-4.0 General layout	4.0 Algemene indeling
-Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Uit: de algemene ontvanger keert terug naar de indeling van 3.9 (het tabblad Luisteren). Dezelfde schakelaar staat op zijn tabblad Luisteren.
 Bookmarks	Bladwijzers
 Signals	Signalen
 MORE  receiver details, history, memories, second mode	MEER  ontvangerdetails, geschiedenis, geheugens, tweede modus
@@ -5788,7 +5684,6 @@ Min	Min
 Bottom of the dB range (raises or lowers the trace on screen)	Onderkant van het dB-bereik (verhoogt of verlaagt het spoor op het scherm)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	Houd de bereiken van spectrum en waterval op de ruisvloer van het beeld (klik opnieuw om te stoppen met volgen; Min of Max verplaatsen stopt het ook)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	De kleuren van de waterval. Marineheet (de standaard) en Blauwgroen houden de ruisvloer donker met zijn textuur; het automatische bereik zet de vloer waar elk palet het best leest.
-Reads the same with the common colour blindnesses	Leest hetzelfde bij de gangbare kleurenblindheid
 Start from	Beginnen bij
 Add a stop	Een stop toevoegen
 Reset spectrum	Spectrum resetten
@@ -6669,7 +6564,6 @@ Retrying connecting with server	Opnieuw verbinden met de server
 Map sharing paused while transmitting	Kaartdeling gepauzeerd tijdens zenden
 Send data to map server	Gegevens naar de kaartserver sturen
 The map is at map.on-air.dev	De kaart staat op map.on-air.dev
-Send decoded positions to the public map	Gedecodeerde posities naar de openbare kaart sturen
 connecting	verbinden
 retrying	opnieuw proberen
 Point antenna rotator	Antennerotator richten
@@ -7281,3 +7175,14 @@ Survey	Overzicht
 Schedule	Planning
 Uses	Gebruikt
 Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Geluidsinstellingen (Alt+Omhoog / Alt+Omlaag: volume, Alt+M: dempen)
+Averaging	Middeling
+Choose a mode (M)	Kies een modus (M)
+Hide the spectrum and waterfall (F6)	Spectrum en waterval verbergen (F6)
+Show the spectrum and waterfall (F6)	Spectrum en waterval tonen (F6)
+Leave SimTX	SimTX verlaten
+Search: ft8, 1090, pager	Zoeken: ft8, 1090, pager
+Spectrum dB	Spectrum dB
+Waterfall dB	Waterval dB
+Tools	Hulpmiddelen
+The memory this program uses now	Het geheugen dat dit programma nu gebruikt
+Back to the default interface: no workspace, no docking, no touch mode	Terug naar de standaardinterface: geen werkruimte, geen docking, geen aanraakmodus

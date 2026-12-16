@@ -28,7 +28,6 @@
 #include "../codec/speech_codec_ui.h"
 #include "ui2_internal.h"
 #include "streamer.h"
-#include "ui_preview.h"
 #include "dect2/common/u8file.h"
 #include "dect2/engine/updater.h"
 #include "dect2/limits.h"
@@ -85,7 +84,7 @@ const std::map<std::string, Bind>& binds() {
         std::map<std::string, Bind> m;
         NB("powerLowMode", a.powerLowMode); NB("powerHidden", a.powerHidden); NB("reduceCpuHidden", a.reduceCpuHidden);
         NB("discordOn", a.discordOn); NB("discordFreq", a.discordFreq);
-        NB("uiTheme", a.uiTheme); NB("uiVariant", a.uiVariant); NB("layoutUnified", a.layoutUnified); NB("uiTextScale", a.uiTextScale);
+        NB("uiTextScale", a.uiTextScale);
         NB("touchUi", a.touchUi); NB("touchScale", a.touchScale); NB("touchSize", a.touchSize); NB("perfOverlay", a.perfOverlay);
         NB("wfMap3", a.wf.map); NB("wfAutoFloor", a.wf.autoTrack); NB("wfGamma", a.wf.gamma); NB("wfBright", a.wf.brightness); NB("wfSat", a.wf.sat);
         NB("wfContrast", a.wf.contrast); NB("wfClock", a.wf.clockLabels); NB("wfAvg", a.wf.rowAverage); NB("audioBoostDb", a.audioBoostDb); NB("wfRowTau", a.wf.rowTau); NB("wfLowPass", a.wfLowPass);
@@ -124,13 +123,13 @@ const std::map<std::string, Bind>& binds() {
         PS("staleVdl2", -1); PS("staleAcars", -1); PS("staleHfdl", -1); PS("staleAdsb", -1); PS("staleAis", -1); PS("staleUat", -1); PS("staleInmsat", -1); PS("staleCustomMin", 120);
         SB("udpHost", std::string(a.udpHost)); NB("udpPort", a.out.port); NB("udpRtp", a.out.rtp);
         // rows read straight from the preferences by the code that uses them (#744: a row with no entry here is not shown)
-        SW_PB("modeKeepFreq", false); SW_PB("modeKeepRadio", false); SW_PI("modeRowText", 0);
+        SW_PB("modeKeepFreq", false); SW_PB("modeKeepRadio", false);
         SW_PB("audioMirrorOn", false); SW_PT("audioMirrorDev"); SW_PF("audioMirrorVol", 100); SW_PB("audioMirrorMuteSpk", false);   // applied each frame by audioControlTick
         SW_PB("mapMyLoc", true); SW_PB("mapMyLocRings", false);
         m["mapMyLocRingList"] = Bind{nullptr, nullptr, [](App&) -> std::string { return plat::prefs().getS("mapMyLocRingList", "50,100,200"); },
                                      [](App&, const std::string& v) { plat::prefs().setS("mapMyLocRingList", v); }};
         // ---- 4.0
-        SW_PI("openIn", 0); SW_PI("startFreqMode", 0); SW_PF("startFreqMhz", 100); SW_PB("autoStartRx", false); SW_PB("reduceMotion", false); SW_PB("touchNarrowAuto", true); SW_PI("meterStyle", 0); SW_PB("screenReader", false); SW_PB("screenReaderTree", true); SW_PI("a11yKeyboard", 0); SW_PI("a11yFocusRing", 0); SW_PB("a11ySpeakFocus", true); SW_PB("a11ySpeakDecodes", true); SW_PF("a11ySpeechSpeed", 1.0); SW_PF("a11ySpeechVolume", 100); SW_PB("uiSimpleMenus", false); SW_PB("sliderWheel", true); SW_PF("viewSwitchScale", 1.0); SW_PB("streamerMode", false); SW_PB("streamerHideLocation", true); SW_PB("streamerHideCallsign", false); SW_PB("streamerHideNetwork", true); SW_PB("streamerHidePaths", true); SW_PI("sessionRestore", 0); SW_PI("confirmExit", 0);
+        SW_PI("openIn", 0); SW_PI("startFreqMode", 0); SW_PF("startFreqMhz", 100); SW_PB("autoStartRx", false); SW_PB("reduceMotion", false); SW_PB("touchNarrowAuto", true); SW_PI("meterStyle", 0); SW_PB("screenReader", false); SW_PB("screenReaderTree", true); SW_PI("a11yKeyboard", 0); SW_PI("a11yFocusRing", 0); SW_PB("a11ySpeakFocus", true); SW_PB("a11ySpeakDecodes", true); SW_PF("a11ySpeechSpeed", 1.0); SW_PF("a11ySpeechVolume", 100); SW_PB("sliderWheel", true); SW_PB("streamerMode", false); SW_PB("streamerHideLocation", true); SW_PB("streamerHideCallsign", false); SW_PB("streamerHideNetwork", true); SW_PB("streamerHidePaths", true); SW_PI("sessionRestore", 0); SW_PI("confirmExit", 0);
         SW_PIA("adsbUnits", 0, adsbui::unitsFromPrefs()); SW_PIA("adsbSpeedUnit", 0, adsbui::unitsFromPrefs());
         NB("specFft", a.specFft);
         m["wfRate"] = Bind{[](App& a) -> double { return a.wf.rowsPerSec; }, [](App& a, double v) { a.wf.setRate((float)v); }, nullptr, nullptr};
@@ -155,7 +154,6 @@ const std::map<std::string, Bind>& binds() {
         SW_PB("hfdlLiveOn", false); SW_PI("hfdlLiveMin", 5);   // 4.0: the HFDL live ground-station list (app/hfdl/hfdl_stations.cpp)
         SW_NBA("compute", a.computeMode, a.engine.setComputeMode(a.computeMode));
         NB("verboseLog", a.verboseLog);
-        m["uiPreviews"] = Bind{[](App&) -> double { return uiprev::enabled() ? 1.0 : 0.0; }, [](App&, double v) { uiprev::enabled() = v != 0; plat::prefs().setB("uiPreviews", v != 0); }, nullptr, nullptr};
         return m;
     }();
     return mm;
@@ -192,7 +190,6 @@ void writeVal(App& a, const Info& i, const Val& v) {
 bool customChanged(const App& a, const Info& i) {
     if (!strcmp(i.key, "themeMode")) return a.lightUi || a.highContrast;
     if (!strcmp(i.key, "uiLang")) return !a.uiLang.empty();
-    if (!strcmp(i.key, "uiTypography")) return plat::prefs().getI("uiTypography", 1) != 1;
     if (!strcmp(i.key, "startMode")) return plat::prefs().getI("startFamily", -1) >= 0;
     if (!strcmp(i.key, "audioDevDefault")) return !plat::prefs().getS("audioDevDefault", "").empty();
     if (!strcmp(i.key, "keysEditor")) return !inputmap::settings().isDefault();
@@ -202,7 +199,6 @@ bool customChanged(const App& a, const Info& i) {
 void customReset(App& a, const Info& i) {
     if (!strcmp(i.key, "themeMode")) { a.lightUi = false; a.highContrast = false; savePrefs(a); }
     else if (!strcmp(i.key, "uiLang")) setUiLanguage(a, "");
-    else if (!strcmp(i.key, "uiTypography")) plat::prefs().setI("uiTypography", 1);
     else if (!strcmp(i.key, "startMode")) { plat::prefs().setI("startFamily", -1); plat::prefs().setS("startSub", ""); }
     else if (!strcmp(i.key, "audioDevDefault")) { plat::prefs().setS("audioDevDefault", ""); audioDefaultDeviceChanged(); }
     else if (!strcmp(i.key, "keysEditor")) { inputmap::settings().reset(); inputmap::save(); }
@@ -210,7 +206,7 @@ void customReset(App& a, const Info& i) {
 }
 bool resettable(const Info& i) {
     if (!isCustom(i)) return true;
-    for (const char* k : {"themeMode", "uiLang", "uiTypography", "startMode", "audioDevDefault", "keysEditor", "mapColours"}) if (!strcmp(i.key, k)) return true;
+    for (const char* k : {"themeMode", "uiLang", "startMode", "audioDevDefault", "keysEditor", "mapColours"}) if (!strcmp(i.key, k)) return true;
     return false;
 }
 
@@ -221,17 +217,6 @@ bool changedNow(App& a, const Info& i) {
 void resetOne(App& a, const Info& i) {
     if (isCustom(i)) { customReset(a, i); return; }
     writeVal(a, i, defaultOf(i));
-}
-
-// the rows whose choices show a hover preview of the look (ui_preview.h); -1: none
-int previewOpt(const char* k) {
-    using O = uiprev::Opt;
-    if (!strcmp(k, "uiTheme")) return (int)O::Theme;
-    if (!strcmp(k, "uiVariant")) return (int)O::Variant;
-    if (!strcmp(k, "layoutUnified")) return (int)O::Unified;
-    if (!strcmp(k, "touchUi")) return (int)O::Touch;
-    if (!strcmp(k, "wfMap3")) return (int)O::WfMap;
-    return -1;
 }
 
 std::string settingsFilePath() { return plat::dataDir() + "/onair-settings-export.txt"; }
@@ -426,7 +411,6 @@ void customRow(App& a, const Info& i) {
     else if (k == "easyMode") {
         bool on = modepanel::easyModeOn();
         if (ImGui::Checkbox(tr("Easy mode"), &on)) modepanel::setEasyMode(on);
-        uiprev::item(a, uiprev::Opt::Easy, on ? 0 : 1);
     } else if (k == "regionPreset") {
         const std::string cur = setup::presetOfCountry(plat::prefs().getS("locCountry", ""));
         std::string picked;
@@ -447,9 +431,7 @@ void customRow(App& a, const Info& i) {
     }
     else if (k == "a11yHelp") { if (ImGui::Button(tr("Open the accessibility guide"))) dect2::openUrl("https://on-air.dev/docs/ACCESSIBILITY"); }
     else if (k == "themeMode") ui2::themeChoice(a, false);
-    else if (k == "accent") ui2::accentMenu();
     else if (k == "restoreView") { if (ImGui::Button(tr("Restore the default view"))) ui2::restoreDefaultView(a); }
-    else if (k == "uiTypography") ui2::typographyChoice(false, &a);   // its own heading says it applies after a restart
     else if (k == "timeDisplay") ui2::timeDisplayChoice(false);
     else if (k == "startMode") startModeRow();
     else if (k == "audioDevDefault") audioDeviceRow();
@@ -559,7 +541,6 @@ void control(App& a, const Info& i) {
     if (i.kind == Kind::Bool) {
         bool v = cur.d != 0;
         if (ImGui::Checkbox("##v1", &v)) { cur.d = v; writeVal(a, i, cur); }
-        if (const int o = previewOpt(i.key); o >= 0) uiprev::item(a, (uiprev::Opt)o, v ? 0 : 1);   // the look a click gives
     } else if (i.kind == Kind::Choice) {
         const std::vector<std::string> items = split(i.choices ? i.choices : "", '|');
         const int sel = std::max(0, std::min((int)items.size() - 1, choiceIndex(i, cur.d)));
@@ -567,7 +548,6 @@ void control(App& a, const Info& i) {
             for (int n = 0; n < (int)items.size(); n++)
             {
                 if (ImGui::Selectable(tr(items[(size_t)n].c_str()), n == sel)) { cur.d = choiceValue(i, n); writeVal(a, i, cur); }
-                if (const int o = previewOpt(i.key); o >= 0) uiprev::item(a, (uiprev::Opt)o, choiceValue(i, n));
             }
             ImGui::EndCombo();
         }

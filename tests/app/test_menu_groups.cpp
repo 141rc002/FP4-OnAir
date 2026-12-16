@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // The Receive / Decode / Analyse / Server / Advanced menus' table (app/ui/menu_groups.h): every tool appears exactly once, no menu is long, the search
-// matches, and the Mode menu's chunks cover a category exactly with no chunk over the limit.
+// matches, and every top-level menu has its own Alt letter.
 #include "ui/menu_groups.h"
 #include <cstdio>
 #include <cstring>
@@ -40,25 +40,11 @@ int main() {
     CHECK(matchesQuery("Interference hunter", "HUNT") && matchesQuery("Map", "") && !matchesQuery("Map", "zzz"), "search");
     // Alt accelerators: one letter per top-level menu, no two the same, anything else opens nothing
     CHECK(menuForAccelerator('f') == TopMenu::File && menuForAccelerator('F') == TopMenu::File, "Alt+F opens File");
-    CHECK(menuForAccelerator('o') == TopMenu::Mode && menuForAccelerator('m') == TopMenu::None && menuForAccelerator('e') == TopMenu::Memory && menuForAccelerator('h') == TopMenu::Help, "Alt letters");
-    CHECK(menuForAccelerator('t') == TopMenu::Receive && menuForAccelerator('d') == TopMenu::Decode && menuForAccelerator('a') == TopMenu::Analyse && menuForAccelerator('n') == TopMenu::Advanced, "Alt letters of the new menus");
+    CHECK(menuForAccelerator('v') == TopMenu::View && menuForAccelerator('T') == TopMenu::Tools && menuForAccelerator('s') == TopMenu::Settings && menuForAccelerator('h') == TopMenu::Help, "Alt letters");
     { std::set<int> used; int cnt = 0;
       for (char c = 'a'; c <= 'z'; c++) { const TopMenu m = menuForAccelerator(c); if (m != TopMenu::None) { cnt++; used.insert((int)m); } }
-      CHECK(cnt == 11 && (int)used.size() == 11, "eleven letters, eleven distinct menus (%d, %d)", cnt, (int)used.size()); }
-    CHECK(menuForAccelerator('x') == TopMenu::None && menuForAccelerator('1') == TopMenu::None, "unknown letter");
-    CHECK((int)TopMenu::Memory == 5 && (int)TopMenu::Server == 6, "menuAccelOpen(5/6) in memory_ui.cpp and map_send.cpp");
-    // chunks: any size from 1 to 400 is covered once, in order, within the limit
-    for (int sz = 1; sz <= 400; sz++) {
-        int next = 0;
-        const int c = chunkCount(sz);
-        for (int i = 0; i < c; i++) {
-            int b, e; chunkRange(sz, i, b, e);
-            CHECK(b == next && e > b && e - b <= kMaxPerSubmenu, "size %d chunk %d: [%d,%d)", sz, i, b, e);
-            next = e;
-        }
-        CHECK(next == sz, "size %d: chunks end at %d", sz, next);
-        CHECK(sz > kMaxPerSubmenu || c == 1, "size %d split without need", sz);
-    }
+      CHECK(cnt == 5 && (int)used.size() == 5, "five letters, five distinct menus (%d, %d)", cnt, (int)used.size()); }
+    CHECK(menuForAccelerator('m') == TopMenu::None && menuForAccelerator('x') == TopMenu::None && menuForAccelerator('1') == TopMenu::None, "unknown letter");
     if (failures) { std::printf("%d failures\n", failures); return 1; }
     std::printf("menu groups OK: %d tools\n", n);
     return 0;

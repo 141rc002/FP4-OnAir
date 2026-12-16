@@ -39,7 +39,7 @@ enum class Action : uint8_t {
     WfPause, Mute,
     // 4.0: the shortcuts that were written into the code, now one registry (Settings > Keyboard and mouse)
     OpenSettings, CommandPalette, ModePicker, MemoryWin, FreqDbWin, ClipsWin, ControlsWin,
-    LayoutToggle, RestoreView, DockToggle, Fullscreen, VideoOnly, IdentifyTool, UnifiedColumn,
+    RestoreView, DockToggle, Fullscreen, VideoOnly, IdentifyTool, UnifiedColumn,
     TextBigger, TextSmaller, TextReset, RecordIq,
     TvPause, TvRecord,
     HamGuide, HamWizard, HamLog, HamClearDx, HamMap, HamCq, HamAnswer, HamSpots, HamAddLog, HamFindLog,
@@ -132,7 +132,6 @@ inline const Def* defs() {
         {Action::FreqDbWin, "freqdb", N_("Frequencies database"), N_("Windows"), key(ImGuiKey_F, M_Ctrl | M_Shift), S::Global, Binding(), F_Cmd},
         {Action::ClipsWin, "clips", N_("Radio clips"), N_("Windows"), key(ImGuiKey_C)},
         {Action::ControlsWin, "controls", N_("Keyboard and mouse settings"), N_("Windows"), Binding()},
-        {Action::LayoutToggle, "layout", N_("Classic or Unified layout"), N_("View"), key(ImGuiKey_L, M_Ctrl | M_Shift), S::Global, Binding(), F_Cmd},
         {Action::RestoreView, "restoreview", N_("Restore the default view"), N_("View"), key(ImGuiKey_M, M_Ctrl | M_Shift), S::Global, Binding(), F_Cmd},
         {Action::DockToggle, "dock", N_("Docking on or off"), N_("View"), key(ImGuiKey_D, M_Ctrl | M_Alt)},
         {Action::Fullscreen, "fullscreen", N_("Full screen"), N_("View"), key(ImGuiKey_F11), S::Global, key(ImGuiKey_Enter, M_Alt)},

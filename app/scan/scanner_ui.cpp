@@ -262,7 +262,9 @@ void fill(const std::vector<ScanSeed>& list) {
 
 void memoryScanTab(App& a) {
     const bool run = S.m.running();
-    wrapText(tr("Steps through the memories marked 'Include in the memory scan' and stops on activity. A memory with another mode switches the receiver."));
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextDisabled("%s", tr("Steps through the memories marked 'Include in the memory scan' and stops on activity. A memory with another mode switches the receiver."));
+    ImGui::PopTextWrapPos();
     {   // controls
         if (ImGui::Button(tr(run ? "Stop scan" : "Start scan"))) { if (run) { S.m.stop(); closeHit(glfwGetTime()); } else { fill(memoryScanSeeds()); startScan(a); } }
         ImGui::SameLine();

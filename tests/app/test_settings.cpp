@@ -138,7 +138,7 @@ int main() {
         check(in(filter(t, "profile", ""), "profiles") && in(filter(t, "tile server", ""), "mapTileUrl"), "search: profiles, tile server");
         check(!in(filter(t, "", kGeneral), "powerLowMode") && in(filter(t, "", kPerf), "powerLowMode") && in(filter(t, "", kPerf), "gpuGlobal"), "power and GPU moved to Performance, keys unchanged");
         // the 3.9 keys are all still there (a renamed key would lose every saved value)
-        for (const char* k39 : {"uiLang", "powerLowMode", "discordOn", "uiTheme", "wfMap3", "specAvgSec", "holdDecay", "tuningMode", "fmDeemph", "staleAdsb", "adsbLat", "updCheck", "udpHost", "recFormat", "gpuGlobal", "perfOverlay", "timeDisplay"})
+        for (const char* k39 : {"uiLang", "powerLowMode", "discordOn", "wfMap3", "specAvgSec", "holdDecay", "tuningMode", "fmDeemph", "staleAdsb", "adsbLat", "updCheck", "udpHost", "recFormat", "gpuGlobal", "perfOverlay", "timeDisplay"})
             check(in(filter(t, "", ""), k39), "a 3.9 key is kept");
         // a float choice still finds its entry (the waterfall speed is a float field)
         const Info* wr = nullptr;

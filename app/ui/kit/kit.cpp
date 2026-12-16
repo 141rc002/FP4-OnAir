@@ -24,8 +24,8 @@ void syncTokens() {
     Tokens& k = tokens();
     k.bg0 = P.bg; k.bg1 = P.rail; k.bg2 = P.button; k.bg3 = mix(P.button, P.bright, 0.10f);
     k.border = P.edge; k.controlBorder = P.ctlEdge; k.text = P.text; k.textDim = P.dim; k.accent = P.accent;
-    k.ok = ImVec4(0.42f, 0.75f, 0.45f, 1); k.warn = ImVec4(0.86f, 0.65f, 0.22f, 1); k.error = ImVec4(0.86f, 0.33f, 0.30f, 1);
-    k.selection = mix(P.bg, P.accent, 0.22f); k.hover = mix(P.button, P.bright, 0.10f);
+    k.ok = pal::okGreen(); k.warn = pal::warnAmber(); k.error = pal::badRed();
+    k.head = P.head; k.selection = P.select; k.hover = mix(P.button, P.bright, 0.10f);
 }
 
 static ImU32 C(const ImVec4& c) { return u32(c); }
@@ -33,8 +33,8 @@ static ImU32 C(const ImVec4& c) { return u32(c); }
 // ---------------------------------------------------------------- tabs
 bool beginTabs(const char* id) {
     const Tokens& k = tokens();
-    ImGui::PushStyleColor(ImGuiCol_Tab, k.bg1); ImGui::PushStyleColor(ImGuiCol_TabSelected, k.selection); ImGui::PushStyleColor(ImGuiCol_TabHovered, k.hover);
-    ImGui::PushStyleColor(ImGuiCol_TabDimmed, k.bg1); ImGui::PushStyleColor(ImGuiCol_TabDimmedSelected, k.selection);
+    ImGui::PushStyleColor(ImGuiCol_Tab, k.bg1); ImGui::PushStyleColor(ImGuiCol_TabSelected, k.head); ImGui::PushStyleColor(ImGuiCol_TabHovered, k.hover);
+    ImGui::PushStyleColor(ImGuiCol_TabDimmed, k.bg1); ImGui::PushStyleColor(ImGuiCol_TabDimmedSelected, k.head);
     ImGui::PushStyleColor(ImGuiCol_TabSelectedOverline, k.accent);
     const bool open = ImGui::BeginTabBar(id, ImGuiTabBarFlags_DrawSelectedOverline);
     ImGui::PopStyleColor(6);
@@ -121,13 +121,14 @@ bool panelHeader(const char* title, bool* open, const char* rightText) {
     ImGui::PopID();
     if (hit && open) *open = !*open;
     ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(h0, ImVec2(h0.x + w.x, h0.y + hh), C(k.head));
     const float cy = h0.y + hh * 0.5f, ax = h0.x + px(k.s8), r = px(3.5f);
     if (open) {
         if (!*open) dl->AddTriangleFilled(ImVec2(ax - r * 0.6f, cy - r), ImVec2(ax - r * 0.6f, cy + r), ImVec2(ax + r, cy), C(k.textDim));
         else dl->AddTriangleFilled(ImVec2(ax - r, cy - r * 0.6f), ImVec2(ax + r, cy - r * 0.6f), ImVec2(ax, cy + r), C(k.textDim));
     }
     const float ty = h0.y + (hh - ImGui::GetTextLineHeight()) * 0.5f;
-    dl->AddText(ImVec2(h0.x + (open ? px(k.s16 + 2) : px(k.s8)), ty), C(k.text), title);
+    { const typo::Scoped f(typo::fonts().semibold); dl->AddText(ImVec2(h0.x + (open ? px(k.s16 + 2) : px(k.s8)), ty), C(k.text), title); }
     if (rightText) dl->AddText(ImVec2(h0.x + w.x - ImGui::CalcTextSize(rightText).x - px(k.s8), ty), C(k.textDim), rightText);
     dl->AddLine(ImVec2(h0.x, h0.y + hh - 1), ImVec2(h0.x + w.x, h0.y + hh - 1), C(k.border), 1.f);
     return hit;
@@ -142,10 +143,11 @@ void sectionHeader(const char* text) {
 }
 bool collapsingSection(const char* title, bool openByDefault) {
     const Tokens& k = tokens();
-    ImGui::PushStyleColor(ImGuiCol_Header, k.bg1); ImGui::PushStyleColor(ImGuiCol_HeaderHovered, k.hover);
-    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0, 0, 0, 0)); ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.f);   // no bright outline
-    const bool open = ImGui::CollapsingHeader(title, openByDefault ? ImGuiTreeNodeFlags_DefaultOpen : 0);
-    ImGui::PopStyleVar(); ImGui::PopStyleColor(3);
+    ImGui::PushStyleColor(ImGuiCol_Header, k.head); ImGui::PushStyleColor(ImGuiCol_HeaderHovered, k.hover);   // the same bar as panelHeader
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(k.s6), std::max(0.f, std::floor((px(k.headerH) - ImGui::GetTextLineHeight()) * 0.5f))));
+    const bool open = typo::collapsingHeader(title, openByDefault ? ImGuiTreeNodeFlags_DefaultOpen : 0);
+    ImGui::PopStyleVar(2); ImGui::PopStyleColor(2);
     return open;
 }
 

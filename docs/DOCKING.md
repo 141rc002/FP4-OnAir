@@ -21,6 +21,6 @@ main window and forgets their places. Other windows stay inside the OnAir window
 windows can pop out in later versions. The screen-reader tree covers the main window only; the pop-out windows have their own Dear ImGui
 context and are not part of it, so they cannot upset it.
 
-Not possible yet: popping out the dock boxes themselves (Modes, Spectrum, List ...). Tabs cannot be reordered by dragging, and the classic interface does not dock.
+Not possible yet: popping out the dock boxes themselves (Modes, Spectrum, List ...). Tabs cannot be reordered by dragging.
 
 Developer check: `--dockselftest` runs a hidden test of dragging, the shortcuts and turning docking off (11 checks).

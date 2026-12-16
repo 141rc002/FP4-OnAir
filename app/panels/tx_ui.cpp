@@ -561,16 +561,12 @@ void txTick(App& a) {
     dl->AddText(ImVec2(x + pad, 4 * gUi + pad), IM_COL32(255, 255, 255, 255), b);
 }
 
-// The RX / TX / Ham / Scan switch at the top left. Switching the view starts and stops nothing.
-void txViewSwitch(App& a) {
-    TxUi& s = ui();
-    const bool tx = s.session.running();
-    float w = drawViewSwitch(tx);
-    const float x0 = ImGui::GetItemRectMax().x;
-    simtxSwitch(a);   // Real / SimTX (app/simtx/simtx_ui.cpp)
-    w += ImGui::GetItemRectMax().x - x0;
-    if (tx && currentView() != View::Tx) { ImGui::SameLine(); ImGui::TextColored(kRed, "%s", tr("TRANSMITTING")); }
-    ImGui::Dummy(ImVec2(w, 1.f));   // grow ##root so SetCursorPos of the slider does not extend past the window
+// The Receive / Transmit / Ham / Scan switch at the right end of the menu row, with SimTX's button before it while that is on. Switching the
+// view starts and stops nothing. Returns the width drawn.
+float txViewSwitch(App& a, float rowH) {
+    const float x0 = ImGui::GetCursorScreenPos().x;
+    simtxStrip(a);
+    return ImGui::GetCursorScreenPos().x - x0 + drawViewSwitch(ui().session.running(), 0.f, rowH);
 }
 
 void txSelectMode(App& a, int family, const char* subId) {

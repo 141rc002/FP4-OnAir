@@ -303,7 +303,7 @@ bool audioControlButton(App& a) {
     AudioControlSettings& s = S.s;
     bool open = false;
     ImGui::PushID("audioctl");
-    if (iconFlat(Ic::Sliders, tr("Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)"), s.on || audioCleanupOn() || voiceInversionOn())) ImGui::OpenPopup("##acpop2");
+    if (iconFlat(Ic::Sliders, tr("Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)"), s.on || audioCleanupOn() || voiceInversionOn(), true)) ImGui::OpenPopup("##acpop2");
     if (gDevOpen && ImGui::GetFrameCount() > 40) { gOpenTab = gDevOpen; gOpenTabFrames = 3; gDevOpen = nullptr; ImGui::OpenPopup("##acpop2"); }
     const ImVec2 bmax = ImGui::GetItemRectMax();
     bool changed = false;

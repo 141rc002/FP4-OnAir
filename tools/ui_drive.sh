@@ -3,7 +3,7 @@
 # (app/ui/ui_drive.cpp) work the interface. Fails on a crash, a hang, or something that does not work.
 #
 #   tools/ui_drive.sh <app program> <output folder> <run> [<run> ...]
-#   <run> = scenario:interface[:k/n]    scenario: search | modes | buttons    interface: new | classic | touch
+#   <run> = scenario:interface[:k/n]    scenario: search | modes | buttons    interface: new | touch
 #
 # Linux: run inside a display, for example xvfb-run. The settings, data and logs of every run are under <output folder>;
 # nothing of the user's own is read or written, and web requests go nowhere.

@@ -290,7 +290,7 @@ void nowPlaying(App& a, const HdrProgram& p) {
         const float wrapX = side ? ImGui::GetCursorPosX() + W - box - 16 * gUi : 0;
         ImGui::PushTextWrapPos(wrapX);
         ImGui::PushFont(a.ui, 22.f);
-        ImGui::TextColored(pal::dev() ? pal::accent() : ImVec4(0.55f, 0.80f, 1.f, 1), "%s", p.title.empty() ? "-" : p.title.c_str());
+        ImGui::TextColored(pal::accent(), "%s", p.title.empty() ? "-" : p.title.c_str());
         ImGui::PopFont();
         ImGui::PushFont(a.ui, 17.f);
         ImGui::TextUnformatted(p.artist.empty() ? "-" : p.artist.c_str());
@@ -399,7 +399,7 @@ void stationTab(App& a) {
     if (lp) { drawPicture(lp, 56 * gUi, nullptr); ImGui::SameLine(0, 10 * gUi); }
     ImGui::BeginGroup();
     ImGui::PushFont(a.ui, 30.f);
-    ImGui::TextColored(pal::dev() ? pal::accent() : ImVec4(0.55f, 0.80f, 1.f, 1), "%s", t.callSign.empty() ? "----" : t.callSign.c_str());
+    ImGui::TextColored(pal::accent(), "%s", t.callSign.empty() ? "----" : t.callSign.c_str());
     ImGui::PopFont();
     ImGui::PushTextWrapPos(0);
     {   // the long station name, else the universal short name; the other one below it when it differs

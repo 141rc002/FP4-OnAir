@@ -22,7 +22,6 @@ DATV (DVB-S/S2 file)	DATV (DVB-S/S2 fájl)
 Default input	Alapértelmezett bemenet
 Destination	Cél
 Device ID	Eszközazonosító
-Dial frequency the decoder should assume (the sound card is not tuned)	A dekóder által feltételezett tárcsa-frekvencia (a hangkártya nincs hangolva)
 DVB standard	DVB szabvány
 File	Fájl
 Free text	Szabad szöveg
@@ -75,7 +74,6 @@ Start the receiver	A vevő indítása
 Stop the receiver	A vevő leállítása
 %s (space)	%s (szóköz)
 Start the receiver first	Előbb indítsd el a vevőt
-Click to switch mode and restart receiver automatically	Kattints az üzemmód váltásához; a vevő automatikusan újraindul
 Start	Indítás
 Stop	Leállítás
 Receiving	Vétel
@@ -136,69 +134,30 @@ Listen	Hallgatás
 Mute	Némítás
 Unmute	Némítás feloldása
 Light (dark on white)	Világos (sötét fehéren)
-Sidebar	Oldalsáv
-Scope	Oszcilloszkóp
-Tiles	Csempék
-Faceplate	Előlap
-Scope: Cinema	Oszcilloszkóp: Mozi
-Scope: Meters	Oszcilloszkóp: Műszerek
-Scope: Dock	Oszcilloszkóp: Dokk
-Panel	Panel
-Terminal palette	Terminál színséma
-Instrument palette	Műszer színséma
-Mono palette	Mono színséma
 Show in Discord	Megjelenítés a Discordon
 Show the frequency	A frekvencia megjelenítése
 Shows on your Discord profile that you are using OnAir SDR, the mode and the frequency. Needs the Discord desktop app running.	Megjeleníti a Discord-profilodon, hogy az OnAir-t használod, az üzemmódot és a frekvenciát. A Discord asztali alkalmazásnak futnia kell.
 Discord application ID not set in this build	A Discord alkalmazásazonosító nincs beállítva ebben a kiadásban
 Passes	Átvonulások
 Data feeds	Adatforrások
-Classic interface	Klasszikus felület
-New interface	Új felület
-Try the new interface. You can switch back at any time.	Próbáld ki az új felületet. Bármikor visszaválthatsz.
-Tour	Bemutató
 by: Kristijonas Adomaitis, made with help from the community	készítette: Kristijonas Adomaitis, a közösség segítségével
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Köszönet mindenkinek, aki hibákat jelentett, felvételeket küldött és pull requesteket nyitott.
 Source	Forrás
-source	forrás
 Tuner	Hangoló
-Tuner (FM)	Hangoló (FM)
-Tuner (DAB)	Hangoló (DAB)
-tuner	hangoló
 Gain	Erősítés
-gain	erősítés
 GAIN	ERŐSÍTÉS
 Display	Megjelenítés
 Decoder	Dekóder
-decoder	dekóder
 Log	Napló
 mode	üzemmód
-MODE	ÜZEMMÓD
 Peak hold	Csúcstartás
-peak hold	csúcstartás
 Spectrum	Spektrum
 Waterfall	Vízesés
-search modes (FT8, LoRa, APRS...)	üzemmódok keresése (FT8, LoRa, APRS...)
 search (FT8, LoRa, APRS...)	keresés (FT8, LoRa, APRS...)
-no mode matches "%s"	nincs "%s" nevű üzemmód
 Controls  ▴	Vezérlők  ▴
 Controls  ▾	Vezérlők  ▾
-INSTRUMENTS	MŰSZEREK
 Analysis	Elemzés
-ANALYSIS	ELEMZÉS
 Receiver	Vevő
-CONTROLS	VEZÉRLŐK
-LOG	NAPLÓ
-DISPLAY	MEGJELENÍTÉS
-SPECTRUM	SPEKTRUM
-SPECTRUM / WATERFALL	SPEKTRUM / VÍZESÉS
-SOURCE / GAIN	FORRÁS / ERŐSÍTÉS
-MODE / TUNER	ÜZEMMÓD / HANGOLÓ
-STATUS	ÁLLAPOT
-CONSTELLATIONS	KONSTELLÁCIÓK
-ADC level	ADC-szint
-no stations yet: run the scan	még nincs állomás: indítsd el a keresést
-no saved channels yet: run the scan	még nincsenek mentett csatornák: indítsd el a keresést
 Hz	Hz
 Frequency in MHz (%.3f to %.3f)	Frekvencia MHz-ben (%.3f – %.3f)
 OnAir SDR crashed	Az OnAir SDR összeomlott
@@ -313,7 +272,6 @@ FREQ	FREKV
 RATE	MINTAV
 STD	SZABV
 COMPUTE	SZÁMÍTÁS
-Centre frequency	Középfrekvencia
 DAB channel	DAB-csatorna
 FM station	FM-állomás
 Channel bandwidth	Csatornaszélesség
@@ -553,7 +511,6 @@ restart to update	újraindítás a frissítéshez
 6 MHz (Cuba)	6 MHz (Kuba)
 DAB ensemble, transmission mode I	DAB-együttes, I. átviteli mód
 ATSC 8-VSB receiver: matched filter, pilot loop, symbol clock, field sync, per-field equaliser, trellis, Reed-Solomon	ATSC 8-VSB vevő: illesztett szűrő, pilótahurok, szimbólumóra, mezőszinkron, mezőnkénti egyenlítő, trellis, Reed-Solomon
-Overview	Áttekintés
 Stream	Folyam
 Scan	Keresés
 Antenna	Antenna
@@ -569,8 +526,6 @@ Saves the radio's raw samples to a file, for a bug report	Elmenti a rádió nyer
 Copy diagnostics	Diagnosztika másolása
 Copied	Másolva
 Copies the version, system, radios, messages and radio log lines, for a bug report	Kimásolja a verziót, a rendszert, a rádiókat, az üzeneteket és a rádió naplósorait, hibajelentéshez
-spectrum dB	spektrum dB
-waterfall dB	vízesés dB
 # added for 0.2.6: setup wizard, radio troubleshooting, converter, spectrum and waterfall options
   (mirrored: I/Q swapped)	  (tükrözve: I/Q felcserélve)
 %s, %d client%s, %llu sent, %llu dropped	%s, %d kliens%s, %llu elküldve, %llu eldobva
@@ -695,7 +650,6 @@ Open the device list	Eszközlista megnyitása
 Or choose another radio from the list.	Vagy válasszon másik rádiót a listából.
 Or install OnAir SDR's blacklist file (the .deb package does it).	Vagy telepítse az OnAir SDR tiltólista-fájlját (a .deb csomag megteszi).
 Or set the UHD_IMAGES_DIR variable to the folder with the images.	Vagy állítsa az UHD_IMAGES_DIR változót a képfájlokat tartalmazó mappára.
-Own accent colour	Saját kiemelőszín
 PSK Reporter	PSK Reporter
 Pagers, tones and FFSK	Személyhívók, hangok és FFSK
 Pause	Szünet
@@ -724,7 +678,6 @@ Run in a terminal: sudo systemctl restart sdrplay	Futtassa terminálban: sudo sy
 Run once in a terminal: uhd_images_downloader	Futtassa egyszer terminálban: uhd_images_downloader
 Run: sudo modprobe -r msi2500 msi001	Futtassa: sudo modprobe -r msi2500 msi001
 Running several radios at the same time needs a lot of processing power. Performance may limit what is possible: with too many or too fast receivers samples are dropped and decoding gets worse.	Több rádió egyidejű használata sok számítási teljesítményt igényel. A teljesítmény korlátozhatja a lehetőségeket: túl sok vagy túl gyors vevő esetén minták vesznek el, és romlik a dekódolás.
-SDR	SDR
 SNR dB	SNR dB
 Satellites	Műholdak
 Satellites, 1.6 GHz	Műholdak, 1,6 GHz
@@ -786,8 +739,6 @@ Try another USB port and a short cable.	Próbáljon másik USB-portot és rövid
 Try another USB port, directly on the computer (not a hub), and a short cable.	Próbáljon másik USB-portot közvetlenül a számítógépen (nem hubon), és rövid kábelt.
 Try another USB port, directly on the computer (not a hub).	Próbáljon másik USB-portot közvetlenül a számítógépen (nem hubon).
 Try another USB port, directly on the computer.	Próbáljon másik USB-portot közvetlenül a számítógépen.
-Tuner (DAB)###Tuner	Hangoló (DAB)###Tuner
-Tuner (FM)###Tuner	Hangoló (FM)###Tuner
 Unit	Egység
 United Kingdom and Ireland	Egyesült Királyság és Írország
 Unplug and replug the radio, then press the refresh button.	Húzza ki és dugja vissza a rádiót, majd nyomja meg a frissítés gombot.
@@ -824,8 +775,6 @@ point %s	pont: %s
 searching for Hermes Lite 2 radios…	Hermes Lite 2 rádiók keresése…
 up-converter	felfelé konverter
 waiting	várakozik
-waterfall dB##wfdb	vízesés dB##wfdb
-spectrum dB##specdb	spektrum dB##specdb
 Clear##log	Törlés##log
 # added for 0.2.6: remaining acronyms, frequency labels and long texts
 ADS-B	ADS-B
@@ -843,7 +792,6 @@ GI	GI
 LNB	LNB
 LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
-ONAIR	ONAIR
 SNR	SNR
 SRO	SRO
 TR	TR
@@ -915,8 +863,6 @@ I understand	Megértettem
 TX VGA 0 to 47 dB; the +14 dB amplifier has its own switch	TX VGA 0-tól 47 dB-ig; a +14 dB-es erősítőnek saját kapcsolója van
 the AD9361's TX attenuation shown as a gain: -89.75 dB (least power) to 0 dB (most)	az AD9361 TX csillapítása erősítésként megjelenítve: -89,75 dB (legkisebb teljesítmény) és 0 dB (legnagyobb) között
 the driver's own TX gain scale (known after the radio has been opened once)	az illesztőprogram saját TX erősítési skálája (a rádió egyszeri megnyitása után ismert)
-RX	RX
-TX	TX
 Transmit radio	Adó rádió
 Choose a radio to transmit with.	Válasszon rádiót az adáshoz.
 %s (in use by RX %d)	%s (használja: RX %d)
@@ -1111,8 +1057,6 @@ Mirror the spectrum: for a receiver whose output is the other sideband.	Tükröz
 The sound card's sample rate, 8 to 192 kHz. A wider rate shows more of an IF. It applies when the receiver is started.	A hangkártya mintavételi frekvenciája, 8-tól 192 kHz-ig. A nagyobb több KF-et mutat. A vevő indításakor lép érvénybe.
 For WebSDR, a virtual audio cable (VAC), or a radio's speaker or line into the computer. Not a replacement for an SDR when you need megahertz of bandwidth.	WebSDR-hez, virtuális hangkábelhez (VAC), vagy a rádió hangszórójához/vonalához a számítógépen. Nem helyettesíti az SDR-t, ha megahertznyi sávszélesség kell.
 # the touch interface (app/ui/touch*.cpp)
-Touch	Érintő
-Switch to the touch interface (big buttons, on-screen keypad). You can switch back at any time.	Váltás az érintőképernyős felületre (nagy gombok, képernyő-számbillentyűzet). Bármikor visszaválthatsz.
 Touch interface	Érintőképernyős felület
 For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker.	Táblagépekhez és érintőképernyőkhöz: nagy gombok, képernyő-számbillentyűzet a frekvenciához, teljes képernyős módválasztó.
 now %s MHz	most %s MHz
@@ -3208,7 +3152,6 @@ OnAir SDR does not include or download these codecs (they are patented). You bui
 Antenna: %s	Antenna: %s
 Easy mode (recommended)	Egyszerű mód (ajánlott)
 Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Minden mód az Egyszerű nézetében nyílik meg: a színkép és egy képernyő Indítás gombbal és a fő vezérlőkkel. A részletes lapok egy kattintásra vannak (Egyszerű | Haladó fölöttük).
-Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.	Mindez bármikor módosítható: Súgó > Beállítás újraindítása, Mód > Megjelenített módok, Nézet > Nyelv, Beállítások > Megjelenés > Betűstílus.
 The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.	A beállításnak hat rövid képernyője van, és mindegyik átugorható. Semmi sem kötelező.\n\nRádió: az OnAir SDR USB-n és hálózaton keres rádiókat, és választ egyet. A rádió melletti „?” megnyitja a súgóoldalát. Rádió nélkül a tesztjel lehetővé teszi az OnAir SDR kipróbálását.\n\nHely: egy kattintás egy régióbeállításra (Litvánia, EU, ...) vagy egy város, lokátor vagy koordináták megadják az országot, a sávtervet, a TV-csatornákat, az FM-sávot és lépést, az alapértelmezett frekvenciákat és a mértékegységeket.\n\nAntenna: tanácsok arról, mit hallhat a meglévő antennával.\n\nÉrdeklődés: eldönti, mely módok kapnak csillagot és szerepelnek elöl, hol indul az OnAir SDR, és néhány kezdő beállítást. Minden elérhető marad.\n\nKodekek: a digitális hanghoz kodek-bővítmény kell, amelyet Ön telepít; az Újra keresés ellenőrzi a mappát.\n\nAz utolsó képernyő egyszerű módja minden módot Egyszerű nézetben nyit meg. A beállítást bármikor újraindíthatja: Súgó > Beállítás újraindítása, vagy a Beállításokból.
 Interests	Érdeklődés
 Codecs	Kodekek
@@ -3624,14 +3567,6 @@ Ignore DC spike	DC-csúcs figyelmen kívül hagyása
 A notch at the recording's centre in front of the demodulator: the SDR's own DC spike / LO leakage does not reach the signal. The spectrum still shows the spike.	Közepes szűrőkivágás a felvétel közepén, a demodulátor előtt: az SDR saját DC-csúcsa és LO-szivárgása nem jut el a jelig. A spektrum továbbra is mutatja a csúcsot.
 Hamlib CAT	Hamlib CAT
 Frequency and mode go to the rig over the serial port. Set a sound card id when adding the rig for IQ or a speaker tap; leave it empty for CAT-only (silence IQ).	A frekvencia és a mód soros porton megy a rigre. Rig hozzáadásakor állítson be hangkártya-azonosítót IQ-hoz vagy hangszóró-leágazáshoz; CAT-only esetén hagyja üresen (IQ-csend).
-Unified	Egységes
-Unified: the spectrum and waterfall stay on screen above the decoded views (F6 folds them)	Egységes: a spektrum és a vízesés a dekódolt nézetek felett marad a képernyőn (az F6 összecsukja)
-Look	Megjelenés
-Dev A	Dev A
-Dev B	Dev B
-Studio	Stúdió
-Mono Pro	Mono Pro
-Daylight	Nappali
 Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators	Huzalantennák tervezése és modellezése: sablonok, impedancia és SWR egy sávon, sugárzási diagram, optimalizáló, számológépek
 Verbose	Részletes
 Adds USB transfer counts, bytes per second, stall restarts and frame times to the log.	Hozzáadja az USB-átvitelek számát, a bájt/mp értéket, az újraindításokat és a keretidőket a naplóhoz.
@@ -3641,23 +3576,11 @@ load	betöltés
 The receiver is running; the word follows the mode's lock	A vevő fut; a szó az üzemmód zárolását követi
 A channel scan has the radio	Egy csatornakeresés használja a rádiót
 The receiver is stopped: press Start (Space)	A vevő leállt: nyomja meg az Indítást (Space)
-The listening frequency, to the hertz	A hallgatott frekvencia, hertzre pontosan
 The time, as set in Settings > Time display	Az idő, a Beállítások > Időmegjelenítés szerint
 Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording	Ismeretlen digitális jel vakelemzése: jelölje ki a spektrumon (Identify vagy Shift+húzás), vagy töltsön be egy felvételt
 Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.	Hol fogható egy adó: várható SNR a térképen a teljesítmény, a frekvencia, az idő és a kívánt SNR alapján. Domborzat nincs.
 Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.	Saját visszafejtő kulcsok digitális hangokhoz (P25, NXDN). Nincs visszafejtés az ön által megadott kulcs nélkül.
 Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see	Ennek a rádiónak a frekvenciahibáját (ppm) mérje egy FM-állomáshoz, ATSC-pilothoz, időjel-vivőhöz, vagy a látottak beírásával
-Screen arrangement	Képernyő-elrendezés
-Try the new layout: the spectrum and waterfall stay on screen above the decoded views	Próbálja ki az új elrendezést: a spektrum és a vízesés a dekódolt nézetek felett marad a képernyőn
-Fit panels to their content	Panelek igazítása a tartalomhoz
-The list on the right and the lower row take only the room they need: an empty row is hidden, a small plot moves beside the list, a list of a line or two becomes a strip over the spectrum. Off: the fixed sizes.	A jobb oldali lista és az alsó sor csak a szükséges helyet foglalja el: az üres sor elrejtődik, a kis ábra a lista mellé kerül, az egy-két soros lista a spektrum fölé csík lesz. Ki: a rögzített méretek.
-Theme	Téma
-Colour scheme	Színséma
-Dev A (graphite)	Dev A (grafit)
-Dev B (terminal green)	Dev B (terminálzöld)
-Studio (slate, rounded)	Stúdió (pala, lekerekített)
-Mono Pro (OLED, amber)	Mono Pro (OLED, borostyán)
-Daylight (light, blue)	Nappali (világos, kék)
 Controls (keys and mouse) ...	Vezérlés (billentyűk és egér) ...
 What the mouse wheel, keys and extra mouse buttons do on the spectrum and waterfall: zoom, tune, pan, step size, shortcuts	Mit tesz az egérgörgő, a billentyűk és az extra egérgombok a spektrumon és a vízesésen: nagyítás, hangolás, mozgatás, lépésköz, gyorsbillentyűk
 Power and system	Teljesítmény és rendszer
@@ -3670,7 +3593,6 @@ Save power when hidden: off	Energiatakarékosság elrejtve: ki
 Save power when hidden: on battery	Energiatakarékosság elrejtve: akkumulátoron
 Save power when hidden: always	Energiatakarékosság elrejtve: mindig
 While the window is minimised or hidden: the spectrum and telemetry update a few times a second and scans wait. Decoding and audio go on.	Ha az ablak kis méretre van téve vagy el van rejtve: a spektrum és a telemetria másodpercenként néhányszor frissül, a keresések várakoznak. A dekódolás és a hang továbbmegy.
-Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode	Vissza az alapértelmezett felülethez: az új felület klasszikus panelekkel, az Oldalsáv elrendezéssel, dokkolás nélkül, érintési mód nélkül
 Forgets the saved window positions of every mode and the sizes of the panels	Elfelejti minden üzemmód mentett ablakpozícióit és a panelek méreteit
 Fill the display, hiding the taskbar (F11 or Alt+Enter). The same shortcut leaves it.	Teljes képernyő, a tálca elrejtésével (F11 vagy Alt+Enter). Ugyanez a gyorsbillentyű kilép belőle.
 Exit program	Kilépés a programból
@@ -3680,10 +3602,6 @@ Run setup again	Beállítás újrafuttatása
 This computer, the minimum requirements and which video and audio formats work here	Ez a számítógép, a minimumkövetelmények és hogy mely video- és audioformátumok működnek itt
 Voice codecs	Hangkodekek
 Voice monitor	Hangfigyelő
-Choose a mode...	Üzemmód választása...
-Record the radio signal (IQ)	A rádiójel rögzítése (IQ)
-How far the listening frequency is from the radio's centre frequency	Mennyire tér el a hallgatott frekvencia a rádió középfrekvenciájától
-The bandwidth of the mode's channel filter (Reset this mode puts the default back)	Az üzemmód csatornaszűrőjének sávszélessége (az Üzemmód alaphelyzetbe állítása visszaállítja az alapértéket)
 Ham voice	Amatőr hang
 Click: tune	Kattintás: hangolás
 Advanced##hvadv	Haladó##hvadv
@@ -3701,7 +3619,6 @@ Detector: auto	Detektor: automatikus
 Synchronous	Szinkron
 Sync upper only	Csak a felső szinkron
 Sync lower only	Csak az alsó szinkron
-Use the 4.0 layout	A 4.0-s elrendezés használata
 Auto from the band plan##gautom	Automatikus a sávterv szerint##gautom
 Auto from the band plan	Automatikus a sávterv szerint
 shortcuts	gyorsbillentyűk
@@ -3795,28 +3712,14 @@ Never|While receiving or recording|Always	Soha|Fogadás vagy felvétel közben|M
 Rich Presence: tell Discord which mode you listen to. Off until you turn it on.	Rich Presence: a Discordnak megmondja, melyik üzemmódot hallgatja. Kikapcsolva, amíg be nem kapcsolja.
 Show the frequency in Discord	Frekvencia megjelenítése a Discordon
 Include the tuned frequency in the Discord status.	A hangolt frekvencia a Discord-állapotban.
-Colour palette	Színpaletta
-Terminal, Instrument, Mono, Dev A (graphite) or Dev B (terminal green).	Terminal, Műszer, Mono, Dev A (grafit) vagy Dev B (terminálzöld).
-Simple layout	Egyszerű elrendezés
-Fewer menus: Listen, Decode, Record, Settings and Help, larger buttons, everything else under More. Off by default; nothing else changes.	Kevesebb menü: Figyelés, Dekódolás, Felvétel, Beállítások és Súgó, nagyobb gombok, minden más a További alatt. Alapból ki van kapcsolva; semmi más nem változik.
 Speak the interface (screen reader)	Felület felolvasása (képernyőolvasó)
 Reduce motion	Csökkentett mozgás
 Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	A pulzáló jelzők (az adás lámpája, az iránymérő, a vezetett túra) helyette nyugodtak maradnak.
 Light or high contrast	Világos vagy nagy kontraszt
 Dark (default), light, or black/white/yellow high contrast.	Sötét (alapértelmezett), világos, vagy fekete/fehér/sárga nagy kontraszt.
-Replace the accent colour of the interface.	A felület kiemelőszínének cseréje.
-Layout of the interface	A felület elrendezése
-Sidebar (default), Scope, Tiles, Faceplate and the Scope variants, Panel.	Oldalsáv (alapértelmezett), Kijelző, Csempék, Lapos panel és a Kijelző változatai, Panel.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Szint-, erősítés- és S-mérő sávok: Sávok (alapértelmezett) vagy Analóg műszerek, kis tekercses mérők mutatóval, csúcsjelzővel és színes zónákkal.
 Bars|Analogue dials	Sávok|Analóg műszerek
-Unified layout	Egységes elrendezés
-Spectrum and waterfall stay above the decoded views instead of separate tabs.	A spektrum és a vízesés a dekódolt nézetek felett marad a külön fülek helyett.
-RX / TX / Ham / Scan buttons size	A RX / TX / Ham / Scan gombok mérete
-Size of the big RX, TX, Ham and Scan buttons at the top. 1 is the default; smaller leaves more room.	A felül lévő nagy RX, TX, Ham és Scan gombok mérete. Az alapérték 1; a kisebb több helyet hagy.
 Scale of all text and controls (also Ctrl+ and Ctrl-).	Minden szöveg és vezérlő mérete (Ctrl+ és Ctrl- is).
-Font look	Betűkép
-Clean (default), Current or Compact.	Tiszta (alapértelmezett), Jelenlegi vagy Kompakt.
-Back to the new interface, Sidebar layout, no touch mode, no docking. Also Ctrl+Shift+M and View > Restore the default view.	Vissza az új felülethez, Oldalsáv elrendezéssel, érintési mód nélkül, dokkolás nélkül. Ugyanez a Ctrl+Shift+M és a Nézet > Alapértelmezett nézet visszaállítása.
 Big buttons, an on-screen keypad and a full-screen mode picker for tablets.	Nagy gombok, képernyős billentyűzet és teljes képernyős módválasztó táblagépekhez.
 Touch control size	Érintésvezérlő mérete
 Height and padding of the touch interface's buttons, top bar and dock. Smaller leaves more room for the panels on small screens.	Az érintőfelület gombjainak, felső sávjának és dokkjának magassága és margója. A kisebb méret több helyet hagy a panelek számára kis képernyőn.
@@ -3830,8 +3733,6 @@ ADS-B, Mode A/C and HFDL: aviation units (knots, feet, nautical miles) or metric
 Aviation (kt, ft, nm)|Metric	Repülési (kt, ft, nm)|Metrikus
 Metric speed	Metrikus sebesség
 km/h or m/s, when the aircraft units are metric.	km/h vagy m/s, ha a repülőgép-mértékegységek metrikusak.
-Previews of the looks	Megjelenés-előnézetek
-Hover a colour palette, layout, font look, text size or waterfall colour map (in Settings and the View menu) to see a small picture of the interface with it. Nothing changes until you pick one.	Ha egy színpalettára, elrendezésre, betűképre, szövegméretre vagy vízesés-színtérképre viszi az egeret (a Beállításokban és a Nézet menüben), kis képet lát a felületről. Semmi nem változik, amíg ki nem választja.
 Mouse wheel action	Egérgörgő művelete
 Without modifiers, choose whether the wheel tunes by the step on the VFO band and zooms elsewhere, always tunes, or always zooms. Ctrl and Shift retain their usual zoom actions.	Módosítók nélkül: a görgő a VFO-sávon a lépésköz szerint hangol, máshol nagyít, mindig hangol, vagy mindig nagyít. A Ctrl és a Shift megtartja a szokásos nagyítási műveleteit.
 tune on VFO band else zoom|tune only|zoom only	hangolás a VFO-sávon, egyébként nagyítás|csak hangolás|csak nagyítás
@@ -5723,17 +5624,11 @@ Marks this memory as the priority channel (one at a time): it is looked at every
 Resume delay: how long after the squelch closes the scan stays before moving on.	Folytatási késleltetés: mennyi ideig marad a keresés a zajzár zárása után, mielőtt továbblépne.
 Squelch is off: the scan will not stop.	A zajzár ki van kapcsolva: a keresés nem fog megállni.
 FFT size: bins in the spectrum. More is finer but costs more CPU; Auto follows the sample rate.	FFT-méret: a spektrum sávjainak száma. Több finomabb, de több CPU-t igényel; az Automatikus a mintavételi sebességet követi.
-averaging off	átlagolás ki
-averaging %.2f s	átlagolás %.2f s
 Time constant of the averaged spectrum line: longer is calmer	Az átlagolt spektrumvonal időállandója: hosszabb nyugodtabb
-waterfall: max speed	vízesés: maximális sebesség
-waterfall: %g rows/s	vízesés: %g sor/s
 max (a row a frame)	maximum (egy sor képkockánként)
 %g rows/s (CW, fast)	%g sor/s (CW, gyors)
 %g rows/s	%g sor/s
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	A vízesés sebessége. A lassabb sorok tovább maradnak a képen; a vízesés sarkában lévő gomb az összes sebességet, a részleteket és az exportot tartalmazza.
-4.0 General layout	4.0 általános elrendezés
-Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Ki: az Általános vevő visszatér a 3.9-es elrendezéshez (a Hallgatás fül). Ugyanez a kapcsoló a Hallgatás fülén is megvan.
 Bookmarks	Könyvjelzők
 Signals	Jelek
 MORE  receiver details, history, memories, second mode	TÖBB  vevő részletei, előzmények, memóriák, második mód
@@ -5771,7 +5666,6 @@ Min	Min
 Bottom of the dB range (raises or lowers the trace on screen)	A dB-tartomány alja (a képernyőn emeli vagy süllyeszti a vonalat)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	A spektrum- és vízesés-tartományokat a nézet zajszintjén tartja (újra kattintva leáll a követés; a Min vagy Max mozgatása is megállítja)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	A vízesés színei. A Tengerészkék hő (az alapérték) és a Kékeszöld a zajpadlót sötéten tartja a textúrájával; az automatikus tartomány a padlót ott helyezi el, ahol az egyes palettákon a legjobban látszik.
-Reads the same with the common colour blindnesses	A gyakori színtévesztések mellett is ugyanúgy olvasható
 Start from	Kezdje innen
 Add a stop	Megálló hozzáadása
 Reset spectrum	Spektrum visszaállítása
@@ -6653,7 +6547,6 @@ Retrying connecting with server	Újrapróbálkozás a szerverhez való kapcsoló
 Map sharing paused while transmitting	A térkép-megosztás szünetel adás közben
 Send data to map server	Adatok küldése a térképszervernek
 The map is at map.on-air.dev	A térkép a map.on-air.dev címen található
-Send decoded positions to the public map	Dekódolt pozíciók küldése a nyilvános térképre
 connecting	kapcsolódás
 retrying	újrapróbálkozás
 Point antenna rotator	Antennaforgató irányítása
@@ -7321,7 +7214,6 @@ What is the core problem, or what do you want changed?	Mi a lényeges probléma,
 Troubleshooter (optional)	Hibaelhárító (nem kötelező)
 In the zip	A zip-ben
 Debug dump: the stacks of all threads	Hibakeresési kimenet: az összes szál veremei
-bw	sávsz.
 Fix	Rögzített
 Oman	Omán
 Peru	Peru
@@ -7332,7 +7224,6 @@ pace	tempó
 role	szerep
 west	nyugat
 Chile	Chile
-Clean	Tiszta
 Egypt	Egyiptom
 India	India
 Italy	Olaszország
@@ -7366,7 +7257,6 @@ Bahrain	Bahrein
 Belarus	Fehéroroszország
 Belgium	Belgium
 Croatia	Horvátország
-Current	Aktuális
 Czechia	Csehország
 Denmark	Dánia
 Docking	Dokkolás
@@ -7632,7 +7522,6 @@ Elektro-L RDAS, X-band	Elektro-L RDAS, X-sáv
 IoT mesh, headers only	IoT-háló, csak fejlécek
 Oceansat-3 X-band dump	Oceansat-3 X-sávú letöltés
 Platform data, 401 MHz	Platform adatok, 401 MHz
-Switch back to Classic	Vissza a klasszikus nézetre
 Wheel notches per step	Görgő fokozatok lépésenként
 You can still pick it.	Még kiválaszthatja.
 2 m / 70 cm, FM + CTCSS	2 m / 70 cm, FM + CTCSS
@@ -7724,7 +7613,6 @@ NOAA APT pictures (recordings)	NOAA APT képek (felvételek)
 Timestamps in logs and exports	Időbélyegek a naplókban és exportokban
 %llu samples of the stream lost	%llu minta veszett el a folyamból
 A discone is poor below 25 MHz.	A discone 25 MHz alatt gyenge.
-Browse all modes as buttons (M)	Összes mód böngészése gombokként (M)
 FM SINAD: SINAD, THD, deviation	FM SINAD: SINAD, THD, lökésszélesség
 Lightning map, several stations	Villámtérkép, több állomás
 NOAA HRPT pictures (recordings)	NOAA HRPT képek (felvételek)
@@ -7736,7 +7624,6 @@ Tune the receiver to the centre	Hangolja a vevőt a középre
 A discone is poor above 1.3 GHz.	A discone 1,3 GHz felett gyenge.
 Analog trunking, control channel	Analóg trunking, vezérlőcsatorna
 Digital voice, 12.5 kHz, 2 slots	Digitális hang, 12,5 kHz, 2 időrés
-Fold the controls panel to icons	Vezérlőpanel összecsukása ikonokra
 HF weak-signal chat, 4/8/16 baud	HF gyengejeles csevegés, 4/8/16 Bd
 Modes with no GPU stage##gpunone	Módok GPU-fokozat nélkül##gpunone
 Phase noise: L(f), spurs, jitter	Fáziszaj: L(f), spurious, jitter
@@ -7748,7 +7635,6 @@ IoT, EU868 / US915 / AS923 / EU433	IoT, EU868 / US915 / AS923 / EU433
 WAAS, EGNOS, MSAS, GAGAN, 1575 MHz	WAAS, EGNOS, MSAS, GAGAN, 1575 MHz
 A dipole is poor at this frequency.	A dipól ezen a frekvencián gyenge.
 DMR, P25, NXDN, D-STAR... automatic	DMR, P25, NXDN, D-STAR... automatikus
-Font look (applies after a restart)	Betűkészlet megjelenése (újraindítás után lép életbe)
 Music and news from local stations.	Zene és hírek a helyi adókról.
 Show the status line above the tabs	Állapotsor megjelenítése a fülek felett
 The small whip is poor above 1 GHz.	A kis ostor 1 GHz felett gyenge.
@@ -7815,7 +7701,6 @@ Open the help page for this radio in your browser	Ennek a rádiónak a súgóold
 Satellite passes, amateur and weather satellites.	Műholdas átvonulások, amatőr és időjárási műholdak.
 bladeRF: a wideband transceiver for advanced use.	bladeRF: széles sávú adóvevő haladó használatra.
 Planes on a map, and pilots talking to the towers.	Repülőgépek a térképen, és a pilóták beszélgetése a toronyokkal.
-Spectrum above the decoded views, or on their left	A spektrum a dekódolt nézetek felett vagy bal oldalukon
 Tx stability: key-up step, settling, drift, offset	Adó stabilitása: kulcsolás utáni lépés, beállás, eltolódás, eltérés
 Hopper analyser: hop rate, channels, spacing, dwell	Ugrálás-elemző: ugrássebesség, csatornák, távolság, tartózkodási idő
 IQ stream: %.6f MHz, %.6g Msps, %d-bit, %.1f Mbit/s	IQ-folyam: %.6f MHz, %.6g Msps, %d bites, %.1f Mbit/s
@@ -7867,7 +7752,6 @@ Append each new message to %s (a new file each day: name-YYYY-MM-DD).	Minden új
 Only a relay byte or hash was seen: the node itself is not known yet.	Csak egy átjátszóbájt vagy hash látszik: maga a csomópont még nem ismert.
 No FM stations found. Check the antenna and press Scan on the Scan tab.	Nincs FM-állomás. Ellenőrizze az antennát, és nyomja meg a Keresés gombot a Keresés fülön.
 Nothing more to turn down. Try a narrower mode or close other programs.	Már nem lehet tovább csökkenteni. Próbáljon keskenyebb módot, vagy zárjon be más programokat.
-OnAir SDR now uses the new Dev A look. You can switch back in View > Theme.	Az OnAir SDR most az új Dev A megjelenést használja. Visszaválthat a Nézet > Téma menüben.
 A short telescopic or magnet whip. Fine for FM and strong local signals.	Rövid teleszkópos vagy mágneses ostor. FM-hez és erős helyi jelekhez megfelel.
 HydraSDR RFOne: a sensitive receive-only radio with three antenna inputs.	HydraSDR RFOne: érzékeny, csak vételre képes rádió három antennabemenettel.
 No DAB ensembles found. Check the antenna and press Scan on the Scan tab.	Nincs DAB-együttes. Ellenőrizze az antennát, és nyomja meg a Keresés gombot a Keresés fülön.
@@ -7975,3 +7859,14 @@ Survey	Felmérés
 Schedule	Ütemezés
 Uses	Használja
 Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Hangbeállítások (Alt+Fel / Alt+Le: hangerő, Alt+M: némítás)
+Averaging	Átlagolás
+Choose a mode (M)	Mód kiválasztása (M)
+Hide the spectrum and waterfall (F6)	Spektrum és vízesés elrejtése (F6)
+Show the spectrum and waterfall (F6)	Spektrum és vízesés megjelenítése (F6)
+Leave SimTX	Kilépés a SimTX-ből
+Search: ft8, 1090, pager	Keresés: ft8, 1090, pager
+Spectrum dB	Spektrum dB
+Waterfall dB	Vízesés dB
+Tools	Eszközök
+The memory this program uses now	A program által most használt memória
+Back to the default interface: no workspace, no docking, no touch mode	Vissza az alapértelmezett felülethez: munkaterület, dokkolás és érintőmód nélkül

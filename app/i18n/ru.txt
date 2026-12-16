@@ -17,7 +17,6 @@ DATV (DVB-S/S2 file)	DATV (файл DVB-S/S2)
 Default input	Вход по умолчанию
 Destination	Получатель
 Device ID	ID устройства
-Dial frequency the decoder should assume (the sound card is not tuned)	Частота циферблата, которую должен принять декодер (звуковая карта не настраивается)
 DVB standard	Стандарт DVB
 File	Файл
 Free text	Свободный текст
@@ -67,7 +66,6 @@ Start the receiver	Запустить приёмник
 Stop the receiver	Остановить приёмник
 %s (space)	%s (пробел)
 Start the receiver first	Сначала запустите приёмник
-Click to switch mode and restart receiver automatically	Нажмите, чтобы сменить режим; приёмник перезапустится автоматически
 Start	Старт
 Stop	Стоп
 Receiving	Приём
@@ -128,69 +126,30 @@ Listen	Слушать
 Mute	Без звука
 Unmute	Включить звук
 Light (dark on white)	Светлая (тёмным по белому)
-Sidebar	Боковая панель
-Scope	Осциллограф
-Tiles	Плитки
-Faceplate	Лицевая панель
-Scope: Cinema	Осциллограф: Кино
-Scope: Meters	Осциллограф: Индикаторы
-Scope: Dock	Осциллограф: Док
-Panel	Панель
-Terminal palette	Палитра «Терминал»
-Instrument palette	Палитра «Прибор»
-Mono palette	Палитра «Моно»
 Show in Discord	Показывать в Discord
 Show the frequency	Показывать частоту
 Shows on your Discord profile that you are using OnAir SDR, the mode and the frequency. Needs the Discord desktop app running.	Показывает в вашем профиле Discord, что вы пользуетесь OnAir SDR, режим и частоту. Требуется запущенное приложение Discord для компьютера.
 Discord application ID not set in this build	ID приложения Discord не задан в этой сборке
 Passes	Пролёты
 Data feeds	Потоки данных
-Classic interface	Классический интерфейс
-New interface	Новый интерфейс
-Try the new interface. You can switch back at any time.	Попробуйте новый интерфейс. Вернуться назад можно в любой момент.
-Tour	Обзор
 by: Kristijonas Adomaitis, made with help from the community	автор: Kristijonas Adomaitis, при участии сообщества
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Спасибо всем, кто сообщал об ошибках, присылал записи и отправлял pull request'ы.
 Source	Источник
-source	источник
 Tuner	Тюнер
-Tuner (FM)	Тюнер (FM)
-Tuner (DAB)	Тюнер (DAB)
-tuner	тюнер
 Gain	Усиление
-gain	усиление
 GAIN	УСИЛЕНИЕ
 Display	Отображение
 Decoder	Декодер
-decoder	декодер
 Log	Журнал
 mode	режим
-MODE	РЕЖИМ
 Peak hold	Удержание пиков
-peak hold	удержание пиков
 Spectrum	Спектр
 Waterfall	Водопад
-search modes (FT8, LoRa, APRS...)	поиск режимов (FT8, LoRa, APRS...)
 search (FT8, LoRa, APRS...)	поиск (FT8, LoRa, APRS...)
-no mode matches "%s"	нет режимов по запросу "%s"
 Controls  ▴	Управление  ▴
 Controls  ▾	Управление  ▾
-INSTRUMENTS	ПРИБОРЫ
 Analysis	Анализ
-ANALYSIS	АНАЛИЗ
 Receiver	Приёмник
-CONTROLS	УПРАВЛЕНИЕ
-LOG	ЖУРНАЛ
-DISPLAY	ОТОБРАЖЕНИЕ
-SPECTRUM	СПЕКТР
-SPECTRUM / WATERFALL	СПЕКТР / ВОДОПАД
-SOURCE / GAIN	ИСТОЧНИК / УСИЛЕНИЕ
-MODE / TUNER	РЕЖИМ / ТЮНЕР
-STATUS	СОСТОЯНИЕ
-CONSTELLATIONS	ЗВЁЗДНЫЕ ДИАГРАММЫ
-ADC level	Уровень АЦП
-no stations yet: run the scan	станций пока нет: запустите сканирование
-no saved channels yet: run the scan	сохранённых каналов пока нет: запустите сканирование
 Hz	Гц
 Frequency in MHz (%.3f to %.3f)	Частота в MHz (от %.3f до %.3f)
 OnAir SDR crashed	OnAir SDR завершился аварийно
@@ -305,7 +264,6 @@ FREQ	ЧАСТ
 RATE	СКОР
 STD	СТД
 COMPUTE	ВЫЧИСЛ
-Centre frequency	Центральная частота
 DAB channel	Канал DAB
 FM station	Станция FM
 Channel bandwidth	Полоса канала
@@ -545,7 +503,6 @@ restart to update	перезапустите для обновления
 6 MHz (Cuba)	6 MHz (Куба)
 DAB ensemble, transmission mode I	Ансамбль DAB, режим передачи I
 ATSC 8-VSB receiver: matched filter, pilot loop, symbol clock, field sync, per-field equaliser, trellis, Reed-Solomon	Приёмник ATSC 8-VSB: согласованный фильтр, петля пилота, тактовая символов, синхронизация поля, эквалайзер по полям, trellis, Рид-Соломон
-Overview	Обзор
 Stream	Трансляция
 Scan	Сканирование
 Antenna	Антенна
@@ -561,8 +518,6 @@ Saves the radio's raw samples to a file, for a bug report	Сохраняет н�
 Copy diagnostics	Копировать диагностику
 Copied	Скопировано
 Copies the version, system, radios, messages and radio log lines, for a bug report	Копирует версию, систему, радио, сообщения и строки журнала радио для отчёта об ошибке
-spectrum dB	спектр dB
-waterfall dB	водопад dB
   (mirrored: I/Q swapped)	  (зеркально: I/Q поменяны местами)
 %s, %d client%s, %llu sent, %llu dropped	%s, клиентов: %d%s, отправлено %llu, отброшено %llu
 A Linux driver for TV sticks took the radio before the SDRplay software could.	Драйвер Linux для ТВ-донглов занял радио раньше, чем программа SDRplay.
@@ -686,7 +641,6 @@ Open the device list	Открыть список устройств
 Or choose another radio from the list.	Или выберите другое радио из списка.
 Or install OnAir SDR's blacklist file (the .deb package does it).	Или установите файл чёрного списка OnAir SDR (пакет .deb делает это).
 Or set the UHD_IMAGES_DIR variable to the folder with the images.	Или задайте переменную UHD_IMAGES_DIR с папкой образов.
-Own accent colour	Свой цвет акцента
 PSK Reporter	PSK Reporter
 Pagers, tones and FFSK	Пейджеры, тоны и FFSK
 Pause	Пауза
@@ -715,7 +669,6 @@ Run in a terminal: sudo systemctl restart sdrplay	Выполните в терм
 Run once in a terminal: uhd_images_downloader	Один раз выполните в терминале: uhd_images_downloader
 Run: sudo modprobe -r msi2500 msi001	Выполните: sudo modprobe -r msi2500 msi001
 Running several radios at the same time needs a lot of processing power. Performance may limit what is possible: with too many or too fast receivers samples are dropped and decoding gets worse.	Одновременная работа нескольких радио требует большой вычислительной мощности. Возможности могут быть ограничены производительностью: при слишком большом числе или скорости приёмников отсчёты теряются, и декодирование ухудшается.
-SDR	SDR
 SNR dB	SNR dB
 Satellites	Спутники
 Satellites, 1.6 GHz	Спутники, 1.6 GHz
@@ -775,8 +728,6 @@ Try another USB port and a short cable.	Попробуйте другой USB-п
 Try another USB port, directly on the computer (not a hub), and a short cable.	Попробуйте другой USB-порт прямо на компьютере (не хаб) и короткий кабель.
 Try another USB port, directly on the computer (not a hub).	Попробуйте другой USB-порт прямо на компьютере (не хаб).
 Try another USB port, directly on the computer.	Попробуйте другой USB-порт прямо на компьютере.
-Tuner (DAB)###Tuner	Тюнер (DAB)###Tuner
-Tuner (FM)###Tuner	Тюнер (FM)###Tuner
 Unit	Единица
 United Kingdom and Ireland	Великобритания и Ирландия
 Unplug and replug the radio, then press the refresh button.	Отключите и снова подключите радио, затем нажмите кнопку обновления.
@@ -813,8 +764,6 @@ point %s	точка %s
 searching for Hermes Lite 2 radios…	поиск радио Hermes Lite 2…
 up-converter	повышающий конвертер
 waiting	ожидание
-waterfall dB##wfdb	водопад dB##wfdb
-spectrum dB##specdb	спектр dB##specdb
 Clear##log	Очистить##log
 ADS-B	ADS-B
 AFSK, 144.8 MHz	AFSK, 144.8 MHz
@@ -831,7 +780,6 @@ GI	GI
 LNB	LNB
 LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
-ONAIR	ONAIR
 SNR	SNR
 SRO	SRO
 TR	TR
@@ -912,8 +860,6 @@ I understand	Я понимаю
 TX VGA 0 to 47 dB; the +14 dB amplifier has its own switch	TX VGA от 0 до 47 дБ; у усилителя +14 дБ свой переключатель
 the AD9361's TX attenuation shown as a gain: -89.75 dB (least power) to 0 dB (most)	ослабление передачи AD9361, показанное как усиление: от -89,75 дБ (наименьшая мощность) до 0 дБ (наибольшая)
 the driver's own TX gain scale (known after the radio has been opened once)	собственная шкала усиления передачи драйвера (известна после однократного открытия радио)
-RX	RX
-TX	TX
 Transmit radio	Радио для передачи
 Choose a radio to transmit with.	Выберите радио для передачи.
 %s (in use by RX %d)	%s (занято: RX %d)
@@ -1108,8 +1054,6 @@ Mirror the spectrum: for a receiver whose output is the other sideband.	Зерк
 The sound card's sample rate, 8 to 192 kHz. A wider rate shows more of an IF. It applies when the receiver is started.	Частота дискретизации звуковой карты, 8–192 кГц. Более высокая показывает больше ПЧ. Применяется при запуске приёмника.
 For WebSDR, a virtual audio cable (VAC), or a radio's speaker or line into the computer. Not a replacement for an SDR when you need megahertz of bandwidth.	Для WebSDR, виртуального аудиокабеля (VAC) или динамика/линейного выхода рации в компьютер. Это не замена SDR, когда нужны мегагерцы полосы.
 # the touch interface (app/ui/touch*.cpp)
-Touch	Сенсор
-Switch to the touch interface (big buttons, on-screen keypad). You can switch back at any time.	Переключиться на сенсорный интерфейс (крупные кнопки, экранная цифровая клавиатура). Вернуться можно в любой момент.
 Touch interface	Сенсорный интерфейс
 For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker.	Для планшетов и сенсорных экранов: крупные кнопки, экранная цифровая клавиатура для частоты, полноэкранный выбор режима.
 now %s MHz	сейчас %s МГц
@@ -3205,7 +3149,6 @@ OnAir SDR does not include or download these codecs (they are patented). You bui
 Antenna: %s	Антенна: %s
 Easy mode (recommended)	Простой режим (рекомендуется)
 Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Каждый режим открывается в простом виде: спектр и один экран с кнопкой Старт и основными элементами управления. Подробные вкладки доступны одним щелчком (Простой | Расширенный над ними).
-Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.	Всё это можно изменить в любое время: Справка > Запустить настройку заново, Режим > Показываемые режимы, Вид > Язык, Настройки > Внешний вид > Вид шрифта.
 The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.	В настройке шесть коротких экранов, любой можно пропустить. Ничего не навязывается.\n\nРадио: OnAir SDR ищет радио по USB и в сети и выбирает одно. Значок «?» рядом с радио открывает его страницу справки. Без радио тестовый сигнал позволяет попробовать OnAir SDR.\n\nМесто: один щелчок по пресету региона (Литва, ЕС, ...) или город, локатор или координаты задают страну, план диапазонов, каналы ТВ, диапазон и шаг FM, частоты по умолчанию и единицы.\n\nАнтенна: подсказки, что можно услышать с вашей антенной.\n\nИнтересы: определяют, какие режимы отмечены и идут первыми, где стартует OnAir SDR и несколько стартовых пресетов. Всё остаётся доступным.\n\nКодеки: цифровому голосу нужен плагин кодека, который вы устанавливаете сами; Искать снова проверяет папку.\n\nПростой режим на последнем экране открывает каждый режим в простом виде. Запустить настройку заново можно в любое время: Справка > Запустить настройку заново или из Настроек.
 Interests	Интересы
 Codecs	Кодеки
@@ -3637,14 +3580,6 @@ Ignore DC spike	Игнорировать пик DC
 A notch at the recording's centre in front of the demodulator: the SDR's own DC spike / LO leakage does not reach the signal. The spectrum still shows the spike.	Режекция в центре записи перед демодулятором: собственный пик DC и утечка гетеродина SDR не попадают в сигнал. Спектр пик всё равно показывает.
 Hamlib CAT	Hamlib CAT
 Frequency and mode go to the rig over the serial port. Set a sound card id when adding the rig for IQ or a speaker tap; leave it empty for CAT-only (silence IQ).	Частота и режим передаются трансиверу через последовательный порт. Укажите ID звуковой карты при добавлении трансивера для IQ или вывода на динамик; оставьте пустым для только CAT (IQ без сигнала).
-Unified	Единый
-Unified: the spectrum and waterfall stay on screen above the decoded views (F6 folds them)	Единый: спектр и водопад остаются над окнами декодеров (F6 сворачивает их)
-Look	Вид
-Dev A	Dev A
-Dev B	Dev B
-Studio	Studio
-Mono Pro	Mono Pro
-Daylight	Daylight
 Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators	Проектирование и моделирование проволочных антенн: шаблоны, импеданс и КСВ по диапазону, диаграмма направленности, оптимизатор, калькуляторы
 Verbose	Подробно
 Adds USB transfer counts, bytes per second, stall restarts and frame times to the log.	Добавляет в журнал счётчики передач USB, байты в секунду, перезапуски при простое и время кадров.
@@ -3654,23 +3589,11 @@ load	нагрузка
 The receiver is running; the word follows the mode's lock	Приёмник работает; слово появляется по захвату режима
 A channel scan has the radio	Сканирование каналов занимает радио
 The receiver is stopped: press Start (Space)	Приёмник остановлен: нажмите «Старт» (Пробел)
-The listening frequency, to the hertz	Частота прослушивания с точностью до герца
 The time, as set in Settings > Time display	Время, как задано в Настройки > Отображение времени
 Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording	Слепой анализ неизвестного цифрового сигнала: выделите его на спектре (Identify или Shift+перетаскивание) или загрузите запись
 Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.	Где можно принять передатчик: прогноз SNR на карте по мощности, частоте, времени и нужному SNR. Без учёта рельефа.
 Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.	Ваши ключи расшифровки цифрового голоса (P25, NXDN). Без добавленного вами ключа ничего не расшифровывается.
 Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see	Измерить погрешность частоты радио (ppm) по станции FM, пилот-сигналу ATSC, несущей службы времени или введя значение вручную
-Screen arrangement	Расположение экрана
-Try the new layout: the spectrum and waterfall stay on screen above the decoded views	Новый макет: спектр и водопад остаются над окнами декодеров
-Fit panels to their content	Подгонять панели под содержимое
-The list on the right and the lower row take only the room they need: an empty row is hidden, a small plot moves beside the list, a list of a line or two becomes a strip over the spectrum. Off: the fixed sizes.	Список справа и нижний ряд занимают только нужное место: пустой ряд скрывается, маленький график переносится рядом со списком, список из одной-двух строк становится полосой над спектром. Выключено: фиксированные размеры.
-Theme	Тема
-Colour scheme	Цветовая схема
-Dev A (graphite)	Dev A (графит)
-Dev B (terminal green)	Dev B (зелёный терминал)
-Studio (slate, rounded)	Studio (сланец, скруглённая)
-Mono Pro (OLED, amber)	Mono Pro (OLED, янтарная)
-Daylight (light, blue)	Daylight (светлая, синяя)
 Controls (keys and mouse) ...	Управление (клавиши и мышь) ...
 What the mouse wheel, keys and extra mouse buttons do on the spectrum and waterfall: zoom, tune, pan, step size, shortcuts	Что делают колесо мыши, клавиши и дополнительные кнопки мыши на спектре и водопаде: масштаб, настройка, сдвиг, шаг, горячие клавиши
 Power and system	Питание и система
@@ -3683,7 +3606,6 @@ Save power when hidden: off	Экономия при скрытии: выкл.
 Save power when hidden: on battery	Экономия при скрытии: от батареи
 Save power when hidden: always	Экономия при скрытии: всегда
 While the window is minimised or hidden: the spectrum and telemetry update a few times a second and scans wait. Decoding and audio go on.	Когда окно свёрнуто или скрыто: спектр и телеметрия обновляются несколько раз в секунду, сканирования ждут. Декодирование и звук продолжаются.
-Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode	Вернуться к стандартному интерфейсу: новый интерфейс с классическими панелями, расположение «Боковая панель», без стыковки и сенсорного режима
 Forgets the saved window positions of every mode and the sizes of the panels	Забыть сохранённые положения окон всех режимов и размеры панелей
 Fill the display, hiding the taskbar (F11 or Alt+Enter). The same shortcut leaves it.	Заполнить экран, скрыв панель задач (F11 или Alt+Enter). Та же комбинация выходит из режима.
 Exit program	Выход из программы
@@ -3693,10 +3615,6 @@ Run setup again	Запустить настройку снова
 This computer, the minimum requirements and which video and audio formats work here	Этот компьютер, минимальные требования и какие видео- и аудиоформаты здесь работают
 Voice codecs	Голосовые кодеки
 Voice monitor	Монитор голоса
-Choose a mode...	Выберите режим...
-Record the radio signal (IQ)	Записать сигнал радио (IQ)
-How far the listening frequency is from the radio's centre frequency	На сколько частота прослушивания отстоит от центральной частоты радио
-The bandwidth of the mode's channel filter (Reset this mode puts the default back)	Полоса канального фильтра режима (сброс этого режима возвращает значение по умолчанию)
 Ham voice	Любительская голосовая связь
 Click: tune	Щелчок: настройка
 Amateur voice by the IARU band plan of your region: lower sideband below 10 MHz, upper sideband above (60 m upper), FM for the 10 m, 6 m, 2 m and 70 cm segments. A click tunes the segment's calling or middle frequency and sets the demodulator and filter. The segments are the IARU plans; your country's plan can be narrower. 30 m has no voice; 11 m is CB, not amateur. The region follows your locator (Ham setup, receiver position or setup location); choose it by hand under Advanced. See docs/ham-voice.md.	Любительская связь по плану диапазонов IARU вашего региона: нижняя боковая ниже 10 МГц, верхняя выше (верхняя на 60 м), FM на участках 10 м, 6 м, 2 м и 70 см. Щелчок настраивает вызывную или среднюю частоту участка и задаёт демодулятор и фильтр. Участки — планы IARU; план вашей страны может быть уже. На 30 м голоса нет; 11 м — это CB, а не любительский диапазон. Регион определяется по локатору (Любительская настройка, положение приёмника или место установки); выберите вручную в разделе «Дополнительно». См. docs/ham-voice.md.
@@ -3715,7 +3633,6 @@ Detector: auto	Детектор: авто
 Synchronous	Синхронный
 Sync upper only	Только верхняя боковая
 Sync lower only	Только нижняя боковая
-Use the 4.0 layout	Использовать макет 4.0
 Auto from the band plan##gautom	Авто по плану диапазона##gautom
 Auto from the band plan	Авто по плану диапазона
 shortcuts	горячие клавиши
@@ -3810,28 +3727,14 @@ Never|While receiving or recording|Always	Никогда|Во время при�
 Rich Presence: tell Discord which mode you listen to. Off until you turn it on.	Rich Presence: сообщать Discord, какой режим вы слушаете. Выключено, пока не включите.
 Show the frequency in Discord	Показывать частоту в Discord
 Include the tuned frequency in the Discord status.	Указывать настроенную частоту в статусе Discord.
-Colour palette	Цветовая палитра
-Terminal, Instrument, Mono, Dev A (graphite) or Dev B (terminal green).	Terminal, Instrument, Mono, Dev A (графит) или Dev B (зелёный терминал).
-Simple layout	Простой макет
-Fewer menus: Listen, Decode, Record, Settings and Help, larger buttons, everything else under More. Off by default; nothing else changes.	Меньше меню: Прослушивание, Декодирование, Запись, Настройки и Справка, крупнее кнопки, остальное в «Ещё». По умолчанию выключено; ничего другого не меняется.
 Speak the interface (screen reader)	Озвучивать интерфейс (экранный диктор)
 Reduce motion	Уменьшить движение
 Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Пульсирующие индикаторы (лампа передачи, пеленгатор, экскурсия по программе) остаются неподвижными.
 Light or high contrast	Светлая или высококонтрастная тема
 Dark (default), light, or black/white/yellow high contrast.	Тёмная (по умолчанию), светлая или высококонтрастная чёрно-бело-жёлтая.
-Replace the accent colour of the interface.	Заменить акцентный цвет интерфейса.
-Layout of the interface	Расположение интерфейса
-Sidebar (default), Scope, Tiles, Faceplate and the Scope variants, Panel.	Sidebar (по умолчанию), Scope, Tiles, Faceplate и варианты Scope, Panel.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Полосы уровня, усиления и S-метра: Полосы (по умолчанию) или Аналоговые шкалы — небольшие стрелочные приборы с иглой, маркером пика и цветными зонами.
 Bars|Analogue dials	Полосы|Аналоговые шкалы
-Unified layout	Единый макет
-Spectrum and waterfall stay above the decoded views instead of separate tabs.	Спектр и водопад остаются над декодированными видами, а не на отдельных вкладках.
-RX / TX / Ham / Scan buttons size	Размер кнопок RX / TX / Ham / Scan
-Size of the big RX, TX, Ham and Scan buttons at the top. 1 is the default; smaller leaves more room.	Размер больших кнопок RX, TX, Ham и Scan вверху. 1 — по умолчанию; меньше — больше места.
 Scale of all text and controls (also Ctrl+ and Ctrl-).	Масштаб всего текста и элементов управления (также Ctrl+ и Ctrl-).
-Font look	Вид шрифта
-Clean (default), Current or Compact.	Clean (по умолчанию), Current или Compact.
-Back to the new interface, Sidebar layout, no touch mode, no docking. Also Ctrl+Shift+M and View > Restore the default view.	Вернуть новый интерфейс, макет Sidebar, без сенсорного режима и без стыковки. Также Ctrl+Shift+M и Вид > Восстановить вид по умолчанию.
 Big buttons, an on-screen keypad and a full-screen mode picker for tablets.	Крупные кнопки, экранная клавиатура и выбор полноэкранного режима для планшетов.
 Touch control size	Размер элементов управления касанием
 Height and padding of the touch interface's buttons, top bar and dock. Smaller leaves more room for the panels on small screens.	Высота и отступы кнопок сенсорного интерфейса, верхней панели и дока. Меньше — больше места для панелей на маленьких экранах.
@@ -3845,8 +3748,6 @@ ADS-B, Mode A/C and HFDL: aviation units (knots, feet, nautical miles) or metric
 Aviation (kt, ft, nm)|Metric	Авиационные (кт, фт, мор. мили)|Метрические
 Metric speed	Метрическая скорость
 km/h or m/s, when the aircraft units are metric.	км/ч или м/с, когда единицы для самолётов метрические.
-Previews of the looks	Предпросмотр вида
-Hover a colour palette, layout, font look, text size or waterfall colour map (in Settings and the View menu) to see a small picture of the interface with it. Nothing changes until you pick one.	Наведите курсор на цветовую палитру, макет, вид шрифта, размер текста или цветовую карту водопада (в Настройках и меню Вид), чтобы увидеть небольшой пример интерфейса. Ничего не меняется, пока не выберете.
 Mouse wheel action	Действие колёсика мыши
 Without modifiers, choose whether the wheel tunes by the step on the VFO band and zooms elsewhere, always tunes, or always zooms. Ctrl and Shift retain their usual zoom actions.	Без модификаторов выберите, настраивает ли колёсико частоту шагом на полосе VFO, а в остальных случаях масштабирует, всегда настраивает или всегда масштабирует. Ctrl и Shift сохраняют обычные действия масштабирования.
 tune on VFO band else zoom|tune only|zoom only	настройка на полосе VFO, иначе масштаб|только настройка|только масштаб
@@ -5727,17 +5628,11 @@ Marks this memory as the priority channel (one at a time): it is looked at every
 Resume delay: how long after the squelch closes the scan stays before moving on.	Задержка возобновления: сколько времени после закрытия шумоподавителя поиск остаётся на месте, прежде чем двигаться дальше.
 Squelch is off: the scan will not stop.	Шумоподавитель выключен: поиск не остановится.
 FFT size: bins in the spectrum. More is finer but costs more CPU; Auto follows the sample rate.	Размер FFT: число бинов в спектре. Больше — точнее, но больше нагрузка на процессор; «Авто» следует частоте дискретизации.
-averaging off	усреднение выключено
-averaging %.2f s	усреднение %.2f с
 Time constant of the averaged spectrum line: longer is calmer	Постоянная времени линии усреднённого спектра: чем больше, тем спокойнее
-waterfall: max speed	водопад: максимальная скорость
-waterfall: %g rows/s	водопад: %g строк/с
 max (a row a frame)	максимум (строка на кадр)
 %g rows/s (CW, fast)	%g строк/с (CW, быстро)
 %g rows/s	%g строк/с
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Скорость водопада. Медленные строки дольше остаются на картинке; кнопка в углу водопада содержит все скорости, детализацию и экспорт.
-4.0 General layout	Вид «Общий» 4.0
-Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Выключено: приёмник «Общий» возвращается к виду 3.9 (вкладка «Слушать»). Тот же переключатель есть на его вкладке «Слушать».
 Bookmarks	Закладки
 Signals	Сигналы
 MORE  receiver details, history, memories, second mode	ЕЩЁ  подробности приёмника, история, memory, второй режим
@@ -5775,7 +5670,6 @@ Min	Мин.
 Bottom of the dB range (raises or lowers the trace on screen)	Нижняя граница диапазона дБ (поднимает или опускает линию на экране)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	Держать диапазоны спектра и водопада на уровне шума вида (нажмите ещё раз, чтобы перестать следовать; сдвиг «Мин» или «Макс» тоже остановит)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	Цвета водопада. «Navy heat» (по умолчанию) и «Blue green» держат уровень шума тёмным с его текстурой; автодиапазон ставит уровень там, где каждая палитра читается лучше всего.
-Reads the same with the common colour blindnesses	Читается одинаково при распространённых нарушениях цветовосприятия
 Start from	Начать с
 Add a stop	Добавить точку
 Reset spectrum	Сбросить спектр
@@ -6655,7 +6549,6 @@ Retrying connecting with server	Повторное подключение к с�
 Map sharing paused while transmitting	Общий доступ к карте приостановлен во время передачи
 Send data to map server	Отправлять данные на сервер карты
 The map is at map.on-air.dev	Карта находится на map.on-air.dev
-Send decoded positions to the public map	Отправлять декодированные позиции на публичную карту
 connecting	подключение
 retrying	повтор
 Point antenna rotator	Навести поворотное устройство антенны
@@ -7404,3 +7297,14 @@ Survey	Обзор
 Schedule	Расписание
 Uses	Использует
 Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Настройки звука (Alt+Вверх / Alt+Вниз: громкость, Alt+M: без звука)
+Averaging	Усреднение
+Choose a mode (M)	Выбрать режим (M)
+Hide the spectrum and waterfall (F6)	Скрыть спектр и водопад (F6)
+Show the spectrum and waterfall (F6)	Показать спектр и водопад (F6)
+Leave SimTX	Выйти из SimTX
+Search: ft8, 1090, pager	Поиск: ft8, 1090, pager
+Spectrum dB	Спектр, дБ
+Waterfall dB	Водопад, дБ
+Tools	Инструменты
+The memory this program uses now	Память, которую программа использует сейчас
+Back to the default interface: no workspace, no docking, no touch mode	Вернуть стандартный интерфейс: без рабочей области, без стыковки, без сенсорного режима

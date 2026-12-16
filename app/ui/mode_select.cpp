@@ -23,7 +23,6 @@
 #include "toolbar_internal.h"
 #include "ui_drive.h"
 
-float gSwitchWidth = 420;   // width of the mode selector as drawn (the guided tour points at it)
 
 bool modeSwitchKeepsRadio(App& a, int oldFam, int oldDev) {
     if (!a.engine.running() || a.devIdx < 0 || a.devIdx >= (int)a.devices.size()) return false;
@@ -111,88 +110,4 @@ const char* modeSearchBox() {
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##modeq", tr("search (FT8, LoRa, APRS...)"), q, sizeof q);
     return q;
-}
-
-// Mode selector: the modes in their groups (kGroupNames) as one segmented control each; a drop-down when the window is too narrow for them all
-void standardSwitch(App& a, float reserve) {
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const float h = ImGui::GetFrameHeight() - 2 * gUi;
-    const ImVec2 p = ImGui::GetCursorScreenPos();
-    const ModeDef* cur = &kModes[0];
-    for (const auto& m : allModes()) if (modeSelected(a, m)) cur = &m;
-
-    std::vector<float> segW((size_t)kNumModes), segX((size_t)kNumModes);   // one per mode, however many there are
-    float capX[kNumGroups] = {}, grpL[kNumGroups] = {}, grpR[kNumGroups] = {}, capW[kNumGroups];
-    for (int g = 0; g < kNumGroups; g++) capW[g] = ImGui::CalcTextSize(tr(kGroupNames[g])).x;
-    float x = p.x;
-    for (int g = 0; g < kNumGroups; g++) {
-        if (!modeGroupListed(a, g)) { grpL[g] = grpR[g] = capX[g] = x; capW[g] = 0; continue; }   // Modes shown: a hidden group takes no room
-        capX[g] = x; x += capW[g] + 8 * gUi;
-        grpL[g] = x;
-        for (int i = 0; i < kNumModes; i++) if (kModes[i].group == g && modeListed(a, kModes[i])) { segW[i] = ImGui::CalcTextSize(kModes[i].name).x + 22 * gUi; segX[i] = x; x += segW[i]; }
-        grpR[g] = x;
-        x += 18 * gUi;
-    }
-    const float total = x - 18 * gUi - p.x;
-    const float room = ImGui::GetContentRegionAvail().x - std::max(150 * gUi, reserve);   // keep the right-hand buttons clear (reserve: their width, #139 #424)
-    if (total > room || getenv("DECT2_NARROW")) {   // too narrow: one drop-down with the same groups
-        gSwitchWidth = 170 * gUi;
-        ImGui::SetNextItemWidth(gSwitchWidth);
-        if (ImGui::BeginCombo("##mode", cur->name)) {
-            const char* q = modeSearchBox();
-            for (int g = 0; g < kNumGroups; g++) {
-                if (!modeGroupListed(a, g, q)) continue;
-                ImGui::Separator();
-                ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kGroupCols[g]), "%s", tr(kGroupNames[g]));
-                for (const auto& m : allModes()) if (m.group == g && modeListed(a, m, q)) {
-                    ImGui::PushID(&m);
-                    if (ImGui::Selectable(modeHiddenNow(a, m) ? (std::string(m.name) + " (" + tr("hidden") + ")").c_str() : m.name, modeSelected(a, m))) selectMode(a, m.family, m.subId);
-                    uidrive::tagMode((int)(&m - kModes));
-                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s%s", tr(m.tip), modeCreditsLine(m.name).c_str());
-                    ImGui::PopID();
-                }
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::SameLine(0, 14 * gUi);
-        // the blurb only where it leaves the right-hand buttons their room; text under a button would hide it
-        if (reserve <= 0 || ImGui::CalcTextSize(tr(cur->blurb)).x <= ImGui::GetContentRegionAvail().x - reserve) {
-            ImGui::AlignTextToFramePadding();
-            ImGui::TextDisabled("%s", tr(cur->blurb));
-        } else ImGui::Dummy(ImVec2(0, 0));
-        return;
-    }
-    gSwitchWidth = total;
-    ImGui::AlignTextToFramePadding();
-    for (int g = 0; g < kNumGroups; g++) {
-        if (!modeGroupListed(a, g)) continue;
-        const ImVec2 ts = ImGui::CalcTextSize(tr(kGroupNames[g]));
-        dl->AddText(ImVec2(capX[g], p.y + (h - ts.y) * 0.5f), (kGroupCols[g] & 0x00FFFFFF) | 0xB0000000, tr(kGroupNames[g]));
-        dl->AddRectFilled(ImVec2(grpL[g], p.y), ImVec2(grpR[g], p.y + h), IM_COL32(18, 22, 28, 255), 3.f);
-        dl->AddRect(ImVec2(grpL[g], p.y), ImVec2(grpR[g], p.y + h), IM_COL32(52, 60, 72, 255), 3.f);
-    }
-    int selPos = 0;
-    for (int i = 0; i < kNumModes; i++) if (modeSelected(a, kModes[i])) selPos = i;
-    static float knobX = -1, knobW = 0;
-    if (knobX < 0) { knobX = segX[selPos]; knobW = segW[selPos]; }
-    knobX += (segX[selPos] - knobX) * 0.35f; knobW += (segW[selPos] - knobW) * 0.35f;
-    dl->AddRectFilled(ImVec2(knobX + 2 * gUi, p.y + 2 * gUi), ImVec2(knobX + knobW - 2 * gUi, p.y + h - 2 * gUi), kModes[selPos].col, 3.f * gUi);
-    for (int i = 0; i < kNumModes; i++) {
-        if (!modeListed(a, kModes[i])) continue;
-        ImGui::SetCursorScreenPos(ImVec2(segX[i], p.y));
-        ImGui::PushID(i);
-        if (ImGui::InvisibleButton("##seg", ImVec2(segW[i], h))) selectMode(a, kModes[i].family, kModes[i].subId);
-        uidrive::tagMode(i);
-        const bool hov = ImGui::IsItemHovered();
-        if (hov) ImGui::SetTooltip("%s%s", tr(kModes[i].tip), modeCreditsLine(kModes[i].name).c_str());
-        ImGui::PopID();
-        const ImVec2 ts = ImGui::CalcTextSize(kModes[i].name);
-        dl->AddText(ImVec2(segX[i] + (segW[i] - ts.x) * 0.5f, p.y + (h - ts.y) * 0.5f), modeSelected(a, kModes[i]) ? IM_COL32(255, 255, 255, 255) : hov ? IM_COL32(220, 228, 236, 255) : IM_COL32(140, 152, 166, 255), kModes[i].name);
-    }
-    ImGui::SetCursorScreenPos(ImVec2(p.x + total + 14 * gUi, p.y));
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", tr(cur->blurb));
-    // the cursor to the line below: a Dummy after the move, as a bare SetCursorScreenPos at the end of a pane does not extend it and ImGui asserts (a Debug build, #104)
-    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h));
-    ImGui::Dummy(ImVec2(0, 0));
 }

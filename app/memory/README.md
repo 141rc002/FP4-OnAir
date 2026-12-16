@@ -4,7 +4,7 @@ The Memory panel: the frequencies a user keeps, with the mode and receiver setti
 
 ## What you can do
 
-- **Open it:** Receive > Memory..., `Ctrl+M`, or the **M** menu in the menu bar (the classic interface has an **M** button next to Start / Stop). The General receiver also has it as a tab under the waterfall.
+- **Open it:** Receive > Memory..., `Ctrl+M`, or the **M** menu in the menu bar. The General receiver also has it as a tab under the waterfall.
 - **Store current:** keeps the frequency, mode and sub-mode, sample rate, channel bandwidth, the gains of the radio and the mode's options. The name is prefilled with the station's own name when the mode reports one (FM: the RDS name), else "mode frequency". A memory on the same frequency and mode asks: update it, add another, or go back.
 - **Recall** (double-click a row, the Recall button, or a line of the **M** menu): switches to the stored mode, applies its options, gains and sample rate, then tunes. A running receiver is stopped and started again when the mode or the sample rate changes, retuned live when only the frequency does; a stopped one is set up for its next start. **Frequency only** tunes and leaves the mode alone. A memory whose mode this build does not have says so and changes nothing.
 - **Receivers:** with several receivers open a "Recall on" box picks RX1..RX4; by default it is the receiver on screen.

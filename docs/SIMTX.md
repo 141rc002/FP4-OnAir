@@ -4,13 +4,13 @@
 
 ## The switch
 
-Next to **RX / TX / Ham / Scan** at the top left is a **Real / SimTX** switch.
+**Tools > Advanced > SimTX** switches between real radio and the SimTX world. While it is on, **SimTX** is at the right end of the menu row.
 
-- **SimTX** does three things:
+On, it does three things:
   - The receiver gets its IQ from a SimTX game server instead of your radio. It hears what the game world hears at your station's place.
-  - The spectrum marks every player who is transmitting, with their callsign and mode. The **on air** button lists them; click one to tune to it.
+  - The spectrum marks every player who is transmitting, with their callsign and mode. The **SimTX: n on air** menu lists them; click one to tune to it.
   - **Transmit** sends its signal into the SimTX app on this computer, through its GNU Radio IQ input (127.0.0.1, port 7355 by default). SimTX transmits it in the game. Nothing goes on the air.
-- **Real** puts your radio and your transmit destination back as they were.
+Off (or **Leave SimTX** in that menu) puts your radio and your transmit destination back as they were.
 
 Picking another radio by hand also leaves SimTX mode. The switch is off while a transmission runs.
 
@@ -26,7 +26,7 @@ The game simulates the path from every transmitter to that spot.
 
 ## Signing in (optional)
 
-**SimTX settings** next to the switch has **Sign in to SimTX**:
+**SimTX settings** in the SimTX menu has **Sign in to SimTX**:
 
 1. OnAir opens the SimTX page in your browser and shows a short code.
 2. Approve the code there. OnAir never sees your password.

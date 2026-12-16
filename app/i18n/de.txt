@@ -22,7 +22,6 @@ DATV (DVB-S/S2 file)	DATV (DVB-S/S2-Datei)
 Default input	Standardeingang
 Destination	Ziel
 Device ID	Geräte-ID
-Dial frequency the decoder should assume (the sound card is not tuned)	Wählfrequenz, die der Decoder annehmen soll (die Soundkarte wird nicht abgestimmt)
 DVB standard	DVB-Standard
 File	Datei
 Free text	Freitext
@@ -75,7 +74,6 @@ Start the receiver	Empfänger starten
 Stop the receiver	Empfänger stoppen
 %s (space)	%s (Leertaste)
 Start the receiver first	Zuerst den Empfänger starten
-Click to switch mode and restart receiver automatically	Klicken, um die Betriebsart zu wechseln; der Empfänger startet automatisch neu
 Start	Start
 Stop	Stopp
 Receiving	Empfang
@@ -137,69 +135,30 @@ Mute	Stumm
 Unmute	Ton an
 #  the new interface: menus and layout
 Light (dark on white)	Hell (dunkel auf weiß)
-Sidebar	Seitenleiste
-Scope	Oszilloskop
-Tiles	Kacheln
-Faceplate	Frontplatte
-Scope: Cinema	Oszilloskop: Kino
-Scope: Meters	Oszilloskop: Messinstrumente
-Scope: Dock	Oszilloskop: Dock
-Panel	Bedienfeld
-Terminal palette	Terminal-Farben
-Instrument palette	Messgeräte-Farben
-Mono palette	Mono-Farben
 Show in Discord	In Discord anzeigen
 Show the frequency	Frequenz anzeigen
 Shows on your Discord profile that you are using OnAir SDR, the mode and the frequency. Needs the Discord desktop app running.	Zeigt in deinem Discord-Profil, dass du OnAir SDR nutzt, mit Betriebsart und Frequenz. Die Discord-Desktop-App muss laufen.
 Discord application ID not set in this build	In dieser Version ist keine Discord-Anwendungs-ID gesetzt
 Passes	Überflüge
 Data feeds	Datenfeeds
-Classic interface	Klassische Oberfläche
-New interface	Neue Oberfläche
-Try the new interface. You can switch back at any time.	Die neue Oberfläche ausprobieren. Du kannst jederzeit zurückwechseln.
-Tour	Tour
 by: Kristijonas Adomaitis, made with help from the community	von Kristijonas Adomaitis, mit Hilfe der Community
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Danke an alle, die Fehler gemeldet, Aufnahmen geschickt und Pull Requests eingereicht haben.
 Source	Quelle
-source	Quelle
 Tuner	Tuner
-Tuner (FM)	Tuner (UKW)
-Tuner (DAB)	Tuner (DAB)
-tuner	Tuner
 Gain	Verstärkung
-gain	Verstärkung
 GAIN	VERSTÄRKUNG
 Display	Anzeige
 Decoder	Dekoder
-decoder	Decoder
 Log	Protokoll
 mode	Betriebsart
-MODE	BETRIEBSART
 Peak hold	Spitzenwert halten
-peak hold	Spitzenwert halten
 Spectrum	Spektrum
 Waterfall	Wasserfall
-search modes (FT8, LoRa, APRS...)	Betriebsarten suchen (FT8, LoRa, APRS...)
 search (FT8, LoRa, APRS...)	suchen (FT8, LoRa, APRS...)
-no mode matches "%s"	keine Betriebsart passt zu „%s“
 Controls  ▴	Bedienung  ▴
 Controls  ▾	Bedienung  ▾
-INSTRUMENTS	INSTRUMENTE
 Analysis	Analyse
-ANALYSIS	ANALYSE
 Receiver	Empfänger
-CONTROLS	BEDIENUNG
-LOG	PROTOKOLL
-DISPLAY	ANZEIGE
-SPECTRUM	SPEKTRUM
-SPECTRUM / WATERFALL	SPEKTRUM / WASSERFALL
-SOURCE / GAIN	QUELLE / VERSTÄRKUNG
-MODE / TUNER	BETRIEBSART / TUNER
-STATUS	STATUS
-CONSTELLATIONS	KONSTELLATIONEN
-ADC level	ADC-Pegel
-no stations yet: run the scan	noch keine Sender: Suchlauf starten
-no saved channels yet: run the scan	noch keine gespeicherten Kanäle: Suchlauf starten
 Hz	Hz
 Frequency in MHz (%.3f to %.3f)	Frequenz in MHz (%.3f bis %.3f)
 OnAir SDR crashed	OnAir SDR ist abgestürzt
@@ -317,7 +276,6 @@ FREQ	FREQ
 RATE	RATE
 STD	NORM
 COMPUTE	RECHNEN
-Centre frequency	Mittenfrequenz
 DAB channel	DAB-Kanal
 FM station	UKW-Sender
 Channel bandwidth	Kanalbandbreite
@@ -567,7 +525,6 @@ restart to update	zum Aktualisieren neu starten
 DAB ensemble, transmission mode I	DAB-Ensemble, Übertragungsmodus I
 ATSC 8-VSB receiver: matched filter, pilot loop, symbol clock, field sync, per-field equaliser, trellis, Reed-Solomon	ATSC-8-VSB-Empfänger: Optimalfilter, Pilotschleife, Symboltakt, Halbbildsync, Entzerrer je Halbbild, Trellis, Reed-Solomon
 #  the classic interface's tabs, the diagnostics buttons
-Overview	Übersicht
 Stream	Stream
 Scan	Suchlauf
 Antenna	Antenne
@@ -583,8 +540,6 @@ Saves the radio's raw samples to a file, for a bug report	Speichert die Rohsampl
 Copy diagnostics	Diagnose kopieren
 Copied	Kopiert
 Copies the version, system, radios, messages and radio log lines, for a bug report	Kopiert Version, System, Radios, Meldungen und Radio-Protokollzeilen, für einen Fehlerbericht
-spectrum dB	Spektrum dB
-waterfall dB	Wasserfall dB
 # added for 0.2.6: setup wizard, radio troubleshooting, converter, spectrum and waterfall options
   (mirrored: I/Q swapped)	  (gespiegelt: I/Q vertauscht)
 %s, %d client%s, %llu sent, %llu dropped	%s, %d Client%s, %llu gesendet, %llu verworfen
@@ -709,7 +664,6 @@ Open the device list	Geräteliste öffnen
 Or choose another radio from the list.	Oder wähle ein anderes Radio aus der Liste.
 Or install OnAir SDR's blacklist file (the .deb package does it).	Oder installiere die Blacklist-Datei von OnAir SDR (das .deb-Paket macht das).
 Or set the UHD_IMAGES_DIR variable to the folder with the images.	Oder setze die Variable UHD_IMAGES_DIR auf den Ordner mit den Images.
-Own accent colour	Eigene Akzentfarbe
 PSK Reporter	PSK Reporter
 Pagers, tones and FFSK	Pager, Töne und FFSK
 Pause	Pause
@@ -738,7 +692,6 @@ Run in a terminal: sudo systemctl restart sdrplay	Führe in einem Terminal aus: 
 Run once in a terminal: uhd_images_downloader	Führe einmalig in einem Terminal aus: uhd_images_downloader
 Run: sudo modprobe -r msi2500 msi001	Führe aus: sudo modprobe -r msi2500 msi001
 Running several radios at the same time needs a lot of processing power. Performance may limit what is possible: with too many or too fast receivers samples are dropped and decoding gets worse.	Mehrere Radios gleichzeitig zu betreiben erfordert viel Rechenleistung. Die Leistung kann das Machbare begrenzen: Bei zu vielen oder zu schnellen Empfängern gehen Samples verloren und die Dekodierung wird schlechter.
-SDR	SDR
 SNR dB	SNR dB
 Satellites	Satelliten
 Satellites, 1.6 GHz	Satelliten, 1,6 GHz
@@ -800,8 +753,6 @@ Try another USB port and a short cable.	Versuche einen anderen USB-Anschluss und
 Try another USB port, directly on the computer (not a hub), and a short cable.	Versuche einen anderen USB-Anschluss direkt am Computer (kein Hub) und ein kurzes Kabel.
 Try another USB port, directly on the computer (not a hub).	Versuche einen anderen USB-Anschluss direkt am Computer (kein Hub).
 Try another USB port, directly on the computer.	Versuche einen anderen USB-Anschluss direkt am Computer.
-Tuner (DAB)###Tuner	Tuner (DAB)###Tuner
-Tuner (FM)###Tuner	Tuner (UKW)###Tuner
 Unit	Einheit
 United Kingdom and Ireland	Vereinigtes Königreich und Irland
 Unplug and replug the radio, then press the refresh button.	Ziehe das Radio ab und stecke es wieder ein, dann drücke die Aktualisieren-Schaltfläche.
@@ -838,8 +789,6 @@ point %s	Punkt %s
 searching for Hermes Lite 2 radios…	suche nach Hermes-Lite-2-Radios …
 up-converter	Aufwärtskonverter
 waiting	wartet
-waterfall dB##wfdb	Wasserfall dB##wfdb
-spectrum dB##specdb	Spektrum dB##specdb
 Clear##log	Leeren##log
 # added for 0.2.6: remaining acronyms, frequency labels and long texts
 ADS-B	ADS-B
@@ -857,7 +806,6 @@ GI	GI
 LNB	LNB
 LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
-ONAIR	ONAIR
 SNR	SNR
 SRO	SRO
 TR	TR
@@ -929,8 +877,6 @@ I understand	Ich verstehe
 TX VGA 0 to 47 dB; the +14 dB amplifier has its own switch	TX-VGA 0 bis 47 dB; der +14-dB-Verstärker hat einen eigenen Schalter
 the AD9361's TX attenuation shown as a gain: -89.75 dB (least power) to 0 dB (most)	die TX-Dämpfung des AD9361 als Verstärkung dargestellt: -89,75 dB (geringste Leistung) bis 0 dB (höchste)
 the driver's own TX gain scale (known after the radio has been opened once)	die eigene TX-Verstärkungsskala des Treibers (bekannt, sobald das Funkgerät einmal geöffnet wurde)
-RX	RX
-TX	TX
 Transmit radio	Sende-Funkgerät
 Choose a radio to transmit with.	Wählen Sie ein Funkgerät zum Senden.
 %s (in use by RX %d)	%s (belegt durch RX %d)
@@ -1125,8 +1071,6 @@ Mirror the spectrum: for a receiver whose output is the other sideband.	Spiegelt
 The sound card's sample rate, 8 to 192 kHz. A wider rate shows more of an IF. It applies when the receiver is started.	Die Abtastrate der Soundkarte, 8 bis 192 kHz. Eine höhere Rate zeigt mehr von einer ZF. Sie gilt beim Start des Empfängers.
 For WebSDR, a virtual audio cable (VAC), or a radio's speaker or line into the computer. Not a replacement for an SDR when you need megahertz of bandwidth.	Für WebSDR, ein virtuelles Audiokabel (VAC) oder Lautsprecher/Line eines Funkgeräts in den Rechner. Kein Ersatz für ein SDR, wenn Sie Megahertz Bandbreite brauchen.
 # the touch interface (app/ui/touch*.cpp)
-Touch	Touch
-Switch to the touch interface (big buttons, on-screen keypad). You can switch back at any time.	Zur Touch-Oberfläche wechseln (große Schaltflächen, Bildschirm-Tastenfeld). Du kannst jederzeit zurückwechseln.
 Touch interface	Touch-Oberfläche
 For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker.	Für Tablets und Touchscreens: große Schaltflächen, ein Bildschirm-Tastenfeld für die Frequenz, eine Vollbild-Modusauswahl.
 now %s MHz	jetzt %s MHz
@@ -3222,7 +3166,6 @@ OnAir SDR does not include or download these codecs (they are patented). You bui
 Antenna: %s	Antenne: %s
 Easy mode (recommended)	Einfacher Modus (empfohlen)
 Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Jeder Modus öffnet sich in der einfachen Ansicht: das Spektrum und ein Bildschirm mit Start-Taste und den wichtigsten Reglern. Die detaillierten Tabs sind einen Klick entfernt (Einfach | Erweitert darüber).
-Change any of this at any time: Help > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.	Alles lässt sich jederzeit ändern: Hilfe > Einrichtung erneut starten, Modus > Angezeigte Modi, Ansicht > Sprache, Einstellungen > Erscheinungsbild > Schriftbild.
 The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.	Die Einrichtung hat sechs kurze Schritte, jeder lässt sich überspringen. Nichts ist Pflicht.\n\nRadio: OnAir SDR sucht Radios an USB und im Netzwerk und wählt eines. „?“ neben einem Radio öffnet dessen Hilfeseite. Ohne Radio lässt Sie das Testsignal OnAir SDR ausprobieren.\n\nStandort: ein Klick auf eine Regionsvorgabe (Litauen, EU, ...) oder eine Stadt, ein Locator oder Koordinaten setzen Land, Bandplan, TV-Kanäle, UKW-Band und -Raster, Standardfrequenzen und Einheiten.\n\nAntenne: Hinweise, was Sie mit Ihrer Antenne hören können.\n\nInteressen: bestimmen, welche Modi markiert und zuerst gelistet werden, wo OnAir SDR startet und einige Startvorgaben. Alles bleibt verfügbar.\n\nCodecs: Digitale Sprache braucht ein Codec-Plug-in, das Sie selbst installieren; Erneut suchen prüft den Ordner.\n\nDer einfache Modus auf dem letzten Bildschirm öffnet jeden Modus in der einfachen Ansicht. Starten Sie die Einrichtung jederzeit neu über Hilfe > Einrichtung erneut starten oder über die Einstellungen.
 Interests	Interessen
 Codecs	Codecs
@@ -4083,14 +4026,10 @@ pilots	Piloten
 Channels that nobody is using (from the last scan), spaced so the pilots do not clash: not within 20 MHz of a transmitter, at least 37 MHz apart. Channels never measured are not offered: scan first.	Kanäle, die niemand nutzt (aus der letzten Suche), so verteilt, dass sich die Piloten nicht stören: nicht näher als 20 MHz an einem Sender, mindestens 37 MHz auseinander. Nie gemessene Kanäle werden nicht angeboten: zuerst suchen.
 Scan first.	Zuerst suchen.
 No free channel found.	Kein freier Kanal gefunden.
-Screen arrangement	Bildschirmanordnung
 Panels	Panels
-Theme	Design
-Colour scheme	Farbschema
 Brightness	Helligkeit
 Power and system	Energie und System
 Reset view	Ansicht zurücksetzen
-Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode	Zurück zur Standardoberfläche: neue Oberfläche mit klassischen Panels, Seitenleiste, kein Andocken, kein Touch-Modus
 Forgets the saved window positions of every mode and the sizes of the panels	Vergisst die gespeicherten Fensterpositionen aller Modi und die Panelgrößen
 Digital voice, DCR 6.25 kHz	Digitalfunk, DCR 6,25 kHz
 #  Settings 4.0: keyboard and mouse, new pages, profiles (machine translation, listed in unreviewed/de.txt)
@@ -4156,7 +4095,6 @@ Memory panel	Speicherfeld
 Frequencies database	Frequenzdatenbank
 Radio clips	Funkclips
 Keyboard and mouse settings	Tastatur- und Mauseinstellungen
-Classic or Unified layout	Klassisches oder einheitliches Layout
 Docking on or off	Andocken an oder aus
 Video only (picture over the whole screen)	Nur Video (Bild über den ganzen Bildschirm)
 Identify tool (click a signal to identify it)	Erkennungswerkzeug (ein Signal anklicken, um es zu erkennen)
@@ -4380,9 +4318,6 @@ Pink	Rosa
 Light blue	Hellblau
 Fast	Schnell
 Slow	Langsam
-Previews of the looks	Vorschau der Darstellungen
-Hover a colour palette, layout, font look, text size or waterfall colour map (in Settings and the View menu) to see a small picture of the interface with it. Nothing changes until you pick one.	Zeigen Sie auf eine Farbpalette, ein Layout, ein Schriftbild, eine Textgröße oder eine Wasserfall-Farbskala (in den Einstellungen und im Menü Ansicht), um ein kleines Bild der Oberfläche damit zu sehen. Erst mit der Auswahl ändert sich etwas.
-Applies after a restart	Gilt nach einem Neustart
 HF MFSK, 10 / 20 Bd	KW-MFSK, 10 / 20 Bd
 HF MFSK, 7.8 Bd	KW-MFSK, 7,8 Bd
 HF MFSK, 40 Bd	KW-MFSK, 40 Bd
@@ -4477,10 +4412,8 @@ Spectrum detail: fine	Spektrumdetail: fein
 Spectrum detail: finest	Spektrumdetail: feinst
 How finely the narrowband spectrum and waterfall are resolved: fine has half the bin width of normal, finest a quarter, so CW and digital carriers stand out and close stations separate. Costs a little more CPU, and the lock restarts when you change it.	Wie fein das Schmalband-Spektrum und der Wasserfall aufgelöst werden: fein hat die halbe Binbreite von normal, feinst ein Viertel, sodass CW- und Digitalträger deutlicher hervortreten und dicht beieinander liegende Stationen getrennt werden. Kostet etwas mehr CPU; beim Ändern startet die Verriegelung neu.
 Put back	Zurück andocken
-bw	BB
 Fix	Fix
 Cyan	Cyan
-Look	Suchen
 Oman	Oman
 Peru	Peru
 Seam	Naht
@@ -4492,9 +4425,6 @@ pace	Tempo
 role	Rolle
 west	West
 Chile	Chile
-Clean	Sauber
-Dev A	Dev A
-Dev B	Dev B
 Egypt	Ägypten
 India	Indien
 Italy	Italien
@@ -4519,7 +4449,6 @@ Mexico	Mexiko
 Norway	Norwegen
 Russia	Russland
 Serbia	Serbien
-Studio	Studio
 Sweden	Schweden
 Turkey	Türkei
 button	Schaltfläche
@@ -4529,7 +4458,6 @@ Bahrain	Bahrain
 Belarus	Belarus
 Belgium	Belgien
 Croatia	Kroatien
-Current	Aktuell
 Czechia	Tschechien
 Denmark	Dänemark
 Docking	Andocken
@@ -4547,7 +4475,6 @@ Privacy	Datenschutz
 RC link	RC-Verbindung
 Romania	Rumänien
 Ukraine	Ukraine
-Unified	Vereinheitlicht
 Use GPU	GPU nutzen
 Verbose	Ausführlich
 Vietnam	Vietnam
@@ -4562,7 +4489,6 @@ Built-in	Integriert
 Bulgaria	Bulgarien
 Colombia	Kolumbien
 Controls	Bedienung
-Daylight	Tageslicht
 Dropouts	Aussetzer
 Fix more	Mehr korrigieren
 Malaysia	Malaysia
@@ -4594,7 +4520,6 @@ Delivered	Zugestellt
 Drift ppm	Drift ppm
 FM stereo	FM-Stereo
 File info	Dateiinfo
-Font look	Schriftbild
 Ham radio	Amateurfunk
 Indonesia	Indonesien
 Keys held	Gehaltene Tasten
@@ -4695,7 +4620,6 @@ NFM, 12.5 kHz	NFM, 12,5 kHz
 Recordings...	Aufnahmen...
 Reduce motion	Bewegung reduzieren
 Satellite, IP	Satellit, IP
-Simple layout	Einfaches Layout
 Streamer mode	Streamer-Modus
 Undo##gnsspos	Rückgängig##gnsspos
 Voice monitor	Sprachüberwachung
@@ -4705,7 +4629,6 @@ identify only	nur erkennen
 A loop antenna	Eine Rahmenantenne
 Advanced: hide	Erweitert: ausblenden
 Busiest relays	Stark genutzte Relais
-Colour palette	Farbpalette
 ESP32, 2.4 GHz	ESP32, 2,4 GHz
 FM de-emphasis	FM-Deemphasis
 FM: force mono	FM: Mono erzwingen
@@ -4724,7 +4647,6 @@ Show subtitles	Untertitel zeigen
 Skip this step	Diesen Schritt überspringen
 Spectrum click	Klick im Spektrum
 Total span MHz	Gesamtbereich MHz
-Unified layout	Vereinheitlichtes Layout
 Yes, reset all	Ja, alles zurücksetzen
 built-in sound	integrierter Ton
 diversity pair	Diversity-Paar
@@ -4764,8 +4686,6 @@ About CAT radios	Über CAT-Empfänger
 About the search	Über die Suche
 Chat, 433.92 MHz	Chat, 433,92 MHz
 China, mobile TV	China, mobiles TV
-Choose a mode...	Modus wählen...
-Dev A (graphite)	Dev A (Graphit)
 EME, 144.120 MHz	EME, 144,120 MHz
 FFmpeg libraries	FFmpeg-Bibliotheken
 FM and DAB radio	UKW- und DAB-Radio
@@ -4887,8 +4807,6 @@ Add a network radio...	Netzwerkradio hinzufügen...
 Centre frequency (MHz)	Mittenfrequenz (MHz)
 Contactless, 13.56 MHz	Kontaktlos, 13,56 MHz
 Country not recognised	Land nicht erkannt
-Daylight (light, blue)	Tageslicht (hell, blau)
-Dev B (terminal green)	Dev B (Terminal-Grün)
 Diversity pair running	Diversity-Paar läuft
 Hide network addresses	Netzwerkadressen ausblenden
 IoT mesh, headers only	IoT-Mesh, nur Kopfdaten
@@ -4897,7 +4815,6 @@ Low power mode: always	Stromsparmodus: immer
 MIDI channel (0 = any)	MIDI-Kanal (0 = beliebig)
 Reset every setting...	Alle Einstellungen zurücksetzen...
 Save power when hidden	Strom sparen, wenn ausgeblendet
-Switch back to Classic	Zurück zu Classic
 Wheel notches per step	Rastungen des Rads pro Schritt
 You can still pick it.	Du kannst es trotzdem wählen.
 2 m / 70 cm, FM + CTCSS	2 m / 70 cm, FM + CTCSS
@@ -4907,7 +4824,6 @@ Degrees, east positive.	Grad, Ost positiv.
 From the computer clock	Aus der Computeruhr
 Hidden in Streamer mode	Im Streamer-Modus ausgeblendet
 Identification only, HF	Nur Kennung, HF
-Layout of the interface	Aufbau der Oberfläche
 Light aircraft, 868 MHz	Leichtflugzeuge, 868 MHz
 Lightning, below 30 MHz	Blitze, unter 30 MHz
 Mesh radio, header only	Mesh-Funk, nur Kopf
@@ -4915,7 +4831,6 @@ Packet radio, sync only	Paketfunk, nur Sync
 Pick at least 2 radios.	Wähle mindestens 2 Empfänger.
 S-band CCSDS satellites	S-Band-CCSDS-Satelliten
 Spectrum line thickness	Dicke der Spektrumlinie
-Studio (slate, rounded)	Studio (Schiefer, abgerundet)
 Use GPU where available	GPU verwenden, wo verfügbar
 Vehicle safety, 5.9 GHz	Fahrzeugsicherheit, 5,9 GHz
 balloon packet, 9600 bd	Ballon-Paket, 9600 Bd
@@ -5097,7 +5012,6 @@ Video link, structure only	Videolink, nur Struktur
 365 days	365 Tage
 3D view	3D-Ansicht
 4. Preview	4. Vorschau
-4.0 General layout	4.0 Allgemeine Anordnung
 433.92 MHz is the app's default; the Flippers must all use the same frequency	433,92 MHz ist die Standardfrequenz der App; alle Flipper müssen dieselbe Frequenz nutzen
 48 kHz is the broadcast standard; use 32 or 44.1 kHz only if your receiver needs it.	48 kHz ist der Rundfunkstandard; 32 oder 44,1 kHz nur, wenn dein Empfänger es braucht.
 #  i18n-de-2 batch 2 (machine translation, listed in unreviewed/de.txt)
@@ -5314,24 +5228,17 @@ Reads the rate, format and centre from the SigMF / BLUE / WAV header, else from 
 A notch at the recording's centre in front of the demodulator: the SDR's own DC spike / LO leakage does not reach the signal. The spectrum still shows the spike.	Eine Kerbe in der Mitte der Aufnahme vor dem Demodulator: der eigene DC-Spike des SDR bzw. das LO-Übersprechen erreicht das Signal nicht. Das Spektrum zeigt den Spike weiterhin.
 Hamlib CAT	Hamlib CAT
 Frequency and mode go to the rig over the serial port. Set a sound card id when adding the rig for IQ or a speaker tap; leave it empty for CAT-only (silence IQ).	Frequenz und Betriebsart gehen über den seriellen Anschluss an das Rig. Beim Hinzufügen des Rigs eine Soundkarten-ID für IQ oder einen Lautsprecherabgriff setzen; für reine CAT-Steuerung leer lassen (IQ bleibt stumm).
-Unified: the spectrum and waterfall stay on screen above the decoded views (F6 folds them)	Vereint: Spektrum und Wasserfall bleiben über den dekodierten Ansichten sichtbar (F6 klappt sie ein)
-Mono Pro	Mono Pro
 Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators	Drahtantennen entwerfen und modellieren: Vorlagen, Impedanz und SWR über ein Band, Strahlungsdiagramm, Optimierer, Rechner
 Adds USB transfer counts, bytes per second, stall restarts and frame times to the log.	Fügt dem Protokoll USB-Übertragungszähler, Bytes pro Sekunde, Neustarts bei Stillstand und Bildzeiten hinzu.
 This mode is too slow for this computer: samples are being dropped. Try a lower sample rate or a narrower mode.	Dieser Modus ist für diesen Computer zu langsam: Samples gehen verloren. Probiere eine niedrigere Samplerate oder einen schmaleren Modus.
 The receiver is running; the word follows the mode's lock	Der Empfänger läuft; das Wort folgt der Synchronisation des Modus
 A channel scan has the radio	Ein Kanalsuchlauf hat das Radio
 The receiver is stopped: press Start (Space)	Der Empfänger ist gestoppt: drücke Start (Leertaste)
-The listening frequency, to the hertz	Die Empfangsfrequenz, auf das Hertz genau
 The time, as set in Settings > Time display	Die Uhrzeit, wie unter Einstellungen > Zeitanzeige eingestellt
 Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording	Blindanalyse eines unbekannten digitalen Signals: markiere es im Spektrum (Identifizieren oder Umschalt+Ziehen) oder lade eine Aufnahme
 Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.	Wo ein Sender empfangen werden kann: vorausberechneter SNR auf der Karte aus Leistung, Frequenz, Zeit und dem nötigen SNR. Ohne Gelände.
 Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.	Deine eigenen Entschlüsselungsschlüssel für digitale Sprache (P25, NXDN). Ohne einen Schlüssel, den du hinzufügst, wird nichts entschlüsselt.
 Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see	Miss den Frequenzfehler (ppm) dieses Radios gegen einen UKW-Sender, einen ATSC-Pilot, einen Zeitzeichen-Träger oder durch Eintippen dessen, was du siehst
-Try the new layout: the spectrum and waterfall stay on screen above the decoded views	Probiere das neue Layout: Spektrum und Wasserfall bleiben über den dekodierten Ansichten sichtbar
-Fit panels to their content	Felder an ihren Inhalt anpassen
-The list on the right and the lower row take only the room they need: an empty row is hidden, a small plot moves beside the list, a list of a line or two becomes a strip over the spectrum. Off: the fixed sizes.	Die Liste rechts und die untere Reihe nehmen nur den Platz, den sie brauchen: Eine leere Reihe wird ausgeblendet, ein kleiner Plot rückt neben die Liste, eine Liste mit ein oder zwei Zeilen wird zu einem Streifen über dem Spektrum. Aus: die festen Größen.
-Mono Pro (OLED, amber)	Mono Pro (OLED, Bernstein)
 Controls (keys and mouse) ...	Steuerung (Tasten und Maus) ...
 What the mouse wheel, keys and extra mouse buttons do on the spectrum and waterfall: zoom, tune, pan, step size, shortcuts	Was das Mausrad, die Tasten und die zusätzlichen Maustasten im Spektrum und Wasserfall tun: zoomen, abstimmen, verschieben, Schrittweite, Tastenkürzel
 Adds USB transfer counts, bytes per second, stall detections and restarts and frame times to the log. For bug reports: switch it on, reproduce the problem, then Save bug report (Diagnostics).	Fügt dem Protokoll USB-Übertragungszähler, Bytes pro Sekunde, Stillstandserkennungen, Neustarts und Bildzeiten hinzu. Für Fehlerberichte: einschalten, Problem nachstellen, dann Fehlerbericht speichern (Diagnose).
@@ -5343,9 +5250,6 @@ Save power when hidden: always	Energie sparen, wenn verborgen: immer
 While the window is minimised or hidden: the spectrum and telemetry update a few times a second and scans wait. Decoding and audio go on.	Solange das Fenster minimiert oder verborgen ist: Spektrum und Telemetrie aktualisieren sich einige Male pro Sekunde, Suchläufe warten. Dekodierung und Audio laufen weiter.
 Fill the display, hiding the taskbar (F11 or Alt+Enter). The same shortcut leaves it.	Bildschirm füllen und die Taskleiste ausblenden (F11 oder Alt+Eingabe). Dieselbe Tastenkombination beendet es.
 This computer, the minimum requirements and which video and audio formats work here	Dieser Computer, die Mindestanforderungen und welche Video- und Audioformate hier funktionieren
-Record the radio signal (IQ)	Das Funksignal aufnehmen (IQ)
-How far the listening frequency is from the radio's centre frequency	Wie weit die Empfangsfrequenz von der Mittenfrequenz des Radios entfernt ist
-The bandwidth of the mode's channel filter (Reset this mode puts the default back)	Die Bandbreite des Kanalfilters des Modus (Diesen Modus zurücksetzen stellt den Standard wieder her)
 Ham voice	Amateurfunk-Sprache
 Click: tune	Klick: abstimmen
 Amateur voice by the IARU band plan of your region: lower sideband below 10 MHz, upper sideband above (60 m upper), FM for the 10 m, 6 m, 2 m and 70 cm segments. A click tunes the segment's calling or middle frequency and sets the demodulator and filter. The segments are the IARU plans; your country's plan can be narrower. 30 m has no voice; 11 m is CB, not amateur. The region follows your locator (Ham setup, receiver position or setup location); choose it by hand under Advanced. See docs/ham-voice.md.	Amateurfunk-Sprache nach dem IARU-Bandplan deiner Region: unteres Seitenband unter 10 MHz, oberes darüber (60 m oberes), FM für die Segmente 10 m, 6 m, 2 m und 70 cm. Ein Klick stimmt auf die Ruf- oder Mittenfrequenz des Segments ab und setzt Demodulator und Filter. Die Segmente sind die IARU-Pläne; der Plan deines Landes kann enger sein. 30 m hat keine Sprache; 11 m ist CB, nicht Amateurfunk. Die Region folgt deinem Locator (Ham-Einrichtung, Empfängerposition oder Standort der Einrichtung); wähle sie unter Erweitert von Hand. Siehe docs/ham-voice.md.
@@ -5362,7 +5266,6 @@ Detector: auto	Detektor: automatisch
 Synchronous	Synchron
 Sync upper only	Nur oberes Seitenband synchron
 Sync lower only	Nur unteres Seitenband synchron
-Use the 4.0 layout	Das Layout von 4.0 verwenden
 Auto from the band plan##gautom	Automatisch aus dem Bandplan##gautom
 Auto from the band plan	Automatisch aus dem Bandplan
 shortcuts	Tastenkürzel
@@ -5417,21 +5320,12 @@ Never|While receiving or recording|Always	Nie|Beim Empfangen oder Aufnehmen|Imme
 Rich Presence: tell Discord which mode you listen to. Off until you turn it on.	Rich Presence: Discord zeigt, welchen Modus du hörst. Aus, bis du es einschaltest.
 Show the frequency in Discord	Frequenz in Discord anzeigen
 Include the tuned frequency in the Discord status.	Die eingestellte Frequenz im Discord-Status angeben.
-Terminal, Instrument, Mono, Dev A (graphite) or Dev B (terminal green).	Terminal, Instrument, Mono, Dev A (Graphit) oder Dev B (Terminalgrün).
-Fewer menus: Listen, Decode, Record, Settings and Help, larger buttons, everything else under More. Off by default; nothing else changes.	Weniger Menüs: Hören, Dekodieren, Aufnehmen, Einstellungen und Hilfe, größere Schaltflächen, alles Weitere unter Mehr. Standardmäßig aus; sonst ändert sich nichts.
 Speak the interface (screen reader)	Oberfläche vorlesen (Bildschirmleser)
 Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Blinkende Anzeigen (die Sendelampe, die Peilung, die Führung) bleiben stattdessen ruhig.
 Dark (default), light, or black/white/yellow high contrast.	Dunkel (Standard), hell oder Hochkontrast in Schwarz, Weiß und Gelb.
-Replace the accent colour of the interface.	Die Akzentfarbe der Oberfläche ersetzen.
-Sidebar (default), Scope, Tiles, Faceplate and the Scope variants, Panel.	Seitenleiste (Standard), Scope, Kacheln, Frontplatte und die Scope-Varianten, Panel.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Pegel-, Verstärkungs- und S-Meter-Balken: Balken (Standard) oder Analoganzeigen, kleine Drehspulinstrumente mit Zeiger, Spitzenmarke und farbigen Zonen.
 Bars|Analogue dials	Balken|Analoganzeigen
-Spectrum and waterfall stay above the decoded views instead of separate tabs.	Spektrum und Wasserfall bleiben über den dekodierten Ansichten statt in eigenen Reitern.
-RX / TX / Ham / Scan buttons size	Größe der Tasten RX / TX / Ham / Scan
-Size of the big RX, TX, Ham and Scan buttons at the top. 1 is the default; smaller leaves more room.	Größe der großen Tasten RX, TX, Ham und Scan oben. 1 ist der Standard; kleiner schafft mehr Platz.
 Scale of all text and controls (also Ctrl+ and Ctrl-).	Maßstab aller Texte und Bedienelemente (auch Strg+ und Strg-).
-Clean (default), Current or Compact.	Aufgeräumt (Standard), Aktuell oder Kompakt.
-Back to the new interface, Sidebar layout, no touch mode, no docking. Also Ctrl+Shift+M and View > Restore the default view.	Zurück zur neuen Oberfläche, Seitenleisten-Layout, kein Touch-Modus, kein Andocken. Auch Strg+Umschalt+M und Ansicht > Standardansicht wiederherstellen.
 Big buttons, an on-screen keypad and a full-screen mode picker for tablets.	Große Tasten, eine Bildschirmtastatur und eine Modusauswahl im Vollbild für Tablets.
 Touch text size	Textgröße bei Touch
 Extra text scale of the touch interface.	Zusätzlicher Textmaßstab der Touch-Oberfläche.
@@ -6690,15 +6584,10 @@ Marks this memory as the priority channel (one at a time): it is looked at every
 Resume delay: how long after the squelch closes the scan stays before moving on.	Wiederaufnahmeverzögerung: wie lange der Lauf nach dem Schließen der Rauschsperre bleibt, bevor er weitergeht.
 Squelch is off: the scan will not stop.	Rauschsperre ist aus: der Lauf hält nicht an.
 FFT size: bins in the spectrum. More is finer but costs more CPU; Auto follows the sample rate.	FFT-Größe: Bins im Spektrum. Mehr ist feiner, kostet aber mehr CPU; Automatisch folgt der Abtastrate.
-averaging off	Mittelung aus
-averaging %.2f s	Mittelung %.2f s
 Time constant of the averaged spectrum line: longer is calmer	Zeitkonstante der gemittelten Spektrumlinie: länger ist ruhiger
-waterfall: max speed	Wasserfall: Höchstgeschwindigkeit
-waterfall: %g rows/s	Wasserfall: %g Zeilen/s
 max (a row a frame)	Maximum (eine Zeile pro Bild)
 %g rows/s (CW, fast)	%g Zeilen/s (CW, schnell)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Geschwindigkeit des Wasserfalls. Langsamere Zeilen bleiben länger im Bild; der Wasserfall-Eckknopf hat alle Raten, die Details und den Export.
-Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Aus: der Allgemeine Empfänger kehrt zum Layout von 3.9 zurück (der Reiter Hören). Derselbe Schalter ist in seinem Reiter Hören.
 Bookmarks	Lesezeichen
 Signals	Signale
 MORE  receiver details, history, memories, second mode	MEHR  Empfängerdetails, Verlauf, Speicher, zweiter Modus
@@ -6733,7 +6622,6 @@ Min	Min
 Bottom of the dB range (raises or lowers the trace on screen)	Unterer Rand des dB-Bereichs (hebt oder senkt die Linie auf dem Bildschirm)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	Spektrum- und Wasserfallbereiche am Rauschboden der Ansicht halten (erneut klicken, um das Folgen zu beenden; Min oder Max zu verschieben beendet es ebenfalls)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	Die Farben des Wasserfalls. Navy-Hitze (der Standard) und Blaugrün halten den Rauschboden dunkel mit seiner Textur; der automatische Bereich legt den Boden dorthin, wo jede Palette am besten lesbar ist.
-Reads the same with the common colour blindnesses	Liest sich bei den gängigen Farbenblindheiten gleich
 Start from	Beginnen bei
 Reset spectrum	Spektrum zurücksetzen
 Restore the default spectrum and waterfall levels and the usual half-and-half split (does not change panel layout)	Stellt die Standardpegel von Spektrum und Wasserfall und die übliche Hälfte-Hälfte-Teilung wieder her (ändert das Panel-Layout nicht)
@@ -7558,7 +7446,6 @@ Retrying connecting with server	Verbindung zum Server wird erneut versucht
 Map sharing paused while transmitting	Kartenfreigabe pausiert während des Sendens
 Send data to map server	Daten an den Kartenserver senden
 The map is at map.on-air.dev	Die Karte befindet sich unter map.on-air.dev
-Send decoded positions to the public map	Dekodierte Positionen an die öffentliche Karte senden
 connecting	verbindet
 retrying	versucht erneut
 Point antenna rotator	Antennenrotor ausrichten
@@ -8362,3 +8249,14 @@ Survey	Übersicht
 Schedule	Zeitplan
 Uses	Verwendet
 Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Klangeinstellungen (Alt+Auf / Alt+Ab: Lautstärke, Alt+M: stumm)
+Averaging	Mittelung
+Choose a mode (M)	Modus wählen (M)
+Hide the spectrum and waterfall (F6)	Spektrum und Wasserfall ausblenden (F6)
+Show the spectrum and waterfall (F6)	Spektrum und Wasserfall anzeigen (F6)
+Leave SimTX	SimTX verlassen
+Search: ft8, 1090, pager	Suche: ft8, 1090, pager
+Spectrum dB	Spektrum dB
+Waterfall dB	Wasserfall dB
+Tools	Werkzeuge
+The memory this program uses now	Der Speicher, den dieses Programm gerade belegt
+Back to the default interface: no workspace, no docking, no touch mode	Zurück zur Standardoberfläche: kein Workspace, kein Andocken, kein Touch-Modus

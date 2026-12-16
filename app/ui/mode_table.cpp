@@ -485,7 +485,7 @@ const char* const kGroupNames[kNumGroups] = {N_("TV"), N_("BROADCAST RADIO"), N_
 // a thin accent per group heading in the mode lists (UI only: nothing stores a group number). One family: every colour has the same OKLCH
 // lightness (0.77) and chroma 0.10, the hues about 26 degrees apart round the wheel so no two groups look alike (TV and Maritime, Aviation
 // and Weather, Cellular and Kris were near twins before 4.1); Plugins, General and Custom keep a low chroma. The Light theme turns them over
-// and darkens them for text (light_theme.cpp, row_tint.h), so the same table reads in both themes. 4.6 split the 17 groups into 35: the groups
+// and darkens them for text (light_theme.cpp), so the same table reads in both themes. 4.6 split the 17 groups into 35: the groups
 // of one family (the three HF ones, the five IoT ones ...) keep the family's colour with the hue moved a little and the lightness a touch.
 static_assert(kNumGroups == modegroups::kCount, "kNumGroups (app.h) must match modegroups::kCount (ui/mode_groups.h)");
 static constexpr ImU32 rgb(int r, int g, int b) { return IM_COL32(r, g, b, 255); }

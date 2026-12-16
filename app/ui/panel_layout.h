@@ -27,12 +27,7 @@ inline int gSectionTopFrame = -1;
 inline void subHeading(const char* text) {
     const bool first = gSectionTopFrame == ImGui::GetFrameCount() && std::fabs(ImGui::GetCursorPosY() - gSectionTopY) < 1.f;
     if (!first) ImGui::Dummy(ImVec2(0, 2 * gUi));
-    if (pal::dev()) { kit::sectionHeader(text); return; }
-    ImGui::AlignTextToFramePadding();
-    const ImVec2 p = ImGui::GetCursorScreenPos();
-    ImGui::TextDisabled("%s", text);
-    const float x0 = p.x + ImGui::CalcTextSize(text).x + 6 * gUi, x1 = p.x + ImGui::GetContentRegionAvail().x, y = p.y + ImGui::GetFrameHeight() * 0.5f;
-    if (x1 > x0 + 8 * gUi) ImGui::GetWindowDrawList()->AddLine(ImVec2(x0, y), ImVec2(x1, y), ImGui::GetColorU32(ImGuiCol_Separator), 1.f);
+    kit::sectionHeader(text);
 }
 
 // a row: the label in the label column (with its tooltip), then the control starts at the column; returns the width left for the control

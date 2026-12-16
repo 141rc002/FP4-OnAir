@@ -638,10 +638,10 @@ std::string recordTimeText(const App& a) {
 
 float recordButtonWidth(const App& a) {
     const std::string t = recordTimeText(a);
-    return ImGui::GetFrameHeight() + (t.empty() ? 0.f : ImGui::CalcTextSize(t.c_str()).x + 4 * gUi);
+    return std::floor(ImGui::GetFontSize() + 24 * gUi + ImGui::CalcTextSize(t.empty() ? tr("Record") : t.c_str()).x);
 }
 
-// The one record button, beside the volume in every mode. Idle: a red dot, a click opens what to record (the sound, the radio's samples, the
+// The one record button, beside the volume in every mode. Idle: a red dot and the word, a click opens what to record (the sound, the radio's samples, the
 // format); recording: a square with the time, a click stops it, a right click opens the same choices.
 void recordButton(App& a) {
     const std::string t = recordTimeText(a);
@@ -652,13 +652,14 @@ void recordButton(App& a) {
     const bool hit = ImGui::InvisibleButton("##recbtn", ImVec2(w, h));
     const bool hov = ImGui::IsItemHovered(), menu = ImGui::IsItemClicked(ImGuiMouseButton_Right);
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    if (hov) dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), ImGui::GetColorU32(ImGuiCol_FrameBgHovered, 0.6f), 3 * gUi);
-    const ImVec2 c(p.x + h * 0.5f, p.y + h * 0.5f);
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), on ? ImGui::GetColorU32(pal::onAirFill()) : ImGui::GetColorU32(hov ? ImGuiCol_ButtonHovered : ImGuiCol_Button));
+    dl->AddRect(p, ImVec2(p.x + w, p.y + h), ImGui::GetColorU32(ImGuiCol_Border));
+    const float r = std::floor(ImGui::GetFontSize() * 0.36f);
+    const ImVec2 c(std::floor(p.x + 9 * gUi + r), std::floor(p.y + h * 0.5f));
     const ImU32 red = ImGui::GetColorU32(pal::badRed());
-    if (on) {
-        dl->AddRectFilled(ImVec2(c.x - 4 * gUi, c.y - 4 * gUi), ImVec2(c.x + 4 * gUi, c.y + 4 * gUi), red);
-        dl->AddText(ImVec2(p.x + h, p.y + (h - ImGui::GetFontSize()) * 0.5f), red, t.c_str());
-    } else dl->AddCircleFilled(c, 4.5f * gUi, red);
+    if (on) dl->AddRectFilled(ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r), red);
+    else dl->AddCircleFilled(c, r, red);
+    dl->AddText(ImVec2(c.x + r + 6 * gUi, p.y + std::floor((h - ImGui::GetFontSize()) * 0.5f)), ImGui::GetColorU32(ImGuiCol_Text), on ? t.c_str() : tr("Record"));
     if (hit && on) {
         if (a.engine.recordingStats().active) a.engine.stopRecording();
         if (dect2::AudioRecorder::instance().active()) dect2::AudioRecorder::instance().stop();

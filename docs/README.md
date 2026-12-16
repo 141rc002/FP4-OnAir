@@ -204,15 +204,12 @@ The table below is the list of topic pages.
 |---|---|
 | [GENERAL-4.0.md](GENERAL-4.0.md) | The General receiver screen |
 | [WORKSPACE-4.0.md](WORKSPACE-4.0.md) | Workspace layout: blocks on a blank canvas |
-| [LAYOUT-4.0.md](LAYOUT-4.0.md) | Panels sized to their content |
 | [HAM-4.0.md](HAM-4.0.md) | Ham station screen: spots, callbook, activation and log tools |
 | [TX-4.0.md](TX-4.0.md) | Transmit parameters and screens |
 | [PROPAGATION-4.0.md](PROPAGATION-4.0.md) | Propagation calculator on ITU-R models |
 | [TRACKER-4.0.md](TRACKER-4.0.md) | Satellite tracker with a world map |
-| [MODELIST-4.0.md](MODELIST-4.0.md) | Mode list tint |
 | [WATERFALL-4.0.md](WATERFALL-4.0.md) | Waterfall and spectrum resolution (zoom FFT) |
 | [SETTINGS-4.0.md](SETTINGS-4.0.md) | Settings 4.0, key editor, profiles |
-| [UI-PREVIEW-4.0.md](UI-PREVIEW-4.0.md) | Hover previews of the looks |
 | [MENUS-5.3.md](MENUS-5.3.md) | Menus and windows | Which tool is in which menu, and the windows with tabs. |
 | [STATUSBAR-4.0.md](STATUSBAR-4.0.md) | Status bar and top bar |
 | [PLUGIN-MARKETPLACE-4.0.md](PLUGIN-MARKETPLACE-4.0.md) | Community plugin marketplace (plugins.on-air.dev) |
