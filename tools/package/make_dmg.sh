@@ -17,7 +17,10 @@ export MACOSX_DEPLOYMENT_TARGET
 FFMPEG_PREFIX=${FFMPEG_PREFIX:-$PWD/$BUILD/ffmpeg}
 [ -f "$FFMPEG_PREFIX/lib/libavcodec.dylib" ] || tools/package/build_ffmpeg.sh "$FFMPEG_PREFIX"
 GEN=""; command -v ninja >/dev/null 2>&1 && GEN="-G Ninja"   # Ninja: faster, and release.yml's compile parts need it (tools/ci_objs.py)
-cmake $GEN -S . -B $BUILD -DDECT2_PCH=OFF -DDECT2_FFMPEG_PREFIX="$FFMPEG_PREFIX" -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_TESTS=OFF -DDECT2_BUILD_APP=ON -DDECT2_HAVE_HAMLIB=ON -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DONAIR_VERSION="$VERSION" -DDECT2_WITH_TLS=ON -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"   # TLS: HTTPS for onair-server and the web.on-air.dev heartbeat; libssl/libcrypto are bundled by bundle_macos.py
+# Precompiled headers where the cache can share what was compiled with them (release.yml sets CCACHE_PCH_EXTSUM; tools/ci_pch_sum.py)
+PCH=OFF; [ -z "${CCACHE_PCH_EXTSUM:-}" ] || PCH=ON
+cmake $GEN -S . -B $BUILD -DDECT2_PCH=$PCH -DDECT2_FFMPEG_PREFIX="$FFMPEG_PREFIX" -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_TESTS=OFF -DDECT2_BUILD_APP=ON -DDECT2_HAVE_HAMLIB=ON -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DONAIR_VERSION="$VERSION" -DDECT2_WITH_TLS=ON -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"   # TLS: HTTPS for onair-server and the web.on-air.dev heartbeat; libssl/libcrypto are bundled by bundle_macos.py
+[ $PCH = OFF ] || python3 tools/ci_pch_sum.py --build-dir $BUILD --targets all
 [ -z "${ONAIR_PREBUILD_PART:-}" ] || exec tools/package/prebuild_part.sh $BUILD dect2 onair-server onair-extcap   # release.yml: one compile part only
 cmake --build $BUILD -j"$(sysctl -n hw.ncpu)" --target dect2 onair-server onair-extcap
 df -h .; du -sh $BUILD   # disk after the build (a full runner shows here)

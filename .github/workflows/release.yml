@@ -122,6 +122,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_COMPRESS: "true"
       CCACHE_COMPILERCHECK: content   # not the file date: it differs from runner to runner, and the package then compiled everything again
+      CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the parts and the package share (tools/ci_pch_sum.py)
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
     steps:
       - uses: actions/checkout@v7
@@ -155,6 +156,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_COMPRESS: "true"
       CCACHE_COMPILERCHECK: content   # not the file date: it differs from runner to runner, and the package then compiled everything again
+      CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the parts and the package share (tools/ci_pch_sum.py)
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
     steps:
       - uses: actions/checkout@v7
@@ -337,6 +339,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_COMPRESS: "true"
       CCACHE_COMPILERCHECK: content   # not the file date: it differs from runner to runner, and the package then compiled everything again
+      CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the parts and the package share (tools/ci_pch_sum.py)
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
@@ -366,6 +369,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_COMPRESS: "true"
       CCACHE_COMPILERCHECK: content   # not the file date: it differs from runner to runner, and the package then compiled everything again
+      CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the parts and the package share (tools/ci_pch_sum.py)
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
       HOMEBREW_NO_AUTO_UPDATE: "1"
     runs-on: ${{ matrix.os }}
@@ -457,6 +461,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_COMPRESS: "true"
       CCACHE_COMPILERCHECK: content   # not the file date: it differs from runner to runner, and the package then compiled everything again
+      CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the parts and the package share (tools/ci_pch_sum.py)
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
     steps:
       - uses: actions/checkout@v7
@@ -485,6 +490,7 @@ jobs:
       CCACHE_MAXSIZE: 2G
       CCACHE_COMPRESS: "true"
       CCACHE_COMPILERCHECK: content   # not the file date: it differs from runner to runner, and the package then compiled everything again
+      CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the parts and the package share (tools/ci_pch_sum.py)
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
     strategy:
       fail-fast: false   # the other architecture keeps building
