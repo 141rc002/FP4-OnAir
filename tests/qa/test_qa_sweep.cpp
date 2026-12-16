@@ -736,12 +736,13 @@ void procStats(double& rssMb, int& threads) {
 
 // Memory the program holds now, in MB, without what it gave back and the C library keeps for the next request (0: not known here).
 double heapInUseMb() {
-#if defined(__GLIBC__) && __GLIBC_PREREQ(2, 33)
+#ifdef __GLIBC__
+#if __GLIBC_PREREQ(2, 33)
     const struct mallinfo2 m = mallinfo2();
     return (double)(m.uordblks + m.hblkhd) / 1048576.0;
-#else
-    return 0;
 #endif
+#endif
+    return 0;
 }
 
 int switchTest(const std::vector<const Entry*>& sel) {
