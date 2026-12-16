@@ -42,9 +42,13 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <condition_variable>
 #include <cstring>
+#include <deque>
 #include <filesystem>
+#include <functional>
 #include <map>
+#include <mutex>
 #include <set>
 #include <string>
 #include <thread>
@@ -759,42 +763,86 @@ int switchTest(const std::vector<const Entry*>& sel) {
 }
 
 // ------------------------------------------------------------------ parent
-struct ChildResult { int status = 0; bool timedOut = false; std::string out; };
+struct ChildResult { int status = 0; bool timedOut = false; std::string out; double cpu = 0, wall = 0; };
+using EnvSet = std::vector<std::pair<std::string, std::string>>;   // variables for one child; an empty value takes the variable away
+extern "C" char** environ;
 
-ChildResult spawn(const std::vector<std::string>& args, double cpuLimit, double wallLimit) {
+// Runs jobs on n threads until all are done; a job may add more. The children of one mode run side by side with it: each is a process of its
+// own with its own file, so what a child reports does not depend on the order.
+struct JobPool {
+    std::mutex mu;
+    std::condition_variable cv;
+    std::deque<std::function<void()>> q;
+    int open = 0;   // queued or running
+    void add(std::function<void()> f) { { std::lock_guard<std::mutex> lk(mu); q.push_back(std::move(f)); open++; } cv.notify_all(); }
+    void run(int n) {
+        auto work = [this] {
+            std::unique_lock<std::mutex> lk(mu);
+            for (;;) {
+                cv.wait(lk, [this] { return !q.empty() || open == 0; });
+                if (q.empty()) return;
+                std::function<void()> f = std::move(q.front());
+                q.pop_front();
+                lk.unlock(); f(); lk.lock();
+                if (--open == 0) cv.notify_all();
+            }
+        };
+        std::vector<std::thread> th;
+        for (int i = 1; i < n; i++) th.emplace_back(work);
+        work();
+        for (auto& t : th) t.join();
+    }
+};
+
+ChildResult spawn(const std::vector<std::string>& args, double cpuLimit, double wallLimit, const EnvSet& env = {}) {
     ChildResult r;
+    // everything that allocates is made before the fork: other threads may be running
+    std::vector<std::string> es;
+    for (char** e = environ; *e; e++) {
+        const std::string v = *e, k = v.substr(0, v.find('='));
+        if (std::none_of(env.begin(), env.end(), [&](const auto& p) { return p.first == k; })) es.push_back(v);
+    }
+    for (const auto& p : env) if (!p.second.empty()) es.push_back(p.first + "=" + p.second);
+    std::vector<char*> ev, av;
+    for (auto& s : es) ev.push_back(const_cast<char*>(s.c_str()));
+    ev.push_back(nullptr);
+    for (auto& a : args) av.push_back(const_cast<char*>(a.c_str()));
+    av.push_back(nullptr);
+    const bool quiet = !getenv("QA_SWEEP_VERBOSE");
     int fd[2];
     if (pipe(fd) != 0) { r.status = -1; return r; }
+    fcntl(fd[0], F_SETFD, FD_CLOEXEC);
+    fcntl(fd[1], F_SETFD, FD_CLOEXEC);   // not for the children of the other threads; dup2 clears it for this one's
     const pid_t pid = fork();
     if (pid == 0) {
         dup2(fd[1], 1);
         close(fd[0]); close(fd[1]);
         const int dn = open("/dev/null", O_WRONLY);
-        if (dn >= 0 && !getenv("QA_SWEEP_VERBOSE")) dup2(dn, 2);
+        if (dn >= 0 && quiet) dup2(dn, 2);
         rlimit rl; rl.rlim_cur = (rlim_t)cpuLimit; rl.rlim_max = (rlim_t)cpuLimit + 5;
         setrlimit(RLIMIT_CPU, &rl);
-        std::vector<char*> av;
-        for (auto& a : args) av.push_back(const_cast<char*>(a.c_str()));
-        av.push_back(nullptr);
-        execv(av[0], av.data());
+        execve(av[0], av.data(), ev.data());
         _exit(127);
     }
     close(fd[1]);
     fcntl(fd[0], F_SETFL, O_NONBLOCK);
     const auto t0 = Clock::now();
     int st = 0;
+    rusage ru{};
     char buf[4096];
     for (;;) {
         ssize_t n;
         while ((n = read(fd[0], buf, sizeof buf)) > 0) r.out.append(buf, (size_t)n);
-        const pid_t w = waitpid(pid, &st, WNOHANG);
+        const pid_t w = wait4(pid, &st, WNOHANG, &ru);
         if (w == pid) break;
-        if (std::chrono::duration<double>(Clock::now() - t0).count() > wallLimit) { kill(pid, SIGKILL); waitpid(pid, &st, 0); r.timedOut = true; break; }
+        if (std::chrono::duration<double>(Clock::now() - t0).count() > wallLimit) { kill(pid, SIGKILL); wait4(pid, &st, 0, &ru); r.timedOut = true; break; }
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     ssize_t n;
     while ((n = read(fd[0], buf, sizeof buf)) > 0) r.out.append(buf, (size_t)n);
     close(fd[0]);
+    r.cpu = (double)(ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) + (double)(ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) * 1e-6;
+    r.wall = std::chrono::duration<double>(Clock::now() - t0).count();
     if (WIFSIGNALED(st)) r.status = 128 + WTERMSIG(st);
     else r.status = WEXITSTATUS(st);
     return r;
@@ -1006,6 +1054,42 @@ int main(int argc, char** argv) {
         if (e->id == "time") lens = {secs, 8, 150, 32};   // a minute code takes more than a minute: the second marker, then a whole frame
         double actual = e->rate;
         bool done = false;
+        bool txDone = false;
+        auto txRun = [&]() {
+            txDone = true;
+            const std::string pace = r.paced ? "1" : "", genT0 = getenv("QA_T0") ? getenv("QA_T0") : "";
+            // the transmitter (tx.ci16 from the last generator run), with its own silence as the baseline; when it decodes nothing in a short run,
+            // once more with 32 s (a keyboard mode's preamble and text take longer than a test signal's first frames)
+            for (int txTry = 0; txTry < 2 && r.txRate > 0; txTry++) {
+                const double s = txTry == 0 ? (r.secs > 0 ? r.secs : secs) : std::min(32.0, maxSamples / r.txRate);
+                if (txTry == 1) {
+                    if (r.tx.verdict != "FAIL" || s <= (r.secs > 0 ? r.secs : secs) + 0.5) break;
+                    char ss0[64]; snprintf(ss0, sizeof ss0, "%.3f", s);
+                    const ChildResult gt = spawn({self, "--gentx", e->id, ss0, tmpDir}, 600, 900, {{"QA_PACE", pace}, {"QA_T0", txT0}});
+                    const size_t p1 = gt.out.find("TXT0 ");
+                    if (p1 != std::string::npos) txT0 = std::to_string(atof(gt.out.c_str() + p1 + 5));
+                }
+                char rs[64], ss[64];
+                snprintf(rs, sizeof rs, "%.4f", r.txRate); snprintf(ss, sizeof ss, "%.3f", s);
+                // the transmitter's own silence is read only when the transmitter run decoded no block, as fast as it goes and with the
+                // generator's start time
+                auto txSilence = [&]() -> uint64_t {
+                    const ChildResult zr = spawn({self, "--run", e->id, rs, ss, tmpDir + "/txzero.ci16", "zero"}, std::max(300.0, s * 20), std::max(600.0, s * 30), {{"QA_PACE", ""}, {"QA_T0", genT0}});
+                    const size_t zp = zr.out.rfind('{');
+                    return zp == std::string::npos ? 0 : (uint64_t)jnum(zr.out.substr(zp), "res");
+                };
+                const ChildResult cr = spawn({self, "--run", e->id, rs, ss, tmpDir + "/tx.ci16", "tx"}, std::max(300.0, s * 20), std::max(600.0, s * 30), {{"QA_PACE", pace}, {"QA_T0", txT0}});
+                const size_t jp = cr.out.rfind('{');
+                if (cr.out.find("HANG ") != std::string::npos || cr.timedOut) r.tx.verdict = "HANG";
+                else if (cr.status != 0 || jp == std::string::npos) r.tx.verdict = cr.out.find("STARTFAIL") != std::string::npos ? "NOSTART" : "CRASH(" + std::to_string(cr.status) + ")";
+                else {
+                    const std::string j = cr.out.substr(jp);
+                    r.tx.good = (uint64_t)jnum(j, "good"); r.tx.res = (uint64_t)jnum(j, "res"); r.tx.locked = jnum(j, "locked") > 0;
+                    const uint64_t z = r.tx.good > 0 ? 0 : txSilence();
+                    r.tx.verdict = r.tx.good > 0 || r.tx.res > z + 16 ? "pass" : r.tx.locked && !needsDecode(r.id, r.stdMode) ? "lock" : "FAIL";
+                }
+            }
+        };
         for (size_t li = 0; li < lens.size(); li++) {
             const double want = lens[li];
             if (done) break;
@@ -1065,47 +1149,23 @@ int main(int argc, char** argv) {
                 r.resZero = jp == std::string::npos ? 0 : (uint64_t)jnum(zr.out.substr(jp), "res");
             };
             r.resZero = 0;
-            double newRate = 0; std::string newT0, rateDir = tmpDir + "/rate";
-            for (int c = 0; c < kNC; c++) {
-                if (c == 1) {
-                    if (r.c[0].good == 0) silence();
-                    r.byRes = r.c[0].good == 0 && r.c[0].res > r.resZero + 16;
-                }
-                if (c > 0 && r.m(0) == 0 && !r.c[0].locked) break;   // nothing in the clean run: the others say nothing more
-                std::string runFile = tmpDir + "/" + kConds[c] + ".ci16", savedT0;
-                double runRate = actual;
-                const char* oldT0 = getenv("QA_T0"); if (oldT0) savedT0 = oldT0;
-                if (c == kCRate) {   // a non-default sample rate: the generator again at 1.37 x the rate, the radio's own noise over the whole new band
-                    std::filesystem::create_directories(rateDir);
-                    char rq[64]; snprintf(rq, sizeof rq, "%.4f", actual * kRateMul);
-                    setenv("QA_NOTX", "1", 1);
-                    const ChildResult g2 = spawn({self, "--gen", e->id, rq, ss, sn, rateDir}, 600, 900);
-                    unsetenv("QA_NOTX");
-                    const size_t rp2 = g2.out.find("RATE ");
-                    if (g2.status != 0 || rp2 == std::string::npos) { r.c[c].verdict = g2.timedOut ? "HANG" : "NOGEN2"; newRate = 0; continue; }
-                    newRate = atof(g2.out.c_str() + rp2 + 5);
-                    const size_t p0 = g2.out.find("T0 ");
-                    newT0 = (p0 != std::string::npos && (p0 == 0 || g2.out[p0 - 1] == '\n')) ? std::to_string(atof(g2.out.c_str() + p0 + 3)) : "";
-                }
-                if (c >= kCRate) {   // the rate run's files: the clean one, +2 kHz / +50 ppm, noise only
-                    if (newRate <= 0) continue;
-                    runRate = newRate;
-                    runFile = rateDir + "/" + (c == kCRate ? "clean" : c == 6 ? "pos" : "noise") + ".ci16";
-                    if (!newT0.empty()) setenv("QA_T0", newT0.c_str(), 1);
-                }
-                char rsc[64]; snprintf(rsc, sizeof rsc, "%.4f", runRate);
-                const ChildResult cr = spawn({self, "--run", e->id, rsc, ss, runFile, kConds[c]}, std::max(300.0, s * 20), std::max(600.0, s * 30));
-                if (c >= kCRate) { if (oldT0) setenv("QA_T0", savedT0.c_str(), 1); else unsetenv("QA_T0"); if (c == kNC - 1) { std::error_code ec2; std::filesystem::remove_all(rateDir, ec2); } }
+            const double cpuLim = std::max(300.0, s * 20), wallLim = std::max(600.0, s * 30);
+            auto take = [&](int c, const ChildResult& cr) {   // what a child printed, into its condition
                 CondRes& cc = r.c[c];
                 const size_t jp = cr.out.rfind('{');
-                const size_t hp = cr.out.find("HANG ");
-                if (hp != std::string::npos) { cc.verdict = "HANG"; r.life = "hang: " + cr.out.substr(hp + 5, cr.out.find('\n', hp) - hp - 5); continue; }
-                if (cr.timedOut) { cc.verdict = "HANG"; continue; }
-                if (cr.status != 0 || jp == std::string::npos) { cc.verdict = cr.out.find("STARTFAIL") != std::string::npos ? "NOSTART" : "CRASH(" + std::to_string(cr.status) + ")"; continue; }
+                if (cr.out.find("HANG ") != std::string::npos || cr.timedOut) { cc.verdict = "HANG"; return; }
+                if (cr.status != 0 || jp == std::string::npos) { cc.verdict = cr.out.find("STARTFAIL") != std::string::npos ? "NOSTART" : "CRASH(" + std::to_string(cr.status) + ")"; return; }
                 const std::string j = cr.out.substr(jp);
                 cc.good = (uint64_t)jnum(j, "good"); cc.bad = (uint64_t)jnum(j, "bad"); cc.locked = jnum(j, "locked") > 0; cc.first = jnum(j, "first", -1); cc.proc = jnum(j, "processed"); cc.res = (uint64_t)jnum(j, "res");
                 if (c == 0) { r.cost = jnum(j, "cost"); r.life = jstrv(j, "life"); }
-            }
+            };
+            const ChildResult clean = spawn({self, "--run", e->id, rs, ss, tmpDir + "/clean.ci16", kConds[0]}, cpuLim, wallLim);
+            take(0, clean);
+            { const size_t hp = clean.out.find("HANG "); if (hp != std::string::npos) r.life = "hang: " + clean.out.substr(hp + 5, clean.out.find('\n', hp) - hp - 5); }
+            if (r.c[0].good == 0) silence();
+            r.byRes = r.c[0].good == 0 && r.c[0].res > r.resZero + 16;
+            // Whether this length will do depends on the clean run alone, so it is settled before the other conditions run: they used to run at
+            // every length and were thrown away with it.
             // a clean run with only a few blocks is too short to judge the other conditions by: the next length (unless this was the last)
             // (a lock with a few blocks is not enough either: PMR446's calls end after its 3 s, so +-2 kHz was judged on calls cut by the file end)
             // or one whose first block came late (in the last quarter of the signal): an offset or noise delays the lock and the other conditions
@@ -1116,48 +1176,41 @@ int main(int argc, char** argv) {
             // a mode that must decode: a lock without a checked block does not end the tries while a longer one is left
             const bool lockNoDecode = needsDecode(e->id, e->stdMode) && r.c[0].good == 0 && r.c[0].locked && li + 2 < lens.size() && maxSamples / rr > s + 0.5;
             if (((r.c[0].good > 0 && !few) || r.byRes || (r.c[0].locked && r.c[0].good == 0) || r.c[0].verdict != "-") && !lockShort && !lockNoDecode) done = true;   // a lock alone ends it only for a mode that counts no blocks
-            if (!done && !paced) for (auto& c : r.c) c = CondRes();   // the next try starts afresh
-        }
-        // the transmitter (tx.ci16 from the last generator run), with its own silence as the baseline; when it decodes nothing in a short run,
-        // once more with 32 s (a keyboard mode's preamble and text take longer than a test signal's first frames)
-        for (int txTry = 0; txTry < 2 && r.txRate > 0; txTry++) {
-            const double s = txTry == 0 ? (r.secs > 0 ? r.secs : secs) : std::min(32.0, maxSamples / r.txRate);
-            if (txTry == 1) {
-                if (r.tx.verdict != "FAIL" || s <= (r.secs > 0 ? r.secs : secs) + 0.5) break;
-                char ss0[64]; snprintf(ss0, sizeof ss0, "%.3f", s);
-                const ChildResult gt = spawn({self, "--gentx", e->id, ss0, tmpDir}, 600, 900);
-                const size_t p1 = gt.out.find("TXT0 ");
-                if (p1 != std::string::npos) txT0 = std::to_string(atof(gt.out.c_str() + p1 + 5));
+            if (!done && !paced) { for (auto& c : r.c) c = CondRes(); continue; }   // the next try starts afresh
+            // The other conditions side by side, on the two processors the test has (PROCESSORS 2): as many at once as the clean run left room
+            // for. One that keeps its processors busy runs alone or in twos; a real-time try mostly waits for its samples.
+            const double load = clean.wall > 0 ? std::max(0.05, clean.cpu / clean.wall) : 2.0;
+            const int width = std::max(1, std::min(6, (int)(2.0 / load)));
+            JobPool pool;
+            double newRate = 0; std::string newT0;
+            const std::string rateDir = tmpDir + "/rate";
+            if (r.m(0) > 0 || r.c[0].locked) {   // else nothing in the clean run: the others say nothing more
+                for (int c = 1; c < kCRate; c++)
+                    pool.add([&, c] { take(c, spawn({self, "--run", e->id, rs, ss, tmpDir + "/" + kConds[c] + ".ci16", kConds[c]}, cpuLim, wallLim)); });
+                pool.add([&] {   // a non-default sample rate: the generator again at 1.37 x the rate, the radio's own noise over the whole new band
+                    std::filesystem::create_directories(rateDir);
+                    char rq[64]; snprintf(rq, sizeof rq, "%.4f", actual * kRateMul);
+                    const ChildResult g2 = spawn({self, "--gen", e->id, rq, ss, sn, rateDir}, 600, 900, {{"QA_NOTX", "1"}});
+                    const size_t rp2 = g2.out.find("RATE ");
+                    if (g2.status != 0 || rp2 == std::string::npos) { r.c[kCRate].verdict = g2.timedOut ? "HANG" : "NOGEN2"; return; }
+                    newRate = atof(g2.out.c_str() + rp2 + 5);
+                    if (newRate <= 0) return;
+                    const size_t p0 = g2.out.find("T0 ");
+                    newT0 = (p0 != std::string::npos && (p0 == 0 || g2.out[p0 - 1] == '\n')) ? std::to_string(atof(g2.out.c_str() + p0 + 3)) : "";
+                    for (int c = kCRate; c < kNC; c++)   // the clean file of the new rate, +2 kHz / +50 ppm, noise only
+                        pool.add([&, c] {
+                            char rsc[64]; snprintf(rsc, sizeof rsc, "%.4f", newRate);
+                            EnvSet env;
+                            if (!newT0.empty()) env.push_back({"QA_T0", newT0});
+                            take(c, spawn({self, "--run", e->id, rsc, ss, rateDir + "/" + (c == kCRate ? "clean" : c == 6 ? "pos" : "noise") + ".ci16", kConds[c]}, cpuLim, wallLim, env));
+                        });
+                });
             }
-            char rs[64], ss[64];
-            snprintf(rs, sizeof rs, "%.4f", r.txRate); snprintf(ss, sizeof ss, "%.3f", s);
-            // the transmitter's own silence is read only when the transmitter run decoded no block: run after it, and only then, with the
-            // environment it had before (QA_PACE off, QA_T0 as the generator left it)
-            const char* t0Gen = getenv("QA_T0");
-            const std::string t0Saved = t0Gen ? t0Gen : "";
-            const bool t0Had = t0Gen != nullptr;
-            auto txSilence = [&]() -> uint64_t {
-                if (t0Had) setenv("QA_T0", t0Saved.c_str(), 1); else unsetenv("QA_T0");
-                unsetenv("QA_PACE");
-                const ChildResult zr = spawn({self, "--run", e->id, rs, ss, tmpDir + "/txzero.ci16", "zero"}, std::max(300.0, s * 20), std::max(600.0, s * 30));
-                if (r.paced) setenv("QA_PACE", "1", 1);
-                const size_t zp = zr.out.rfind('{');
-                return zp == std::string::npos ? 0 : (uint64_t)jnum(zr.out.substr(zp), "res");
-            };
-            unsetenv("QA_PACE");
-            if (r.paced) setenv("QA_PACE", "1", 1);
-            if (!txT0.empty()) setenv("QA_T0", txT0.c_str(), 1); else unsetenv("QA_T0");
-            const ChildResult cr = spawn({self, "--run", e->id, rs, ss, tmpDir + "/tx.ci16", "tx"}, std::max(300.0, s * 20), std::max(600.0, s * 30));
-            const size_t jp = cr.out.rfind('{');
-            if (cr.out.find("HANG ") != std::string::npos || cr.timedOut) r.tx.verdict = "HANG";
-            else if (cr.status != 0 || jp == std::string::npos) r.tx.verdict = cr.out.find("STARTFAIL") != std::string::npos ? "NOSTART" : "CRASH(" + std::to_string(cr.status) + ")";
-            else {
-                const std::string j = cr.out.substr(jp);
-                r.tx.good = (uint64_t)jnum(j, "good"); r.tx.res = (uint64_t)jnum(j, "res"); r.tx.locked = jnum(j, "locked") > 0;
-                const uint64_t z = r.tx.good > 0 ? 0 : txSilence();
-                r.tx.verdict = r.tx.good > 0 || r.tx.res > z + 16 ? "pass" : r.tx.locked && !needsDecode(r.id, r.stdMode) ? "lock" : "FAIL";
-            }
+            pool.add(txRun);
+            pool.run(width);
+            { std::error_code ec2; std::filesystem::remove_all(rateDir, ec2); }
         }
+        if (!txDone) txRun();   // no test signal, or nothing decoded: the transmitter alone
         unsetenv("QA_PACE");
         for (const char* c : kConds) std::filesystem::remove(tmpDir + "/" + c + ".ci16");
         for (const char* c : {"zero", "tx", "txzero"}) std::filesystem::remove(tmpDir + "/" + std::string(c) + ".ci16");
