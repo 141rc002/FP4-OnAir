@@ -16,6 +16,10 @@ set(_onair_pch_default ON)
 if(CMAKE_CXX_COMPILER_LAUNCHER OR EMSCRIPTEN OR ANDROID OR IOS)
   set(_onair_pch_default OFF)
 endif()
+# The Linux CI: ccache hashes a checksum of the header's contents (tools/ci_pch_sum.py) in place of the .gch, so the objects are shared
+if(CMAKE_CXX_COMPILER_LAUNCHER AND "$ENV{CCACHE_PCH_EXTSUM}" AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT EMSCRIPTEN AND NOT ANDROID)
+  set(_onair_pch_default ON)
+endif()
 if(DECT2_CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
   find_program(DECT2_CCACHE_PROGRAM ccache)
   if(DECT2_CCACHE_PROGRAM)
@@ -26,7 +30,7 @@ if(DECT2_CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
   endif()
 endif()
 # Precompiled headers (cmake/onair_pch.h) for the big C++ targets: a faster build from nothing, on by default.
-# Off for the web, Android and iPhone builds, and where a compiler launcher is given on the command line (the CI): GCC's .gch is not
+# Off for the web, Android and iPhone builds, and where a compiler launcher is given on the command line (the CI, but see above): GCC's .gch is not
 # byte-identical from one build to the next and ccache hashes it, so with a PCH every CI run would miss the shared warm cache, which saves
 # far more than a PCH (docs/CI-FAST.md, 5.0).
 option(DECT2_PCH "Precompiled headers for dect2core, dect2 and imgui (see cmake/onair_pch.h)" ${_onair_pch_default})

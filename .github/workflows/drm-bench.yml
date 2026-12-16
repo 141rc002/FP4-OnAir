@@ -19,6 +19,7 @@ env:
   CCACHE_BASEDIR: ${{ github.workspace }}
   CCACHE_MAXSIZE: 2G
   CCACHE_COMPILERCHECK: content
+  CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the cache can share (Linux; tools/ci_pch_sum.py)
   CCACHE_COMPRESS: "true"
   CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
 jobs:
@@ -39,6 +40,7 @@ jobs:
       - name: Build drmtool
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=OFF -DDECT2_BUILD_TESTS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld
+          python3 tools/ci_pch_sum.py --build-dir build --targets all
           cmake --build build -j 4 --target drmtool
           mkdir -p bin && cp build/drmtool bin/drmtool-new
       - name: Build the comparison ref
@@ -53,6 +55,7 @@ jobs:
             printf 'add_executable(drmtool tools/drmtool.cpp)\ntarget_link_libraries(drmtool PRIVATE dect2core)\n' >> CMakeLists.txt
           fi
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=OFF -DDECT2_BUILD_TESTS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld
+          python3 tools/ci_pch_sum.py --build-dir build --targets all
           cmake --build build -j 4 --target drmtool
           cp build/drmtool "$GITHUB_WORKSPACE/bin/drmtool-ref"
       - uses: actions/upload-artifact@v7
