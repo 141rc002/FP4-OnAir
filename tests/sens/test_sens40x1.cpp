@@ -227,19 +227,28 @@ NdbResult ndbTrial(int path, double snrDb, double cfoHz, double ppm, double secs
     rx.setWeakSignalPath(path >= 1);
     rx.setIdentFolding(path >= 2);
     const size_t total = (size_t)(secs * rate);
+    NdbTelemetry t;
+    std::string heard;   // each new ident with the time and the key's contrast, for the message of a wrong one
+    size_t known = 0;
     for (size_t o = 0; o < total; o += buf.size()) {
         const size_t n = std::min(buf.size(), total - o);
         g.generate(buf.data(), n);
         for (size_t i = 0; i < n; i++) buf[i] = (noiseOnly ? cf32(0, 0) : buf[i]) + cf32(N(rng), N(rng));
         rx.feed(buf.data(), n);
+        rx.telemetry(t, 0);
+        if (t.history.size() != known) {
+            known = t.history.size();
+            char at[96];
+            snprintf(at, sizeof at, " [%.0f s, %.1f dB, '%s']", (double)(o + n) / rate, t.snrDb, t.text.size() > 40 ? t.text.substr(t.text.size() - 40).c_str() : t.text.c_str());
+            heard += " " + t.history.back() + at;
+        }
     }
-    NdbTelemetry t;
-    rx.telemetry(t, 0);
     auto isRot = [](const std::string& w) { return w == "BND" || w == "NDB" || w == "DBN"; };
     NdbResult r;
     r.ok = isRot(t.ident);
     // a part of the ident ("ND", "B") is incomplete, not wrong: wrong is a word that is not in the repeated ident
     for (const auto& h : t.history) if (std::string("BNDBND").find(h) == std::string::npos) { r.wrong++; r.words += " " + h; }
+    if (r.wrong) r.words += " (seed " + std::to_string(seed) + ", path " + std::to_string(path) + ":" + heard + ")";
     if (path == 2 && getenv("ONAIR_X1_VERBOSE") && !r.ok)
         printf("    ndb fold %.1f dB: period %.2f s, z %.1f, quality %.1f, text '%s', ident '%s'\n", snrDb, t.foldPeriodSec, t.foldZ, t.foldQuality, t.foldText.c_str(), t.ident.c_str());
     return r;
