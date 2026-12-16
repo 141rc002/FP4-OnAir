@@ -61,6 +61,10 @@ constexpr double kToneSyncMin = 0.52, kToneSyncSlope = 0.025;   // tone correlat
 constexpr double kToneMaxOffset = 0.4;       // rad/sample (3 kHz at 48 kHz): beyond it the channel filter's edge is in the upper tone
 
 constexpr int kFirstBatchValid = 10;           // of the 16 words of the first batch after a searched sync, at least this many valid
+// or, for a weak signal read by its tones: this many valid plus softly repaired words, with tones this clear on average (noise: 0.5). At the same
+// rate of false batches it keeps 93 % of those at Eb/N0 5.7 dB, where 10 valid words keep 58 %.
+constexpr int kProvenSum = 17;
+constexpr double kProvenTone = 0.60;
 constexpr float kDoubtText = 1.5f;             // message words (FLEX vectors too): any of the least reliable bits (a wrong one only damages a text)
 constexpr float kDoubt = 0.6f;                // soft repair: only bits nearer the decision threshold than 0.6 of the outer amplitude may be overruled
 
@@ -130,6 +134,15 @@ uint32_t chaseWord(uint32_t w, const float* rel, float doubt, int maxErr = 4) {
         bestM = m; bestW = w ^ flip;
     }
     return bestW;
+}
+
+// a code word the plain or the soft repair accepts without overruling a bit of a reliability from kDoubt up
+bool softValid(uint32_t w, const float* rel) {
+    const pager::Fixed f = pager::correctWord(chaseWord(w, rel, kDoubt));
+    if (!f.ok) return false;
+    const uint32_t e = w ^ pager::encodeWord(f.data);
+    for (int k = 0; k < 32; k++) if ((e & (1u << (31 - k))) && rel[k] >= kDoubt) return false;
+    return true;
 }
 
 struct Hit {
@@ -249,7 +262,11 @@ struct PagerReceiver::Impl {
     float wordRel[32] = {};                // the reliability of each bit of curWord, relative to the outer amplitude
     bool firstBatch = false;               // the batch after a searched sync: held until enough of its words are valid
     uint32_t held[16] = {};
-    int heldValid = 0;
+    // of the batch being read: words valid by the hard decisions alone (the soft repair makes noise look valid too), words softValid() accepts, and
+    // the sum of the bits' reliabilities
+    int heldValid = 0, heldSoft = 0;
+    double heldRel = 0;
+    bool provenBatch() const { return heldValid >= kFirstBatchValid || (toneOk && heldRel >= kProvenTone * 512 && heldValid + heldSoft >= kProvenSum); }
     std::vector<float> fr[4];              // FLEX: the same for every bit of the phases in fb
     // FLEX
     int stage = 0, cnt = 0; uint32_t acc = 0;
@@ -780,7 +797,7 @@ struct PagerReceiver::Impl {
         tel.cfoHz = m * kWork / (2 * kPi) + afcHz;
         parser.reset();
         wi = bi = 0; curWord = 0; inSync = false;
-        firstBatch = true; heldValid = 0;
+        firstBatch = true; heldValid = heldSoft = 0; heldRel = 0;
         stage = 0; cnt = 0; acc = 0;
         lockStart = cur;
         if (h < 3) {
@@ -850,9 +867,15 @@ struct PagerReceiver::Impl {
             const bool good = parser.ok + parser.fixed > 0;
             if (good) { addCounts(speed, parser.ok, parser.fixed, parser.failed); heard(speed); }
             parser.ok = parser.fixed = parser.failed = 0;
-            if (popcount32(curWord ^ pager::kPocsagSync) <= 4 && good) { inSync = false; wi = 0; }
+            // a sync word in its place after a batch that proved itself may have more wrong bits than one that stands alone
+            if (popcount32(curWord ^ pager::kPocsagSync) <= (provenBatch() ? 7 : 4) && good) { inSync = false; wi = 0; heldValid = heldSoft = 0; heldRel = 0; }
             else { parser.flush(tmp); emit(tmp, speed, false); locked = false; lockH = -1; lastLockEnd = cur; }
         } else {
+            if (pager::correctWord(curWord).ok) heldValid++;
+            if (toneOk) {
+                if (softValid(curWord, wordRel)) heldSoft++;
+                for (float r : wordRel) heldRel += r;
+            }
             uint32_t wd = chaseWord(curWord, wordRel, kDoubtText);
             // a soft repair may complete a message or an idle word, never start a page: a wrong address is a page that was never sent
             if (wd != curWord && pager::pocsagClassify(wd).kind == pager::PocsagWord::Address) wd = curWord;
@@ -860,11 +883,10 @@ struct PagerReceiver::Impl {
                 // The batch after a sync the search found is held back until it proves itself: a sync in noise is rare but the BCH repair
                 // accepts a quarter of random words, which made pages out of nothing. A real batch has most of its words valid.
                 held[wi] = wd;
-                if (pager::correctWord(curWord).ok) heldValid++;   // the hard decisions alone: the soft repair makes noise look valid too
                 if (++wi < 16) return;
                 inSync = true;
                 firstBatch = false;
-                if (heldValid < kFirstBatchValid) { parser.reset(); parser.ok = parser.fixed = parser.failed = 0; locked = false; lockH = -1; return; }
+                if (!provenBatch()) { parser.reset(); parser.ok = parser.fixed = parser.failed = 0; locked = false; lockH = -1; return; }
                 for (int k = 0; k < 16; k++) { parser.word(held[k], k, tmp); if (!tmp.empty()) emit(tmp, speed, false); }
                 return;
             }
