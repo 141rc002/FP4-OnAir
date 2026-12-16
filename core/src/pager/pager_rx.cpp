@@ -50,6 +50,10 @@ constexpr double kAfcOn = 1500, kAfcOff = 700;   // Hz: the coarse AFC takes ove
 constexpr int kVar = 5, kNomVar = 2;
 constexpr double kVarGain = 1.05;             // the nominal period keeps the lock unless another one matches this much better (1.5 % of baud error: about 9 %)
 constexpr double kScale[kVar] = {0.98, 0.99, 1.0, 1.01, 1.02};
+constexpr double kCleanTs = 0.98;             // a sync word whose tones match this well (above about 10 dB): its period estimate is believed as it is
+constexpr double kSlowTail = 0.4;             // symbols the search goes on for the longer periods: their match peaks after the nominal window has closed
+constexpr double kPeriodGain = 1e-4;          // per symbol: the timing loop's correction of an estimated period (the estimate is good to about 0.2 %)
+constexpr double kPeriodMax = 0.01;
 constexpr int kSyncMism = 5;                 // POCSAG sync candidates: up to this many wrong bits of 32 (2 without tone detection), then the tone check decides
 constexpr double kToneSyncMin = 0.52, kToneSyncSlope = 0.025;   // tone correlation a candidate with more than 2 wrong bits needs: min + slope * wrong bits
 constexpr double kToneMaxOffset = 0.4;       // rad/sample (3 kHz at 48 kHz): beyond it the channel filter's edge is in the upper tone
@@ -214,7 +218,7 @@ struct PagerReceiver::Impl {
     Pat flexPat[kVar];                     // FLEX sync 1 (1600 baud)
     double lockScale = 1;                  // the symbol period variant of this lock
     // peak search
-    int peakH = -1; int hold = 0;
+    int peakH = -1; int hold = 0, tail = 0;
     Hit best[kVar];                        // per symbol period variant: its hit and the largest soft score it reached
     double top[kVar] = {};
     // lock
@@ -223,6 +227,7 @@ struct PagerReceiver::Impl {
     int pol = 1;
     double m = 0, amp = 1;                 // symbol centre (carrier offset) and outer amplitude, rad/sample
     double tNext = 0, sps = 0; int w = 0, delta = 1;
+    double periodFix = 0;                  // correction of sps by the timing loop, as a fraction (0 for a transmitter at the nominal period)
     bool rebased = false;
     int speed = 0;
     // POCSAG
@@ -316,7 +321,7 @@ struct PagerReceiver::Impl {
         toneChips = toneChipsOn.load();
         std::fill(ring.begin(), ring.end(), 0.0);
         blkPow = 0; blkN = 0; noiseFloor = 0; snrEma = 0; sigHold = 0; haveFloor = false;
-        peakH = -1; locked = false; lockH = -1; hold = 0;
+        peakH = -1; locked = false; lockH = -1; hold = tail = 0;
         parser.reset();
         parser.combine = combineOn.load();
         {
@@ -592,6 +597,7 @@ struct PagerReceiver::Impl {
             code = (code << 1) | ((pl > 0 ? xv < mean : xv > mean) ? 1u : 0u);
         }
         if (!pager::flexModeForCode((uint16_t)code, 3)) return r;
+        r.ts = toneSync(P, pager::kFlexMarker, pl, cur, mean, score);
         r.ok = true; r.score = score; r.mean = mean; r.pol = pl; r.code = (uint16_t)code; r.at = cur; r.var = vr;
         return r;
     }
@@ -603,32 +609,46 @@ struct PagerReceiver::Impl {
         if (!b.ok || hitKey(c, h) > hitKey(b, h)) b = c;
         top[c.var] = std::max(top[c.var], c.score);
     }
-    // The symbol period of this transmitter: the nominal one unless another matches clearly better. The score falls in proportion to the
-    // period error, so the two neighbours of the best variant give the period between them.
+    // The symbol period between the variants: the score falls in proportion to the period error, so the two neighbours of the best variant
+    // give the period between them.
+    double between(int b) const {
+        const int c = std::max(1, std::min(kVar - 2, b));   // at the end of the range: from the variant inside it
+        if (!best[c - 1].ok || !best[c].ok || !best[c + 1].ok) return kScale[b];
+        const double fall = top[c] - std::min(top[c - 1], top[c + 1]);
+        return fall > 0 ? kScale[c] + 0.01 * std::max(-1.0, std::min(1.0, 0.5 * (top[c + 1] - top[c - 1]) / fall)) : kScale[b];
+    }
+    // The symbol period of this transmitter. A clean sync word: the best match. In noise: the nominal one unless another matches clearly better.
     Hit pickVariant() const {
         int b = kNomVar;
-        double least = best[kNomVar].ok ? top[kNomVar] * kVarGain : 0.0;
+        bool clean = false;
+        for (const Hit& c : best) clean = clean || (c.ok && c.ts >= kCleanTs);
+        double least = best[kNomVar].ok ? top[kNomVar] * (clean ? 1.0 : kVarGain) : 0.0;
         for (int k = 0; k < kVar; k++)
             if (k != kNomVar && best[k].ok && top[k] > least) { least = top[k]; b = k; }
         Hit r = best[b];
-        r.scale = kScale[b];
-        const int c = std::max(1, std::min(kVar - 2, b));   // at the end of the range: from the variant inside it
-        if (b != kNomVar && best[c - 1].ok && best[c].ok && best[c + 1].ok) {
-            const double fall = top[c] - std::min(top[c - 1], top[c + 1]);
-            if (fall > 0) r.scale = kScale[c] + 0.01 * std::max(-1.0, std::min(1.0, 0.5 * (top[c + 1] - top[c - 1]) / fall));
-        }
+        r.scale = clean || b != kNomVar ? between(b) : 1.0;
         return r;
     }
 
+    void lockOnBest() { const int h = peakH; peakH = -1; startLock(h, pickVariant()); }
+
     void step() {
         if (locked) { advance(); return; }
+        if (peakH >= 0 && hold <= 0) {
+            for (int vr = kNomVar + 1; vr < kVar; vr++) keep(evalPocsag(peakH, vr), peakH);
+            if (--tail <= 0) lockOnBest();
+            return;
+        }
         if (peakH >= 0) {
             for (int vr = 0; vr < kVar; vr++) {
                 const Hit c = peakH == 3 ? evalFlex(vr) : evalPocsag(peakH, vr);
                 if (c.ok && vr == kNomVar && !best[kNomVar].ok) hold = holdFor(peakH);   // the nominal period gets its whole search window
                 keep(c, peakH);
             }
-            if (--hold <= 0) { const int hh = peakH; peakH = -1; startLock(hh, pickVariant()); }
+            if (--hold <= 0) {
+                tail = peakH == 3 ? 0 : (int)std::ceil(pat[peakH][kNomVar].sps * kSlowTail);   // FLEX starts its search at any of the periods
+                if (tail <= 0) lockOnBest();
+            }
             return;
         }
         if (cur < 4000) return;
@@ -757,6 +777,7 @@ struct PagerReceiver::Impl {
             sps = 30 * lockScale; w = (int)std::lround(sps);
         }
         delta = std::max(1, (int)std::lround(sps / 4));
+        periodFix = 0;
         tNext = (double)hit.at + sps;
     }
 
@@ -782,11 +803,12 @@ struct PagerReceiver::Impl {
             xDisc = xd;
             const double e = (std::fabs(v(idx + delta, w) - m) - std::fabs(v(idx - delta, w) - m)) / std::max(amp, 0.05);
             const double adj = std::max(-1.0, std::min(1.0, kTimingGain * e * sps * 0.5));
+            if (lockScale != 1) periodFix = std::max(-kPeriodMax, std::min(kPeriodMax, periodFix + kPeriodGain * std::max(-1.0, std::min(1.0, e))));
             const double tCur = tNext;
             rebased = false;
             symbol(x, tCur);
             if (!locked) return;
-            if (!rebased) tNext = tCur + sps + adj;
+            if (!rebased) tNext = tCur + sps * (1 + periodFix) + adj;
         }
     }
 
