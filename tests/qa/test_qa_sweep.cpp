@@ -58,6 +58,9 @@
 #include <sys/resource.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #ifdef __APPLE__
 #include <mach/mach.h>
 #include <mach/thread_info.h>
@@ -731,6 +734,16 @@ void procStats(double& rssMb, int& threads) {
     }
 }
 
+// Memory the program holds now, in MB, without what it gave back and the C library keeps for the next request (0: not known here).
+double heapInUseMb() {
+#if defined(__GLIBC__) && __GLIBC_PREREQ(2, 33)
+    const struct mallinfo2 m = mallinfo2();
+    return (double)(m.uordblks + m.hblkhd) / 1048576.0;
+#else
+    return 0;
+#endif
+}
+
 int switchTest(const std::vector<const Entry*>& sel) {
     setenv("DECT2_NOPACE", "1", 1);
     Watchdog wd;
@@ -742,6 +755,7 @@ int switchTest(const std::vector<const Entry*>& sel) {
     }
     int fails = 0;
     double rss1 = 0, rss2 = 0; int th1 = 0, th2 = 0;
+    std::vector<std::pair<double, std::string>> grew;   // the second pass: what each mode left behind
     for (int pass = 0; pass < 2; pass++) {
         for (size_t i = 0; i < order.size(); i++) {
             const Entry& en = *order[pass == 0 ? i : order.size() - 1 - i];
@@ -753,6 +767,7 @@ int switchTest(const std::vector<const Entry*>& sel) {
             DeviceInfo dev; dev.kind = DeviceInfo::Synthetic; dev.name = "synthetic";
             FileOptions fo;
             wd.arm(en.id.c_str(), 90);
+            const double held = heapInUseMb();
             const auto t0 = Clock::now();
             if (!e.start(dev, t, fo)) { printf("SWITCH %s: start refused\n", en.id.c_str()); fails++; wd.disarm(); continue; }
             double proc = 0; RxTelemetry rx; uint64_t seq = 0; bool have = false;
@@ -770,12 +785,15 @@ int switchTest(const std::vector<const Entry*>& sel) {
             if (proc <= 0) { printf("SWITCH %s: no samples processed\n", en.id.c_str()); fails++; }
             e.stop();
             wd.disarm();
+            if (pass == 1) grew.push_back({heapInUseMb() - held, en.id});
         }
         double rss; int th; procStats(rss, th);
         if (pass == 0) { rss1 = rss; th1 = th; } else { rss2 = rss; th2 = th; }
-        printf("SWITCH pass %d done: %zu modes, rss %.0f MB, threads %d\n", pass + 1, order.size(), rss, th);
+        printf("SWITCH pass %d done: %zu modes, rss %.0f MB (%.0f MB in use), threads %d\n", pass + 1, order.size(), rss, heapInUseMb(), th);
         fflush(stdout);
     }
+    std::sort(grew.begin(), grew.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    for (size_t i = 0; i < grew.size() && i < 12 && grew[i].first > 1; i++) printf("SWITCH %s: +%.0f MB in the second pass\n", grew[i].second.c_str(), grew[i].first);
     if (th1 > 0 && th2 > th1 + 4) { printf("SWITCH threads grew %d -> %d over the second pass\n", th1, th2); fails++; }
     if (rss1 > 0 && rss2 > rss1 * 1.25 + 200) { printf("SWITCH resident memory grew %.0f -> %.0f MB over the second pass\n", rss1, rss2); fails++; }
     printf("%zu modes switched through, %d problems\n", order.size(), fails);

@@ -42,6 +42,9 @@ on:
       packages:
         description: "extra packages for the job: apt names on Linux, pacman names on Windows (MSYS2), e.g. libhamlib-dev (optional)"
         default: ""
+      repeat:
+        description: "run each test up to this many times and stop at its first failure: a crash or a failure seen once in a while (Linux, Windows)"
+        default: "1"
       perf:
         description: "Linux: tests (space separated) to run once more each under perf record, with the hottest functions printed; name them in tests too, or they are not built (optional)"
         default: ""
@@ -217,7 +220,7 @@ jobs:
         with: { path: .ccache-delta-out, key: "ccache-${{ inputs.os }}-delta-${{ github.ref_name }}-${{ github.run_id }}" }
       - name: Test
         if: inputs.tests != ''
-        env: { TESTS: "${{ env.TESTS_N }}", TEST_ENV: "${{ inputs.env }}", TEST_TIMEOUT: "${{ inputs.timeout }}", VERBOSE: "${{ inputs.verbose }}", CMP: "${{ inputs.compare }}" }
+        env: { TESTS: "${{ env.TESTS_N }}", TEST_ENV: "${{ inputs.env }}", TEST_TIMEOUT: "${{ inputs.timeout }}", VERBOSE: "${{ inputs.verbose }}", REPEAT: "${{ inputs.repeat }}", CMP: "${{ inputs.compare }}" }
         run: |
           for kv in $(echo "$TEST_ENV" | tr ';' ' '); do export "$kv"; echo "env: $kv"; done   # NAME=value pairs, separated by spaces or semicolons
           R=$(echo $TESTS | tr ' ' '\n' | sed 's/.*/^&$/' | paste -sd'|' -)
@@ -227,7 +230,7 @@ jobs:
             ctest --test-dir build -j 2 -R "$(cat sel/timing.regex)" --no-tests=ignore --repeat until-pass:2 --output-on-failure --timeout "$TEST_TIMEOUT" $V || rc=$?
             exit $rc
           fi
-          rc=0; ctest --test-dir build -j 4 -R "$R" --output-on-failure --timeout "$TEST_TIMEOUT" $V || rc=$?
+          rc=0; ctest --test-dir build -j 4 -R "$R" --repeat "until-fail:${REPEAT:-1}" --output-on-failure --timeout "$TEST_TIMEOUT" $V || rc=$?
           if [ $rc -ne 0 ] && [ -f build/Testing/Temporary/LastTestsFailed.log ]; then   # re-run only these (the warm cache rebuilds just what changed)
             F=$(cut -d: -f2 build/Testing/Temporary/LastTestsFailed.log | xargs)
             { echo "### Failed: $F"; echo '```'; echo "gh workflow run quick.yml -R $GITHUB_REPOSITORY --ref $GITHUB_REF_NAME -f os=${{ inputs.os }} -f tests=\"$F\""; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -332,9 +335,9 @@ jobs:
       - name: Create /tmp for the native tests
         run: mkdir -p /d/tmp /c/tmp
       - name: Test
-        env: { TESTS: "${{ env.TESTS_N }}", TEST_ENV: "${{ inputs.env }}", TEST_TIMEOUT: "${{ inputs.timeout }}", VERBOSE: "${{ inputs.verbose }}" }
+        env: { TESTS: "${{ env.TESTS_N }}", TEST_ENV: "${{ inputs.env }}", TEST_TIMEOUT: "${{ inputs.timeout }}", VERBOSE: "${{ inputs.verbose }}", REPEAT: "${{ inputs.repeat }}" }
         run: |
           for kv in $(echo "$TEST_ENV" | tr ';' ' '); do export "$kv"; echo "env: $kv"; done
           R=$(echo $TESTS | tr ' ' '\n' | sed 's/.*/^&$/' | paste -sd'|' -)
           V=""; [ "$VERBOSE" = true ] && V="-V"
-          ctest --test-dir build -j 4 -R "$R" --output-on-failure --timeout "$TEST_TIMEOUT" $V   # 4 cores, as ci.yml's Windows shards
+          ctest --test-dir build -j 4 -R "$R" --repeat "until-fail:${REPEAT:-1}" --output-on-failure --timeout "$TEST_TIMEOUT" $V   # 4 cores, as ci.yml's Windows shards
