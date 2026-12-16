@@ -153,8 +153,6 @@ Peak hold	Spitzenwert halten
 Spectrum	Spektrum
 Waterfall	Wasserfall
 search (FT8, LoRa, APRS...)	suchen (FT8, LoRa, APRS...)
-Controls  ▴	Bedienung  ▴
-Controls  ▾	Bedienung  ▾
 Analysis	Analyse
 Receiver	Empfänger
 Hz	Hz
@@ -376,7 +374,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	Kanalbreite: das Band, mit dem der Empfänger arbeitet (das helle Band).\nKlicken, um automatische oder manuelle Breite zu wählen.
 Channel width: the band the receiver works with (the light band), set by the standard.	Kanalbreite: das Band, mit dem der Empfänger arbeitet (das helle Band), von der Norm vorgegeben.
 power (dBFS/bin)	Leistung (dBFS/Bin)
-seconds ago	Sekunden zuvor
 Identify this signal	Dieses Signal identifizieren
 #  radio settings
 Radio settings	Radio-Einstellungen
@@ -3167,7 +3164,6 @@ frame syncs found, but their identity (NID, LICH, slot type) is unreadable: the 
 frame syncs found, but the payload fails its FEC / CRC: weak signal, fading or a sample clock error	Rahmen-Syncs gefunden, aber die Nutzdaten scheitern an FEC / CRC: schwaches Signal, Schwund oder Abtasttaktfehler
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	dekodiert, aber über ein Drittel der Blöcke geht verloren: ein stärkeres Signal oder eine bessere Antenne würde helfen
 decoding well	dekodiert gut
-Base stations	Basisstationen
 Calls	Anrufe
 Devices	Geräte
 Ground stations	Bodenstationen
@@ -3177,7 +3173,6 @@ On air	Auf Sendung
 Site	Standort
 Table	Tabelle
 Trunking	Bündelfunk
-Vessels	Schiffe
 some stations are hidden	einige Stationen sind ausgeblendet
 File...	Datei...
 Auto-save to file	Automatisch in Datei speichern
@@ -3344,8 +3339,6 @@ just now	gerade eben
 min ago	Min. her
 Show on map	Auf Karte zeigen
 # custom bandwidth chip and reset (3.6)
-custom	eigene
-default	Standard
 16-bit	16 Bit
 Identify	Identifizieren
 Plug-ins	Plug-ins
@@ -4532,7 +4525,6 @@ your sound	dein Ton
 A long wire	Ein langer Draht
 Auto-detect	Automatisch erkennen
 Cable, OFDM	Kabel, OFDM
-Corrections	Korrekturen
 Data folder	Datenordner
 Direct Mode	Direktmodus
 HF ARQ, FSK	HF ARQ, FSK
@@ -4582,7 +4574,6 @@ measuring...	Messung läuft...
 (some hidden)	(einige ausgeblendet)
 About KiwiSDR	Über KiwiSDR
 About nRSP-ST	Über nRSP-ST
-Antenna power	Antennenspeisung
 Audio file...	Audiodatei...
 Choose a mode	Modus wählen
 Delete layout	Layout löschen
@@ -5197,7 +5188,6 @@ This build has no Hamlib. Rebuild with -DDECT2_HAVE_HAMLIB=ON after installing H
 A radio controlled over CAT (an Icom IC-R8600, an IC-7300, a rigctld on the network): OnAir SDR and the rig follow each other's frequency and mode. IQ or audio comes from a sound card. OnAir SDR never transmits through this.	Ein über CAT gesteuertes Radio (ein Icom IC-R8600, ein IC-7300, ein rigctld im Netzwerk): OnAir SDR und das Rig folgen gegenseitig ihrer Frequenz und Betriebsart. IQ oder Audio kommt von einer Soundkarte. OnAir SDR sendet nie über diesen Weg.
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib folgt der Frequenz und Betriebsart des Rigs in beide Richtungen; IQ oder Audio wird mit der Rate der Soundkarte aufgenommen.
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	Das Radio läuft mit %s; angefragt waren %s. Der Treiber hat die Rate gerundet, oder OnAir SDR betreibt das Radio absichtlich schneller (Offset-Abstimmung weg vom DC-Spike, Dezimieren in OnAir SDR) und bringt es selbst auf die angefragte Rate zurück.
-Custom##srcustom	Benutzerdefiniert##srcustom
 Clear##saud	Leeren##saud
 The centre frequency and the rate of the recording. The spectrum stays on the centre; the tune box moves across the recorded band.	Die Mittenfrequenz und die Rate der Aufnahme. Das Spektrum bleibt auf der Mitte; das Abstimmfeld wandert über das aufgenommene Band.
 Reads the rate, format and centre from the SigMF / BLUE / WAV header, else from the file name (for example 100.5MHz_2Msps).	Liest Rate, Format und Mitte aus dem SigMF-, BLUE- oder WAV-Header, sonst aus dem Dateinamen (zum Beispiel 100.5MHz_2Msps).
@@ -5917,7 +5907,6 @@ narrow	schmal
 Frame structure only: this bearer type's tables are not published, or it is below the code's limit	Nur Rahmenstruktur: die Tabellen dieses Bearer-Typs sind nicht veröffentlicht, oder er liegt unter der Grenze des Codes
 What the network broadcasts	Was das Netz ausstrahlt
 Primary bearers announced	Angekündigte Primär-Bearer
-System information	Systeminformationen
 BGAN bearers	BGAN-Bearer
 GMR-2 class carriers	Träger der GMR-2-Klasse
 FEC blocks good / bad	FEC-Blöcke gut / schlecht

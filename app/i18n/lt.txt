@@ -153,8 +153,6 @@ Peak hold	Smailių laikymas
 Spectrum	Spektras
 Waterfall	Krioklys
 search (FT8, LoRa, APRS...)	ieškoti (FT8, LoRa, APRS...)
-Controls  ▴	Valdikliai  ▴
-Controls  ▾	Valdikliai  ▾
 Analysis	Analizė
 Receiver	Imtuvas
 Hz	Hz
@@ -376,7 +374,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	Kanalo plotis: juosta, su kuria dirba imtuvas (šviesi juosta).\nSpustelėkite ir pasirinkite automatinį ar rankinį plotį.
 Channel width: the band the receiver works with (the light band), set by the standard.	Kanalo plotis: juosta, su kuria dirba imtuvas (šviesi juosta), nustatyta standarto.
 power (dBFS/bin)	galia (dBFS/dažnio langelis)
-seconds ago	prieš sekundes
 Identify this signal	Atpažinti šį signalą
 #  radio settings
 Radio settings	Radijo nustatymai
@@ -3167,7 +3164,6 @@ frame syncs found, but their identity (NID, LICH, slot type) is unreadable: the 
 frame syncs found, but the payload fails its FEC / CRC: weak signal, fading or a sample clock error	kadrų sinchronizacijų rasta, bet duomenys nepraeina FEC / CRC: silpnas signalas, silpimas arba mėginių taktinio dažnio klaida
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	dekoduoja, bet prarandama daugiau nei trečdalis blokų: padėtų stipresnis signalas arba geresnė antena
 decoding well	dekoduoja gerai
-Base stations	Bazinės stotys
 Calls	Skambučiai
 Chat	Pokalbis
 Devices	Įrenginiai
@@ -3176,7 +3172,6 @@ Nodes	Mazgai
 On air	Eteryje
 Site	Vieta
 Table	Lentelė
-Vessels	Laivai
 some stations are hidden	kai kurios stotys paslėptos
 File...	Failas...
 Auto-save to file	Automatiškai įrašyti į failą
@@ -3343,8 +3338,6 @@ just now	ką tik
 min ago	min. prieš
 Show on map	Rodyti žemėlapyje
 # custom bandwidth chip and reset (3.6)
-custom	pasirinktinis
-default	numatytasis
 16-bit	16 bitų
 Identify	Atpažinti
 Plug-ins	Įskiepiai
@@ -3512,10 +3505,8 @@ Set the gain by hand. Touching a gain turns Auto off.	Stiprinimą nustatykite pa
 The radio's overall gain	Bendras radijo stiprinimas
 The RF amplifier's gain (the radio sets it in 8 dB steps)	RF stiprintuvo stiprinimas (radijas nustato 8 dB žingsniais)
 The baseband gain after the mixer (2 dB steps)	Bazinio dažnio stiprinimas po maišytuvo (2 dB žingsniais)
-Corrections	Pataisos
 DC spike	DC smailė
 What to do about the radio's own spike in the middle of the spectrum	Ką daryti su paties radijo smailę spektro viduryje
-Antenna power	Antenos maitinimas
 GNSS antennas	GNSS antenos
 Look for ANAN / OpenHPSDR radios on this computer's networks again	Ieškoti ANAN / OpenHPSDR radijų šio kompiuterio tinkluose dar kartą
 searching for ANAN / OpenHPSDR radios…	ieškoma ANAN / OpenHPSDR radijų…
@@ -3571,7 +3562,6 @@ Hamlib + audio	Hamlib + garsas
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib seka įrenginio dažnį ir režimą abiem kryptimis; IQ arba garsas įrašomas garso plokštės greičiu.
 radio runs at %s	radijas veikia %s
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	Radijas veikia %s; buvo prašyta %s. Tvarkyklė suapvalino greitį arba OnAir SDR tyčia paleidžia radiją greičiau (poslinkio derinimas nuo DC smailės, Decimate OnAir SDR) ir pats grąžina prašytą greitį.
-Custom##srcustom	Pasirinktinis##srcustom
 content	turinys
 built-in	įmontuotas
 Built-in	Įmontuotas
@@ -4668,7 +4658,6 @@ narrow	siauras
 Frame structure only: this bearer type's tables are not published, or it is below the code's limit	Tik kadrų struktūra: šio nešlio tipo lentelės neskelbiamos arba jis žemiau kodo ribos
 What the network broadcasts	Ką transliuoja tinklas
 Primary bearers announced	Paskelbti pagrindiniai nešliai
-System information	Sistemos informacija
 BGAN bearers	BGAN nešliai
 GMR-2 class carriers	GMR-2 klasės nešliai
 FEC blocks good / bad	FEC blokai geri / blogi
@@ -8359,7 +8348,6 @@ Then start OnAir SDR again.	Tada vėl paleiskite OnAir SDR.
 Download and check	Parsisiųsti ir patikrinti
 Release page##avail	Leidimo puslapis##avail
 GitHub is hard to reach from some networks in China: keep the update source on Automatic and turn on 'Use the mirror when GitHub cannot be reached', so update checks and downloads keep working.	GitHub kai kuriuose tinkluose Kinijoje sunkiai pasiekiamas: palikite atnaujinimo šaltinį Automatinis ir įjunkite „Naudoti veidrodį, kai GitHub nepasiekiamas“, kad atnaujinimų tikrinimas ir parsisiuntimai veiktų.
-Clear all##clearall	Išvalyti viską##clearall
 Bitrate	Bitų srautas
 The generator's TS mux rate	Generatoriaus TS mux greitis
 No mode has these parameters.	Nė vienas režimas neturi šių parametrų.

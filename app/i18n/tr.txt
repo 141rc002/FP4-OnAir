@@ -152,8 +152,6 @@ Peak hold	Tepe tutma
 Spectrum	Spektrum
 Waterfall	Şelale
 search (FT8, LoRa, APRS...)	ara (FT8, LoRa, APRS...)
-Controls  ▴	Denetimler  ▴
-Controls  ▾	Denetimler  ▾
 Analysis	Analiz
 Receiver	Alıcı
 Hz	Hz
@@ -369,7 +367,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	Kanal genişliği: alıcının çalıştığı bant (açık renkli bant).\nOtomatik veya elle genişlik seçmek için tıklayın.
 Channel width: the band the receiver works with (the light band), set by the standard.	Kanal genişliği: alıcının çalıştığı bant (açık renkli bant), standart tarafından belirlenir.
 power (dBFS/bin)	güç (dBFS/bin)
-seconds ago	saniye önce
 Identify this signal	Bu sinyali tanımla
 Radio settings	Radyo ayarları
 Radio settings*	Radyo ayarları*
@@ -3107,7 +3104,6 @@ Auto decode: on (click to stop)	Otomatik çözme: açık (durdurmak için tıkla
 Auto-assign devices	Cihazları otomatik ata
 Auto-save to file	Dosyaya otomatik kaydet
 BPSK	BPSK
-Base stations	Baz istasyonları
 Baud rate	Baud hızı
 Baud rate (0: automatic, any value)	Baud hızı (0: otomatik, herhangi bir değer)
 Beep	Bip
@@ -3309,7 +3305,6 @@ United States	Amerika Birleşik Devletleri
 Units	Birimler
 Upload %.0f of %.0f kbit/s	Yükleme %.0f / %.0f kbit/sn
 Use typed path	Yazılan yolu kullan
-Vessels	Gemiler
 Watching	İzleniyor
 What	Ne
 What the AI did	Neden
@@ -3330,12 +3325,10 @@ carrier found	taşıyıcı bulundu
 carrier only	yalnızca taşıyıcı
 control	kontrol
 copied	kopyalandı
-custom	özel
 dB	dB
 decoding	çözülüyor
 decoding well	iyi çözülüyor
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	çözülüyor, ama blokların üçte birinden fazlası kayıp: daha güçlü bir sinyal veya daha iyi bir anten yardımcı olur
-default	varsayılan
 encrypted	şifreli
 ended	sona erdi
 failed their checks	denetimlerinde başarısız oldu
@@ -3870,10 +3863,8 @@ Set the gain by hand. Touching a gain turns Auto off.	Kazancı elle ayarla. Bir 
 The radio's overall gain	Radyonun genel kazancı
 The RF amplifier's gain (the radio sets it in 8 dB steps)	RF yükseltecinin kazancı (radyo bunu 8 dB adımlarla ayarlar)
 The baseband gain after the mixer (2 dB steps)	Karıştırıcıdan sonraki bant tabanı kazancı (2 dB adımlar)
-Corrections	Düzeltmeler
 DC spike	DC pik
 What to do about the radio's own spike in the middle of the spectrum	Radyonun spektrum ortasındaki kendi pikiyle ne yapılacağı
-Antenna power	Anten gücü
 GNSS antennas	GNSS antenleri
 Look for ANAN / OpenHPSDR radios on this computer's networks again	Bu bilgisayarın ağlarında ANAN / OpenHPSDR radyolarını yeniden ara
 searching for ANAN / OpenHPSDR radios…	ANAN / OpenHPSDR radyoları aranıyor…
@@ -3926,7 +3917,6 @@ Hamlib + audio	Hamlib + ses
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib, cihazın frekansını ve kipini iki yönde izler; IQ ya da ses ses kartının hızında alınır.
 radio runs at %s	radyo %s hızında çalışıyor
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	Radyo %s hızında çalışıyor; %s istendi. Sürücü hızı yuvarladı ya da OnAir SDR radyoyu bilerek daha hızlı çalıştırıp (DC pikinden uzaklaşmak için kaydırmalı ayar, OnAir SDR'da Decimate) istenen hıza kendisi geri getiriyor.
-Custom##srcustom	Özel##srcustom
 content	içerik
 built-in	yerleşik
 Built-in	Yerleşik
@@ -4970,7 +4960,6 @@ narrow	dar
 Frame structure only: this bearer type's tables are not published, or it is below the code's limit	Yalnızca çerçeve yapısı: bu taşıyıcı türünün tabloları yayımlanmamış ya da kodun sınırının altında
 What the network broadcasts	Ağın yayınladıkları
 Primary bearers announced	Duyurulan birincil taşıyıcılar
-System information	Sistem bilgisi
 BGAN bearers	BGAN taşıyıcıları
 GMR-2 class carriers	GMR-2 sınıfı taşıyıcılar
 FEC blocks good / bad	FEC blokları iyi / kötü

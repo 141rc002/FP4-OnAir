@@ -144,8 +144,6 @@ Peak hold	Удержание пиков
 Spectrum	Спектр
 Waterfall	Водопад
 search (FT8, LoRa, APRS...)	поиск (FT8, LoRa, APRS...)
-Controls  ▴	Управление  ▴
-Controls  ▾	Управление  ▾
 Analysis	Анализ
 Receiver	Приёмник
 Hz	Гц
@@ -361,7 +359,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	Ширина канала: полоса, с которой работает приёмник (светлая полоса).\nЩёлкните, чтобы выбрать автоматическую или ручную ширину.
 Channel width: the band the receiver works with (the light band), set by the standard.	Ширина канала: полоса, с которой работает приёмник (светлая полоса), задана стандартом.
 power (dBFS/bin)	мощность (dBFS/бин)
-seconds ago	секунд назад
 Identify this signal	Определить этот сигнал
 Radio settings	Настройки радио
 Radio settings*	Настройки радио*
@@ -3150,7 +3147,6 @@ frame syncs found, but their identity (NID, LICH, slot type) is unreadable: the 
 frame syncs found, but the payload fails its FEC / CRC: weak signal, fading or a sample clock error	кадровая синхронизация найдена, но данные не проходят FEC / CRC: слабый сигнал, замирания или ошибка частоты дискретизации
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	декодирует, но потеряно более трети блоков: поможет более сильный сигнал или лучшая антенна
 decoding well	декодирует хорошо
-Base stations	Базовые станции
 Calls	Вызовы
 Chat	Чат
 Devices	Устройства
@@ -3161,7 +3157,6 @@ On air	В эфире
 Site	Площадка
 Table	Таблица
 Trunking	Транкинг
-Vessels	Суда
 some stations are hidden	некоторые станции скрыты
 File...	Файл...
 Auto-save to file	Автосохранение в файл
@@ -3328,8 +3323,6 @@ just now	только что
 min ago	мин назад
 Show on map	Показать на карте
 # custom bandwidth chip and reset (3.6)
-custom	своя
-default	по умолчанию
 16-bit	16-bit
 Tones (Hz)	Тоны (Гц)
 Frequency (kHz)	Частота (кГц)
@@ -3481,10 +3474,8 @@ Set the gain by hand. Touching a gain turns Auto off.	Усиление зада�
 The radio's overall gain	Общее усиление радио
 The RF amplifier's gain (the radio sets it in 8 dB steps)	Усиление ВЧ-усилителя (радио меняет его шагами по 8 дБ)
 The baseband gain after the mixer (2 dB steps)	Усиление базовой полосы после смесителя (шаги по 2 дБ)
-Corrections	Поправки
 DC spike	Пик постоянной составляющей
 What to do about the radio's own spike in the middle of the spectrum	Что делать с собственным пиком радио в середине спектра
-Antenna power	Питание антенны
 GNSS antennas	Антенны GNSS
 Look for ANAN / OpenHPSDR radios on this computer's networks again	Снова искать радио ANAN / OpenHPSDR в сетях этого компьютера
 searching for ANAN / OpenHPSDR radios…	ищем радио ANAN / OpenHPSDR…
@@ -3540,7 +3531,6 @@ Hamlib + audio	Hamlib + звук
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib следует за частотой и режимом трансивера в обе стороны; IQ или звук записываются с частотой звуковой карты.
 radio runs at %s	радио работает на %s
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	Радио работает на %s; запрошено %s. Драйвер округлил частоту дискретизации, либо OnAir SDR сознательно работает быстрее (смещённая настройка от пика DC, децимация в OnAir SDR) и сам возвращает запрошенную скорость.
-Custom##srcustom	Свой##srcustom
 content	содержимое
 built-in	встроенный
 Built-in	Встроенный
@@ -4647,7 +4637,6 @@ narrow	узкий
 Frame structure only: this bearer type's tables are not published, or it is below the code's limit	Только структура кадра: таблицы этого типа носителя не опубликованы или он ниже предела кода
 What the network broadcasts	Что передаёт сеть
 Primary bearers announced	Объявленные основные носители
-System information	Системная информация
 BGAN bearers	Носители BGAN
 GMR-2 class carriers	Несущие класса GMR-2
 FEC blocks good / bad	Блоки FEC верные / неверные

@@ -153,8 +153,6 @@ Peak hold	峰值保持
 Spectrum	频谱
 Waterfall	瀑布图
 search (FT8, LoRa, APRS...)	搜索（FT8、LoRa、APRS...）
-Controls  ▴	控制  ▴
-Controls  ▾	控制  ▾
 Analysis	分析
 Receiver	接收机
 Hz	Hz
@@ -370,7 +368,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	信道宽度：接收机处理的频带（浅色带）。\n点击选择自动或手动宽度。
 Channel width: the band the receiver works with (the light band), set by the standard.	信道宽度：接收机处理的频带（浅色带），由制式决定。
 power (dBFS/bin)	功率（dBFS/频点）
-seconds ago	秒前
 Identify this signal	识别此信号
 Radio settings	无线电设置
 Radio settings*	无线电设置*
@@ -3119,7 +3116,6 @@ frame syncs found, but their identity (NID, LICH, slot type) is unreadable: the 
 frame syncs found, but the payload fails its FEC / CRC: weak signal, fading or a sample clock error	找到帧同步，但载荷未通过 FEC / CRC：信号弱、衰落或采样时钟误差
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	正在解码，但超过三分之一的块丢失：更强的信号或更好的天线会有帮助
 decoding well	解码良好
-Base stations	基站
 Calls	呼叫
 Devices	设备
 Ground stations	地面站
@@ -3129,7 +3125,6 @@ On air	正在发射
 Site	站点
 Table	表格
 Trunking	集群
-Vessels	船舶
 some stations are hidden	部分电台已隐藏
 File...	文件...
 Auto-save to file	自动保存到文件
@@ -3290,8 +3285,6 @@ Last position	最后位置
 just now	刚刚
 min ago	分钟前
 Show on map	在地图上显示
-custom	自定义
-default	默认
 16-bit	16 位
 Identify	识别
 Plug-ins	插件
@@ -4877,7 +4870,6 @@ Answer what you can. Each No shows one thing to try.	尽量回答。每个“否
 Answers the replies to your CQ or call by itself: report, R-report, RR73, 73.	自动应答对您 CQ 或呼叫的回复：信号报告、R 报告、RR73、73。
 Antenna above ground (m)	天线离地高度（m）
 Antenna above ground (m)##hz	天线离地高度（m）##hz
-Antenna power	天线供电
 Antenna rotator	天线旋转器
 Antenna rotator or telescope mount: GS-232 / Yaesu, Hamlib rotctld (works with almost any rotator) or ASCOM Alpaca. Corrected az/el include your offsets below.	天线旋转器或望远镜支架：GS-232 / Yaesu、Hamlib rotctld（几乎适用于任何旋转器）或 ASCOM Alpaca。修正后的方位/仰角包含下面的偏移量。
 Antennas	天线
@@ -4895,7 +4887,6 @@ Apply %+.2f ppm to this radio	将 %+.2f ppm 应用到此无线电
 Apply address / port / TTL	应用地址 / 端口 / TTL
 Apply changes by themselves and restart the web server if it stops	自动应用更改，并在网页服务器停止时重启
 Apply to all new images	应用到所有新图像
-Apply##rxbwchipapply	应用##rxbwchipapply
 Applying the changes (the public link stays the same) ...	正在应用更改（公开链接保持不变）...
 Archive	归档
 Argentina	阿根廷
@@ -5331,7 +5322,6 @@ Cleaning up an earlier run ...	正在清理上一次运行 ...
 Clear DX	清除 DX
 Clear all markers	清除所有标记
 Clear all##adsbflt	全部清除##adsbflt
-Clear all##clearall	全部清除##clearall
 Clear counts	清零计数
 Clear counts##sfer	清零计数##sfer
 Clear list	清除列表
@@ -5478,7 +5468,6 @@ Copy##vgspec	复制##vgspec
 Copy##vgurl	复制##vgurl
 Copy##voice	复制##voice
 Corrected = mechanical + offset. Map bearings use corrected azimuth.	修正值 = 机械值 + 偏移。地图方位使用修正后的方位角。
-Corrections	修正
 Corrects the phase between I and Q. Adjust with the gain balance for the smallest mirror image.	校正 I 与 Q 之间的相位。与增益平衡配合调节，使镜像最小。
 Cosmic noise, 30 MHz	宇宙噪声，30 MHz
 Could not download the helper.	无法下载辅助程序。
@@ -5521,8 +5510,6 @@ Custom mode: signal	自定义模式：有信号
 Custom modes run on receiver 1.	自定义模式在接收机 1 上运行。
 Custom or a quick choice ...	自定义或快速选择 ...
 Custom##pskdbwcustom	自定义##pskdbwcustom
-Custom##rxbwcustom	自定义##rxbwcustom
-Custom##srcustom	自定义##srcustom
 Cyan	青色
 Czechia	捷克
 D scramble	D 扰码
@@ -6284,7 +6271,6 @@ How many rows of the history stand in the landscape (beyond 512 they build up wh
 How many rows the lists keep before the oldest leave: standard is 100 packets, 150 nodes, 100 messages, 150 APRS stations, 200 LoRaWAN devices. Larger sizes use more memory and a little more CPU; Save results exports what is kept.	列表移除最旧项前保留的行数：标准为 100 个数据包、150 个节点、100 条消息、150 个 APRS 台站、200 个 LoRaWAN 设备。更大尺寸占用更多内存和少量 CPU；保存结果会导出已保留内容。
 How many transmissions the schedule makes, the first included. 0: until Stop is pressed.	时间表执行的发射次数，含第一次。0：直到按停止。
 How much long transforms share with the one before. Auto keeps about 30 rows a second and limits 512k and 1M to 3/4. Less overlap: fewer rows a second and less CPU.	长变换与前一次的重叠量。自动保持约每秒 30 行，并将 512k 和 1M 限制为 3/4。重叠越少：每秒行数和 CPU 越少。
-How much spectrum the radio captures around the frequency. The standard bandwidth is the mode's own width; tick Custom to set any width you like (a decoder that searches for carriers then finds every one inside it). A wider capture needs a higher sample rate and more processor time; a limit here only warns.	电台在该频率附近采集的频谱宽度。标准带宽为该模式自身宽度；勾选自定义可设任意宽度（搜索载波的解码器会找出其中每一个）。采集越宽，所需采样率和处理时间越高；此处的限制仅作警告。
 How often the live ground-station list is asked for while it is used (2 minutes at the least).	使用时请求实时地面站列表的频度（至少 2 分钟）。
 How quickly Auto reacts (hold and settle times are divided by it). Overloads are always acted on at once.	自动模式反应速度（保持和稳定时间除以该值）。过载总是立即处理。
 How the channel numbers are counted: NESDIS (GOES), EUMETSAT TD 16 table 11 (Meteosat), or none for Himawari (JMA publishes frequencies only). Auto uses GOES below 402.0 MHz and Meteosat from there up.	信道编号方式：NESDIS（GOES）、EUMETSAT TD 16 表 11（Meteosat），Himawari 无（JMA 仅公布频率）。自动在 402.0 MHz 以下用 GOES，以上用 Meteosat。
@@ -6515,7 +6501,6 @@ Last logged:	最近记录：
 Last poll	上次轮询
 Last session: %s, %.3f MHz	上次会话：%s，%.3f MHz
 Last spectrum selection	上次频谱选区
-Last strikes	最近雷击
 Last telemetry upload (PUT /sondes/telemetry, gzip-compressed):	最近一次遥测上传（PUT /sondes/telemetry，gzip 压缩）：
 Last unit	最后单元
 Lat	纬度
@@ -7811,8 +7796,6 @@ Reset route	重置航路
 Reset spectrum	重置频谱
 Reset this mode	重置此模式
 Reset to bundled	恢复内置版本
-Reset to default##rxbwchipreset	恢复默认##rxbwchipreset
-Reset to default##rxbwreset	恢复默认##rxbwreset
 Reset to the suggestion	恢复为建议值
 Reset to the suggestion##sens	恢复为建议值##sens
 Reset traces	重置迹线
@@ -8479,7 +8462,6 @@ Sync word (hex)	同步字（十六进制）
 Sync word candidate	同步字候选
 Synchronous	同步
 System data, headers and handoff bits are shown as raw values: their meaning is in ICAO Doc 9805, which is not public. Voice uses the Mode 3 vocoder, which is not decoded.	系统数据、帧头和切换比特按原始值显示：其含义见未公开的 ICAO Doc 9805。语音使用 Mode 3 声码器，不解码。
-System information	系统信息
 System time	系统时间
 Systems	系统
 T2 layer	T2 层
@@ -11149,7 +11131,6 @@ AMBE+2 through the mbelib you installed. Encrypted calls are not decoded.	通过
 About 6 s on each channel, so a whole frame fits. Every station heard is listed once with its strongest frequency; Stop keeps the list.	每个信道约 6 秒，以便容纳完整一帧。每个收到的电台按其最强频率列出一次；按停止保留列表。
 About rules	关于规则
 About the Doppler fit	关于多普勒拟合
-About the sample rate	关于采样率
 About this mode	关于此模式
 Accept commands over MQTT	通过 MQTT 接收命令
 Access barring, data: %s	接入限制，数据：%s

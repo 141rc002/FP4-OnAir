@@ -147,8 +147,6 @@ Peak hold	ピークホールド
 Spectrum	スペクトラム
 Waterfall	ウォーターフォール
 search (FT8, LoRa, APRS...)	検索 (FT8, LoRa, APRS...)
-Controls  ▴	コントロール  ▴
-Controls  ▾	コントロール  ▾
 Analysis	解析
 Receiver	受信機
 Hz	Hz
@@ -370,7 +368,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	チャンネル幅: 受信機が扱う帯域 (明るい帯)。\nクリックして自動または手動の幅を選択します。
 Channel width: the band the receiver works with (the light band), set by the standard.	チャンネル幅: 受信機が扱う帯域 (明るい帯)。規格で決まります。
 power (dBFS/bin)	電力 (dBFS/ビン)
-seconds ago	秒前
 Identify this signal	この信号を識別
 #  radio settings
 Radio settings	無線機の設定
@@ -3167,7 +3164,6 @@ frame syncs found, but their identity (NID, LICH, slot type) is unreadable: the 
 frame syncs found, but the payload fails its FEC / CRC: weak signal, fading or a sample clock error	フレーム同期は見つかりましたが、ペイロードがFEC / CRCで失敗します: 信号が弱い、フェージング、またはサンプルクロック誤差
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	デコードできていますが、ブロックの3分の1以上が失われています: より強い信号か良いアンテナが有効です
 decoding well	良好にデコードしています
-Base stations	基地局
 Calls	通話
 Chat	チャット
 Devices	デバイス
@@ -3178,7 +3174,6 @@ On air	送信中
 Site	サイト
 Table	表
 Trunking	トランキング
-Vessels	船舶
 some stations are hidden	一部の局は非表示です
 File...	ファイル...
 Auto-save to file	ファイルに自動保存
@@ -3345,8 +3340,6 @@ just now	たった今
 min ago	分前
 Show on map	地図で表示
 # custom bandwidth chip and reset (3.6)
-custom	カスタム
-default	標準
 16-bit	16-bit
 Copy CSV	CSVをコピー
 copied	コピーしました
@@ -3491,10 +3484,8 @@ Set the gain by hand. Touching a gain turns Auto off.	ゲインを手動で設�
 The radio's overall gain	ラジオ全体のゲイン
 The RF amplifier's gain (the radio sets it in 8 dB steps)	RF アンプのゲイン (ラジオは 8 dB 刻みで設定します)
 The baseband gain after the mixer (2 dB steps)	ミキサー後のベースバンドゲイン (2 dB 刻み)
-Corrections	補正
 DC spike	DC スパイク
 What to do about the radio's own spike in the middle of the spectrum	スペクトラム中央にあるラジオ自身のスパイクへの対処
-Antenna power	アンテナ電源
 GNSS antennas	GNSS アンテナ
 Look for ANAN / OpenHPSDR radios on this computer's networks again	このコンピューターのネットワークで ANAN / OpenHPSDR ラジオを再度探す
 searching for ANAN / OpenHPSDR radios…	ANAN / OpenHPSDR ラジオを検索中…
@@ -3550,7 +3541,6 @@ Hamlib + audio	Hamlib + 音声
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib は周波数とモードを双方向で同期します。IQ または音声はサウンドカードのレートで取り込まれます。
 radio runs at %s	ラジオは %s で動作中
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	ラジオは %s で動作中です。要求は %s でした。ドライバーがレートを丸めたか、OnAir SDR が意図的に速く動かしています (DC スパイクから離すオフセット同調、OnAir SDR でのデシメーション) ので、要求されたレートには自動で戻します。
-Custom##srcustom	カスタム##srcustom
 content	内容
 built-in	内蔵
 Built-in	内蔵
@@ -4657,7 +4647,6 @@ narrow	ナロー
 Frame structure only: this bearer type's tables are not published, or it is below the code's limit	フレーム構造のみ: このベアラー種別の表は公開されていないか、コードの限界を下回っています
 What the network broadcasts	ネットワークが送信する内容
 Primary bearers announced	通知された一次ベアラー
-System information	システム情報
 BGAN bearers	BGAN ベアラー
 GMR-2 class carriers	GMR-2 クラスのキャリア
 FEC blocks good / bad	FEC ブロック 正常 / 不良

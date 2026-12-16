@@ -147,8 +147,6 @@ Peak hold	Zatrzymanie szczytów
 Spectrum	Widmo
 Waterfall	Wodospad
 search (FT8, LoRa, APRS...)	szukaj (FT8, LoRa, APRS...)
-Controls  ▴	Sterowanie  ▴
-Controls  ▾	Sterowanie  ▾
 Analysis	Analiza
 Receiver	Odbiornik
 Hz	Hz
@@ -370,7 +368,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	Szerokość kanału: pasmo, z którym pracuje odbiornik (jasny pas).\nKliknij, aby wybrać szerokość automatyczną lub ręczną.
 Channel width: the band the receiver works with (the light band), set by the standard.	Szerokość kanału: pasmo, z którym pracuje odbiornik (jasny pas), narzucone przez standard.
 power (dBFS/bin)	moc (dBFS/bin)
-seconds ago	sekund temu
 Identify this signal	Zidentyfikuj ten sygnał
 #  radio settings
 Radio settings	Ustawienia radia
@@ -3167,7 +3164,6 @@ frame syncs found, but their identity (NID, LICH, slot type) is unreadable: the 
 frame syncs found, but the payload fails its FEC / CRC: weak signal, fading or a sample clock error	znaleziono synchronizacje ramek, ale dane nie przechodzą FEC / CRC: słaby sygnał, zaniki lub błąd zegara próbkowania
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	dekoduje, ale ponad jedna trzecia bloków jest tracona: pomógłby silniejszy sygnał lub lepsza antena
 decoding well	dekoduje dobrze
-Base stations	Stacje bazowe
 Calls	Połączenia
 Chat	Czat
 Devices	Urządzenia
@@ -3177,7 +3173,6 @@ Nodes	Węzły
 On air	Na antenie
 Site	Stanowisko
 Table	Tabela
-Vessels	Statki
 some stations are hidden	niektóre stacje są ukryte
 File...	Plik...
 Auto-save to file	Zapisuj automatycznie do pliku
@@ -3344,8 +3339,6 @@ just now	przed chwilą
 min ago	min temu
 Show on map	Pokaż na mapie
 # custom bandwidth chip and reset (3.6)
-custom	własna
-default	domyślna
 16-bit	16-bit
 Tones (Hz)	Tony (Hz)
 Frequency (kHz)	Częstotliwość (kHz)
@@ -3497,10 +3490,8 @@ Set the gain by hand. Touching a gain turns Auto off.	Ustaw wzmocnienie ręcznie
 The radio's overall gain	Łączne wzmocnienie odbiornika
 The RF amplifier's gain (the radio sets it in 8 dB steps)	Wzmocnienie wzmacniacza RF (odbiornik ustawia je co 8 dB)
 The baseband gain after the mixer (2 dB steps)	Wzmocnienie pasma podstawowego za mieszaczem (kroki co 2 dB)
-Corrections	Korekty
 DC spike	Szpilka DC
 What to do about the radio's own spike in the middle of the spectrum	Co zrobić z własną szpilką odbiornika w środku widma
-Antenna power	Zasilanie anteny
 GNSS antennas	Anteny GNSS
 Look for ANAN / OpenHPSDR radios on this computer's networks again	Szukaj ponownie odbiorników ANAN / OpenHPSDR w sieciach tego komputera
 searching for ANAN / OpenHPSDR radios…	szukam odbiorników ANAN / OpenHPSDR…
@@ -3556,7 +3547,6 @@ Hamlib + audio	Hamlib + dźwięk
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib śledzi częstotliwość i tryb zestawu w obu kierunkach; IQ lub audio jest przechwytywane z szybkością karty dźwiękowej.
 radio runs at %s	odbiornik pracuje na %s
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	Odbiornik pracuje na %s; zażądano %s. Sterownik zaokrąglił szybkość albo OnAir SDR celowo puszcza odbiornik szybciej (przesunięcie strojenia od szpilki DC, Decimate w OnAir SDR) i sam sprowadza go do żądanej szybkości.
-Custom##srcustom	Własna##srcustom
 content	zawartość
 built-in	wbudowany
 Built-in	Wbudowany
@@ -4663,7 +4653,6 @@ narrow	wąski
 Frame structure only: this bearer type's tables are not published, or it is below the code's limit	Tylko struktura ramki: tabele tego typu kanału nie są publikowane albo leży poniżej limitu kodu
 What the network broadcasts	Co nadaje sieć
 Primary bearers announced	Ogłoszone kanały główne
-System information	Informacje systemowe
 BGAN bearers	Kanały BGAN
 GMR-2 class carriers	Nośne klasy GMR-2
 FEC blocks good / bad	Bloki FEC dobre / złe

@@ -147,8 +147,6 @@ Peak hold	Piekhouder
 Spectrum	Spectrum
 Waterfall	Waterval
 search (FT8, LoRa, APRS...)	zoeken (FT8, LoRa, APRS...)
-Controls  ▴	Bediening  ▴
-Controls  ▾	Bediening  ▾
 Analysis	Analyse
 Receiver	Ontvanger
 Hz	Hz
@@ -370,7 +368,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	Kanaalbreedte: de band waarmee de ontvanger werkt (de lichte band).\nKlik om automatische of handmatige breedte te kiezen.
 Channel width: the band the receiver works with (the light band), set by the standard.	Kanaalbreedte: de band waarmee de ontvanger werkt (de lichte band), bepaald door de norm.
 power (dBFS/bin)	vermogen (dBFS/bin)
-seconds ago	seconden geleden
 Identify this signal	Dit signaal identificeren
 #  radio settings
 Radio settings	Radio-instellingen
@@ -3166,7 +3163,6 @@ frame syncs found, but their identity (NID, LICH, slot type) is unreadable: the 
 frame syncs found, but the payload fails its FEC / CRC: weak signal, fading or a sample clock error	framesyncs gevonden, maar de data falen op FEC / CRC: zwak signaal, fading of een fout in de samplekloks
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	decodeert, maar meer dan een derde van de blokken gaat verloren: een sterker signaal of een betere antenne zou helpen
 decoding well	decodeert goed
-Base stations	Basisstations
 Calls	Gesprekken
 Devices	Apparaten
 Ground stations	Grondstations
@@ -3175,7 +3171,6 @@ Nodes	Knooppunten
 On air	In de lucht
 Site	Locatie
 Table	Tabel
-Vessels	Schepen
 some stations are hidden	sommige stations zijn verborgen
 File...	Bestand...
 Auto-save to file	Automatisch opslaan in bestand
@@ -3342,8 +3337,6 @@ just now	zojuist
 min ago	min geleden
 Show on map	Tonen op kaart
 # custom bandwidth chip and reset (3.6)
-custom	aangepast
-default	standaard
 16-bit	16-bit
 Tones (Hz)	Tonen (Hz)
 Frequency (kHz)	Frequentie (kHz)
@@ -3495,10 +3488,8 @@ Set the gain by hand. Touching a gain turns Auto off.	Stel de versterking handma
 The radio's overall gain	De totale versterking van de radio
 The RF amplifier's gain (the radio sets it in 8 dB steps)	De versterking van de RF-versterker (de radio stelt die in stappen van 8 dB in)
 The baseband gain after the mixer (2 dB steps)	De basisbandversterking na de mixer (stappen van 2 dB)
-Corrections	Correcties
 DC spike	DC-piek
 What to do about the radio's own spike in the middle of the spectrum	Wat te doen met de eigen piek van de radio in het midden van het spectrum
-Antenna power	Antennevoeding
 GNSS antennas	GNSS-antennes
 Look for ANAN / OpenHPSDR radios on this computer's networks again	Zoek opnieuw naar ANAN- / OpenHPSDR-radio's op de netwerken van deze computer
 searching for ANAN / OpenHPSDR radios…	zoeken naar ANAN- / OpenHPSDR-radio's…
@@ -3554,7 +3545,6 @@ Hamlib + audio	Hamlib + audio
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib volgt de frequentie en modus van de zender in beide richtingen; IQ of audio wordt opgenomen met de snelheid van de geluidskaart.
 radio runs at %s	radio draait op %s
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	De radio draait op %s; gevraagd was %s. Het stuurprogramma heeft de snelheid afgerond, of OnAir SDR laat de radio bewust sneller draaien (afstemmen met verschuiving weg van de DC-piek, Decimeren in OnAir SDR) en brengt hem zelf terug naar de gevraagde snelheid.
-Custom##srcustom	Aangepast##srcustom
 content	inhoud
 built-in	ingebouwd
 Built-in	Ingebouwd
@@ -4661,7 +4651,6 @@ narrow	smal
 Frame structure only: this bearer type's tables are not published, or it is below the code's limit	Alleen framestructuur: de tabellen van dit bearer-type zijn niet gepubliceerd, of het ligt onder de limiet van de code
 What the network broadcasts	Wat het netwerk uitzendt
 Primary bearers announced	Aangekondigde primaire bearers
-System information	Systeeminformatie
 BGAN bearers	BGAN-bearers
 GMR-2 class carriers	GMR-2-klasse dragers
 FEC blocks good / bad	FEC-blokken goed / slecht

@@ -152,8 +152,6 @@ Peak hold	Csúcstartás
 Spectrum	Spektrum
 Waterfall	Vízesés
 search (FT8, LoRa, APRS...)	keresés (FT8, LoRa, APRS...)
-Controls  ▴	Vezérlők  ▴
-Controls  ▾	Vezérlők  ▾
 Analysis	Elemzés
 Receiver	Vevő
 Hz	Hz
@@ -369,7 +367,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	Csatornaszélesség: a sáv, amellyel a vevő dolgozik (a világos sáv).\nKattints az automatikus vagy kézi szélesség választásához.
 Channel width: the band the receiver works with (the light band), set by the standard.	Csatornaszélesség: a sáv, amellyel a vevő dolgozik (a világos sáv), a szabvány határozza meg.
 power (dBFS/bin)	teljesítmény (dBFS/bin)
-seconds ago	másodperce
 Identify this signal	A jel azonosítása
 Radio settings	Rádióbeállítások
 Radio settings*	Rádióbeállítások*
@@ -3153,7 +3150,6 @@ frame syncs found, but their identity (NID, LICH, slot type) is unreadable: the 
 frame syncs found, but the payload fails its FEC / CRC: weak signal, fading or a sample clock error	keretszinkron van, de az adatok megbuknak az FEC / CRC-n: gyenge jel, fading vagy mintavételi órahiba
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	dekódol, de a blokkok több mint harmada elvész: erősebb jel vagy jobb antenna segítene
 decoding well	jól dekódol
-Base stations	Bázisállomások
 Calls	Hívások
 Chat	Csevegés
 Devices	Eszközök
@@ -3163,7 +3159,6 @@ Nodes	Csomópontok
 On air	Adásban
 Site	Hely
 Table	Táblázat
-Vessels	Hajók
 some stations are hidden	néhány állomás el van rejtve
 File...	Fájl...
 Auto-save to file	Automatikus mentés fájlba
@@ -3330,8 +3325,6 @@ just now	épp most
 min ago	perce
 Show on map	Megjelenítés a térképen
 # custom bandwidth chip and reset (3.6)
-custom	egyéni
-default	alapértelmezett
 16-bit	16-bit
 Copy CSV	CSV másolása
 copied	másolva
@@ -3476,10 +3469,8 @@ Set the gain by hand. Touching a gain turns Auto off.	Az erősítést kézzel á
 The radio's overall gain	A rádió teljes erősítése
 The RF amplifier's gain (the radio sets it in 8 dB steps)	Az RF-erősítő erősítése (a rádió 8 dB-es lépésekben állítja)
 The baseband gain after the mixer (2 dB steps)	A keverő utáni alapsávi erősítés (2 dB-es lépésekben)
-Corrections	Korrekciók
 DC spike	DC-csúcs
 What to do about the radio's own spike in the middle of the spectrum	Mit tegyen a rádió saját csúcsával a spektrum közepén
-Antenna power	Antennatáp
 GNSS antennas	GNSS-antennák
 Look for ANAN / OpenHPSDR radios on this computer's networks again	Keresés újra az ANAN / OpenHPSDR rádiók után ezen a számítógép hálózatain
 searching for ANAN / OpenHPSDR radios…	ANAN / OpenHPSDR rádiók keresése…
@@ -3528,7 +3519,6 @@ About CAT radios	A CAT-rádiókról
 Hamlib + audio	Hamlib + hang
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	A Hamlib mindkét irányban követi a rig frekvenciáját és módját; az IQ vagy a hang a hangkártya sebességén kerül rögzítésre.
 radio runs at %s	a rádió %s sebességgel fut
-Custom##srcustom	Egyedi##srcustom
 content	tartalom
 built-in	beépített
 Built-in	Beépített
@@ -4641,7 +4631,6 @@ narrow	keskeny
 Frame structure only: this bearer type's tables are not published, or it is below the code's limit	Csak a keretszerkezet: ennek a hordozótípusnak a táblázatai nem nyilvánosak, vagy a kód határán kívül esik
 What the network broadcasts	Amit a hálózat sugároz
 Primary bearers announced	Bejelentett elsődleges hordozók
-System information	Rendszerinformáció
 BGAN bearers	BGAN-hordozók
 GMR-2 class carriers	GMR-2 osztályú vivők
 FEC blocks good / bad	FEC-blokkok jó / hibás

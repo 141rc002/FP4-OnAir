@@ -144,8 +144,6 @@ Peak hold	Mantieni picchi
 Spectrum	Spettro
 Waterfall	Waterfall
 search (FT8, LoRa, APRS...)	cerca (FT8, LoRa, APRS...)
-Controls  ▴	Controlli  ▴
-Controls  ▾	Controlli  ▾
 Analysis	Analisi
 Receiver	Ricevitore
 Hz	Hz
@@ -362,7 +360,6 @@ The receiver's filters are made for the signal (or for the group of channels it 
 Channel width: the band the receiver works with (the light band).\nClick to choose automatic or a manual width.	Larghezza del canale: la banda con cui lavora il ricevitore (la banda chiara).\nClicca per scegliere automatico o una larghezza manuale.
 Channel width: the band the receiver works with (the light band), set by the standard.	Larghezza del canale: la banda con cui lavora il ricevitore (la banda chiara), stabilita dallo standard.
 power (dBFS/bin)	potenza (dBFS/bin)
-seconds ago	secondi fa
 Identify this signal	Identifica questo segnale
 Radio settings	Impostazioni radio
 Radio settings*	Impostazioni radio*
@@ -3151,7 +3148,6 @@ frame syncs found, but their identity (NID, LICH, slot type) is unreadable: the 
 frame syncs found, but the payload fails its FEC / CRC: weak signal, fading or a sample clock error	sincronismi di trama trovati, ma i dati falliscono FEC / CRC: segnale debole, fading o errore del clock di campionamento
 decoding, but over a third of the blocks are lost: a stronger signal or a better antenna would help	decodifica in corso, ma oltre un terzo dei blocchi va perso: un segnale più forte o un'antenna migliore aiuterebbe
 decoding well	decodifica bene
-Base stations	Stazioni base
 Calls	Chiamate
 Devices	Dispositivi
 Ground stations	Stazioni di terra
@@ -3160,7 +3156,6 @@ Nodes	Nodi
 On air	In onda
 Site	Sito
 Table	Tabella
-Vessels	Navi
 some stations are hidden	alcune stazioni sono nascoste
 File...	File...
 Auto-save to file	Salva automaticamente su file
@@ -3327,8 +3322,6 @@ just now	proprio ora
 min ago	min fa
 Show on map	Mostra sulla mappa
 # custom bandwidth chip and reset (3.6)
-custom	personalizzata
-default	predefinita
 16-bit	16-bit
 Tones (Hz)	Toni (Hz)
 Frequency (kHz)	Frequenza (kHz)
@@ -3484,10 +3477,8 @@ Set the gain by hand. Touching a gain turns Auto off.	Imposta il guadagno a mano
 The radio's overall gain	Il guadagno complessivo della radio
 The RF amplifier's gain (the radio sets it in 8 dB steps)	Il guadagno dell'amplificatore RF (la radio lo imposta a passi di 8 dB)
 The baseband gain after the mixer (2 dB steps)	Il guadagno in banda base dopo il mixer (passi di 2 dB)
-Corrections	Correzioni
 DC spike	Picco DC
 What to do about the radio's own spike in the middle of the spectrum	Cosa fare con il picco proprio della radio al centro dello spettro
-Antenna power	Alimentazione antenna
 GNSS antennas	Antenne GNSS
 Look for ANAN / OpenHPSDR radios on this computer's networks again	Cerca di nuovo radio ANAN / OpenHPSDR sulle reti di questo computer
 searching for ANAN / OpenHPSDR radios…	ricerca di radio ANAN / OpenHPSDR…
@@ -3539,7 +3530,6 @@ Hamlib + audio	Hamlib + audio
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib segue frequenza e modo del rig in entrambe le direzioni; IQ o audio vengono catturati alla frequenza della scheda audio.
 radio runs at %s	la radio gira a %s
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	La radio gira a %s; era stato richiesto %s. Il driver ha arrotondato la frequenza, oppure OnAir SDR fa girare la radio più veloce di proposito (sintonia con offset lontano dal picco DC, Decima in OnAir SDR) e la riporta alla frequenza richiesta da sola.
-Custom##srcustom	Personalizzato##srcustom
 content	contenuto
 built-in	integrato
 Built-in	Integrato
@@ -4638,7 +4628,6 @@ narrow	stretto
 Frame structure only: this bearer type's tables are not published, or it is below the code's limit	Solo struttura del frame: le tabelle di questo tipo di portante non sono pubblicate, oppure è sotto il limite del codice
 What the network broadcasts	Cosa trasmette la rete
 Primary bearers announced	Portanti primarie annunciate
-System information	Informazioni di sistema
 BGAN bearers	Portanti BGAN
 GMR-2 class carriers	Portanti di classe GMR-2
 FEC blocks good / bad	Blocchi FEC buoni / errati
