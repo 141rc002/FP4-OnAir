@@ -4,6 +4,7 @@
 // PACTOR-II data frames: channel coding and compression (see pactorhf_frame.h for the sources and the assumptions).
 #include "dect2/pactorhf/pactorhf_frame.h"
 #include "dect2/dsp/simd.h"
+#include <mutex>
 #include <algorithm>
 #include <cstring>
 #include <map>
@@ -171,7 +172,9 @@ void walk(size_t base, unsigned node, std::vector<uint8_t>& path, Codes& out, in
     }
 }
 const Codes& codesFor(size_t base) {
-    static std::map<size_t, Codes> cache;
+    static std::mutex mu;
+    static std::map<size_t, Codes> cache;   // (an entry stays where it is)
+    std::lock_guard<std::mutex> lk(mu);
     auto it = cache.find(base);
     if (it != cache.end()) return it->second;
     Codes c; std::vector<uint8_t> path;

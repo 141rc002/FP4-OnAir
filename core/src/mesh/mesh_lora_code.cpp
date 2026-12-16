@@ -172,11 +172,10 @@ namespace {
 // codeword table: kEnc[cr][nibble]
 const uint8_t (*encTable())[16] {
     static uint8_t t[9][16];
-    static bool init = false;
-    if (!init) {
+    [[maybe_unused]] static const bool init = [&] {
         for (int cr = 5; cr <= 8; cr++) for (int v = 0; v < 16; v++) t[cr][v] = hammingEncode((uint8_t)v, cr);
-        init = true;
-    }
+        return true;
+    }();
     return t;
 }
 } // namespace

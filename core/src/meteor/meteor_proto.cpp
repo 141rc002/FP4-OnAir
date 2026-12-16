@@ -198,8 +198,7 @@ inline unsigned magBits(int v, int c) { return v >= 0 ? (unsigned)v : (unsigned)
 
 const float* cosTab() {
     static float t[64];
-    static bool init = false;
-    if (!init) { for (int x = 0; x < 8; x++) for (int u = 0; u < 8; u++) t[x * 8 + u] = (float)((u ? 1.0 : std::sqrt(0.5)) * std::cos((2 * x + 1) * u * M_PI / 16) * 0.5); init = true; }
+    [[maybe_unused]] static const bool init = [&] { for (int x = 0; x < 8; x++) for (int u = 0; u < 8; u++) t[x * 8 + u] = (float)((u ? 1.0 : std::sqrt(0.5)) * std::cos((2 * x + 1) * u * M_PI / 16) * 0.5); return true; }();
     return t;
 }
 

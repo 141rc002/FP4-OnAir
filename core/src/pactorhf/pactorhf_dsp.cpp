@@ -673,8 +673,7 @@ void lowpassTaps(std::vector<double>& h, double cutHz, int ntap) {
 }
 
 void baseband1500(const float* x, size_t n, double fc, std::vector<cd>& z) {
-    static std::vector<double> h;
-    if (h.empty()) lowpassTaps(h, 1350, 41);
+    static const std::vector<double> h = [] { std::vector<double> t; lowpassTaps(t, 1350, 41); return t; }();
     std::vector<cd> m;
     mixDown(x, n, fc, m);
     z.assign(n, cd(0, 0));

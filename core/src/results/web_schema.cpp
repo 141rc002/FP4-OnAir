@@ -94,8 +94,7 @@ std::string base64(const uint8_t* p, size_t n) {
 
 static uint32_t crc32(const uint8_t* p, size_t n, uint32_t crc = 0) {
     static uint32_t tb[256];
-    static bool init = false;
-    if (!init) { for (uint32_t i = 0; i < 256; i++) { uint32_t c = i; for (int k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1; tb[i] = c; } init = true; }
+    [[maybe_unused]] static const bool init = [&] { for (uint32_t i = 0; i < 256; i++) { uint32_t c = i; for (int k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1; tb[i] = c; } return true; }();
     crc = ~crc;
     for (size_t i = 0; i < n; i++) crc = tb[(crc ^ p[i]) & 0xFF] ^ (crc >> 8);
     return ~crc;

@@ -215,8 +215,7 @@ void addNoise(std::vector<int16_t>& x, double noiseDb, uint32_t seed) {
 
 const float* halfTaps() {   // 63-tap low-pass at 3.8 kHz for 16 kHz
     static float h[63];
-    static bool init = false;
-    if (!init) {
+    [[maybe_unused]] static const bool init = [&] {
         double s = 0, hd[63];
         for (int k = 0; k < 63; k++) {
             const double t = k - 31;
@@ -227,8 +226,8 @@ const float* halfTaps() {   // 63-tap low-pass at 3.8 kHz for 16 kHz
             s += hd[k];
         }
         for (int k = 0; k < 63; k++) h[k] = (float)(hd[k] / s);
-        init = true;
-    }
+        return true;
+    }();
     return h;
 }
 

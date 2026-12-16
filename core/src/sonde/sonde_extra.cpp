@@ -356,8 +356,7 @@ private:
         for (size_t n = 0; n < 1728; n += 64)
             for (size_t i = 0; i < 8; i++) for (size_t j = 0; j < 8; j++) de[n + 8 * j + i] = d[24 + n + 8 * i + j];
         static uint8_t cw[16];
-        static bool init = false;
-        if (!init) { for (int k = 0; k < 16; k++) cw[k] = hamEncNib((uint8_t)k); init = true; }
+        [[maybe_unused]] static const bool init = [&] { for (int k = 0; k < 16; k++) cw[k] = hamEncNib((uint8_t)k); return true; }();
         uint8_t best[216], second[216];
         float margin[216];
         int corr = 0;
@@ -414,8 +413,7 @@ bool meiseiFix(uint64_t& cw, int& nCorr) {
     nCorr = 0;
     if (!s) return true;
     static uint32_t syn[46];
-    static bool init = false;
-    if (!init) { for (int i = 0; i < 46; i++) syn[i] = meiseiRem(1ULL << i); init = true; }
+    [[maybe_unused]] static const bool init = [&] { for (int i = 0; i < 46; i++) syn[i] = meiseiRem(1ULL << i); return true; }();
     for (int i = 0; i < 46; i++) if (syn[i] == s) { cw ^= 1ULL << i; nCorr = 1; return true; }
     for (int i = 0; i < 46; i++) for (int j = i + 1; j < 46; j++) if ((syn[i] ^ syn[j]) == s) { cw ^= (1ULL << i) | (1ULL << j); nCorr = 2; return true; }
     return false;
