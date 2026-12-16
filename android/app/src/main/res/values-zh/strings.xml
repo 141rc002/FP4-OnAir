@@ -277,8 +277,6 @@
     <string name="lesson_page_of">第 %1$d 页，共 %2$d 页</string>
     <string name="lesson_try">试一试</string>
     <string name="section_advanced">高级</string>
-    <string name="map_smaller">地图：缩小</string>
-    <string name="map_larger">地图：放大</string>
     <string name="auto_start">选择模式后立即开始</string>
     <string name="auto_start_help">在列表中选择模式后立即开始接收。</string>
     <string name="battery_title">在后台保持接收</string>

@@ -86,7 +86,7 @@ fun ReceiverScreen(vm: ReceiverViewModel, onModeClick: () -> Unit, onToggle: () 
     val layout = LocalAppLayout.current
     val p = LocalPalette.current
     val ui by vm.ui.collectAsStateWithLifecycle()
-    val sheet by vm.settings.collectAsStateWithLifecycle()
+    val sheet by vm.viewSettings.collectAsStateWithLifecycle()
     val spectrum = @Composable { m: Modifier -> SpectrumWaterfall(vm, ui.centreTuning, m, onToggleCentre = { vm.setCentreTuning(!ui.centreTuning) }) }
     if (layout.twoPane) {
         BoxWithConstraints(modifier.fillMaxSize().background(p.window)) {
@@ -311,7 +311,7 @@ fun RunButton(active: Boolean, onToggle: () -> Unit) {
 /** Volume, mute, squelch (general receiver) and record: the controls a listener needs without leaving the spectrum. */
 @Composable
 fun SoundStrip(vm: ReceiverViewModel) {
-    val s by vm.settings.collectAsStateWithLifecycle()
+    val s by vm.viewSettings.collectAsStateWithLifecycle()
     val st by vm.state.collectAsStateWithLifecycle()
     val general = ReceiverState.telemetryStdOf(st.mode.family) == Telemetry.STD_GENERAL
     val rec = UiHooks.recorder

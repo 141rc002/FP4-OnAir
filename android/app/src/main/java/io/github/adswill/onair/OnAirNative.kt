@@ -32,6 +32,7 @@ object OnAirNative {
     ): String
     external fun nativeStop()
     external fun nativeRunning(): Boolean
+    external fun nativeSetPower(saving: Boolean, hidden: Boolean)
     external fun nativeNote(): String
     external fun nativeRetune(hz: Double)
     external fun nativeSetGain(db: Double, agc: Boolean)

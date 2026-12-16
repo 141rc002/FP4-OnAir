@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "dect2/power/power.h"
 #include "dect2/audio/audioout.h"
 #include "dect2/common/verbose_log.h"
 #include "dect2/engine/engine.h"
@@ -314,6 +315,11 @@ FN(void, nativeStop)(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lk(gB->mu);
     gB->eng.stop();
     onair::voiceStop();
+}
+// The phone's power saver and the screen: fewer spectrum and telemetry updates while either asks for it (power/power.h); decoding is not touched
+FN(void, nativeSetPower)(JNIEnv*, jobject, jboolean saving, jboolean hidden) {
+    dect2::power::setSettings({saving ? dect2::power::LowPowerMode::On : dect2::power::LowPowerMode::Off, dect2::power::HiddenPolicy::Always});
+    dect2::power::setAppHidden(hidden);
 }
 FN(jboolean, nativeRunning)(JNIEnv*, jobject) { return gB && gB->eng.running(); }
 FN(jstring, nativeNote)(JNIEnv* e, jobject) { if (!gB) return mk(e, ""); return mk(e, gB->eng.sourceNote()); }

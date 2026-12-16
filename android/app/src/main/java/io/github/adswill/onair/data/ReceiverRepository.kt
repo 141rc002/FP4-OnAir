@@ -347,6 +347,7 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
         _state.update { it.copy(modeIndex = idx) }
         updateSettings { it.copy(modeIndex = idx) }
         if (!engine.ready) return
+        pendingTune.set(null)   // a tuning step of the old mode
         val t = try { engine.call("setMode") { it.setMode(m.family, m.subId) } } catch (_: Throwable) { return }
         val f = t.clamp(_settings.value.freqFor(idx, t.defMhz))
         engine.clearTelemetry()
@@ -387,13 +388,16 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
     }
 
     // ---- tuning and radio -----------------------------------------------------------------------------------------------------
+    private val pendingTune = java.util.concurrent.atomic.AtomicReference<Double?>(null)
+
     fun tune(mhz: Double) {
         val st = _state.value
         val v = st.tuning?.clamp(mhz) ?: mhz
         _state.update { it.copy(freqMhz = v) }
         val idx = st.modeIndex
         updateSettings { it.copy(freqMhz = it.freqMhz + (idx to v)) }
-        if (engine.ready) engine.post("retune") { if (it.running()) it.retune(v * 1e6) }
+        // a drag gives many frequencies a second: only the newest is sent, so the radio never works off a queue of old ones
+        if (engine.ready && pendingTune.getAndSet(v) == null) engine.post("retune") { core -> pendingTune.getAndSet(null)?.let { if (core.running()) core.retune(it * 1e6) } }
     }
 
     fun setGain(db: Double, agc: Boolean) {
@@ -457,7 +461,10 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
 
     // ---- misc -----------------------------------------------------------------------------------------------------------------
     /** An activity is visible (onStart/onStop): spectrum lines are only read while one is. */
-    fun setUiVisible(visible: Boolean) { engine.uiVisible = visible }
+    private var powerSaving = false
+    fun setUiVisible(visible: Boolean) { engine.uiVisible = visible; pushPower() }
+    fun setPowerSaving(on: Boolean) { if (on != powerSaving) { powerSaving = on; pushPower() } }
+    private fun pushPower() { val s = powerSaving; val h = !engine.uiVisible; if (engine.libraryLoaded) engine.post("setPower") { it.setPower(s, h) } }
 
     fun clearError() {
         if (CrashLog.hasUnseen(ctx)) CrashLog.markSeen(ctx)

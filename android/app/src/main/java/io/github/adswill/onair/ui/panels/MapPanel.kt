@@ -26,7 +26,7 @@ object MapPanel : ModePanel {
     @Composable
     override fun Content(vm: ReceiverViewModel, ctx: PanelContext, modifier: Modifier) {
         val t by vm.telemetry.collectAsStateWithLifecycle()
-        val settings by vm.settings.collectAsStateWithLifecycle()
+        val settings by vm.viewSettings.collectAsStateWithLifecycle()
         var sel by remember { mutableStateOf<String?>(null) }
         val tabs = (t?.tables ?: emptyList()).filter { hasPositions(it) }
         PositionMap(tabs, sel, { sel = it }, settings.mapConsent, vm::setMapConsent, modifier)

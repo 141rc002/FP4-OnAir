@@ -3,6 +3,11 @@
 
 package io.github.adswill.onair.ui.receiver
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -29,13 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -46,8 +45,6 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -128,7 +125,7 @@ fun SpectrumWaterfall(vm: ReceiverViewModel, centreTuning: Boolean, modifier: Mo
     val frame = vm.frame.collectAsStateWithLifecycle()
     val version = vm.specVersion.collectAsStateWithLifecycle()
     val st = vm.state.collectAsStateWithLifecycle()
-    val settings = vm.settings.collectAsStateWithLifecycle()
+    val settings = vm.viewSettings.collectAsStateWithLifecycle()
     SpectrumWaterfallContent(
         frame = frame, version = version, state = st, settings = settings, waterfall = vm.waterfall, centreTuning = centreTuning,
         onTune = vm::tune, onToggleCentre = onToggleCentre, modifier = modifier,
@@ -144,8 +141,9 @@ fun SpectrumWaterfallContent(
     controlsExpanded: Boolean = true, onToggleControls: (() -> Unit)? = null,
 ) {
     val p = LocalPalette.current
-    val measurer = rememberTextMeasurer()
-    val bmp = remember(waterfall) { waterfall.bmp.asImageBitmap() }
+    val measurer = rememberTextMeasurer(cacheSize = 64)   // about 20 labels are on screen: the default of 8 laid all of them out again on every draw
+    // where the capture sits: changes with the tuning, not with every line, so the scales below are drawn again only then
+    val place by remember(frame) { derivedStateOf { frame.value.let { it.centreHz to it.spanHz } } }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     // normal tuning: the view's own centre (absolute Hz); NaN = follow the dial
     var anchor by rememberSaveable { mutableDoubleStateOf(Double.NaN) }
@@ -153,8 +151,8 @@ fun SpectrumWaterfallContent(
     val tune by rememberUpdatedState(onTune)
     fun anchorHz(): Double = if (centre || anchor.isNaN()) state.value.freqMhz * 1e6 else anchor
     val label = remember(p) { TextStyle(color = p.plotText, fontSize = 10.sp, fontFamily = Mono) }
-    val trace = remember { Path() }
-    val peak = remember { Path() }
+    val trace = remember { Trace() }
+    val peak = remember { Trace() }
     val freqText = String.format(Locale.US, "%.6f", state.value.freqMhz).trimEnd('0').trimEnd('.')
     val desc = stringResource(R.string.cd_spectrum, freqText)
     val aZoomIn = stringResource(R.string.cd_zoom_in)
@@ -205,9 +203,11 @@ fun SpectrumWaterfallContent(
             },
     ) {
         Box(Modifier.weight(0.45f).fillMaxWidth()) {
-            Canvas(Modifier.fillMaxSize()) {
+            // each in a layer of its own: a new line redraws the trace, not the scales and their text
+            Canvas(Modifier.fillMaxSize().graphicsLayer()) { drawScales(place.first, place.second, state.value, settings.value, zoom, anchorHz(), p, measurer, label) }
+            Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 version.value                               // read in the draw phase: a new line invalidates only this draw
-                drawSpectrum(frame.value, state.value, settings.value, zoom, anchorHz(), p, measurer, label, trace, peak)
+                drawTraces(frame.value, state.value.freqMhz, settings.value, zoom, anchorHz(), p, trace, peak)
             }
             Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val bw = state.value.channelHz()
@@ -226,10 +226,13 @@ fun SpectrumWaterfallContent(
             }
         }
         Box(Modifier.weight(0.55f).fillMaxWidth()) {
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 waterfall.version                           // read in the draw phase: a committed row redraws only this canvas
-                drawWaterfall(frame.value, state.value.freqMhz, zoom, anchorHz(), waterfall, bmp, p, measurer, label)
+                val (lo, hi) = viewWindow(zoom, place.first, place.second, anchorHz())
+                val x0 = (lo * waterfall.w).toInt().coerceIn(0, waterfall.w - 1)
+                drawIntoCanvas { waterfall.draw(it.nativeCanvas, x0, (hi * waterfall.w).toInt().coerceIn(x0 + 1, waterfall.w), size.width, size.height) }
             }
+            Canvas(Modifier.fillMaxSize().graphicsLayer()) { drawWaterfallScale(place.first, place.second, state.value.freqMhz, zoom, anchorHz(), waterfall, p, measurer, label) }
             if (!state.value.running) Text(
                 stringResource(R.string.not_running_hint), Modifier.padding(12.dp), color = p.plotText, fontFamily = Mono, fontSize = TypeScale.SMALL.sp,
             )
@@ -237,19 +240,42 @@ fun SpectrumWaterfallContent(
     }
 }
 
-private fun DrawScope.drawSpectrum(
-    fr: SpectrumFrame, s0: ReceiverState, set: Settings, zoom: Float, anchorHz: Double, p: Palette, measurer: TextMeasurer,
-    label: TextStyle, trace: Path, peak: Path,
+/** A spectrum trace as separate lines in one reused array: drawn straight by the GPU, where a Path of 1000 points was cut into shapes on the CPU each frame. */
+private class Trace {
+    private var pts = FloatArray(0)
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { strokeCap = android.graphics.Paint.Cap.SQUARE }
+
+    /** Bins [i0] until [i1] of [a] over [w] x [h]; [lo] .. [hi] dB from bottom to top. */
+    fun draw(canvas: android.graphics.Canvas, a: FloatArray, i0: Int, i1: Int, w: Float, h: Float, lo: Float, hi: Float, color: Color, width: Float) {
+        val n = i1 - i0 - 1
+        if (n < 1) return
+        if (pts.size < n * 4) pts = FloatArray(n * 4)
+        val dx = w / n; val k = h / (hi - lo)
+        var px = 0f; var py = (h - (a[i0] - lo) * k).coerceIn(0f, h)
+        for (i in 0 until n) {
+            val x = (i + 1) * dx; val y = (h - (a[i0 + i + 1] - lo) * k).coerceIn(0f, h)
+            val o = i * 4
+            pts[o] = px; pts[o + 1] = py; pts[o + 2] = x; pts[o + 3] = y
+            px = x; py = y
+        }
+        paint.color = color.toArgb(); paint.strokeWidth = width
+        canvas.drawLines(pts, 0, n * 4, paint)
+    }
+}
+
+/** The grid, its labels and the band of the tuned channel. */
+private fun DrawScope.drawScales(
+    centreHz: Double, spanHz: Double, s0: ReceiverState, set: Settings, zoom: Float, anchorHz: Double, p: Palette, measurer: TextMeasurer, label: TextStyle,
 ) {
     val w = size.width; val h = size.height
     val freqMhz = s0.freqMhz
-    val (lo, hi) = viewWindow(zoom, fr.centreHz, fr.spanHz, anchorHz)
+    val (lo, hi) = viewWindow(zoom, centreHz, spanHz, anchorHz)
     val lo0 = set.minDb; val hi0 = max(set.maxDb, set.minDb + 1f)
     // the tuned channel: a light band around the dial frequency, like the desktop
     val bwHz = s0.channelHz(maxMhz = 0.5).let { if (it >= 1e3 || s0.mode.family == 5) it else 0.0 }
-    if (fr.spanHz > 0 && bwHz > 0) {
-        val c = (((freqMhz * 1e6 - fr.centreHz) / fr.spanHz + 0.5 - lo) / (hi - lo) * w).toFloat()
-        val half = (bwHz / 2 / fr.spanHz / (hi - lo) * w).toFloat().coerceAtLeast(2f)
+    if (spanHz > 0 && bwHz > 0) {
+        val c = (((freqMhz * 1e6 - centreHz) / spanHz + 0.5 - lo) / (hi - lo) * w).toFloat()
+        val half = (bwHz / 2 / spanHz / (hi - lo) * w).toFloat().coerceAtLeast(2f)
         drawRect(p.accent.copy(alpha = 0.14f), Offset(c - half, 0f), Size(2 * half, h))
     }
     // grid: every 20 dB, and the frequency ticks
@@ -260,10 +286,10 @@ private fun DrawScope.drawSpectrum(
         drawText(measurer, String.format(Locale.US, "%.0f", db), Offset(3f, (y - 12.sp.toPx()).coerceAtLeast(0f)), label)
         db += 20f
     }
-    if (fr.spanHz <= 0) return
-    val vspan = (hi - lo) * fr.spanHz
+    if (spanHz <= 0) return
+    val vspan = (hi - lo) * spanHz
     val step = niceStep(vspan, 5)
-    val f0 = fr.centreHz + (lo - 0.5) * fr.spanHz
+    val f0 = centreHz + (lo - 0.5) * spanHz
     var f = ceil(f0 / step) * step
     val decimals = if (step >= 1e6) 1 else if (step >= 1e5) 2 else if (step >= 1e4) 3 else 4
     while (f <= f0 + vspan) {
@@ -272,47 +298,36 @@ private fun DrawScope.drawSpectrum(
         if (x > 0f && x < w - 70.dp.toPx()) drawText(measurer, String.format(Locale.US, "%.${decimals}f", f / 1e6), Offset(x + 3f, h - 14.sp.toPx()), label)
         f += step
     }
+}
+
+/** The spectrum line, the peak-hold line and the dial. */
+private fun DrawScope.drawTraces(fr: SpectrumFrame, freqMhz: Double, set: Settings, zoom: Float, anchorHz: Double, p: Palette, trace: Trace, peak: Trace) {
     val bins = fr.bins
-    if (bins < 2) return
+    if (fr.spanHz <= 0 || bins < 2) return
+    val w = size.width; val h = size.height
+    val (lo, hi) = viewWindow(zoom, fr.centreHz, fr.spanHz, anchorHz)
+    val lo0 = set.minDb; val hi0 = max(set.maxDb, set.minDb + 1f)
     val i0 = (lo * bins).toInt().coerceIn(0, bins - 2)
     val i1 = (hi * bins).toInt().coerceIn(i0 + 2, bins)
-    fun build(path: Path, a: FloatArray) {
-        path.reset()
-        val n = (i1 - i0 - 1).coerceAtLeast(1)
-        for (i in i0 until i1) {
-            val x = (i - i0).toFloat() / n * w
-            val y = (h - (a[i] - lo0) / (hi0 - lo0) * h).coerceIn(0f, h)
-            if (i == i0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
+    drawIntoCanvas { c ->
+        if (set.peakHold) peak.draw(c.nativeCanvas, fr.peak, i0, i1, w, h, lo0, hi0, p.accent.copy(alpha = 0.55f), 1.2f)
+        trace.draw(c.nativeCanvas, fr.db, i0, i1, w, h, lo0, hi0, p.trace, 1.3f)
     }
-    if (set.peakHold) { build(peak, fr.peak); drawPath(peak, p.accent.copy(alpha = 0.55f), style = Stroke(1.2f)) }
-    build(trace, fr.db)
-    drawPath(trace, p.trace, style = Stroke(1.3f, cap = StrokeCap.Round))
     val xd = (((freqMhz * 1e6 - fr.centreHz) / fr.spanHz + 0.5 - lo) / (hi - lo) * w).toFloat()
     drawLine(p.accent, Offset(xd, 0f), Offset(xd, h), 1.5f)
 }
 
-private fun DrawScope.drawWaterfall(
-    fr: SpectrumFrame, freqMhz: Double, zoom: Float, anchorHz: Double, wf: Waterfall, bmp: ImageBitmap, p: Palette,
-    measurer: TextMeasurer, label: TextStyle,
+/** The dial line over the waterfall and its time axis. */
+private fun DrawScope.drawWaterfallScale(
+    centreHz: Double, spanHz: Double, freqMhz: Double, zoom: Float, anchorHz: Double, wf: Waterfall, p: Palette, measurer: TextMeasurer, label: TextStyle,
 ) {
-    val (lo, hi) = viewWindow(zoom, fr.centreHz, fr.spanHz, anchorHz)
-    val bw = wf.w; val bh = wf.h
-    val x0 = (lo * bw).toInt().coerceIn(0, bw - 1)
-    val x1 = (hi * bw).toInt().coerceIn(x0 + 1, bw)
-    val top = wf.top
-    val dw = size.width.toInt(); val dh = size.height.toInt()
-    if (dw <= 0 || dh <= 0) return
-    // the ring: rows top..H-1 are the newest, then 0..top-1
-    val upper = ((bh - top).toFloat() / bh * dh).toInt().coerceIn(0, dh)
-    if (upper > 0) drawImage(bmp, IntOffset(x0, top), IntSize(x1 - x0, bh - top), IntOffset(0, 0), IntSize(dw, upper), filterQuality = FilterQuality.Low)
-    if (top > 0 && dh - upper > 0) drawImage(bmp, IntOffset(x0, 0), IntSize(x1 - x0, top), IntOffset(0, upper), IntSize(dw, dh - upper), filterQuality = FilterQuality.Low)
-    if (fr.spanHz > 0) {
-        val xd = (((freqMhz * 1e6 - fr.centreHz) / fr.spanHz + 0.5 - lo) / (hi - lo) * size.width).toFloat()
+    val (lo, hi) = viewWindow(zoom, centreHz, spanHz, anchorHz)
+    if (spanHz > 0) {
+        val xd = (((freqMhz * 1e6 - centreHz) / spanHz + 0.5 - lo) / (hi - lo) * size.width).toFloat()
         drawLine(p.accent.copy(alpha = 0.6f), Offset(xd, 0f), Offset(xd, size.height), 1.5f)
     }
     // the time axis
-    val total = bh * wf.lineSec
+    val total = wf.h * wf.lineSec
     val step = niceStep(total.toDouble(), 5).toFloat().coerceAtLeast(0.1f)
     var t = 0f
     while (t < total) {

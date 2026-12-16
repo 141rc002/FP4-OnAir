@@ -309,8 +309,6 @@
     <string name="lesson_page_of">Page %1$d of %2$d</string>
     <string name="lesson_try">Try it</string>
     <string name="section_advanced">Advanced</string>
-    <string name="map_smaller">Map: smaller</string>
-    <string name="map_larger">Map: larger</string>
     <string name="auto_start">Start when I pick a mode</string>
     <string name="auto_start_help">Picking a mode in the list starts receiving straight away.</string>
     <string name="battery_title">Keep receiving in the background</string>

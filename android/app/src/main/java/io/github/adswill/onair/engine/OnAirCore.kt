@@ -35,6 +35,8 @@ class OnAirCore internal constructor() {
 
     fun stop() = OnAirNative.nativeStop()
     fun running(): Boolean = OnAirNative.nativeRunning()
+    /** Fewer spectrum and telemetry updates in power saving ([saving]) and with the screen off ([hidden]). */
+    fun setPower(saving: Boolean, hidden: Boolean) = OnAirNative.nativeSetPower(saving, hidden)
     fun note(): String = OnAirNative.nativeNote()
     fun retune(hz: Double) = OnAirNative.nativeRetune(hz)
     fun setGain(db: Double, agc: Boolean) = OnAirNative.nativeSetGain(db, agc)

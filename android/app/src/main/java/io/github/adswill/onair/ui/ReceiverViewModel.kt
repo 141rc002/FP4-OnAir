@@ -3,6 +3,13 @@
 
 package io.github.adswill.onair.ui
 
+import androidx.compose.runtime.mutableFloatStateOf
+import android.graphics.RectF
+import android.graphics.Rect
+import android.graphics.Paint
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.SharingStarted
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -10,7 +17,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.BatteryManager
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
@@ -53,7 +59,7 @@ data class Meters(
  *
  * Contracts kept from the 0.3.0 architecture: [state], [settings], [telemetry], [agcGain], [log], [frame] and [waterfall] are the
  * way out; every function below returns at once. New in the UI rework: [ui] (interface preferences), [specVersion] and
- * [Waterfall.version] (what the spectrum and waterfall draws read), [meters], the frame cap on battery and the deep-link entry.
+ * [Waterfall.version] (what the spectrum and waterfall draws read), [meters], [viewSettings] and the deep-link entry.
  */
 class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = AppGraph.repository
@@ -61,6 +67,8 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
 
     val state: StateFlow<ReceiverState> = repo.state
     val settings: StateFlow<Settings> = repo.settings
+    /** [settings] without the remembered frequencies, which change with every tuning step: what the receiver screen reads, so tuning redraws the readout only. */
+    val viewSettings: StateFlow<Settings> = repo.settings.map { it.copy(freqMhz = emptyMap()) }.stateIn(viewModelScope, SharingStarted.Eagerly, repo.settings.value.copy(freqMhz = emptyMap()))
     val telemetry: StateFlow<Telemetry?> = repo.telemetry
     val agcGain: StateFlow<Double> = repo.agcGain
     val log: StateFlow<List<AppLog.Entry>> = AppLog.entries
@@ -82,12 +90,9 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     private var askedNotifications = false
     private val scratch = FloatArray(SpectrumFrame.BINS)
     private var lastMetersMs = 0L
-    private var lastPublishMs = 0L
 
-    /** Minimum time between redraws: none on mains power, 33 ms (30 fps) on battery or in power saving. */
-    @Volatile private var minFrameMs = 0L
     private val power = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, i: Intent?) = updatePowerCap()
+        override fun onReceive(c: Context?, i: Intent?) = updatePowerSaving()
     }
 
     init {
@@ -100,8 +105,6 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
                 waterfall.push(f.db, f.wfFloorDb, f.wfCeilDb, lut)
                 val now = SystemClock.uptimeMillis()
                 if (now - lastMetersMs >= 250) { lastMetersMs = now; _meters.value = measure(f) }
-                if (minFrameMs > 0 && now - lastPublishMs < minFrameMs) return@collect   // the next line redraws with this row in it
-                lastPublishMs = now
                 waterfall.commit()
                 _frame.value = f
                 _specVersion.value = f.seq
@@ -109,25 +112,21 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
         }
         try {
             val f = IntentFilter().apply {
-                addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED)
                 addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             }
             ContextCompat.registerReceiver(app, power, f, ContextCompat.RECEIVER_NOT_EXPORTED)
         } catch (e: Exception) { AppLog.w("app", "power state not followed", e) }
-        updatePowerCap()
+        updatePowerSaving()
     }
 
     override fun onCleared() {
         try { getApplication<Application>().unregisterReceiver(power) } catch (_: Exception) {}
     }
 
-    private fun updatePowerCap() {
-        val ctx = getApplication<Application>()
-        val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
-        val saving = pm?.isPowerSaveMode == true
-        val charging = bm?.isCharging ?: true
-        minFrameMs = if (saving || !charging) 33L else 0L
+    /** The phone's power saver halves the spectrum rate in the engine (evenly, where dropping lines here made the waterfall jerk). */
+    private fun updatePowerSaving() {
+        val pm = getApplication<Application>().getSystemService(Context.POWER_SERVICE) as? PowerManager
+        repo.setPowerSaving(pm?.isPowerSaveMode == true)
     }
 
     /** Noise floor as the 20th percentile of the bins (sorted copy into a reused array: no allocation per frame). */
@@ -255,21 +254,24 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 /**
- * The waterfall: a ring of rows in one bitmap, newest row first. Main thread only. The bitmap is allocated once; each line writes one
- * row into it ([Bitmap.setPixels] from a reused IntArray), so nothing is allocated per frame. [version] is snapshot state: the
- * waterfall draw reads it, so a committed row redraws the canvas and nothing else.
+ * The waterfall: a ring of rows in a stack of small bitmaps, newest row first. Main thread only. Each line writes one row into one strip
+ * ([Bitmap.setPixels] from a reused IntArray): nothing is allocated per frame, and only that strip goes to the GPU again instead of the
+ * whole picture. [version] and [lineSec] are snapshot state: a committed row redraws the picture, a changed pace the time axis.
  */
 class Waterfall(val w: Int = 1024, val h: Int = 256) {
-    val bmp: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { it.eraseColor(0xFF000000.toInt()) }
-    var top = 0
+    private val strips = Array((h + STRIP - 1) / STRIP) { Bitmap.createBitmap(w, STRIP, Bitmap.Config.ARGB_8888).also { b -> b.eraseColor(0xFF000000.toInt()); b.setHasAlpha(false) } }
+    private var top = 0
+    /** Seconds per row, smoothed, published when it moved by 5 %: the time axis of the waterfall. */
+    var lineSec by mutableFloatStateOf(0.1f)
         private set
-    /** Seconds per row, smoothed: the time axis of the waterfall. */
-    var lineSec = 0.1f
-        private set
+    private var pace = 0.1f
     var version by mutableLongStateOf(0L)
         private set
     private val row = IntArray(w)
     private var lastNs = 0L
+    private val src = Rect()
+    private val dst = RectF()
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 
     fun push(db: FloatArray, minDb: Float, maxDb: Float, lut: IntArray) {
         val inv = 255f / maxOf(1f, maxDb - minDb)
@@ -278,12 +280,30 @@ class Waterfall(val w: Int = 1024, val h: Int = 256) {
             row[x] = lut[if (v <= 0f) 0 else if (v >= 255f) 255 else v.toInt()]
         }
         val now = System.nanoTime()
-        if (lastNs != 0L) { val d = (now - lastNs) / 1e9f; if (d in 0.001f..5f) lineSec += (d - lineSec) * 0.1f }
+        if (lastNs != 0L) { val d = (now - lastNs) / 1e9f; if (d in 0.001f..5f) pace += (d - pace) * 0.1f }
         lastNs = now
+        if (kotlin.math.abs(pace - lineSec) > lineSec * 0.05f) lineSec = pace
         top = (top - 1 + h) % h
-        bmp.setPixels(row, 0, w, 0, top, w, 1)
+        strips[top / STRIP].setPixels(row, 0, w, 0, top % STRIP, w, 1)
     }
 
     /** Makes the rows pushed so far visible: bumps [version], which the draw reads. Called once per published frame. */
     fun commit() { version++ }
+
+    /** Draws columns [x0] until [x1] over the whole [width] x [height], the newest row at the top. */
+    fun draw(canvas: android.graphics.Canvas, x0: Int, x1: Int, width: Float, height: Float) {
+        val k = height / h
+        var done = 0
+        while (done < h) {
+            val at = (top + done) % h
+            val y = at % STRIP
+            val n = minOf(STRIP - y, h - at, h - done)
+            src.set(x0, y, x1, y + n)
+            dst.set(0f, done * k, width, (done + n) * k)
+            canvas.drawBitmap(strips[at / STRIP], src, dst, paint)
+            done += n
+        }
+    }
+
+    private companion object { const val STRIP = 32 }
 }
