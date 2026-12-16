@@ -625,13 +625,14 @@ struct PagerReceiver::Impl {
         return fall > 0 ? kScale[c] + 0.01 * std::max(-1.0, std::min(1.0, 0.5 * (top[c + 1] - top[c - 1]) / fall)) : kScale[b];
     }
     // The symbol period of this transmitter. A clean sync word: the best match. In noise: the nominal one unless another matches clearly better.
+    // The score is an amplitude that every click of a weak signal moves, so there the tones must match the other period better as well.
     Hit pickVariant(int h) const {
         int b = kNomVar;
         bool clean = false;
         for (const Hit& c : best) clean = clean || (c.ok && c.ts >= kCleanTs[h]);
         double least = best[kNomVar].ok ? top[kNomVar] * (clean ? 1.0 : kVarGain) : 0.0;
         for (int k = 0; k < kVar; k++)
-            if (k != kNomVar && best[k].ok && top[k] > least) { least = top[k]; b = k; }
+            if (k != kNomVar && best[k].ok && top[k] > least && (clean || !best[kNomVar].ok || best[k].ts >= best[kNomVar].ts)) { least = top[k]; b = k; }
         Hit r = best[b];
         r.scale = clean || b != kNomVar ? between(b) : 1.0;
         return r;
