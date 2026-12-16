@@ -156,6 +156,40 @@ int main() {
             CHECK(a > 180 && b < 60, "NBTV %d: left %.0f, right %.0f", sig, a, b);
         }
     }
+    struct Size { int sig, lines; double fps, rate; };
+    // other line counts and picture rates, at the radio's rate and at the low rates a simulator asks for (the signal is filtered down to them)
+    for (const Size& z : {Size{2, 60, 5, 2e6}, Size{2, 120, 5, 2e6}, Size{2, 240, 12.5, 4e6}, Size{3, 60, 12.5, 2e6}, Size{2, 60, 5, 48e3}, Size{2, 120, 5, 240e3}}) {
+        TxRequest l = r;
+        l.videoSrc = 2;
+        l.anyRate = l.basebandSink = z.rate < 1e6;
+        l.pullVideo = [](double, int w, int h, float* y, float* u, float* v) {
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { y[j * w + i] = i < w / 2 ? 1.f : 0.f; u[j * w + i] = v[j * w + i] = 0; }
+            return true;
+        };
+        const Got g = pass({{"hamtv.signal", (double)z.sig}, {"hamtv.nbLines", (double)z.lines}, {"hamtv.nbFps", z.fps}}, l, z.rate, 4,
+                           [&z](AtvReceiver& rx) { rx.setModulation(z.sig); rx.setNbtv(z.lines, z.fps); });
+        CHECK(g.tel.state == 2 && g.tel.lines == z.lines, "NBTV %d lines %g/s at %.0f kHz: state %d, %d lines", z.lines, z.fps, z.rate / 1e3, g.tel.state, g.tel.lines);
+        CHECK(g.frame, "NBTV %d lines: no picture", z.lines);
+        if (!g.frame) continue;
+        const double a = luma(*g.frame, 0.25, 0.5), b = luma(*g.frame, 0.75, 0.5);
+        printf("NBTV %d, %d lines, %g/s at %.0f kHz: %d x %d, left %.0f, right %.0f\n", z.sig, z.lines, z.fps, z.rate / 1e3, g.frame->width, g.frame->height, a, b);
+        CHECK(a > 180 && b < 60, "NBTV %d lines: left %.0f, right %.0f", z.lines, a, b);
+    }
+    {   // the width shown, and the sample rates that follow from it
+        const TxModeSpec& m = *txModeById("hamtv");
+        const auto width = [&](double sig, double lines, double fps, TxRequest& q) {
+            q = r; q.modeId = "hamtv";
+            txParamsApplyNumbers(txParams(m, {}), {{"hamtv.signal", sig}, {"hamtv.nbLines", lines}, {"hamtv.nbFps", fps}}, q);
+            return txNarrowTvWidthHz(q);
+        };
+        TxRequest q;
+        CHECK(width(0, 32, 12.5, q) == 0 && width(1, 32, 12.5, q) == 0, "a width of narrow band TV for FM-ATV or AM-TV");
+        CHECK(std::fabs(width(2, 32, 12.5, q) - 21.3e3) < 200, "32 lines: %.0f Hz", txNarrowTvWidthHz(q));
+        CHECK(txRequestRate(m, q, {}) == 2e6 && txMinRateHz(m, q, false) == 200e3 && txMinRateHz(m, q, true) < 24e3, "32 lines: the rates");
+        CHECK(std::fabs(width(2, 60, 5, q) - 30e3) < 300, "60 lines, 5 a second: %.0f Hz", txNarrowTvWidthHz(q));
+        const double w = width(2, 300, 30, q);
+        CHECK(txRequestRate(m, q, {}) > 2 * w && txMinRateHz(m, q, false) > w, "300 lines, 30 a second: %.0f Hz does not fit the rates", w);
+    }
     printf(fails ? "atv_ham: %d FAILED\n" : "atv_ham ok\n", fails);
     return fails ? 1 : 0;
 }

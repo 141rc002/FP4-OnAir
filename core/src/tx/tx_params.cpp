@@ -439,11 +439,13 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
     case TxPayloadKind::AnalogTv:
         if (id == "hamtv") {
             add(v, {
-                S(G(pick("hamtv.signal", "Kind of signal", "FM-ATV is the usual one on 23 cm and above, with the sound on a subcarrier; run the radio at 20 Msps. AM-TV is sent like broadcast TV, for 70 cm and an ordinary analog TV set. Narrow band TV (32 lines, no sound) fits in a voice channel.", 0, {"FM-ATV", "AM-TV", "Narrow band TV, AM", "Narrow band TV, FM"}), TxPGroup::Payload)),
+                S(G(pick("hamtv.signal", "Kind of signal", "FM-ATV is the usual one on 23 cm and above, with the sound on a subcarrier; run the radio at 20 Msps. AM-TV is sent like broadcast TV, for 70 cm and an ordinary analog TV set. Narrow band TV (24 to 300 lines, no sound) starts at about 20 kHz.", 0, {"FM-ATV", "AM-TV", "Narrow band TV, AM", "Narrow band TV, FM"}), TxPGroup::Payload)),
                 custom("atv.picture", "Picture source", "The test card, a video file or a camera / capture card.", TxPField::File),
                 W(text("atv.ident", "Callsign on the card", "Your callsign, drawn on the test card (empty: ONAIR TEST).", TxPField::Callsign), "hamtv.signal<2"),
                 W(custom("atv.sound", "Sound", "A tone, a melody, an unmodulated carrier, none, the microphone or a file."), "hamtv.signal<2"),
                 W(S(G(pick("hamtv.lines", "Lines", "625 lines at 50 Hz with PAL colour, or 525 lines at 60 Hz with NTSC colour.", 0, {"625 (PAL)", "525 (NTSC)"}), TxPGroup::Payload)), "hamtv.signal<2"),
+                W(S(G(TV(intr("hamtv.nbLines", "Lines", "Lines in a picture; 32 is the usual narrow band TV. Twice the lines need four times the width. The receiver must be set to the same.", "", 32, 24, 300), 60), TxPGroup::Payload)), "hamtv.signal>1"),
+                W(S(G(TV(num("hamtv.nbFps", "Pictures a second", "12.5 is usual. Fewer pictures need less width, and movement becomes jerky. The receiver must be set to the same.", "", 12.5, 1, 30, "%.1f"), 5), TxPGroup::Payload)), "hamtv.signal>1"),
                 W(A(flag("hamtv.colour", "Colour", "Off sends a black and white picture, which goes a little further.", true), TxPGroup::Modulation), "hamtv.signal<2"),
                 W(A(num("hamtv.devMhz", "Video deviation", "FM-ATV: the swing from the sync tip to white.", "MHz", 7, 1, 14, "%.1f"), TxPGroup::Modulation), "hamtv.signal=0"),
                 W(A(pick("hamtv.soundMhz", "Sound subcarrier", "FM-ATV: where the sound sits above the picture. The receiver must be set to the same.", 0, {"6.5 MHz", "6.0 MHz", "5.5 MHz", "4.5 MHz (NTSC)", "none"}, 0, {6.5, 6.0, 5.5, 4.5, 0}), TxPGroup::Modulation), "hamtv.signal=0"),

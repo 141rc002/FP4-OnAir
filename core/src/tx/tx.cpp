@@ -102,7 +102,7 @@ std::vector<TxModeSpec> makeTxTable() {
         mk("atsc3", "ATSC 3.0", 5, "makeAtsc3Synth, in-memory test programme", kOpt, kUnv, 0, 8e6, false, 6.5e6),
         mk("fm", "FM broadcast", 7, "FmGenerator, stereo multiplex with RDS", "tone Hz, WAV, station name, radio text", kTrip, 0, 2e6, false, 500e3),
         mk("atv", "Analog TV", 10, "makeAtvSynth, test card and sound carrier", kOpt, kUnv),
-        mk("hamtv", "Amateur TV (analog)", 10, "makeAtvSynth: FM-ATV with a sound subcarrier, AM-TV, or 32-line NBTV", kOpt, "tests/atv/test_atv_ham.cpp", 0, 20e6),
+        mk("hamtv", "Amateur TV (analog)", 10, "makeAtvSynth: FM-ATV with a sound subcarrier, AM-TV, or NBTV", kOpt, "tests/atv/test_atv_ham.cpp", 0, 20e6),
         mk("dmr", "DMR", 11, "makeDmrSynth", kOpt, kTrip),
         mk("drm", "DRM", 12, "makeDrmSynth", kOpt, kUnv),
         mk("sonde", "Radiosonde", 15, "makeSondeSynth", kOpt, kUnv),
@@ -913,7 +913,8 @@ private:
 
 std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxRequest& r, double rateHz, std::string& err) {
     if (r.anyRate && rateHz > 0) {
-        const double own = txListenerRate(0, txMinRateHz(m, r, true));   // at least 48 kHz, and at least what the mode needs
+        double own = txListenerRate(0, txMinRateHz(m, r, true));   // at least 48 kHz, and at least what the mode needs
+        own = std::max(own, 4 * txNarrowTvWidthHz(r));   // narrow band TV: the picture's sharp edges are made well above the width kept, then filtered
         if (rateHz < own - 0.5) return makeSlowTxGenerator(m, r, own, rateHz, err);
     }
     if (m.stdMode == 125) return makeKavbTxGenerator(r, rateHz > 0 ? rateHz : m.nominalRateHz, err);   // KAVB: its own video-container transmitter at the radio's rate
@@ -1101,11 +1102,23 @@ std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxReques
     return g;
 }
 
+NbtvFormat txNarrowTvFormat(const TxRequest& r) {
+    const int lines = std::max(24, std::min(300, (int)std::lround(r.o("hamtv.nbLines", 32))));
+    const double fps = std::max(1.0, std::min(30.0, r.o("hamtv.nbFps", 12.5)));
+    return lines == 32 && fps == 12.5 ? nbtvStandard() : nbtvMechanical(lines, fps);
+}
+
+double txNarrowTvWidthHz(const TxRequest& r) {
+    const double sig = r.modeId == "hamtv" ? r.o("hamtv.signal", 0) : 0;
+    if (sig < 1.5) return 0;
+    return nbtvWidthHz(txNarrowTvFormat(r), sig > 2.5);
+}
+
 double txRequestRate(const TxModeSpec& m, const TxRequest& r, const TxRateLimits& lim) {
     if (r.tune.sampleRate != 0) return r.tune.sampleRate;
     double rate = m.stdMode == 0 ? nativeRateHz(r.bandwidthMhz > 0 ? r.bandwidthMhz : 8) : m.nominalRateHz;
     if (m.stdMode == 6) rate = std::max(rate, (r.synth.isdbtBwMhz >= 7 ? r.synth.isdbtBwMhz : 6) * 1e6 * 1.34);
-    if (m.id && !strcmp(m.id, "hamtv")) { const double s = r.o("hamtv.signal", 0); rate = s >= 2 ? 2e6 : s >= 1 ? 10e6 : 20e6; }
+    if (m.id && !strcmp(m.id, "hamtv")) { const double s = r.o("hamtv.signal", 0); rate = s >= 2 ? std::max(2e6, std::ceil(2.5e-6 * txNarrowTvWidthHz(r)) * 1e6) : s >= 1 ? 10e6 : 20e6; }
     if (lim.minHz > 0 && rate < lim.minHz) rate = lim.minHz;
     if (lim.maxHz > 0 && rate > lim.maxHz) rate = lim.maxHz;
     return rate;
@@ -1266,7 +1279,7 @@ std::string mhzText(double hz) { char b[48]; snprintf(b, sizeof b, "%.6f MHz", h
 }
 double txMinRateHz(const TxModeSpec& m, const TxRequest& r, bool baseband) {
     double minimum = m.minRateHz;
-    if (m.id && !strcmp(m.id, "hamtv")) { const double s = r.o("hamtv.signal", 0); return s >= 2 ? 200e3 : s >= 1 ? 8e6 : 10e6; }   // narrow band TV, AM, FM
+    if (m.id && !strcmp(m.id, "hamtv")) { const double s = r.o("hamtv.signal", 0), nb = 1.1 * txNarrowTvWidthHz(r); return s >= 2 ? (baseband ? nb : std::max(200e3, nb)) : s >= 1 ? 8e6 : 10e6; }   // narrow band TV, AM, FM
     // Generators that refuse a rate below their own (checked at 48 kHz, tests/source/test_tx_rate.cpp): the narrow rule does not apply to them
     const bool ownMinimum = m.stdMode == 11 || m.stdMode == 17 || m.stdMode == 26 || m.stdMode == 63 || m.stdMode == 81;   // DMR 1 Msps, marine, APRS / packet / Winlink packet, CubeSat, TETRAPOL
     if (baseband && !ownMinimum && m.stdMode != 0 && m.stdMode != 6) {   // the radio's minimum is an SDR rule: the signal needs only its own bandwidth

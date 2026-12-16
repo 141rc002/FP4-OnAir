@@ -378,6 +378,7 @@ void saveBiasTee(const App& a) {
 }
 double modeMinSampleRate(const App& a) {
     if (engineStd(a) == 23) return hdrMinSampleRate(a.freqMhz);   // HD Radio: AM needs far less than FM
+    if (a.family == 8 && a.atvNbtv) return dect2::nbtvWidthHz(dect2::nbtvMechanical(a.atvNbtvLines, a.atvNbtvFps), a.atvNbtv == 2);
     const double chan = a.tune.channelBwMhz > 0 ? a.tune.channelBwMhz : a.tune.bandwidthMhz;   // the signal's channel (a custom capture bandwidth is not it)
     return minSampleRateFor(engineStd(a), chan > 0 ? chan : kBw[a.bwIdx].mhz);
 }

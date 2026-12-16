@@ -720,7 +720,10 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
             const int sig = std::max(0, std::min(3, (int)std::lround(r.o("hamtv.signal", 0))));
             const bool l525 = r.o("hamtv.lines", 0) > 0.5, colour = r.o("hamtv.colour", 1) > 0.5;
             sv.modeVal[0] = sv.modeVal[1] = 0; sv.modeOpt[4] = sv.modeOpt[5] = sv.modeOpt[6] = sv.modeOpt[7] = 0;
-            if (sig >= 2) { sv.modeOpt[0] = sig == 2 ? 13 : 14; sv.modeOpt[1] = 0; }
+            if (sig >= 2) {
+                const NbtvFormat f = txNarrowTvFormat(r);
+                sv.modeOpt[0] = sig == 2 ? 13 : 14; sv.modeOpt[1] = f.lines; sv.modeVal[0] = f.frameHz;
+            }
             else {
                 sv.modeOpt[0] = sig == 0 ? 15 : l525 ? 4 : 0;
                 sv.modeOpt[1] = !colour ? 4 : l525 ? 2 : 1;

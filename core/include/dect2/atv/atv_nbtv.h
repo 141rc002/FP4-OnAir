@@ -45,6 +45,7 @@ struct NbtvFormat {
 };
 NbtvFormat nbtvStandard();                                   // the NBTVA 32-line standard
 NbtvFormat nbtvMechanical(int lines, double frameHz);         // the same scanning with another line count and rate
+double nbtvWidthHz(const NbtvFormat& f, bool fm, double devHz = 5000);   // the width on the air: both sidebands of the picture, with FM the deviation too
 
 // The named mechanical / narrow-bandwidth systems the interface offers in one list (each is a separate system, not a point on a 24 .. 240 scale).
 // The line counts are the historical ones; the picture rate is the usual one for the system (12.5 a second unless the system ran faster).

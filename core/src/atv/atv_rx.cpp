@@ -30,6 +30,7 @@ using atvdsp::kPi;
 struct AtvReceiver::Impl {
     double fs = 0;
     bool ready = false;
+    bool tv = false;              // the input is wide enough for broadcast and FM video; a narrower one carries NBTV only
     std::mutex mu;
     AtvTelemetry tel;
     uint64_t telSeq = 0;
@@ -180,8 +181,15 @@ struct AtvReceiver::Impl {
     void configure(double rate) {
         fs = rate;
         ready = false;
-        if (rate < 7.9e6) {
+        active = 0;
+        tv = rate >= 7.9e6;
+        if (!tv && modulation.load() < 2)
             DIAG(118542, "Analog TV was given an input rate of %.2f Msps, below the 7.9 Msps it needs, so the analog TV receiver stays off.", rate / 1e6);
+        if (!tv) {   // the first block starts NBTV when that is the modulation asked for
+            if (!(rate > 0)) return;
+            search.configure(rate);
+            ready = true;
+            resetAll();
             return;
         }
         dcA = (float)(1.0 / (0.0005 * rate));
@@ -232,6 +240,7 @@ struct AtvReceiver::Impl {
         if (!ready) return;
         active = m;
         if (m >= 2) startNbtv();
+        else if (!tv) { resetAll(); return; }
         else if (m == 1) {
             if (fs < 15.9e6) {
                 DIAG(556842, "Analog FM video needs about 17 MHz of bandwidth but the input rate is only %.2f Msps, so the picture will be cut off.", fs / 1e6);
@@ -267,6 +276,16 @@ struct AtvReceiver::Impl {
 
     void resetAll() {
         if (!ready) return;
+        if (!tv) {
+            search.reset(); search.setMonitor(true);
+            mode = kRun;
+            if (active >= 2) nbtv.reset();
+            std::lock_guard<std::mutex> lk(mu);
+            tel = AtvTelemetry();
+            tel.seq = ++telSeq;
+            latest.reset();
+            return;
+        }
         search.setMonitor(false);
         searchInv.reset(); searchRaw.reset(); searchRawInv.reset(); inverted = false;
         front.reset();
@@ -391,7 +410,7 @@ struct AtvReceiver::Impl {
         if (!ready) return;
         {
             std::lock_guard<std::mutex> lk(prmMu);
-            if (prmDirty.exchange(false)) {
+            if (tv && prmDirty.exchange(false)) {
                 prm = prmNew; applyPrm();
                 if (haveCarrier && active == 0) { front.setPlan(planSpacing(carrier.spacingMhz), vsbFor(carrier.spacingMhz)); syncVideoRate(); }
             }
@@ -546,6 +565,7 @@ struct AtvReceiver::Impl {
 
     void block(const cf32* x, size_t m) {
         if (active >= 2) { blockNbtv(x, m); return; }
+        if (!tv) return;
         if (active == 1) { blockFm(x, m); return; }
         removeDc(x, m);
         nIn += m;
@@ -795,7 +815,13 @@ AtvReceiver::AtvReceiver() : p_(std::make_unique<Impl>()) {}
 AtvReceiver::~AtvReceiver() = default;
 
 void AtvReceiver::configure(double inputRateHz) { p_->configure(inputRateHz); }
-bool AtvReceiver::ready() const { return p_->ready && p_->fs >= atvTuning().minSampleRate - 1; }
+bool AtvReceiver::ready() const {
+    if (!p_->ready) return false;
+    const int m = p_->modulation.load();
+    if (m < 2) return p_->fs >= atvTuning().minSampleRate - 1;
+    std::lock_guard<std::mutex> lk(p_->nbtvMu);
+    return p_->fs >= nbtvWidthHz(p_->nbtvAsk, m == 3, p_->nbtvDevAsk);
+}
 void AtvReceiver::reset() { p_->resetAll(); }
 void AtvReceiver::feed(const cf32* x, size_t n) { p_->feed(x, n); }
 bool AtvReceiver::telemetry(AtvTelemetry& out, uint64_t lastSeq) {

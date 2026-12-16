@@ -32,6 +32,8 @@ NbtvFormat nbtvMechanical(int lines, double frameHz) {
     return f;
 }
 
+double nbtvWidthHz(const NbtvFormat& f, bool fm, double devHz) { return 2 * (f.videoBwHz() + (fm ? devHz : 0)); }
+
 const NbtvSystem* nbtvSystems(int& count) {
     static const NbtvSystem kSys[] = {
         {"NBTV 32-line (standard)", 32, 12.5}, {"24-line", 24, 12.5}, {"Baird 30-line", 30, 12.5}, {"Telefunken 39-line", 39, 12.5},
@@ -482,7 +484,8 @@ struct AtvNbtvRadio::Impl {
     void configure(double rate, const NbtvFormat& fm_, bool isFm, double devHz) {
         fs = rate; f = fm_; fm = isFm; dev = devHz > 0 ? devHz : 5000;
         const double vbw = f.videoBwHz();
-        const double hw = (fm ? dev + vbw : vbw) + 60e3;                   // the channel, with room for the transmitter to be 50 kHz off
+        // the channel, with room for the transmitter to be 50 kHz off; a narrow input (a simulator's 24 to 240 kHz) has no more than its own width
+        const double hw = std::min((fm ? dev + vbw : vbw) + 60e3, 0.45 * fs);
         const int dA = std::max(1, (int)std::floor(fs / std::max(1e6, 10 * hw)));
         fsA = fs / dA;
         sA.design(lowpass(hw, std::max(hw * 1.2, fsA - hw), fs, 55, 255), dA);

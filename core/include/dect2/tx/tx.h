@@ -31,6 +31,7 @@
 //
 // No frequency and no power limit is applied here: see TxTune in source.h.
 #pragma once
+#include "dect2/atv/atv_nbtv.h"
 #include "dect2/mesh/mesh_tx.h"
 #include "dect2/engine/mode_synth.h"
 #include "dect2/source/source.h"
@@ -255,6 +256,10 @@ double txRequestRate(const TxModeSpec& mode, const TxRequest& r, const TxRateLim
 // The lowest sample rate the mode works at: for a radio its generator minimum; for a baseband sink (sound card, IQ file, network) only what its
 // own bandwidth needs (SSTV about 3 kHz, C-QUAM 20 kHz), never more than the radio minimum
 double txMinRateHz(const TxModeSpec& mode, const TxRequest& r, bool baseband);
+// Narrow band TV (the "hamtv" mode's signals 2 and 3): the lines and pictures a second chosen, and the width of the signal on the air in Hz
+// (both sidebands of the picture); 0 when another signal is chosen.
+NbtvFormat txNarrowTvFormat(const TxRequest& r);
+double txNarrowTvWidthHz(const TxRequest& r);
 
 // The transmitter's radio. It is independent of the receivers: a radio a receiver (Engine) has open is refused here, in plain words, unless it is
 // genuinely full duplex (DeviceInfo::txFullDuplex: then nothing is claimed and both may use it); and a radio the transmitter holds is refused to the

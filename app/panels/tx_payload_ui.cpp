@@ -691,6 +691,7 @@ void payloadPanel(TxUi& s, const TxModeSpec& mode, bool running) {
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("The frequency of the chosen LoRa APRS preset; the transmitter is on another one."));
         }
     }
+    if (const double w = txNarrowTvWidthHz(makeReq(s, mode, false)); w > 0) ImGui::TextDisabled(tr("Width on the air: about %.0f kHz"), w / 1e3);
     for (const std::string& w : txParamWarnings(mode, makeReq(s, mode, false))) banner(Note::Warn, tr(w.c_str()));
 }
 

@@ -12323,3 +12323,4 @@ Bottom and top of the level scale (drag)	电平刻度的下限与上限（拖动
 Recordings of a file are not needed	不需要录制文件
 Start the radio first	请先启动设备
 Stop transmitting first.	请先停止发射。
+Width on the air: about %.0f kHz	发射带宽：约 %.0f kHz
