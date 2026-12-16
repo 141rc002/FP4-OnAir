@@ -25,6 +25,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "dect2/common/version.h"
 
 std::shared_ptr<const dect2::HfdigSstvImage> sstvLastReceived();   // hfdig/hfdig_sstv_ui.cpp
 

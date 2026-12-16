@@ -19,6 +19,7 @@
 #include <mutex>
 #include <thread>
 #include <vector>
+#include "dect2/common/version.h"
 
 using namespace dect2;
 

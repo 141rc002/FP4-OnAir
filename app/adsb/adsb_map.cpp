@@ -28,6 +28,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include "dect2/common/version.h"
 
 namespace adsbmap {
 namespace {

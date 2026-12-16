@@ -19,10 +19,8 @@
 #include <map>
 #include <mutex>
 #include <thread>
+#include "dect2/common/version.h"
 
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "dev"
-#endif
 
 namespace dect2 {
 

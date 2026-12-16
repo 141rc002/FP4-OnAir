@@ -16,10 +16,8 @@
 #include <mutex>
 #include <sstream>
 #include <thread>
+#include "dect2/common/version.h"
 
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "dev"
-#endif
 
 namespace dect2 {
 namespace sondepred {

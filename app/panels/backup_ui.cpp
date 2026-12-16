@@ -21,6 +21,7 @@
 #include <fstream>
 #include <map>
 #include <set>
+#include "dect2/common/version.h"
 
 namespace fs = std::filesystem;
 namespace bk = dect2::backup;

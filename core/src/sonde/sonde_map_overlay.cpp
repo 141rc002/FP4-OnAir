@@ -11,10 +11,8 @@
 #include <cmath>
 #include <cstdio>
 #include <ctime>
+#include "dect2/common/version.h"
 
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "dev"
-#endif
 
 namespace dect2 {
 

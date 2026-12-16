@@ -20,6 +20,7 @@
 #include <mutex>
 #include <thread>
 #include "../ui/font_size.h"
+#include "dect2/common/version.h"
 
 namespace ps = dect2::pstore;
 namespace dp = dect2::plugin;

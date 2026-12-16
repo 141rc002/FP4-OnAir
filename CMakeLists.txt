@@ -779,7 +779,9 @@ if(DECT2_NO_SIMD)
 endif()
 # The updater compares this string. A beta build passes -DONAIR_VERSION=0.2.7-beta.N so the next beta is seen as newer.
 set(ONAIR_VERSION "${PROJECT_VERSION}" CACHE STRING "Version the program reports to the updater")
-target_compile_definitions(dect2core PUBLIC ONAIR_VERSION="${ONAIR_VERSION}")
+# In a header of its own (dect2/common/version.h), not on every file's command line: a new number must not compile the whole program again.
+file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/generated/version/onair_version_gen.h CONTENT "#define ONAIR_VERSION \"${ONAIR_VERSION}\"\n" @ONLY)
+target_include_directories(dect2core PUBLIC ${CMAKE_BINARY_DIR}/generated/version)
 target_include_directories(dect2core PUBLIC ${HACKRF_INCLUDE_DIRS})
 if(NOT ANDROID AND NOT IOS)
   target_link_directories(dect2core PUBLIC ${HACKRF_LIBRARY_DIRS})

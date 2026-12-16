@@ -20,9 +20,7 @@
 #include <cstring>
 #include <mutex>
 #include <thread>
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "dev"
-#endif
+#include "dect2/common/version.h"
 
 namespace {
 

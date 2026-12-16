@@ -39,6 +39,7 @@
 #include <set>
 #include <sstream>
 #include <thread>
+#include "dect2/common/version.h"
 
 namespace {
 

@@ -17,6 +17,7 @@
 #include "../ui/input_map.h"
 #include "dect2/common/u8file.h"
 #include <fstream>
+#include "dect2/common/version.h"
 
 using namespace clips;
 

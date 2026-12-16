@@ -15,6 +15,7 @@
 #include "dect2/source/iq_record.h"
 #include <atomic>
 #include <mutex>
+#include "dect2/common/version.h"
 
 namespace ext {
 

@@ -17,6 +17,7 @@
 #include <fstream>
 #include <sstream>
 #include <thread>
+#include "dect2/common/version.h"
 void meshWatchSettings();   // mesh_watch_ui.cpp
 void meshFwdSettings();
 

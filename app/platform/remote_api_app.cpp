@@ -29,6 +29,7 @@
 #include <deque>
 #include <functional>
 #include "dect2/common/diag.h"
+#include "dect2/common/version.h"
 
 using namespace dect2;
 

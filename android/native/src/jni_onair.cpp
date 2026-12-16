@@ -40,6 +40,7 @@
 #include <filesystem>
 #include "jni_radio.h"
 #include "jni_voice.h"
+#include "dect2/common/version.h"
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "OnAir", __VA_ARGS__)
 

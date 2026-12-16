@@ -31,6 +31,7 @@
 #include <filesystem>
 #include <cctype>
 #include <thread>
+#include "dect2/common/version.h"
 #ifdef __APPLE__
 #include <sys/sysctl.h>
 #endif

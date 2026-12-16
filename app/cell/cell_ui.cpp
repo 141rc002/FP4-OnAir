@@ -28,6 +28,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "dect2/common/version.h"
 
 namespace {
 

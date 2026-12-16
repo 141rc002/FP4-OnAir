@@ -42,6 +42,7 @@
 #include <thread>
 #include <vector>
 #include "../ui/font_size.h"
+#include "dect2/common/version.h"
 
 void rotatorPassStep(const dect2::MountPlan& m);   // rotator_ui.cpp
 void hfdigSetDemod(const App& a, int d);           // hfdig_ui.cpp

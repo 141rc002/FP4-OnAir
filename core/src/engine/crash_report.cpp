@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include "dect2/common/version.h"
 #ifdef _WIN32
 #include <windows.h>
 #include <dbghelp.h>
@@ -29,9 +30,6 @@
 #endif
 #endif
 
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "?"
-#endif
 
 namespace fs = std::filesystem;
 

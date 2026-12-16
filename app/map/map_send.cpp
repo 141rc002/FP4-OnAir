@@ -15,9 +15,6 @@
 #include "../badges/badges_ui.h"
 #include "../adsb/adsb_acars.h"
 #include "../transcribe/transcribe_app.h"
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "dev"
-#endif
 #include "dect2/flarm/flarm_proto.h"
 #include "dect2/adsl/adsl_proto.h"
 #include "dect2/gnss/gnss_tel.h"
@@ -38,6 +35,7 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include "dect2/common/version.h"
 
 bool vdl2EstimatedPosition(uint32_t icao, double now, double& lat, double& lon, double& ageSec);   // app/vdl2/vdl2_ui.cpp
 bool hfdlEstimatedPosition(uint32_t key, double now, double& lat, double& lon, double& ageSec);   // app/hfdl/hfdl_ui.cpp

@@ -10,6 +10,7 @@
 #include "supporters_data.h"
 #include <ctime>
 #include "../ext/extension.h"
+#include "dect2/common/version.h"
 
 namespace {
 Updater& U(App& a) {

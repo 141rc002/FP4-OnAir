@@ -17,10 +17,8 @@
 #include <random>
 #include <thread>
 #include "dect2/common/timecompat.h"
+#include "dect2/common/version.h"
 
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "dev"
-#endif
 
 namespace dect2 {
 namespace pskr {

@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <fstream>
 #include <sstream>
+#include "dect2/common/version.h"
 
 // The three texts of soapyRemoteModuleHelpFor() (core/src/net/netradio.cpp): listed here so the catalogs carry them; the error line below passes the text through tr().
 [[maybe_unused]] static const char* const kSoapyRemoteModuleTexts[] = {

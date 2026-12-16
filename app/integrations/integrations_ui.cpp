@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include "dect2/common/version.h"
 
 namespace {
 namespace ig = dect2::integrations;

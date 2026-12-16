@@ -30,6 +30,7 @@
 #include <ctime>
 #include <deque>
 #include "drm_filter_logic.h"
+#include "dect2/common/version.h"
 
 bool freqStepArrow(const char* id, ImGuiDir dir);
 

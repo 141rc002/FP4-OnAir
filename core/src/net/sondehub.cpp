@@ -29,13 +29,11 @@
 #pragma GCC diagnostic ignored "-Wmissing-field-initializers"
 #endif
 #include "../../../third_party/stb/stb_image_write.h"
+#include "dect2/common/version.h"
 #if defined(__clang__) || defined(__GNUC__)
 #pragma GCC diagnostic pop
 #endif
 
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "dev"
-#endif
 
 namespace dect2 {
 namespace sondehub {

@@ -6,10 +6,8 @@
 #include "tls_stream.h"
 #include <algorithm>
 #include <chrono>
+#include "dect2/common/version.h"
 
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "dev"
-#endif
 
 namespace dect2::simtx {
 

@@ -16,6 +16,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "dect2/common/version.h"
 
 namespace {
 

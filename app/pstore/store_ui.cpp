@@ -17,6 +17,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include "dect2/common/version.h"
 
 namespace ps = dect2::pstore;
 namespace dp = dect2::plugin;

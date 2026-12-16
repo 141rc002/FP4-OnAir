@@ -21,6 +21,7 @@
 #include <mutex>
 #include <sstream>
 #include <thread>
+#include "dect2/common/version.h"
 
 namespace fs = std::filesystem;
 using namespace dect2;

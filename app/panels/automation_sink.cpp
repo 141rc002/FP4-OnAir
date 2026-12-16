@@ -22,6 +22,7 @@
 #include <future>
 #include <mutex>
 #include <thread>
+#include "dect2/common/version.h"
 
 std::string gAutomationShotPath;
 

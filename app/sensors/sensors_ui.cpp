@@ -31,6 +31,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "dect2/common/version.h"
 
 void sensorsMineTick(const dect2::SensorsTelemetry& t);   // sensors_mine_ui.cpp (3.9): my meters and tyres
 void sensorsMineView(const dect2::SensorsTelemetry& t);

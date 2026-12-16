@@ -29,6 +29,7 @@
 #include <thread>
 #include <utility>
 #include <vector>
+#include "dect2/common/version.h"
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -39,9 +40,6 @@
 #include <windows.h>
 #endif
 
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "?"
-#endif
 
 namespace fs = std::filesystem;
 

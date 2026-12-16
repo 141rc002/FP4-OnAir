@@ -11,10 +11,8 @@
 #include <ctime>
 #include <cstring>
 #include "dect2/common/str.h"
+#include "dect2/common/version.h"
 
-#ifndef ONAIR_VERSION
-#define ONAIR_VERSION "dev"
-#endif
 
 namespace dect2::feedfmt {
 

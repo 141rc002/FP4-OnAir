@@ -27,6 +27,7 @@
 #include <sstream>
 #include <thread>
 #include "../ext/extension.h"
+#include "dect2/common/version.h"
 
 namespace {
 namespace wl = dect2::watchlist;
