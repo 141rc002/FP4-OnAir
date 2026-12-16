@@ -276,6 +276,31 @@ struct Writer {
     }
 };
 
+// Turns a stream by a constant step per sample: a table of 256 steps times the exact phase of the block, two sines a block instead of two a
+// sample (a fifth of the generator's time for the wide modes)
+class Turn {
+public:
+    explicit Turn(double step) : step_(step) { for (int k = 0; k < B; k++) { c_[k] = std::cos(step * k); s_[k] = std::sin(step * k); } }
+    void run(cf32* x, size_t n) {
+        if (step_ == 0) return;
+        float* f = reinterpret_cast<float*>(x);
+        for (size_t i = 0; i < n; i += B) {
+            const size_t m = std::min<size_t>(B, n - i);
+            const double c0 = std::cos(ph_), s0 = std::sin(ph_);
+            for (size_t k = 0; k < m; k++) {
+                const float c = (float)(c0 * c_[k] - s0 * s_[k]), s = (float)(c0 * s_[k] + s0 * c_[k]);
+                float* v = f + 2 * (i + k);
+                const float re = v[0] * c - v[1] * s, im = v[0] * s + v[1] * c;
+                v[0] = re; v[1] = im;
+            }
+            ph_ = std::remainder(ph_ + step_ * (double)m, 2 * M_PI);
+        }
+    }
+private:
+    static constexpr int B = 256;
+    double step_, ph_ = 0, c_[B], s_[B];
+};
+
 // the transmitter of the mode, if it has one (the TX registry's ids are the mode ids, DVB-T2 is "dvbt2")
 const TxModeSpec* txFor(const Entry& en) {
     if (en.id == "t2") return txModeById("dvbt2");
@@ -300,15 +325,14 @@ double writeTx(const Entry& en, double secs, const std::string& dir) {
     if (!w.f || !wz.f) return 0;
     w.gain = 0.5f;
     std::vector<cf32> z;
-    const double dph = 2 * M_PI * txModeTuneOffsetHz(*m) / rate;   // as a TX session tunes the radio (the modes with their own frequency plan: none)
-    double ph = 0;
+    Turn tune(2 * M_PI * txModeTuneOffsetHz(*m) / rate);   // as a TX session tunes the radio (the modes with their own frequency plan: none)
     const size_t n = (size_t)(secs * rate);
     std::vector<cf32> x;
     for (size_t made = 0; made < n;) {
         const size_t k = std::min<size_t>(1 << 15, n - made);
         x.assign(k, cf32(0, 0));
         if (!g->finished()) { g->generate(x.data(), k); txOutputStage(r, x.data(), k, made, rate); txSoftLimit(x.data(), k); }
-        if (dph != 0) for (auto& v : x) { v *= cf32((float)cos(ph), (float)sin(ph)); ph += dph; if (ph > M_PI) ph -= 2 * M_PI; if (ph < -M_PI) ph += 2 * M_PI; }
+        tune.run(x.data(), k);
         w.put(x);
         z.assign(k, cf32(0, 0)); wz.put(z);
         made += k;
@@ -352,7 +376,7 @@ int genChild(const Entry& en, double rate, double secs, double snrDb, const std:
     const double r = src->sampleRate();
     const uint64_t total = (uint64_t)(r * secs);
     const double dph = en.offsetHz != 0 && en.kind == 0 ? (getenv("QA_MIX") ? atof(getenv("QA_MIX")) : 1.0) * 2 * M_PI * en.offsetHz / r : 0;   // as the engine mixes out the tune offset of a live radio (the test signal sits at -offset)
-    double ph = 0;
+    Turn tune(dph);
     std::vector<cf32> all;   // the first stretch, kept to measure the signal before anything is written
     const uint64_t warmN = std::min<uint64_t>(total, std::max<uint64_t>((uint64_t)(r * 1.0), 1u << 18));
     std::vector<cf32> buf(1 << 16);
@@ -368,11 +392,8 @@ int genChild(const Entry& en, double rate, double secs, double snrDb, const std:
                 continue;
             }
             lastProgress = Clock::now();
-            for (size_t i = 0; i < n; i++) {
-                cf32 s = buf[i];
-                if (dph != 0) { s *= cf32((float)cos(ph), (float)sin(ph)); ph += dph; if (ph < -M_PI) ph += 2 * M_PI; }
-                out.push_back(s);
-            }
+            tune.run(buf.data(), n);
+            out.insert(out.end(), buf.begin(), buf.begin() + (ptrdiff_t)n);
         }
         return true;
     };
@@ -435,21 +456,20 @@ int genChild(const Entry& en, double rate, double secs, double snrDb, const std:
         w[c].gain = (c == 3 || c == 4 || (impNoise && (c == 1 || c == 2))) ? g : clean0;
     }
     Resampler rp, rn; rp.step = 1.0 + 50e-6; rn.step = 1.0 - 50e-6;
-    double php = 0, phn = 0;
-    const double dcp = 2 * M_PI * 2000.0 / r;
+    Turn tp(2 * M_PI * 2000.0 / r);
     // the neg file's carrier offset (QA_NEG_HZ, default 2 kHz): the 4.1 sensitivity driver (tools/sens/qa_sens.py) moves it off the channel centre
-    const double dcn = 2 * M_PI * (getenv("QA_NEG_HZ") ? atof(getenv("QA_NEG_HZ")) : 2000.0) / r;
+    Turn tn(-2 * M_PI * (getenv("QA_NEG_HZ") ? atof(getenv("QA_NEG_HZ")) : 2000.0) / r);
     genutil::NoiseSource ns1(7 + seedAdd), ns2(11 + seedAdd), ns3(13 + seedAdd), ns4(17 + seedAdd);
     std::vector<cf32> o, tmp;
     auto emit = [&](const std::vector<cf32>& x) {
         w[0].put(x);
         if (!w[1].f) { o.assign(x.size(), cf32(0, 0)); ns2.add(o.data(), o.size(), sigma); w[4].put(o); return; }
         tmp.clear(); rp.push(x.data(), x.size(), tmp);
-        for (auto& s : tmp) { s *= cf32((float)cos(php), (float)sin(php)); php += dcp; if (php > M_PI) php -= 2 * M_PI; }
+        tp.run(tmp.data(), tmp.size());
         if (impNoise) ns3.add(tmp.data(), tmp.size(), sigma);
         w[1].put(tmp);
         tmp.clear(); rn.push(x.data(), x.size(), tmp);
-        for (auto& s : tmp) { s *= cf32((float)cos(phn), (float)sin(phn)); phn -= dcn; if (phn < -M_PI) phn += 2 * M_PI; }
+        tn.run(tmp.data(), tmp.size());
         if (impNoise) ns4.add(tmp.data(), tmp.size(), sigma);
         w[2].put(tmp);
         o = x; ns1.add(o.data(), o.size(), sigma); w[3].put(o);
