@@ -58,6 +58,7 @@ struct MtlImage : Image {
     ImTextureID texture() const override { return (ImTextureID)(uintptr_t)(__bridge void*)tex; }
     void update(int x, int y, int w, int h, const uint32_t* rgba) override {
         [tex replaceRegion:MTLRegionMake2D(x, y, w, h) mipmapLevel:0 withBytes:rgba bytesPerRow:w * 4];
+        pictureChanged();
     }
 };
 
@@ -75,10 +76,12 @@ struct MtlVideo : Video {
     }
     ImTextureID texture() const override { return (ImTextureID)(uintptr_t)(__bridge void*)tex; }
     void uploadRGBA(const uint8_t* rgba) override {
+        pictureChanged();
         [tex replaceRegion:MTLRegionMake2D(0, 0, w, h) mipmapLevel:0 withBytes:rgba bytesPerRow:w * 4];
     }
     bool uploadNV12(const uint8_t* y, const uint8_t* uv, bool bt709, bool fullRange, bool deint) override {
       @autoreleasepool {
+        pictureChanged();
         if (!gPso) {
             NSError* err = nil;
             id<MTLLibrary> lib = [gDevice newLibraryWithSource:kYuvShader options:nil error:&err];
@@ -172,7 +175,6 @@ struct MtlBackend : Backend {
         fbW = w; fbH = h;
         for (int i = 0; i < 4; i++) clear[i] = c[i];
     }
-    bool canSkipFrame() const override { return true; }
     void skipFrame() override {}
     void endFrame(ImDrawData* dd, const char* shotPath) override {
       @autoreleasepool {

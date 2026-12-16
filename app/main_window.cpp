@@ -243,7 +243,8 @@ GLFWwindow* createMainWindow(int argc, char** argv) {
     if (const char* e = getenv("DECT2_WINSIZE")) { int w = 0, h = 0; if (sscanf(e, "%dx%d", &w, &h) == 2 && w > 0 && h > 0) glfwSetWindowSize(window, w, h); }   // dev: try a small screen
     gWindow = window;
     // minimised / restored: the power policy (View > Power > Save power when hidden) slows the background work while the window is away
-    glfwSetWindowIconifyCallback(window, [](GLFWwindow*, int iconified) { dect2::power::setAppHidden(iconified != 0); });
+    glfwSetWindowIconifyCallback(window, [](GLFWwindow*, int iconified) { dect2::power::setAppHidden(iconified != 0); gfx::pictureChanged(); });
+    glfwSetWindowRefreshCallback(window, [](GLFWwindow*) { gfx::pictureChanged(); });   // the window system lost the picture (uncovered without a compositor)
 #ifdef _WIN32
     a11y::treeEarly(window);   // the AccessKit Windows adapter must exist before the window is first shown
     if (!hidden) glfwShowWindow(window);

@@ -17,6 +17,7 @@ struct State {
     bool reduceCpuHidden = true;    // View > Reduce CPU when hidden
     bool focused = true;
     bool recentInput = false;       // typing, dragging, hovering in the last second
+    bool untouched = false;         // no input for ten seconds
     bool video = false;             // a TV service is playing
     bool picture = false;           // an analogue TV or FPV picture is on screen: its fields come 50 a second
     bool running = false;           // a receiver runs: spectrum and waterfall move
@@ -33,6 +34,7 @@ inline double shownInterval(const State& s) {
     if (s.recentInput) return saver ? 1.0 / 30 : 1.0 / 60;     // typing, dragging
     if (s.running && s.focused && s.liveWaterfall && s.fastWaterfall && !saver) return 1.0 / 60;   // (not on battery power-saving)
     if (s.running) return s.focused || (s.liveWaterfall && !saver) ? 1.0 / 30 : saver ? 0.1 : 1.0 / 15;   // spectrum and waterfall (#246)
+    if (s.untouched) return s.focused ? 0.25 : 0.5;             // nothing is moving and nobody is there: clocks and lists only
     return s.focused ? 0.1 : 0.25;                              // nothing is moving
 }
 

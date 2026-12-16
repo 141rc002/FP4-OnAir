@@ -139,6 +139,7 @@ struct GlImage : Image {
     ~GlImage() override { if (tex) glDeleteTextures(1, &tex); }
     ImTextureID texture() const override { return (ImTextureID)(intptr_t)tex; }
     void update(int x, int y, int w, int h, const uint32_t* rgba) override {
+        pictureChanged();
         StateGuard g;
         glBindTexture(TEXTURE_2D, tex);
         if (pw == lw && ph == lh) { glTexSubImage2D(TEXTURE_2D, 0, x, y, w, h, RGBA, UNSIGNED_BYTE, rgba); return; }
@@ -238,6 +239,7 @@ struct GlVideo : Video {
     ~GlVideo() override { glDeleteTextures(1, &out); glDeleteTextures(1, &yTex); glDeleteTextures(1, &uvTex); glDeleteFramebuffers(1, &fbo); }
     ImTextureID texture() const override { return (ImTextureID)(intptr_t)out; }
     void uploadRGBA(const uint8_t* rgba) override {
+        pictureChanged();
         StateGuard g;
         glBindTexture(TEXTURE_2D, out);
         glPixelStorei(UNPACK_ALIGNMENT, 1);
@@ -245,6 +247,7 @@ struct GlVideo : Video {
         glPixelStorei(UNPACK_ALIGNMENT, 4);
     }
     bool uploadNV12(const uint8_t* y, const uint8_t* uv, bool bt709, bool fullRange, bool deint) override {
+        pictureChanged();
         StateGuard g;
         if (!gConv.ready()) return false;
         glPixelStorei(UNPACK_ALIGNMENT, 1);
@@ -317,6 +320,7 @@ struct GlBackend : Backend {
         glfwSwapBuffers(win);
         rcaps::frameDone(glfwGetTime() - rcaps::frameStart());   // DECT2_FRAMETIME=1: build, render and swap of this frame
     }
+    void skipFrame() override { if (!::power::sessionAway()) glFlush(); }   // texture rows uploaded meanwhile do not pile up in the driver
     GLFWwindow* shareWindow() const override { return win; }
     Surface* createSurface(GLFWwindow* w) override { return new GlSurface(w); }
     void shutdown() override { ImGui_ImplOpenGL3_Shutdown(); }

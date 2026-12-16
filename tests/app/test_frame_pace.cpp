@@ -16,7 +16,13 @@ int main() {
     CHECK(near(pace::interval(s), 0.1), "idle, focused: 10 fps");
     s.focused = false;
     CHECK(near(pace::interval(s), 0.25), "idle, background: 4 fps");
-    s.running = true;
+    s.untouched = true;
+    CHECK(near(pace::interval(s), 0.5), "idle, background, untouched: 2 fps");
+    s.focused = true;
+    CHECK(near(pace::interval(s), 0.25), "idle, focused, untouched: 4 fps");
+    s.focused = false; s.running = true;
+    CHECK(near(pace::interval(s), 1.0 / 15), "receiving, background: 15 fps, touched or not");
+    s.untouched = false;
     CHECK(near(pace::interval(s), 1.0 / 15), "receiving, background: 15 fps");
     s.liveWaterfall = true;
     CHECK(near(pace::interval(s), 1.0 / 30), "receiving, background, live waterfall: 30 fps (#246)");

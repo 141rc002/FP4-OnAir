@@ -32,6 +32,7 @@
 #endif
 #include "main_internal.h"
 #include "gfx/render_caps.h"
+#include "gfx/same_frame.h"
 #include "ui/typography.h"
 #include "state/workspace.h"
 #include "state/layout.h"
@@ -108,6 +109,7 @@ static PaceInfo paceFrame(GLFWwindow* window, App& app, const DevOpts& o, double
     ps.reduceCpuHidden = app.reduceCpuHidden;
     ps.focused = glfwGetWindowAttrib(window, GLFW_FOCUSED) != 0;
     ps.recentInput = t - lastInputT < 1.0;
+    ps.untouched = t - lastInputT > 10.0;
     ps.video = app.engine.player().selected() >= 0;
     ps.running = anyRunning();
     ps.picture = ps.running && (app.rx.standard == 9 || app.rx.standard == 102) && analogHasPicture(app);
@@ -439,7 +441,10 @@ static void frame(void* p) {
         const bool autoShot = !shotNow && !gAutomationShotPath.empty();   // the Automations' screenshot action: the program's own window
         const std::string autoPath = autoShot ? gAutomationShotPath : std::string();
         if (autoShot) gAutomationShotPath.clear();
-        if (pi.occluded && !shotNow && !autoShot && gfxBackend->canSkipFrame()) gfxBackend->skipFrame();   // nobody can see it: no GPU work
+        static gfx::SameFrame onScreen;
+        const bool mustDraw = o.shotPath || autoShot || uidrive::active();   // a picture of the window is wanted: every frame
+        if (!mustDraw && (pi.occluded || onScreen.unchanged(ImGui::GetDrawData(), w, h, app.highContrast ? kClearHc : app.lightUi ? kClearLight : kClear, gfx::gPictureEpoch, glfwGetTime())))
+            gfxBackend->skipFrame();   // nobody can see it, or it is the picture on the screen already: no GPU work
         else gfxBackend->endFrame(ImGui::GetDrawData(), shotNow ? o.shotPath : autoShot ? autoPath.c_str() : nullptr);
         popOutPresent();
         ownWindowPresent();
