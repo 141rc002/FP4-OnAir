@@ -1485,12 +1485,6 @@ if(EXISTS "${_ONAIR_RX888_FW}")
   endif()
 endif()
 
-# The optimisation level of the app's own files (windows and panels), for measuring: empty = the same as the decoders (-O3)
-set(ONAIR_APP_OPT "" CACHE STRING "Optimisation flag for the app's own files, for example -O2")
-if(ONAIR_APP_OPT AND TARGET dect2)
-  target_compile_options(dect2 PRIVATE "$<$<OR:$<COMPILE_LANGUAGE:CXX>,$<COMPILE_LANGUAGE:OBJCXX>>:${ONAIR_APP_OPT}>")
-endif()
-
 # Precompiled headers: the standard headers of every C++ file of the big targets are parsed once per target.
 # The tests are not given one: each is a single file with its own defines, so a precompiled header per test costs about what it saves.
 if(DECT2_PCH)
