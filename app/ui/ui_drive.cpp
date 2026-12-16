@@ -410,7 +410,7 @@ void setRunning(bool want) {
     if (id) click(id);
     else if (gUi_ == Ui::New) press(ImGuiKey_Space);
     const double t0 = now();
-    while (now() - t0 < 0.6) wait();
+    while (now() - t0 < (want ? 0.6 : 0.2)) wait();   // a started receiver runs for a while with the interface on it
 }
 
 // a shortcut typed while a text box has the keyboard goes into the box: leave the box first
@@ -798,6 +798,15 @@ void frameEnd(App&, GLFWwindow* w) {
     gNowAt.clear();
     if (gDone) glfwSetWindowShouldClose(w, 1);
     else hooksOn();
+}
+
+// A software renderer (every CI machine has one) needs about 20 ms to paint a full window, which was most of the test's hour. The test looks
+// at what the interface does, not at its pixels (the screenshot runs do that), so most frames are painted at a quarter of the width and
+// height: the same windows, the same draw lists and the same calls into the graphics library. Every 50th frame is painted in full size.
+void shrinkPicture(ImDrawData* dd) {
+    if (!gOn || !dd || gFrames.load() % 50 == 0) return;
+    dd->FramebufferScale.x *= 0.25f;
+    dd->FramebufferScale.y *= 0.25f;
 }
 
 void tagMode(int modeIndex) {

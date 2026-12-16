@@ -73,6 +73,9 @@ bool software() { return gSoftware; }
 const char* rendererName() { return gRenderer.c_str(); }
 void forceLowPower(bool on) { force(); gForce = on ? 1 : 0; }
 void setUnpaced(bool on) { gUnpaced = on; }
+static bool gNoVsync = false;
+void setNoVsync(bool on) { gNoVsync = on; }
+bool noVsync() { return gNoVsync; }
 bool lowPowerDraw() { return lowPowerWanted(choice(), force()); }
 int lowPowerChoice() { return choice(); }
 void setLowPowerChoice(int c) {

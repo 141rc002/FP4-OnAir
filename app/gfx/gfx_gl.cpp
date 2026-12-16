@@ -380,9 +380,9 @@ Backend* create(GLFWwindow* window) {
     // Native Wayland: eglSwapBuffers with an interval of 1 waits for the compositor's frame callback, which a hidden, minimised or
     // covered window does not get, so Mesa holds the frame loop (and the whole interface) until the window is shown again. The loop paces
     // itself (paceFrame, rcaps::frameGate) and a Wayland compositor never tears, so interval 0 there. X11 keeps vsync.
-    glfwSwapInterval(gWayland ? 0 : 1);
+    glfwSwapInterval(gWayland || rcaps::noVsync() ? 0 : 1);
 #else
-    glfwSwapInterval(1);
+    glfwSwapInterval(rcaps::noVsync() ? 0 : 1);
 #endif
     if (!loadGl()) return nullptr;
     rcaps::detect((const char*)glGetString(RENDERER));

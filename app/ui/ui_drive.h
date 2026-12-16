@@ -8,6 +8,7 @@
 
 struct App;
 struct GLFWwindow;
+struct ImDrawData;
 
 namespace uidrive {
 
@@ -16,6 +17,7 @@ bool active();                            // the script runs
 void start(App& a);                       // after start-up: choose the interface, start the script
 void input();                             // between the GLFW back end's NewFrame and ImGui::NewFrame: the script's mouse and keys
 void frameEnd(App& a, GLFWwindow* w);     // after ImGui::Render and the screen reader tree: run the script to its next wait
+void shrinkPicture(ImDrawData* dd);        // before the frame is drawn: most frames at a quarter of the width and height
 void tagMode(int modeIndex);              // right after a mode row or tile: the last item is the row of kModes[modeIndex]
 int exitCode();                           // 0, or 5 when the script found something that does not work
 

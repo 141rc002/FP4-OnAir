@@ -3,6 +3,7 @@
 
 // Metal back end (macOS).
 #include "gfx.h"
+#include "render_caps.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_metal.h"
 #define GLFW_INCLUDE_NONE
@@ -160,6 +161,7 @@ struct MtlBackend : Backend {
         layer.device = gDevice;
         layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
         // a framebuffer-only layer lets the GPU compress and skip the copies; only the dev screenshot reads the picture back
+        if (rcaps::noVsync()) layer.displaySyncEnabled = NO;
         layer.framebufferOnly = [[NSProcessInfo processInfo].arguments containsObject:@"--shot"] ? NO : YES;
         nswin.contentView.layer = layer;
         nswin.contentView.wantsLayer = YES;

@@ -439,6 +439,7 @@ static void frame(void* p) {
         uidrive::frameEnd(app, window);
         if (app.highContrast) lightenDrawData(ImGui::GetDrawData(), false, true);   // High contrast wins over Light
         else if (app.lightUi) lightenDrawData(ImGui::GetDrawData());
+        if (uidrive::active()) uidrive::shrinkPicture(ImGui::GetDrawData());
         perfLog(tUi0);
         perfFrame(glfwGetTime(), glfwGetTime() - tUi0, pi.interval, pi.battery, pi.occluded, app.perfOverlay);
         const bool shotNow = o.shotPath && (o.shotAfter > 0 ? glfwGetTime() > o.shotAfter : ++o.shotFrame == (o.hackrfStart ? (app.playReq >= 0 || app.engine.player().selected() >= 0 ? 2400 : 900) : 400));
@@ -496,6 +497,7 @@ static int appMain(int argc, char** argv) {
     void layoutCheckInstall();   // layout_check.cpp (developer build)
     layoutCheckInstall();
 #endif
+    if (uidrive::wanted()) rcaps::setNoVsync(true);
     gfx::Backend* gfxBackend = gfx::create(window);
     if (!gfxBackend) {
         fprintf(stderr, "could not start the graphics back end (%s)\n", gfx::levelName());
