@@ -83,6 +83,17 @@ double fastHopSec(const RadioProfile& r, double settleSec, double blockBytes, do
 namespace {
 using cd = std::complex<double>;
 
+// exp(-j 2 pi k / n) for k < n / 2, kept per size and thread
+const std::vector<cd>& twiddles(size_t n) {
+    thread_local std::map<size_t, std::vector<cd>> kept;
+    std::vector<cd>& t = kept[n];
+    if (t.empty()) {
+        t.resize(std::max<size_t>(1, n / 2));
+        for (size_t k = 0; k < t.size(); k++) { const double a = -2 * M_PI * (double)k / (double)n; t[k] = cd(std::cos(a), std::sin(a)); }
+    }
+    return t;
+}
+
 void fft(std::vector<cd>& a) {
     const size_t n = a.size();
     for (size_t i = 1, j = 0; i < n; i++) {
@@ -91,39 +102,66 @@ void fft(std::vector<cd>& a) {
         j ^= bit;
         if (i < j) std::swap(a[i], a[j]);
     }
+    const std::vector<cd>& tw = twiddles(n);
     for (size_t len = 2; len <= n; len <<= 1) {
-        const double ang = -2 * M_PI / (double)len;
-        const cd wl(std::cos(ang), std::sin(ang));
+        const size_t half = len / 2, step = n / len;
         for (size_t i = 0; i < n; i += len) {
-            cd w(1, 0);
-            for (size_t k = 0; k < len / 2; k++) {
-                const cd u = a[i + k], v = a[i + k + len / 2] * w;
-                a[i + k] = u + v;
-                a[i + k + len / 2] = u - v;
-                w *= wl;
+            double* u = reinterpret_cast<double*>(&a[i]);
+            double* v = reinterpret_cast<double*>(&a[i + half]);
+            for (size_t k = 0; k < half; k++) {
+                const double wr = tw[k * step].real(), wi = tw[k * step].imag();
+                const double vr = v[2 * k] * wr - v[2 * k + 1] * wi, vi = v[2 * k] * wi + v[2 * k + 1] * wr;
+                const double ur = u[2 * k], ui = u[2 * k + 1];
+                u[2 * k] = ur + vr; u[2 * k + 1] = ui + vi;
+                v[2 * k] = ur - vr; v[2 * k + 1] = ui - vi;
             }
         }
     }
 }
 
-// Mix offHz to zero, two cascaded boxcars of length d (a CIC of order 2) and decimate by d.
+// the Hann window of n points (periodic), kept per size and thread
+const std::vector<double>& hann(size_t n) {
+    thread_local std::map<size_t, std::vector<double>> kept;
+    std::vector<double>& w = kept[n];
+    if (w.empty()) {
+        w.resize(n);
+        for (size_t i = 0; i < n; i++) w[i] = 0.5 - 0.5 * std::cos(2 * M_PI * (double)i / (double)n);
+    }
+    return w;
+}
+
+// Mix offHz to zero, two cascaded boxcars of length d (a CIC of order 2) and decimate by d. One pass over the capture with only the last d
+// samples kept: every candidate of a scan goes through here several times with up to a second of the radio's full rate.
 std::vector<cd> channel(const cf32* x, size_t n, double rate, double offHz, int d) {
-    std::vector<cd> m(n);
     const double w = -2 * M_PI * offHz / rate;
-    for (size_t i = 0; i < n; i++) m[i] = cd(x[i].real(), x[i].imag()) * std::polar(1.0, w * (double)i);
-    auto box = [&](std::vector<cd>& v) {
-        std::vector<cd> o(v.size());
-        cd acc(0, 0);
-        for (size_t i = 0; i < v.size(); i++) {
-            acc += v[i];
-            if (i >= (size_t)d) acc -= v[i - d];
-            o[i] = acc / (double)d;
-        }
-        v.swap(o);
-    };
-    box(m); box(m);
+    constexpr size_t B = 256;
+    double tc[B], ts[B];   // the mixer's turn inside a block; each block starts from its exact phase
+    for (size_t k = 0; k < B; k++) { tc[k] = std::cos(w * (double)k); ts[k] = std::sin(w * (double)k); }
+    const size_t D = (size_t)std::max(1, d);
+    std::vector<double> r1(2 * D, 0.0), r2(2 * D, 0.0);   // the last D samples into each boxcar
+    double a1r = 0, a1i = 0, a2r = 0, a2i = 0, m[2 * B];
+    const double g = 1.0 / ((double)D * (double)D);
     std::vector<cd> out;
-    for (size_t i = (size_t)d; i < n; i += d) out.push_back(m[i]);
+    out.reserve(n / D + 1);
+    size_t p = 0, next = D;   // the first output after D samples
+    for (size_t i0 = 0; i0 < n; i0 += B) {
+        const size_t len = std::min(B, n - i0);
+        const double cr = std::cos(w * (double)i0), ci = std::sin(w * (double)i0);
+        const float* f = reinterpret_cast<const float*>(x + i0);
+        for (size_t k = 0; k < len; k++) {
+            const double wr = cr * tc[k] - ci * ts[k], wi = cr * ts[k] + ci * tc[k];
+            m[2 * k] = f[2 * k] * wr - f[2 * k + 1] * wi;
+            m[2 * k + 1] = f[2 * k] * wi + f[2 * k + 1] * wr;
+        }
+        for (size_t k = 0; k < len; k++) {
+            a1r += m[2 * k] - r1[2 * p]; a1i += m[2 * k + 1] - r1[2 * p + 1];
+            r1[2 * p] = m[2 * k]; r1[2 * p + 1] = m[2 * k + 1];
+            a2r += a1r - r2[2 * p]; a2i += a1i - r2[2 * p + 1];
+            r2[2 * p] = a1r; r2[2 * p + 1] = a1i;
+            if (++p == D) p = 0;
+            if (i0 + k == next) { out.push_back(cd(a2r * g, a2i * g)); next += D; }
+        }
+    }
     return out;
 }
 
@@ -381,7 +419,8 @@ Proof proveAm(const HuntTarget& t, const cf32* iq, size_t n, double rate, double
     size_t N = 1;
     while (N * 2 <= z.size() && N < 8192) N *= 2;
     std::vector<cd> a(N);
-    for (size_t i = 0; i < N; i++) a[i] = z[i] * (0.5 - 0.5 * std::cos(2 * M_PI * (double)i / (double)N));
+    const std::vector<double>& win = hann(N);
+    for (size_t i = 0; i < N; i++) a[i] = z[i] * win[i];
     fft(a);
     const double binHz = rOut / (double)N;
     std::vector<double> p(N);
@@ -980,9 +1019,10 @@ std::vector<double> hopPower(const cf32* iq, size_t n) {
     if (n < N) return sp;
     std::vector<double> pw(N, 0.0);
     int avg = 0;
+    const std::vector<double>& win = hann(N);
+    std::vector<cd> a(N);
     for (size_t s = 0; s + N <= n; s += N / 2, avg++) {
-        std::vector<cd> a(N);
-        for (size_t i = 0; i < N; i++) a[i] = cd(iq[s + i].real(), iq[s + i].imag()) * (0.5 - 0.5 * std::cos(2 * M_PI * (double)i / (double)N));
+        for (size_t i = 0; i < N; i++) a[i] = cd(iq[s + i].real() * win[i], iq[s + i].imag() * win[i]);
         fft(a);
         for (size_t i = 0; i < N; i++) pw[i] += std::norm(a[i]);
     }
