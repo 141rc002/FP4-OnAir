@@ -407,7 +407,8 @@ Proof provePocsag(const HuntTarget& t, const cf32* iq, size_t n, double rate, do
     return pr;
 }
 
-static const double kNoiseShare = 0.8;   // the channel filter rolls the noise off toward the edge: less of it is in the envelope than the 5..9 kHz bins show
+static const double kAmVoiceHz = 5000;    // the envelope is taken from this much on each side of the carrier
+static const double kNoiseShare = 1.1;   // the noise inside it against the 5..9 kHz bins: the channel filter has rolled those off a little
 static const size_t kAmMinSamples = 4096;
 static const double kAmDepthMin = 0.08;    // modulation depth (envelope spread over mean, noise share taken off) that makes a carrier speech
 Proof proveAm(const HuntTarget& t, const cf32* iq, size_t n, double rate, double offHz) {
@@ -441,6 +442,13 @@ Proof proveAm(const HuntTarget& t, const cf32* iq, size_t n, double rate, double
     double line = 0;
     for (int k = -3; k <= 3; k++) line += p[(pi + N + (size_t)(k + (int)N)) % N];
     const double carrier = tot > 0 ? line / tot : 0;
+    // The envelope of the carrier and its voice sidebands only. Over the whole 48 kHz a strong signal in the next channel beats with a plain
+    // carrier, which then looked like speech (a spur 12.5 kHz from a DMR station was locked as AM).
+    double fc = (double)pi * binHz;
+    if (fc > rOut / 2) fc -= rOut;
+    for (size_t i = 0; i < z.size(); i++) z[i] *= std::polar(1.0, -2 * M_PI * std::fmod(fc / rOut * (double)i, 1.0));
+    lowpass(z, kAmVoiceHz, rOut);
+    z.erase(z.begin(), z.begin() + 32);   // the filter filling up
     double m = 0, s = 0;
     for (size_t i = 0; i < z.size(); i++) m += std::abs(z[i]);
     m /= (double)z.size();
@@ -460,7 +468,7 @@ Proof proveAm(const HuntTarget& t, const cf32* iq, size_t n, double rate, double
         std::nth_element(nb.begin(), nb.begin() + nb.size() / 2, nb.end());
         const double pn = nb[nb.size() / 2] / std::log(2.0);                       // mean noise power per bin
         const double lineEx = line - 7.0 * pn;                                      // carrier power in the seven bins around the peak
-        if (lineEx > 0) noiseDepth = std::sqrt(std::min(1.0, kNoiseShare * pn * (double)N / (2.0 * lineEx)));
+        if (lineEx > 0) noiseDepth = std::sqrt(std::min(1.0, kNoiseShare * (2 * kAmVoiceHz / rOut) * pn * (double)N / (2.0 * lineEx)));
     }
     const double mod = std::sqrt(std::max(0.0, depth * depth - noiseDepth * noiseDepth));
     // The depth of a short window is a noisy estimate (the proof is retried after every chunk, so a short window that is high by chance would
