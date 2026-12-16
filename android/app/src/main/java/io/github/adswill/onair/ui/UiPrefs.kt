@@ -9,15 +9,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import io.github.adswill.onair.TypeLook
 import io.github.adswill.onair.diag.AppLog
 import io.github.adswill.onair.model.SourceKind
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +26,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /**
  * A network radio the user added (rtl_tcp, SpyServer, SDR++ server), shown in the radio picker. rtl_tcp and SpyServer have their own source
@@ -54,7 +52,7 @@ data class NetworkRadio(val kind: SourceKind, val name: String, val host: String
 }
 
 /**
- * Preferences of the interface only (not of the receiver): favourites, hidden modes, tuning style, the first-run state, the look.
+ * Preferences of the interface only (not of the receiver): favourites, hidden modes, tuning style, the first-run state, accessibility.
  * Kept apart from [io.github.adswill.onair.settings.Settings] so the UI layer can grow without touching the receiver's settings;
  * stored in its own DataStore file (datastore/ui.preferences_pb). Nothing leaves the phone.
  */
@@ -68,8 +66,6 @@ data class UiPrefs(
     val onlyCapable: Boolean = false,
     /** The desktop's tuning toggle: true = a tap centres the radio on the touched frequency, false = normal (the view stays). */
     val centreTuning: Boolean = false,
-    /** Show the full row of spectrum buttons (BW, zoom out / in, centre). Off: one small toggle plus the BW and zoom chips (#810). */
-    val spectrumControls: Boolean = false,
     /** Landscape / tablet: share of the width the spectrum gets (the divider is draggable). */
     val landscapeSplit: Float = 0.58f,
     /** Step of the frequency buttons in Hz; 0 = from the mode's channel. */
@@ -77,7 +73,6 @@ data class UiPrefs(
     val onboardingDone: Boolean = false,
     /** Look for rtl_tcp / SpyServer servers on the local network (mDNS). Off until the user turns it on. */
     val discoveryOptIn: Boolean = false,
-    val typeLook: TypeLook = TypeLook.CURRENT,
     /** Animations off, whatever the system says. The system's "remove animations" also turns them off. */
     val reduceMotion: Boolean = false,
     /** TalkBack speaks each new decode (throttled). */
@@ -88,11 +83,7 @@ data class UiPrefs(
     val autoStart: Boolean = true,
     /** The one-time hint about Android's battery optimisation was shown. */
     val batteryHintShown: Boolean = false,
-    /** Follow the system's dark/light setting instead of Settings.dark. */
-    val followSystemTheme: Boolean = false,
     val networkRadios: List<NetworkRadio> = emptyList(),
-    /** Lesson ids (data/lessons/<id>.json) the user finished. */
-    val lessonsDone: Set<String> = emptySet(),
 )
 
 private val Context.uiStore: DataStore<Preferences> by preferencesDataStore(name = "ui")
@@ -113,20 +104,16 @@ class UiPrefsStore(ctx: Context, private val scope: CoroutineScope) {
         val hideUnused = booleanPreferencesKey("hideUnused")
         val onlyCapable = booleanPreferencesKey("onlyCapable")
         val centre = booleanPreferencesKey("centreTuning")
-        val specControls = booleanPreferencesKey("spectrumControls")
         val landSplit = floatPreferencesKey("landscapeSplit")
         val step = doublePreferencesKey("stepHz")
         val onboarding = booleanPreferencesKey("onboardingDone")
         val discovery = booleanPreferencesKey("discovery")
-        val look = intPreferencesKey("typeLook")
         val motion = booleanPreferencesKey("reduceMotion")
         val speak = booleanPreferencesKey("speakDecodes")
         val contrast = booleanPreferencesKey("highContrast")
         val autoStart = booleanPreferencesKey("autoStart")
         val batteryHint = booleanPreferencesKey("batteryHintShown")
-        val system = booleanPreferencesKey("followSystemTheme")
         val radios = stringPreferencesKey("netRadios")
-        val lessons = stringSetPreferencesKey("lessonsDone")
     }
 
     init {
@@ -148,20 +135,16 @@ class UiPrefsStore(ctx: Context, private val scope: CoroutineScope) {
         hideUnused = p[K.hideUnused] ?: false,
         onlyCapable = p[K.onlyCapable] ?: false,
         centreTuning = p[K.centre] ?: false,
-        spectrumControls = p[K.specControls] ?: false,
         landscapeSplit = (p[K.landSplit] ?: 0.58f).coerceIn(0.3f, 0.8f),
         stepHz = p[K.step] ?: 0.0,
         onboardingDone = p[K.onboarding] ?: false,
         discoveryOptIn = p[K.discovery] ?: false,
-        typeLook = TypeLook.entries.getOrElse(p[K.look] ?: 0) { TypeLook.CURRENT },
         reduceMotion = p[K.motion] ?: false,
         speakDecodes = p[K.speak] ?: false,
         highContrast = p[K.contrast] ?: false,
         autoStart = p[K.autoStart] ?: true,
         batteryHintShown = p[K.batteryHint] ?: false,
-        followSystemTheme = p[K.system] ?: false,
         networkRadios = NetworkRadio.decodeAll(p[K.radios].orEmpty()),
-        lessonsDone = p[K.lessons].orEmpty(),
     )
 
     /** Changes the preferences now (the UI sees it in the same frame) and on disk soon. */
@@ -179,20 +162,16 @@ class UiPrefsStore(ctx: Context, private val scope: CoroutineScope) {
                     e[K.hideUnused] = v.hideUnused
                     e[K.onlyCapable] = v.onlyCapable
                     e[K.centre] = v.centreTuning
-                    e[K.specControls] = v.spectrumControls
                     e[K.landSplit] = v.landscapeSplit
                     e[K.step] = v.stepHz
                     e[K.onboarding] = v.onboardingDone
                     e[K.discovery] = v.discoveryOptIn
-                    e[K.look] = v.typeLook.ordinal
                     e[K.motion] = v.reduceMotion
                     e[K.speak] = v.speakDecodes
                     e[K.contrast] = v.highContrast
                     e[K.autoStart] = v.autoStart
                     e[K.batteryHint] = v.batteryHintShown
-                    e[K.system] = v.followSystemTheme
                     e[K.radios] = NetworkRadio.encodeAll(v.networkRadios)
-                    e[K.lessons] = v.lessonsDone
                 }
             } catch (e: Exception) { AppLog.e("settings", "ui preferences not saved", e) }
         }

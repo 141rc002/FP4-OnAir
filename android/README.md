@@ -26,7 +26,7 @@ android/
       diag/                 AppLog (structured log), CrashLog (crash guard, crash log, share)
       ui/                   ReceiverViewModel, Waterfall, Permissions, the shell (AppShell, AppLayout, nav/), the screens
                             (receiver/, panels/, modes/, radio/, settings/, log/, about/, onboarding/), UiPrefs, Previews
-      *.kt                  Theme (OnAir palette, fonts, shapes), OnAirIcons, Widgets, ResultsTab, AircraftMap and the generated
+      *.kt                  Theme (OnAir palette, fonts, shapes), OnAirIcons, Widgets, AircraftMap and the generated
                             mode list (Modes.kt)
     src/main/res/           strings, generated modes.xml, theme, icons, fonts (Inter, JetBrains Mono: OFL), FileProvider paths
     src/test/               JVM unit tests of the UI logic (./gradlew testDebugUnitTest)
@@ -110,10 +110,11 @@ touches `android/` runs a quick Kotlin-only check (no native library).
 
 Sources: the built-in **test signal**, **rtl_tcp** (a USB RTL-SDR served by a driver app on the phone or over the network),
 **SpyServer**, and **IQ files** picked with the system file picker (cs8, cu8, cf32, ci16, cu16). The first start runs a short setup
-(radio, permissions, interests, lessons). Pick a source on the Radio tab, a mode on the Modes tab (search, favourites, filters), press
-play. Tap the spectrum to tune, pinch to zoom, double tap to see the whole capture; drag tunes in centre tuning and moves the view in
-normal tuning (the chip on the spectrum switches). Tap the frequency digits to type one; − and + step. Receiving goes on with the
-screen off; the notification has a Stop button. Settings > Log shows the app and core log and shares it (with the crash log, if any).
+(radio, permissions, interests). Pick a device on the Radio tab and a mode on the Modes tab (search, or hold a row to make it a
+favourite or hide it), then press Start. Tap the spectrum to tune, pinch to zoom, double tap to see the whole capture. Tap the frequency
+digits to type one or to change the step of − and +. Lists, tables and maps are on the Found tab. The record button keeps the raw
+signal as a file on the phone. Receiving goes on with the screen off; the notification has a Stop button. Radio > Settings > Log shows
+the app and core log and shares it (with the crash log, if any).
 Links `onair://tune?freq=100.5M&mode=FM%20broadcast` open the receiver there.
 
 USB radios (RTL-SDR always; HackRF and Airspy when built with `LIBUSB_SRC` etc.), network radios (rtl_tcp, SpyServer, KiwiSDR, TCI,

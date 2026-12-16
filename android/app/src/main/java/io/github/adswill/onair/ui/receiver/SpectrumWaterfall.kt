@@ -12,12 +12,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,11 +30,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -51,8 +52,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.adswill.onair.Chip
 import io.github.adswill.onair.LocalPalette
 import io.github.adswill.onair.Mono
-import io.github.adswill.onair.OnAirIconButton
-import io.github.adswill.onair.OnAirIcons
 import io.github.adswill.onair.Palette
 import io.github.adswill.onair.R
 import io.github.adswill.onair.TypeScale
@@ -90,46 +89,26 @@ internal fun niceStep(span: Double, targetTicks: Int): Double {
     return p * (if (m < 1.5) 1.0 else if (m < 3.5) 2.0 else if (m < 7.5) 5.0 else 10.0)
 }
 
-/** The buttons drawn over the spectrum (#810). */
-internal enum class SpectrumControl { BW, ZOOM_OUT, ZOOM_IN, ZOOM_RESET, CENTRE, TOGGLE }
-
-/**
- * Which buttons sit over the spectrum. Collapsed (the default) keeps only the bandwidth readout, the zoom reset while zoomed and the
- * toggle, so the spectrum gets the room; pinch and double tap still zoom. Expanded is the old full row.
- */
-internal fun spectrumControls(expanded: Boolean, bwHz: Double, zoomed: Boolean, hasCentre: Boolean): List<SpectrumControl> = buildList {
-    if (bwHz > 0) add(SpectrumControl.BW)
-    if (expanded) { add(SpectrumControl.ZOOM_OUT); add(SpectrumControl.ZOOM_IN) }
-    if (zoomed) add(SpectrumControl.ZOOM_RESET)
-    if (expanded && hasCentre) add(SpectrumControl.CENTRE)
-    add(SpectrumControl.TOGGLE)
-}
-
 /** The spectrum's share of the width in two panes, kept where both panes stay usable. */
 internal fun clampSplit(f: Float): Float = f.coerceIn(0.3f, 0.8f)
 
-internal fun bwText(hz: Double): String = if (hz >= 1e6) String.format(Locale.US, "%.1f MHz", hz / 1e6) else String.format(Locale.US, "%.0f kHz", hz / 1e3)
-
 /**
- * The hero of the receiver screen: spectrum (top) and waterfall (below) on one touch surface, as on the desktop.
+ * Spectrum (top), the frequency scale, waterfall (below) on one touch surface, as on the desktop.
  *  - tap: tune to the touched frequency; double tap: zoom back to the whole capture;
- *  - pinch: zoom (1 to 64 times) around the fingers; drag: in centre tuning it tunes (the view follows the dial), in normal tuning it
- *    pans the view and the dial marker moves inside it (the desktop's centre / normal toggle).
+ *  - pinch: zoom (1 to 64 times) around the fingers; drag: in centre tuning it tunes (the view follows the dial), else it pans the view
+ *    and the dial marker moves inside it.
  * Drawing: one Canvas each, reading [ReceiverViewModel.specVersion] and [Waterfall.version] in the draw phase, so a new line redraws
- * the two canvases and recomposes nothing. The waterfall is one bitmap ring written row by row (no per-frame allocation); paths are
- * reused. Zoom and pan are UI state (saved across rotation); the frequency is the repository's.
+ * the two canvases and recomposes nothing. Zoom and pan are UI state (saved across rotation); the frequency is the repository's.
  */
 @Composable
-fun SpectrumWaterfall(vm: ReceiverViewModel, centreTuning: Boolean, modifier: Modifier = Modifier, onToggleCentre: (() -> Unit)? = null) {
-    val ui = vm.ui.collectAsStateWithLifecycle()
+fun SpectrumWaterfall(vm: ReceiverViewModel, centreTuning: Boolean, modifier: Modifier = Modifier) {
     val frame = vm.frame.collectAsStateWithLifecycle()
     val version = vm.specVersion.collectAsStateWithLifecycle()
     val st = vm.state.collectAsStateWithLifecycle()
     val settings = vm.viewSettings.collectAsStateWithLifecycle()
     SpectrumWaterfallContent(
         frame = frame, version = version, state = st, settings = settings, waterfall = vm.waterfall, centreTuning = centreTuning,
-        onTune = vm::tune, onToggleCentre = onToggleCentre, modifier = modifier,
-        controlsExpanded = ui.value.spectrumControls, onToggleControls = { vm.setSpectrumControls(!ui.value.spectrumControls) },
+        onTune = vm::tune, modifier = modifier,
     )
 }
 
@@ -137,8 +116,7 @@ fun SpectrumWaterfall(vm: ReceiverViewModel, centreTuning: Boolean, modifier: Mo
 @Composable
 fun SpectrumWaterfallContent(
     frame: State<SpectrumFrame>, version: State<Long>, state: State<ReceiverState>, settings: State<Settings>, waterfall: Waterfall,
-    centreTuning: Boolean, onTune: (Double) -> Unit, onToggleCentre: (() -> Unit)?, modifier: Modifier = Modifier,
-    controlsExpanded: Boolean = true, onToggleControls: (() -> Unit)? = null,
+    centreTuning: Boolean, onTune: (Double) -> Unit, modifier: Modifier = Modifier,
 ) {
     val p = LocalPalette.current
     val measurer = rememberTextMeasurer(cacheSize = 64)   // about 20 labels are on screen: the default of 8 laid all of them out again on every draw
@@ -150,9 +128,10 @@ fun SpectrumWaterfallContent(
     val centre by rememberUpdatedState(centreTuning)
     val tune by rememberUpdatedState(onTune)
     fun anchorHz(): Double = if (centre || anchor.isNaN()) state.value.freqMhz * 1e6 else anchor
-    val label = remember(p) { TextStyle(color = p.plotText, fontSize = 10.sp, fontFamily = Mono) }
+    val label = remember(p) { TextStyle(color = p.plotText, fontSize = 11.sp, fontFamily = Mono) }
     val trace = remember { Trace() }
     val peak = remember { Trace() }
+    val axisHeight = with(LocalDensity.current) { 22.sp.toDp() }
     val freqText = String.format(Locale.US, "%.6f", state.value.freqMhz).trimEnd('0').trimEnd('.')
     val desc = stringResource(R.string.cd_spectrum, freqText)
     val aZoomIn = stringResource(R.string.cd_zoom_in)
@@ -202,29 +181,16 @@ fun SpectrumWaterfallContent(
                 }
             },
     ) {
-        Box(Modifier.weight(0.45f).fillMaxWidth()) {
+        Box(Modifier.weight(0.45f).fillMaxWidth().clipToBounds()) {
             // each in a layer of its own: a new line redraws the trace, not the scales and their text
             Canvas(Modifier.fillMaxSize().graphicsLayer()) { drawScales(place.first, place.second, state.value, settings.value, zoom, anchorHz(), p, measurer, label) }
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 version.value                               // read in the draw phase: a new line invalidates only this draw
                 drawTraces(frame.value, state.value.freqMhz, settings.value, zoom, anchorHz(), p, trace, peak)
             }
-            Row(Modifier.align(Alignment.TopEnd).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                val bw = state.value.channelHz()
-                val toggleDesc = stringResource(if (controlsExpanded) R.string.cd_spectrum_controls_hide else R.string.cd_spectrum_controls_show)
-                for (c in spectrumControls(controlsExpanded, bw, zoom > 1.01f, onToggleCentre != null)) when (c) {
-                    SpectrumControl.BW -> Chip("BW " + bwText(bw), color = p.plotText, minHeight = false)
-                    SpectrumControl.ZOOM_OUT -> OnAirIconButton(OnAirIcons.Minus, aZoomOut) { zoom = (zoom / 2f).coerceAtLeast(1f) }
-                    SpectrumControl.ZOOM_IN -> OnAirIconButton(OnAirIcons.Plus, aZoomIn) { zoom = (zoom * 2f).coerceAtMost(64f) }
-                    SpectrumControl.ZOOM_RESET -> Chip(String.format(Locale.US, "x%.1f", zoom), color = p.plotText, minHeight = false, onClick = { zoom = 1f; anchor = Double.NaN })
-                    SpectrumControl.CENTRE -> Chip(
-                        stringResource(if (centreTuning) R.string.tuning_centre else R.string.tuning_normal),
-                        color = if (centreTuning) p.accent else p.plotText, selected = centreTuning, onClick = onToggleCentre!!,
-                    )
-                    SpectrumControl.TOGGLE -> if (onToggleControls != null) OnAirIconButton(OnAirIcons.More, toggleDesc, framed = false) { onToggleControls() }
-                }
-            }
+            if (zoom > 1.01f) Chip(String.format(Locale.US, "x%.1f", zoom), Modifier.align(Alignment.TopEnd).padding(horizontal = 4.dp), onClick = { zoom = 1f; anchor = Double.NaN })
         }
+        Canvas(Modifier.fillMaxWidth().height(axisHeight).background(p.panel).graphicsLayer()) { drawAxis(place.first, place.second, zoom, anchorHz(), p, measurer, label) }
         Box(Modifier.weight(0.55f).fillMaxWidth()) {
             Canvas(Modifier.fillMaxSize().graphicsLayer()) {
                 waterfall.version                           // read in the draw phase: a committed row redraws only this canvas
@@ -283,20 +249,34 @@ private fun DrawScope.drawScales(
     while (db <= hi0) {
         val y = h - (db - lo0) / (hi0 - lo0) * h
         drawLine(p.grid, Offset(0f, y), Offset(w, y), 1f)
-        drawText(measurer, String.format(Locale.US, "%.0f", db), Offset(3f, (y - 12.sp.toPx()).coerceAtLeast(0f)), label)
+        val m = measurer.measure(String.format(Locale.US, "%.0f", db), label)
+        if (y - m.size.height / 2f >= 0f && y + m.size.height / 2f <= h) drawText(m, topLeft = Offset(4.dp.toPx(), y - m.size.height / 2f))
         db += 20f
     }
+    forTicks(centreHz, spanHz, zoom, anchorHz, w) { x, _, _ -> drawLine(p.grid, Offset(x, 0f), Offset(x, h), 1f) }
+}
+
+/** Calls [f] with the place, the frequency and the step of each round frequency in view: about one per 72 dp, so the labels fit. */
+private inline fun DrawScope.forTicks(centreHz: Double, spanHz: Double, zoom: Float, anchorHz: Double, w: Float, f: (Float, Double, Double) -> Unit) {
     if (spanHz <= 0) return
+    val (lo, hi) = viewWindow(zoom, centreHz, spanHz, anchorHz)
     val vspan = (hi - lo) * spanHz
-    val step = niceStep(vspan, 5)
+    val step = niceStep(vspan, (w / 72.sp.toPx()).toInt().coerceIn(2, 12))
     val f0 = centreHz + (lo - 0.5) * spanHz
-    var f = ceil(f0 / step) * step
-    val decimals = if (step >= 1e6) 1 else if (step >= 1e5) 2 else if (step >= 1e4) 3 else 4
-    while (f <= f0 + vspan) {
-        val x = ((f - f0) / vspan * w).toFloat()
-        drawLine(p.grid, Offset(x, 0f), Offset(x, h), 1f)
-        if (x > 0f && x < w - 70.dp.toPx()) drawText(measurer, String.format(Locale.US, "%.${decimals}f", f / 1e6), Offset(x + 3f, h - 14.sp.toPx()), label)
-        f += step
+    var hz = ceil(f0 / step) * step
+    while (hz <= f0 + vspan) { f(((hz - f0) / vspan * w).toFloat(), hz, step); hz += step }
+}
+
+/** The frequency scale between the spectrum and the waterfall, in MHz. */
+private fun DrawScope.drawAxis(centreHz: Double, spanHz: Double, zoom: Float, anchorHz: Double, p: Palette, measurer: TextMeasurer, label: TextStyle) {
+    val w = size.width; val h = size.height
+    drawLine(p.border, Offset(0f, 0.5f), Offset(w, 0.5f), 1f)
+    drawLine(p.border, Offset(0f, h - 0.5f), Offset(w, h - 0.5f), 1f)
+    forTicks(centreHz, spanHz, zoom, anchorHz, w) { x, hz, step ->
+        val decimals = if (step >= 1e6) 0 else if (step >= 1e5) 1 else if (step >= 1e4) 2 else if (step >= 1e3) 3 else 4
+        val m = measurer.measure(String.format(Locale.US, "%.${decimals}f", hz / 1e6), label)
+        val left = x - m.size.width / 2f
+        if (left >= 0f && left + m.size.width <= w) drawText(m, topLeft = Offset(left, (h - m.size.height) / 2))
     }
 }
 

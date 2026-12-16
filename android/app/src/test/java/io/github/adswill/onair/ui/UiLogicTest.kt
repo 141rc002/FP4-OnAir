@@ -12,12 +12,6 @@ import io.github.adswill.onair.ui.modes.PickerRow
 import io.github.adswill.onair.ui.nav.BackStack
 import io.github.adswill.onair.ui.nav.DeepLink
 import io.github.adswill.onair.ui.nav.Dest
-import io.github.adswill.onair.ui.receiver.SpectrumControl.BW
-import io.github.adswill.onair.ui.receiver.SpectrumControl.CENTRE
-import io.github.adswill.onair.ui.receiver.SpectrumControl.TOGGLE
-import io.github.adswill.onair.ui.receiver.SpectrumControl.ZOOM_IN
-import io.github.adswill.onair.ui.receiver.SpectrumControl.ZOOM_OUT
-import io.github.adswill.onair.ui.receiver.SpectrumControl.ZOOM_RESET
 import io.github.adswill.onair.ui.receiver.autoStepHz
 import io.github.adswill.onair.ui.receiver.viewWindow
 import org.junit.Assert.assertEquals
@@ -66,12 +60,15 @@ class BackStackTest {
     @Test fun topLevelReplacesAndBackGoesHome() {
         var s = listOf(Dest.RECEIVER)
         s = BackStack.navigate(s, Dest.MODES)
-        s = BackStack.navigate(s, Dest.SETTINGS)
-        assertEquals(listOf(Dest.RECEIVER, Dest.SETTINGS), s)
+        s = BackStack.navigate(s, Dest.RADIO)
+        assertEquals(listOf(Dest.RECEIVER, Dest.RADIO), s)
+        s = BackStack.navigate(s, Dest.SETTINGS)                     // a page of the Radio tab, not a tab
+        assertEquals(listOf(Dest.RECEIVER, Dest.RADIO, Dest.SETTINGS), s)
         s = BackStack.navigate(s, Dest.LOG)
         s = BackStack.navigate(s, Dest.LOG)
-        assertEquals(listOf(Dest.RECEIVER, Dest.SETTINGS, Dest.LOG), s)
-        assertEquals(Dest.SETTINGS, BackStack.selectedTop(s))
+        assertEquals(listOf(Dest.RECEIVER, Dest.RADIO, Dest.SETTINGS, Dest.LOG), s)
+        assertEquals(Dest.RADIO, BackStack.selectedTop(s))
+        s = BackStack.back(s)!!
         s = BackStack.back(s)!!
         s = BackStack.back(s)!!
         assertEquals(listOf(Dest.RECEIVER), s)
@@ -153,17 +150,7 @@ class PrefsAndCreditsTest {
     }
 }
 
-class SpectrumControlsTest {
-    @Test fun collapsedKeepsOnlyReadoutAndToggle() {
-        assertEquals(listOf(BW, TOGGLE), io.github.adswill.onair.ui.receiver.spectrumControls(false, 200e3, false, true))
-        assertEquals(listOf(TOGGLE), io.github.adswill.onair.ui.receiver.spectrumControls(false, 0.0, false, true))
-    }
-    @Test fun collapsedStillOffersZoomReset() {
-        assertEquals(listOf(BW, ZOOM_RESET, TOGGLE), io.github.adswill.onair.ui.receiver.spectrumControls(false, 200e3, true, true))
-    }
-    @Test fun expandedIsTheFullRow() {
-        assertEquals(listOf(BW, ZOOM_OUT, ZOOM_IN, ZOOM_RESET, CENTRE, TOGGLE), io.github.adswill.onair.ui.receiver.spectrumControls(true, 200e3, true, true))
-    }
+class LayoutTest {
     @Test fun splitStaysUsable() {
         assertEquals(0.3f, io.github.adswill.onair.ui.receiver.clampSplit(0.05f), 0f)
         assertEquals(0.8f, io.github.adswill.onair.ui.receiver.clampSplit(0.99f), 0f)

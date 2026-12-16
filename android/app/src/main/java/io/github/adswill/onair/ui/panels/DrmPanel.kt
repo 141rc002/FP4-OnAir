@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 object DrmPanel : ModePanel {
     override val id = "drm.data"
     override val order = -1
+    override val place = PanelPlace.LISTEN
     @Composable override fun title() = stringResource(R.string.panel_drm_data)
     override fun appliesTo(ctx: PanelContext) = ctx.standard == Std.DRM
 
@@ -75,7 +76,7 @@ private fun AlertLine(vm: ReceiverViewModel) {
     var line by remember { mutableStateOf("") }
     LaunchedEffect(vm) { while (true) { line = runCatching { vm.drmAlert() }.getOrNull().orEmpty(); delay(2000) } }
     if (line.isEmpty()) return
-    Text(line, Modifier.fillMaxWidth().padding(bottom = 10.dp), color = androidx.compose.ui.graphics.Color(0xFFFF5A4D), fontFamily = Mono, fontSize = 15.sp)
+    Text(line, Modifier.fillMaxWidth().padding(bottom = 10.dp), color = LocalPalette.current.bad, fontFamily = Mono, fontSize = 15.sp)
 }
 
 /** #904: the text message of the service that plays, as on the desktop; nothing until the station sends one. */

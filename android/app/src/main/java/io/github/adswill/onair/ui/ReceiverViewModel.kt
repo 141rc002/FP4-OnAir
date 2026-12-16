@@ -28,7 +28,6 @@ import androidx.lifecycle.viewModelScope
 import io.github.adswill.onair.AppGraph
 import io.github.adswill.onair.Colormaps
 import io.github.adswill.onair.Modes
-import io.github.adswill.onair.TypeLook
 import io.github.adswill.onair.data.ReceiverState
 import io.github.adswill.onair.diag.AppLog
 import io.github.adswill.onair.model.Demod
@@ -148,7 +147,7 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     fun pickMode(idx: Int) { repo.selectMode(idx); if (ui.value.autoStart) repo.startIfIdle() }
     fun startIfIdle() = repo.startIfIdle()
 
-    // IQ recording (Record IQ in the receiver menu)
+    // IQ recording (the record button)
     val rec: StateFlow<io.github.adswill.onair.data.IqRecording> = repo.rec
     fun startRecording() = repo.startRecording()
     fun stopRecording() = repo.stopRecording()
@@ -227,7 +226,6 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     fun autoRange() = repo.autoRange()
     fun setPeakHold(on: Boolean) = repo.setPeakHold(on)
     fun setVerbose(on: Boolean) = repo.setVerbose(on)
-    fun setDark(on: Boolean) = repo.updateSettings { it.copy(dark = on) }
     fun setSheetFraction(f: Float) = repo.updateSettings { it.copy(sheetFraction = f) }
     fun setMapConsent(v: Int) = repo.updateSettings { it.copy(mapConsent = v) }
 
@@ -237,18 +235,14 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     fun setHideUnused(on: Boolean) = uiStore.update { it.copy(hideUnused = on) }
     fun setOnlyCapable(on: Boolean) = uiStore.update { it.copy(onlyCapable = on) }
     fun setCentreTuning(on: Boolean) = uiStore.update { it.copy(centreTuning = on) }
-    fun setSpectrumControls(on: Boolean) = uiStore.update { it.copy(spectrumControls = on) }
     fun setLandscapeSplit(f: Float) = uiStore.update { it.copy(landscapeSplit = f.coerceIn(0.3f, 0.8f)) }
     fun setStepHz(hz: Double) = uiStore.update { it.copy(stepHz = hz) }
     fun setDiscovery(on: Boolean) = uiStore.update { it.copy(discoveryOptIn = on) }
-    fun setTypeLook(l: TypeLook) = uiStore.update { it.copy(typeLook = l) }
     fun setReduceMotion(on: Boolean) = uiStore.update { it.copy(reduceMotion = on) }
     fun setSpeakDecodes(on: Boolean) = uiStore.update { it.copy(speakDecodes = on) }
     fun setHighContrast(on: Boolean) = uiStore.update { it.copy(highContrast = on) }
-    fun setFollowSystemTheme(on: Boolean) = uiStore.update { it.copy(followSystemTheme = on) }
     fun finishOnboarding() = uiStore.update { it.copy(onboardingDone = true) }
     fun restartOnboarding() = uiStore.update { it.copy(onboardingDone = false) }
-    fun markLesson(id: String) = uiStore.update { it.copy(lessonsDone = it.lessonsDone + id) }
 
     fun clearLog() = AppLog.clear()
 }

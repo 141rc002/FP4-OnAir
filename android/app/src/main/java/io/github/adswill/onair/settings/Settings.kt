@@ -51,7 +51,6 @@ data class Settings(
     val maxDb: Float = -25f,
     val volume: Float = 1f,
     val muted: Boolean = false,
-    val dark: Boolean = true,
     val peakHold: Boolean = true,
     val genDemod: Demod = Demod.NFM,
     val genSquelch: Boolean = true,
@@ -126,7 +125,6 @@ class SettingsStore(ctx: Context) {
         val maxDb = floatPreferencesKey("maxDb")
         val volume = floatPreferencesKey("volume")
         val muted = booleanPreferencesKey("muted")
-        val dark = booleanPreferencesKey("dark")
         val peakHold = booleanPreferencesKey("peakHold")
         val genDemod = intPreferencesKey("genDemod")
         val genSquelch = booleanPreferencesKey("genSquelch")
@@ -188,7 +186,6 @@ class SettingsStore(ctx: Context) {
             maxDb = p[K.maxDb] ?: d.maxDb,
             volume = p[K.volume] ?: d.volume,
             muted = p[K.muted] ?: d.muted,
-            dark = p[K.dark] ?: d.dark,
             peakHold = p[K.peakHold] ?: d.peakHold,
             genDemod = Demod.entries.getOrElse(p[K.genDemod] ?: 0) { Demod.NFM },
             genSquelch = p[K.genSquelch] ?: d.genSquelch,
@@ -246,7 +243,6 @@ class SettingsStore(ctx: Context) {
         put(K.maxDb, s.maxDb, old.maxDb)
         put(K.volume, s.volume, old.volume)
         put(K.muted, s.muted, old.muted)
-        put(K.dark, s.dark, old.dark)
         put(K.peakHold, s.peakHold, old.peakHold)
         put(K.genDemod, s.genDemod.ordinal, old.genDemod.ordinal)
         put(K.genSquelch, s.genSquelch, old.genSquelch)

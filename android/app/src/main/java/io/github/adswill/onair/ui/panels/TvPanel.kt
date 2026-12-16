@@ -71,6 +71,7 @@ object TvPanel : ModePanel {
     override val id = "tv.watch"
     /** Before Results: on a TV mode the picture is what people want first. */
     override val order = -1
+    override val place = PanelPlace.LISTEN
     @Composable override fun title() = stringResource(R.string.panel_tv)
     override fun appliesTo(ctx: PanelContext) = ctx.mode.group == 0 && ctx.subId == null
 
@@ -111,7 +112,7 @@ object TvPanel : ModePanel {
             } else picture(Modifier.fillMaxWidth().aspectRatio(ratio))
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip(stringResource(R.string.tv_fullscreen), color = p.accent, onClick = { full = true })
+                Chip(stringResource(R.string.tv_fullscreen), onClick = { full = true })
             }
             Text(analogLine(src, info), color = p.muted, fontFamily = Mono, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             if (st.pictures > 0) Text("pictures ${st.pictures}", color = p.muted, fontFamily = Mono, fontSize = 11.sp)
@@ -170,9 +171,9 @@ object TvPanel : ModePanel {
                 if (uri != null) scope.launch(kotlinx.coroutines.Dispatchers.IO) { openTsDocument(ctx, uri, tv) }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (st.selected != null) Chip(stringResource(R.string.tv_fullscreen), color = p.accent, onClick = { full = true })
-                Chip(stringResource(R.string.tv_open_ts), color = p.accent, onClick = { pickTs.launch(arrayOf("*/*")) })
-                if (st.file != null) Chip(stringResource(R.string.tv_live), color = p.accent, onClick = { tv.closeFile() })
+                if (st.selected != null) Chip(stringResource(R.string.tv_fullscreen), onClick = { full = true })
+                Chip(stringResource(R.string.tv_open_ts), onClick = { pickTs.launch(arrayOf("*/*")) })
+                if (st.file != null) Chip(stringResource(R.string.tv_live), onClick = { tv.closeFile() })
             }
             if (st.fileLoading) Text(stringResource(R.string.tv_file_loading), color = p.muted, fontSize = 12.sp)
             if (st.fileError) Text(stringResource(R.string.tv_file_failed), color = p.warn, fontSize = 13.sp)
@@ -181,7 +182,7 @@ object TvPanel : ModePanel {
                 if (f.t2mi) {
                     Text(stringResource(R.string.tv_file_t2mi, "0x%X".format(f.t2miPid)), color = p.muted, fontSize = 12.sp)
                     if (f.plps.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (plp in f.plps) Chip("PLP $plp", color = p.accent, selected = plp == f.plp) { tv.selectFilePlp(plp) }
+                        for (plp in f.plps) Chip("PLP $plp", selected = plp == f.plp) { tv.selectFilePlp(plp) }
                     }
                 }
             }
@@ -254,12 +255,12 @@ object TvPanel : ModePanel {
                         SectionLabel(stringResource(R.string.tv_subtitles))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             val tracks = sel?.subtitleTracks.orEmpty()
-                            if (tracks.isNotEmpty()) Chip(stringResource(R.string.tv_subtitles_off), color = p.accent, selected = st.subtitleKey == null) { tv.selectSubtitle("", "") }
+                            if (tracks.isNotEmpty()) Chip(stringResource(R.string.tv_subtitles_off), selected = st.subtitleKey == null) { tv.selectSubtitle("", "") }
                             val unknown = stringResource(R.string.tv_subtitle_unknown_language)
                             val hearing = stringResource(R.string.tv_subtitle_hearing_impaired)
                             val notYet = stringResource(R.string.tv_subtitle_not_yet)
                             for (t in tracks) Chip(subtitleTrackText(t, unknown, hearing, notYet), color = if (t.supported) p.accent else p.muted, selected = st.subtitleKey == t.key) { tv.selectSubtitle(t.key, t.entry.lang) }
-                            for (x in inter) Chip(interactiveLabel(x), color = p.muted)
+                            for (x in inter) Chip(interactiveLabel(x))
                         }
                     }
                 }
