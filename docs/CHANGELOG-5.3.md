@@ -88,6 +88,10 @@ Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor co
 - **Aircraft and marine beacons (NDB)**: noise clicks no longer show up as idents, and the mode needs far less processor time.
 - **Mobitex** off frequency, **Sidewalk** at any sample rate, and false GOES sensor data on noise.
 - **Windows**: a crash at start on some PCs.
+- **ATSC 3.0 on Windows**: reception stopped after about five minutes.
+- **DJI test signal on Windows**: OnAir crashed after a minute or two of it at a high sample rate.
+- **Narrow band TV**: pictures of 60 lines and more with large plain areas were shown turned over or lost.
+- **Scanning for AM**: a plain carrier next to a strong signal is no longer taken for an AM station.
 - **Linux**: the packages bring a newer window library, with Wayland.
 - **Analog TV transmit**: the microphone or file sound was dull, and a long transmission used more and more memory.
 - **SimTX sound gaps**: a larger sound buffer while SimTX is the source, because its data arrives unevenly.
