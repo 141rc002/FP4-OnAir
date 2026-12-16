@@ -29,7 +29,16 @@ Signal check and the reception doctor, Insights, Voice scout, the guided tours a
 
 ## Lighter
 
-@@NUMBERS@@
+Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor core. The computer has no graphics card, so it draws in software; with a graphics card that part is far smaller.
+
+| | Memory (MB) | Processor, receiving | Processor, drawing |
+|---|---|---|---|
+| Nothing running | 508 → 414 | 2 % → 1 % | 55 % → 3 % |
+| FM | 620 → 495 | 58 % → 53 % | 170 % → 108 % |
+| DVB-T2 | 739 → 605 | 134 % → 120 % | 201 % → 150 % |
+| ADS-B | 621 → 492 | 40 % → 38 % | 181 % → 121 % |
+| FT8 | 652 → 522 | 109 % → 100 % | 173 % → 108 % |
+
 - Only the receivers that run are set up. Before, every start prepared about 200 of them, and every retune reset them all.
 - The sample buffer fits the radio's rate: 8 to 32 MB up to 2.8 Msps, where it was always 128 MB.
 - An unchanged picture is not drawn again, and nothing is painted under the waterfall.
