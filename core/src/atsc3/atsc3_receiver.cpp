@@ -32,9 +32,9 @@ struct Atsc3Receiver::CtiPlp {
     std::unique_ptr<CtiDeinterleaver> deint;
     std::unique_ptr<CtiDeinterleaver> deintW;   // the same de-interleaver for the cells' channel state weights (as real parts); null: none
     std::unique_ptr<Bicm> bicm;
-    long pushed = 0;           // cells fed to the de-interleaver since it started; the transmit index of the next frame's first cell, counted from there
-    long outPos = 0;           // position in the de-interleaved stream (one cell out per cell in) of buf[0]
-    long nextBlock = -1;       // position in that stream where the next FEC block starts; -1 until known
+    int64_t pushed = 0;           // cells fed to the de-interleaver since it started; the transmit index of the next frame's first cell, counted from there
+    int64_t outPos = 0;           // position in the de-interleaved stream (one cell out per cell in) of buf[0]
+    int64_t nextBlock = -1;       // position in that stream where the next FEC block starts; -1 until known
     std::vector<cf32> buf;     // de-interleaved cells from outPos on, not yet cut into blocks
     std::vector<float> bufW;   // their weights (with deintW)
 };
@@ -75,7 +75,7 @@ PlpResult Atsc3Receiver::runCti(const PlpResult& in, int probe) {
     const long fbs = in.ctiFecBlockStart, row0 = in.ctiStartRow % c->rows;
     const long cStart = fbs - (long)c->rows * ((row0 + fbs % c->rows) % c->rows);
     if (cStart >= 0) {
-        const long pos = c->pushed + cStart + lat;   // where the first complete FEC block of this frame is in the de-interleaved stream
+        const int64_t pos = c->pushed + cStart + lat;   // where the first complete FEC block of this frame is in the de-interleaved stream
         if (c->nextBlock < 0 || (pos - c->nextBlock) % cb != 0) c->nextBlock = pos;
     }
     // cells the equaliser blew up (a deep fade at a carrier makes the channel estimate near zero) are far outside the constellation: they are
@@ -97,11 +97,11 @@ PlpResult Atsc3Receiver::runCti(const PlpResult& in, int probe) {
         const std::vector<cf32> dw = c->deintW->process(wIn);
         for (const cf32& v : dw) c->bufW.push_back(v.real());
     }
-    c->pushed += (long)in.cells.size();
+    c->pushed += (int64_t)in.cells.size();
     c->buf.insert(c->buf.end(), d.begin(), d.end());
     std::vector<std::vector<cf32>> blocks;
     std::vector<std::vector<float>> wblocks;
-    while (c->nextBlock >= 0 && c->nextBlock + cb <= c->outPos + (long)c->buf.size()) {
+    while (c->nextBlock >= 0 && c->nextBlock + cb <= c->outPos + (int64_t)c->buf.size()) {
         if (c->nextBlock >= c->outPos) {
             const size_t o = (size_t)(c->nextBlock - c->outPos);
             blocks.emplace_back(c->buf.begin() + o, c->buf.begin() + o + cb);
@@ -113,7 +113,7 @@ PlpResult Atsc3Receiver::runCti(const PlpResult& in, int probe) {
         const size_t drop = std::min<size_t>((size_t)(c->nextBlock - c->outPos), c->buf.size());
         c->buf.erase(c->buf.begin(), c->buf.begin() + drop);
         if (c->deintW) c->bufW.erase(c->bufW.begin(), c->bufW.begin() + (long)std::min(drop, c->bufW.size()));
-        c->outPos += (long)drop;
+        c->outPos += (int64_t)drop;
     }
     // the blocks are independent: they go to the decoder in batches, the batches on a few threads
     decodeFecBlocks(*c->bicm, blocks, in.noise, wblocks.empty() ? nullptr : &wblocks, probe, std::max(1, std::min(8, (int)std::thread::hardware_concurrency())), out);
