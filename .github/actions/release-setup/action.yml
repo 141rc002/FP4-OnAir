@@ -22,7 +22,10 @@ runs:
       shell: bash
       run: |
         tools/release/retry.sh sudo apt-get update
-        tools/release/retry.sh sudo apt-get install -y -o Acquire::Retries=5 build-essential file desktop-file-utils cmake ninja-build pkg-config ccache nasm patchelf curl xz-utils libhackrf-dev libsoapysdr-dev libusb-1.0-0-dev libglfw3-dev libwayland-dev libxkbcommon-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libairspy0 libbladerf2 libiio0 liblimesuite20.10-1 libuhd4.1.0 libhamlib-dev libssl-dev
+        # the compiler and the C library headers by name, so that every machine has the newest: while GitHub replaces its images, two jobs of
+        # one run had libc6-dev 3.18 and 3.19, and the package compiled all of the parts' 2800 files again (72 min)
+        V=$(gcc -dumpversion)
+        tools/release/retry.sh sudo apt-get install -y -o Acquire::Retries=5 gcc-$V g++-$V cpp-$V libgcc-$V-dev libstdc++-$V-dev libc6-dev linux-libc-dev build-essential file desktop-file-utils cmake ninja-build pkg-config ccache nasm patchelf curl xz-utils libhackrf-dev libsoapysdr-dev libusb-1.0-0-dev libglfw3-dev libwayland-dev libxkbcommon-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libairspy0 libbladerf2 libiio0 liblimesuite20.10-1 libuhd4.1.0 libhamlib-dev libssl-dev
     - name: Cache the shared FFmpeg (Linux)
       if: inputs.plat == 'linux'
       id: ffl
