@@ -50,7 +50,9 @@ constexpr double kAfcOn = 1500, kAfcOff = 700;   // Hz: the coarse AFC takes ove
 constexpr int kVar = 5, kNomVar = 2;
 constexpr double kVarGain = 1.05;             // the nominal period keeps the lock unless another one matches this much better (1.5 % of baud error: about 9 %)
 constexpr double kScale[kVar] = {0.98, 0.99, 1.0, 1.01, 1.02};
-constexpr double kCleanTs = 0.98;             // a sync word whose tones match this well (above about 10 dB): its period estimate is believed as it is
+// A sync word whose tones match this well is clean enough to believe its period estimate as it is; below it only a clearly better match counts.
+// 512, 1200, 2400 baud, FLEX: as low as it goes without losing pages of transmitters at the nominal rate (a short symbol matches less well).
+constexpr double kCleanTs[4] = {0.97, 0.95, 0.95, 0.98};
 constexpr double kSlowTail = 0.4;             // symbols the search goes on for the longer periods: their match peaks after the nominal window has closed
 constexpr double kPeriodGain = 1e-4;          // per symbol: the timing loop's correction of an estimated period (the estimate is good to about 0.2 %)
 constexpr double kPeriodMax = 0.01;
@@ -623,10 +625,10 @@ struct PagerReceiver::Impl {
         return fall > 0 ? kScale[c] + 0.01 * std::max(-1.0, std::min(1.0, 0.5 * (top[c + 1] - top[c - 1]) / fall)) : kScale[b];
     }
     // The symbol period of this transmitter. A clean sync word: the best match. In noise: the nominal one unless another matches clearly better.
-    Hit pickVariant() const {
+    Hit pickVariant(int h) const {
         int b = kNomVar;
         bool clean = false;
-        for (const Hit& c : best) clean = clean || (c.ok && c.ts >= kCleanTs);
+        for (const Hit& c : best) clean = clean || (c.ok && c.ts >= kCleanTs[h]);
         double least = best[kNomVar].ok ? top[kNomVar] * (clean ? 1.0 : kVarGain) : 0.0;
         for (int k = 0; k < kVar; k++)
             if (k != kNomVar && best[k].ok && top[k] > least) { least = top[k]; b = k; }
@@ -635,7 +637,7 @@ struct PagerReceiver::Impl {
         return r;
     }
 
-    void lockOnBest() { const int h = peakH; peakH = -1; startLock(h, pickVariant()); }
+    void lockOnBest() { const int h = peakH; peakH = -1; startLock(h, pickVariant(h)); }
 
     void step() {
         if (locked) { advance(); return; }
