@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 #include <functional>
+#include "dect2/dsp/quant8.h"
 #include "dect2/net/netgate.h"
 #include "dect2/common/diag.h"
 #include "dect2/common/thread_name.h"
@@ -486,8 +487,7 @@ protected:
         if (!ms_) { std::fill(dst, dst + maxN, cf32(0.f, 0.f)); return maxN; }
         ms_->generate(dst, maxN);
         const float g = cfg_.gainModel ? (float)std::pow(10.0, (gainDb_ - 62) / 20.0) : 1.f;
-        auto q = [](float x) { return std::round(std::min(127.f, std::max(-128.f, x * 128.f))) / 128.f; };
-        for (size_t i = 0; i < maxN; i++) dst[i] = cf32(q(dst[i].real() * g), q(dst[i].imag() * g));
+        quant8(dst, maxN, g);
         return maxN;
     }
     static void log_(const char* m) { if (getenv("DECT2_DEBUG")) fprintf(stderr, "%s\n", m); }
@@ -507,8 +507,8 @@ protected:
             atmp_.clear();
             agen_->generate(maxN, atmp_);
             const float g = 0.22f / 6.7f * (cfg_.gainModel ? (float)std::pow(10.0, (gainDb_ - 62) / 20.0) : 1.f);   // the 8-VSB signal has an rms of about 6.7 units
-            auto q = [](float x) { return std::round(std::min(127.f, std::max(-128.f, x * 128.f))) / 128.f; };
-            for (size_t i = 0; i < maxN; i++) dst[i] = cf32(q(atmp_[i].real() * g), q(atmp_[i].imag() * g));
+            std::copy_n(atmp_.begin(), maxN, dst);
+            quant8(dst, maxN, g);
             return maxN;
         }
         if (regen_) {
@@ -571,12 +571,9 @@ protected:
             if ((i & 255) == 255) osc = cf32((float)std::cos(phase_), (float)std::sin(phase_));   // back on the exact phase
             else osc *= oscStep;
             v *= osc;
-            v += nz_[i];
-            v *= gain;
-            // 8-bit ADC, like the HackRF
-            auto q = [](float x) { return std::round(std::min(127.f, std::max(-128.f, x * 128.f))) / 128.f; };
-            dst[i] = cf32(q(v.real()), q(v.imag()));
+            dst[i] = v + nz_[i];
         }
+        quant8(dst, maxN, gain);   // 8-bit ADC, like the HackRF
         size_t drop = (size_t)pos_ - 2;
         if (drop > 0 && drop < sbuf_.size()) {
             sbuf_.erase(sbuf_.begin(), sbuf_.begin() + drop);

@@ -5,6 +5,7 @@
 // The shape follows dect2/dtmb/dtmb_testkit.h: a Scenario describes the signal and the impairments, run()
 // plays it and returns what came out.
 #pragma once
+#include "dect2/dsp/quant8.h"
 #include "dect2/cmmb/cmmb_gen.h"
 #include "dect2/cmmb/cmmb_rx.h"
 #include "dect2/common/stable_random.h"
@@ -151,8 +152,8 @@ inline Result run(const Scenario& o) {
             re += o.dc.real();
             im += o.dc.imag();
             if (o.quantise) {
-                re = std::round(std::min(127.f, std::max(-128.f, re * 128.f))) / 128.f;
-                im = std::round(std::min(127.f, std::max(-128.f, im * 128.f))) / 128.f;
+                re = quant8(re);
+                im = quant8(im);
             }
             buf[i] = cf32(re, im);
         }
