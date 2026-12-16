@@ -231,9 +231,9 @@ void infoPopup() {
         ImGui::Text("%.5f, %.5f  (%s)", mk->lat, mk->lon, dect2::toMaidenhead(mk->lat, mk->lon, 6).c_str());
         if (mk->hasAlt) ImGui::Text("altitude %.0f m (%.0f ft)", mk->altM, mk->altM / 0.3048);
         if (mk->hasSpeed) ImGui::Text("speed %.0f kn (%.0f km/h)", mk->speedKt, mk->speedKt * 1.852);
-        if (mk->headingDeg >= 0) ImGui::Text("heading %.0fÂ°", mk->headingDeg);
+        if (mk->headingDeg >= 0) ImGui::Text("heading %.0f°", mk->headingDeg);
         double rl, ro, km, brg; receiverLocation(rl, ro); dect2::greatCircle(rl, ro, mk->lat, mk->lon, km, brg);
-        ImGui::Text("%.1f km at %.0fÂ° from the receiver", km, brg);
+        ImGui::Text("%.1f km at %.0f° from the receiver", km, brg);
         if (ImGui::Button(tr("Point antenna rotator"))) rotatorPointBearing(brg, 0);
         ImGui::Text("last heard %s ago", dect2::ageText(mk->ageSec).c_str());
         if (!mk->detail.empty()) ImGui::TextDisabled("%s", mk->detail.c_str());
@@ -374,15 +374,25 @@ void mapView(App& a) {
 
 } // namespace
 
-void mapWindow(App& a) {
-    if (!a.mapOpen) return;
+void mapPanelBody(App& a) {
     load();
-    firstWindowSize(820 * gUi, 600 * gUi);
-    if (!ImGui::Begin("Map", &a.mapOpen)) { ImGui::End(); return; }
     inputs();
     markerInfo(a);
     mapView(a);
     static int savedZoom = -1;
     if (savedZoom != S.map.zoom) { plat::prefs().setI("mapZoom", S.map.zoom); savedZoom = S.map.zoom; }
+}
+
+void mapWindow(App& a) {
+    if (!a.mapOpen || mapInOwnWindow()) return;   // (in its own OS window: ui/own_window.cpp draws it)
+    load();
+    firstWindowSize(820 * gUi, 600 * gUi);
+    if (!ImGui::Begin("Map", &a.mapOpen)) { ImGui::End(); return; }
+    if (!gNoOsWindows) {
+        if (ImGui::SmallButton(tr("Pop out"))) mapSetOwnWindow(true);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Pop out into a window of its own"));
+        ImGui::Separator();
+    }
+    mapPanelBody(a);
     ImGui::End();
 }

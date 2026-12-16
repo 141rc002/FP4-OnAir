@@ -9,6 +9,7 @@
 #include "dect2/atv/atv_sound2.h"
 #include "dect2/atv/atv_btsc.h"
 #include "dect2/atv/atv_rx.h"
+#include "atv_dsp.h"
 #include "atv_front.h"
 #include "atv_fm.h"
 #include "atv_video.h"
@@ -23,6 +24,8 @@
 #include <mutex>
 
 namespace dect2 {
+
+using atvdsp::kPi;
 
 struct AtvReceiver::Impl {
     double fs = 0;
@@ -65,6 +68,15 @@ struct AtvReceiver::Impl {
     int active = 0;                     // the one the receiver is set up for
     bool fmSyncLow = true;
     uint64_t fmFlipAt = 0;
+    // FM video: the pre-emphasis and the sound subcarrier
+    std::atomic<int> fmEmph{0}, fmSndAsk{0};
+    int fmSndKhz = 0;                   // the subcarrier being played, 0 none
+    static constexpr int kFmSndCount = 5;
+    static constexpr int kFmSndKhz[kFmSndCount] = {5500, 6000, 6500, 7020, 7200};   // 4.5 MHz is only taken when chosen: PAL colour sits at 4.43 MHz
+    std::vector<float> fmSndWin;        // the block of discriminator samples being looked at
+    double fmSndIn[kFmSndCount] = {}, fmSndOut[kFmSndCount] = {};
+    int fmSndLooks = 0, fmSndMiss = 0;
+    uint64_t fmSndNext = 0;
 
 
     // state
@@ -283,6 +295,7 @@ struct AtvReceiver::Impl {
 
     void startFm() {
         fm.reset();
+        fmSndKhz = 0; fmSndRestart(); fmSndNext = 0; fmSndMiss = 0;
         fmSyncLow = true; fm.setSyncLow(true);
         search.setMonitor(true);          // the spectrum for the display
         video.setSoundSpacing(0);
@@ -435,13 +448,70 @@ struct AtvReceiver::Impl {
         for (size_t q = 0; q < m; q++) xd[q] = cf32(x[q].real() - dr, x[q].imag() - di);
     }
 
+    void fmSndRestart() { fmSndWin.clear(); fmSndLooks = 0; std::fill(fmSndIn, fmSndIn + kFmSndCount, 0.0); std::fill(fmSndOut, fmSndOut + kFmSndCount, 0.0); }
+    void fmSndSet(int khz) {
+        if (khz == fmSndKhz) return;
+        fmSndKhz = khz;
+        sound.reset();
+        if (!khz) return;
+        sound.setAm(false); sound.setSystem(50, 50); sound.setCarrier(khz * 1e3);
+        char b[96];
+        snprintf(b, sizeof b, "analog TV, FM video: sound subcarrier at %.2f MHz", khz / 1e3);
+        log(b);
+    }
+    // Where is the sound subcarrier: the power within 60 kHz of each usual place against that 200 to 320 kHz beside it, the mean of eight looks
+    void fmSndSearch(const std::vector<cf32>& raw) {
+        constexpr size_t N = 4096;
+        if (fmSndWin.empty() && nIn < fmSndNext) return;
+        for (size_t k = 0; k < raw.size() && fmSndWin.size() < N; k++) fmSndWin.push_back(raw[k].real());
+        if (fmSndWin.size() < N) return;
+        auto power = [&](double hz) {
+            const std::complex<double> r = std::polar(1.0, -2 * kPi * hz / fs);
+            std::complex<double> p(1, 0), s(0, 0);
+            for (size_t k = 0; k < N; k++) { s += p * ((double)fmSndWin[k] * (0.5 - 0.5 * std::cos(2 * kPi * (double)k / (double)N))); p *= r; }
+            return std::norm(s);
+        };
+        const double bin = 2 * fs / (double)N;
+        for (int c = 0; c < kFmSndCount; c++) {
+            const double f0 = kFmSndKhz[c] * 1e3;
+            if (f0 + 350e3 > fs / 2) continue;
+            int ni = 0, no = 0; double in = 0, out = 0;
+            for (double d = -60e3; d <= 60e3; d += bin, ni++) in += power(f0 + d);
+            for (double d = 200e3; d <= 320e3; d += bin, no += 2) out += power(f0 + d) + power(f0 - d);
+            fmSndIn[c] += in / ni; fmSndOut[c] += out / no;
+        }
+        fmSndWin.clear();
+        fmSndNext = nIn + (uint64_t)((fmSndKhz ? 0.25 : 0.08) * fs);
+        if (++fmSndLooks < 8) return;
+        int best = -1; double bestR = 6;   // at least 8 dB above its surroundings
+        for (int c = 0; c < kFmSndCount; c++) { const double r = fmSndOut[c] > 0 ? fmSndIn[c] / fmSndOut[c] : 0; if (r > bestR) { bestR = r; best = c; } }
+        if (best >= 0) { fmSndMiss = 0; fmSndSet(kFmSndKhz[best]); }
+        else if (fmSndKhz && ++fmSndMiss >= 3) { fmSndMiss = 0; fmSndSet(0); }
+        fmSndRestart();
+    }
+    void fmSound() {
+        const int ask = fmSndAsk.load();
+        if (ask < 0) fmSndSearch(fm.raw()); else fmSndSet(ask);
+        if (!fmSndKhz) return;
+        audioBuf.clear(); audioR.clear();
+        sound.setGate(sndGate.load()); sound.setPll(sndPll.load());
+        sound.process(fm.raw().data(), fm.raw().size(), audioBuf);
+        soundSys = "FM";
+        emitAudio();
+    }
+
     // FM video: no carrier to find; the discriminator is the detector. The polarity (which end of the swing is the sync tip) is tried: when no lines
     // lock within a second and a bit, the other one is.
     void blockFm(const cf32* x, size_t m) {
         removeDc(x, m);
         nIn += m;
         search.feed(xd.data(), m);
+        const int em = fmEmph.load();
+        fm.setEmphasis(em == 1 ? 625 : em == 2 ? 525 : 0);
+        fm.setKeepRaw(fmSndAsk.load() != 0 && mode == kRun);
         const size_t nv = fm.process(xd.data(), m);
+        if (!fm.raw().empty()) fmSound();
+        else if (fmSndKhz) { fmSndSet(0); fmSndRestart(); soundSys.clear(); }
         if (nv) {
             // the colour is demodulated from the i and q of the radio side: here the analytic signal of the video
             video.process(fm.v(), fm.i(), fm.q(), nv);
@@ -706,6 +776,7 @@ struct AtvReceiver::Impl {
         }
         t.modulation = active; t.fmSyncLow = fmSyncLow;
         if (active == 1) {   // no carrier: the spectrum of the whole input
+            if (fmSndKhz) { t.soundHz = fmSndKhz * 1e3 + sound.trimHz(); t.soundSpacingMhz = fmSndKhz / 1e3; }
             t.specLoMhz = -fs / 2e6 * 0.9; t.specHiMhz = fs / 2e6 * 0.9;
             search.display(0, t.specLoMhz, t.specHiMhz, 170, t.specDb);
         }
@@ -761,6 +832,8 @@ void AtvReceiver::setDualSound(int channel) { p_->dualChoice = channel == 1 ? 1 
 void AtvReceiver::setDetector(int mode) { p_->detMode = mode; }
 uint64_t AtvReceiver::btscRuns() const { return p_->btsc.runs(); }
 void AtvReceiver::setModulation(int mode) { p_->modulation = mode >= 0 && mode <= 3 ? mode : 0; }
+void AtvReceiver::setFmEmphasis(int mode) { p_->fmEmph = mode == 1 || mode == 2 ? mode : 0; }
+void AtvReceiver::setFmSound(int khz) { p_->fmSndAsk = khz < 0 ? -1 : khz < 3000 ? 0 : std::min(khz, 10000); }
 void AtvReceiver::setNbtv(int lines, double frameHz, double devKhz, bool vertical) {
     NbtvFormat f = lines == 32 && frameHz == 12.5 ? nbtvStandard() : nbtvMechanical(lines, frameHz);
     f.vertical = vertical;

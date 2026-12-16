@@ -172,6 +172,8 @@ struct DeviceInfo {
     std::string gainNote;                  // shown with the gain slider when the "gain" is not the usual analog one (Red Pitaya: digital gain only)
     double minFreqHz = 0, maxFreqHz = 0;   // the range the radio is SPECIFIED for (0 = unknown): information and a note only, OnAir asks the driver for any frequency
     bool hasBiasTee = false;               // the radio and its library can power the antenna input (TuneSettings::biasTee)
+    // Receive. canReceive: OnAir has a receive path for this radio (most radios have one, but some SoapySDR devices may be TX-only).
+    bool canReceive = true;
     // Transmit (TxSink below). canTransmit: OnAir has a transmit path for this radio (HackRF, PlutoSDR, SoapySDR radios that have a TX channel);
     // every other radio is receive-only here. The ranges are the radio's own TX scale (0 = not known until the radio has been opened); OnAir
     // adds no limit of its own to the frequency or the level. txFullDuplex: the radio can receive while it transmits, through the same open
@@ -265,6 +267,7 @@ public:
     virtual bool fullDuplex() const { return false; }
     virtual std::string name() const { return "radio"; }
     virtual bool basebandOnly() const { return false; }   // true: a sound card, an IQ file or the network takes the signal as made, so the mode needs only its own bandwidth as a sample rate, not a radio's minimum
+    virtual bool anyRate() const { return false; }   // true: the other end runs at whatever rate its user set (SimTX), so no mode minimum applies: below its working rate the signal is made there and resampled down
     virtual bool takesIq() const { return true; }   // false: the samples are not what goes out (a Hamlib rig is keyed, its audio comes from elsewhere), so the mode's tuning offset must not move its frequency
 };
 // The transmit path of a radio, nullptr when it has none (DeviceInfo::canTransmit false) or the build lacks it

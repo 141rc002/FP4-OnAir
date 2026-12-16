@@ -2555,7 +2555,6 @@ no transmitter (noise only)	nincs adó (csak zaj)
 The test signal is a transmitter on the channel the radio is tuned to: FM video with a 1 kHz tone on the sound subcarrier.	A tesztjel egy adó azon a csatornán, amelyre a rádió hangolva van: FM videó 1 kHz-es hanggal a hang-segédvivőn.
 5.8 / 1.2 GHz video	5,8 / 1,2 GHz videó
 TX sample rate	TX mintavételi frekvencia
-Requested transmit IQ sample rate. For a shared RX/TX radio, set the same hardware rate on both sides. Stop transmitting before changing it.	A kért adási IQ mintavételi frekvencia. Közös RX/TX rádiónál mindkét oldalon ugyanazt a hardveres értéket állítsa be. Módosítás előtt állítsa le az adást.
 Manual TX sample rate must be greater than zero.	A kézi TX mintavételi frekvenciának nullánál nagyobbnak kell lennie.
 Data (off)	Adat (ki)
 Generic	Általános
@@ -2880,7 +2879,6 @@ active	aktív
 , daytime: best for radio	, nappali: rádióhoz a legjobb
 not active	nem aktív
 start the receiver to see the echoes	indítsa el a vevőt a visszhangok megjelenítéséhez
-echoes: +-500 Hz around the beacon line, the last 30 seconds (brighter = stronger over the background)	visszhangok: +-500 Hz a jeladóvonal körül, az utolsó 30 másodperc (világosabb = erősebb a háttérnél)
 beacon	jeladó
 ping	ping
 long-term spectrum around the beacon (dB over the noise)	hosszú távú spektrum a jeladó körül (dB a zaj fölött)
@@ -3582,13 +3580,8 @@ Profile	Profil
 FFT size	FFT-méret
 Constellation	Konstelláció
 QPSK	QPSK
-Per system, set the parameters you want or leave them on Any. The list beside them shows the modes that carry the bitrate within the bandwidth at the C/N, the best first: the smallest bandwidth, then the most C/N margin. Satellite modes have a free symbol rate: their bandwidth is what the bitrate needs, their capacity what the whole bandwidth would carry. The thresholds are the ideal AWGN values of the standards (no implementation margin, phase noise or multipath): keep a few dB in hand. The DVB-T2 bitrate is the ideal cell capacity (P1/P2 symbols and signalling not deducted), so the real one is a few percent lower. DVB-T2 has a Profile: T2-Lite (EN 302 755 annex I, for simple mobile receivers) carries at most 4 Mbit/s a programme and adds the code rates 1/3 and 2/5, which have no C/N figure in the standards and are therefore never proposed.	Rendszerenként állítsd be a kívánt paramétereket, vagy hagyd őket Any értéken. A mellettük lévő lista azokat a módokat mutatja, amelyek ennél a C/N-nél a sávszélességen belül átviszik a bitsebességet, a legjobbakat elöl: először a legkisebb sávszélesség, aztán a legnagyobb C/N-tartalék. A műholdas módok szimbólumsebessége szabad: sávszélességük az, amennyit a bitsebesség igényel, kapacitásuk az, amennyit a teljes sávszélesség átvinne. A küszöbök a szabványok ideális AWGN-értékei (implementációs tartalék, fáziszaj és többutas terjedés nélkül): tarts meg néhány dB tartalékot. A DVB-T2 bitsebessége az ideális cellakapacitás (a P1/P2 szimbólumok és a jelzés levonása nélkül), így a valódi néhány százalékkal kisebb. A DVB-T2-nek van profilja: a T2-Lite (EN 302 755, I. melléklet, egyszerű mobil vevőkhöz) műsoronként legfeljebb 4 Mbit/s-ot visz át, és hozzáadja az 1/3 és 2/5 kódarányt, amelyekhez a szabványok nem adnak C/N-értéket, ezért ezeket sosem javasolja.
-T2-Lite does not allow these parameters (EN 302 755 annex I): no 1K or 32K FFT, no PP8, 16 200-bit FEC frames only, no code rate 4/5 or 5/6, no 256-QAM with 2/3 or 3/4.	A T2-Lite nem engedi ezeket a paramétereket (EN 302 755, I. melléklet): nincs 1K vagy 32K FFT, nincs PP8, csak 16 200 bites FEC-keretek, nincs 4/5 vagy 5/6 kódarány, nincs 256-QAM 2/3 vagy 3/4 kódaránnyal.
-The modes that would carry it have no C/N figure in the standards (T2-Lite code rates 1/3 and 2/5: TS 102 831 tables 44 and 45 start at 1/2), so they are not proposed.	Azoknak a módoknak, amelyek átvinnék, nincs C/N-értékük a szabványokban (a T2-Lite 1/3 és 2/5 kódaránya: a TS 102 831 44. és 45. táblázata 1/2-nél kezdődik), ezért nem javasolja őket.
-T2-Lite carries at most 4 Mbit/s for a programme (EN 302 755 annex I.10): lower the bitrate, or choose T2-Base.	A T2-Lite műsoronként legfeljebb 4 Mbit/s-ot visz át (EN 302 755, I.10 melléklet): csökkentsd a bitsebességet, vagy válaszd a T2-Base-t.
-A code rate of T2-Lite only (EN 302 755 annex I, table I.1): set the profile to T2-Lite or Any.	Csak a T2-Lite kódaránya (EN 302 755, I. melléklet, I.1 táblázat): állítsd a profilt T2-Lite vagy Any értékre.
-T2-Lite carries at most	A T2-Lite legfeljebb
-The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	A transzportfolyam teljes sebessége: videó, hang, táblázatok és nullcsomagok, amelyek állandó sebességre töltik ki. Tartsd a DVB-kapcsolat nettó bitsebességén vagy alatta, pl. a DVB-T 8 MHz, 64-QAM, 2/3 kódarány, 1/4 védőintervallum kb. 19,9 Mbit/s-ot visz át; a QPSK 1/2 kb. 5 Mbit/s-ot. DVB-T2-Lite esetén tartsd legfeljebb 4 Mbit/s-on, ennyit vihet át legfeljebb egy T2-Lite műsor (az adó ekkor megmondja a pontos sebességet). Az Auto a jobb oldali becslést használja egy kis tartalékkal.
+T2-Lite carries at most	A T2-Lite legfeljebb ennyit visz át:
+The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	A transport stream teljes sebessége: videó, hang, táblázatok és az állandó sebességre kitöltő üres csomagok. Legyen legfeljebb akkora, mint a DVB-kapcsolat nettó bitsebessége, pl. DVB-T 8 MHz, 64-QAM, 2/3 kódarány, 1/4 védőintervallum kb. 19.9 Mbit/s-ot visz át; QPSK 1/2 kb. 5 Mbit/s-ot. DVB-T2-Lite esetén legyen legfeljebb 4 Mbit/s, ennyit vihet át egy T2-Lite műsor (az adó ekkor kiírja a pontos sebességet). Az Auto a jobb oldali becslést használja kis tartalékkal.
 Enjoying OnAir SDR? A star on GitHub helps others find it. Thank you!	Tetszik az OnAir SDR? Egy GitHub-csillag segít másoknak megtalálni. Köszönjük!
 Star on GitHub	Csillag a GitHubon
 Maybe later	Talán később
@@ -4989,7 +4982,10 @@ All	Mind
 None	Egy sem
 Record##chvrec	Rögzítés##chvrec
 One WAV file per transmission, for every channel of the span: time, channel and frequency in the name.	Adásonként egy WAV-fájl, a tartomány minden csatornájához: az idő, a csatorna és a frekvencia a névben.
-Automatic: the strongest open channel plays. Click a channel in the list to listen to it.	Automatikus: a legerősebb nyitott csatorna szól. Kattintson egy csatornára a listában, hogy hallgassa.
+Automatic: the tuned frequency plays when it is open, else the strongest open channel. Click a channel in the list to listen to it.	Automatikus: a hangolt frekvencia szól, ha nyitva van, különben a legerősebb nyitott csatorna. Kattintson egy csatornára a listában a meghallgatásához.
+Automatic: the tuned frequency, else the strongest open channel	Automatikus: a hangolt frekvencia, különben a legerősebb nyitott csatorna
+DMR voice needs the AMBE+2 codec that you install (docs/CODECS.md).	A DMR-hanghoz az Ön által telepített AMBE+2 kodek szükséges (docs/CODECS.md).
+encrypted (silent)	titkosított (néma)
 Listen on	Hallgatás ezen
 On the air at minutes	Adásban percenként
 past the hour (5 minute slots, UTC)	az óra után (5 perces rések, UTC)
@@ -6864,7 +6860,6 @@ Skip the ones I have	Azok kihagyása, amelyek már megvannak
 Replace mine with the file's	Sajátjaim cseréje a fájlban lévőkre
 Fill in what mine is missing	Ami hiányzik a sajátjaimból, azt kitöltöm
 Could not read 	Nem sikerült olvasni 
-Reads OnAir SDR memories (JSON or CSV), SDR++ Frequency Manager, SDR# frequency lists, CHIRP CSV, plain frequency CSV files or 'frequency,name' lines. You see what is new and what you have already before anything is added.	Beolvassa az OnAir-memóriákat (JSON vagy CSV), az SDR++ Frequency Managert, az SDR# frekvencialistákat, a CHIRP CSV-t, a sima frekvencia-CSV-fájlokat vagy a „frequency,name” sorokat. Mielőtt bármi hozzáadódik, látod, mi az új és mi van már meg.
 Export as...	Exportálás...
 Writes the memories of the lists that are switched on. CHIRP and SDR# files keep repeater offsets, tones and the demodulator; OnAir SDR files keep everything.	A bekapcsolt listák memóriáit írja ki. A CHIRP- és SDR#-fájlok megőrzik az ismétlő-eltolásokat, a hangokat és a demodulátort; az OnAir-fájlok mindent megőrznek.
 lines had no frequency and are left out	sorban nem volt frekvencia, ezeket kihagyjuk
@@ -7817,7 +7812,6 @@ Country not recognised	Az ország nem ismert
 Decode ham radio modes	Amatőr rádiós módok dekódolása
 Diversity pair running	Diverzitáspár fut
 Elektro-L RDAS, X-band	Elektro-L RDAS, X-sáv
-GOES GVAR (recordings)	GOES GVAR (felvételek)
 Good. AIS is selected.	Rendben. Az AIS ki van választva.
 Good. The map is open.	Rendben. A térkép meg van nyitva.
 IoT mesh, headers only	IoT-háló, csak fejlécek
@@ -8196,7 +8190,6 @@ Add your location in Setup: the map centres on it and satellite passes need it. 
 A dipole works well when its rods match the band: about 75 cm each for FM, 53 cm for satellites at 137 MHz.	A dipól jól működik, ha a rúdjai illeszkednek a sávhoz: FM-hez kb. 75 cm-esek, 137 MHz-es műholdakhoz 53 cm.
 IQ stream: the samples another program sends over the network. Receive only; the sender tunes its receiver.	IQ-folyam: a minták, amiket egy másik program küld a hálózaton. Csak vétel; a küldő hangolja a vevőjét.
 OnAir SDR did not read the input ring fast enough, so samples the radio had already delivered were thrown away.	Az OnAir SDR nem olvasta elég gyorsan a bemeneti gyűrűt, így a rádió már leadott mintái eldobódtak.
-Tektronix RSA306: a USB real-time spectrum analyser, 9 kHz to 6.2 GHz, with up to 40 MHz of live bandwidth.	Tektronix RSA306: USB-s valós idejű spektrumanalizátor, 9 kHz–6,2 GHz, legfeljebb 40 MHz élő sávszélességgel.
 The signal is too strong for the radio. Try a smaller antenna or move the antenna away from the transmitter.	A jel túl erős a rádiónak. Próbáljon kisebb antennát, vagy vigye távolabb az antennát az adótól.
 For airband, put the whip near a window, pull it out to about 60 cm, or try a discone or a vertical outdoors.	Légisávhoz tegye az ostort ablak közelébe, húzza ki kb. 60 cm-re, vagy próbáljon discone-t vagy függőlegest kint.
 DMR voice is played when an AMBE+2 codec plug-in is installed (DMR panel, ? button); the volume applies to it.	A DMR-hang akkor szól, ha AMBE+2 kodek-bővítmény van telepítve (DMR panel, ? gomb); a hangerő erre vonatkozik.
@@ -8250,3 +8243,7 @@ RadioReference...	RadioReference...
 Save the list from radioreferenceuk.co.uk as a CSV file, then load it here.	Save the list from radioreferenceuk.co.uk as a CSV file, then load it here.
 User name	User name
 ZIP code	ZIP code
+Transverter offset	Transzverter-eltolás
+The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.	A rádió a kijelzett frekvenciánál ennyivel alacsonyabban ad, a rádió utáni transzverterhez vagy felkeverőhöz. 0: nincs változás.
+radio transmits at %.6f MHz	a rádió %.6f MHz-en ad
+The radio would have to transmit at %.6f MHz, which it cannot do. Check the frequency and the transverter offset.	A rádiónak %.6f MHz-en kellene adnia, ami nem lehetséges. Ellenőrizze a frekvenciát és a transzverter-eltolást.

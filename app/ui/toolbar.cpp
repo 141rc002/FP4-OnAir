@@ -34,16 +34,18 @@ static void toolbarSource(App& a, bool vertical, bool running) {
     else { ImGui::TextDisabled("%s", tr("SRC")); ImGui::SameLine(0, 5 * gUi); }
     // in the side panel the box takes the width left by the refresh button; a long name is cut short with "...", whole on hover
     const float srcW = vertical ? std::max(90.f * gUi, ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() - 2 * ImGui::GetStyle().ItemSpacing.x) : 190 * gUi;
-    const std::string srcName = ellipsize(a.devices[a.devIdx].name, srcW - ImGui::GetFrameHeight() - 2 * ImGui::GetStyle().FramePadding.x);
+    const std::string srcName = ellipsize(tr(a.devices[a.devIdx].name.c_str()), srcW - ImGui::GetFrameHeight() - 2 * ImGui::GetStyle().FramePadding.x);
     ImGui::SetNextItemWidth(srcW);
     ImGui::BeginDisabled(a.scanner.progress().running);   // a running receiver can be switched to another radio: stopped, then the new one opened (below)
     bool switchRadio = false;
     if (ImGui::BeginCombo("##src", srcName.c_str())) {
         for (int i = 0; i < (int)a.devices.size(); i++)
         {
-            const int held = deviceHolder(a.devices[i]);   // a radio another receiver has open cannot be picked here
+            const DeviceInfo& d = a.devices[i];
+            if (!d.canReceive) continue;   // TX-only radios do not belong in the RX selector
+            const int held = deviceHolder(d);   // a radio another receiver has open cannot be picked here
             const bool other = held != 0 && held != a.rxId;
-            const std::string nm = a.devices[i].name + (other ? " (in use by " + deviceHolderText(held) + ")" : std::string());
+            const std::string nm = tr(d.name.c_str()) + (other ? " (in use by " + deviceHolderText(held) + ")" : std::string());
             ImGui::BeginDisabled(other);
             if (ImGui::Selectable(nm.c_str(), i == a.devIdx) && i != a.devIdx) {
                 a.devIdx = i;
@@ -51,7 +53,7 @@ static void toolbarSource(App& a, bool vertical, bool running) {
                 switchRadio = true;
             }
             ImGui::EndDisabled();
-            if (a.devices[i].isRadio() && ImGui::BeginPopupContextItem(("##hide" + std::to_string(i)).c_str())) {
+            if (d.isRadio() && ImGui::BeginPopupContextItem(("##hide" + std::to_string(i)).c_str())) {
                 if (ImGui::MenuItem(tr("Hide this radio"))) {
                     auto h = hiddenRadios(); h.push_back(a.devices[i].name); setHiddenRadios(h);
                     a.hiddenRadios = h; a.devIdx = 0; a.devicesDirty = true; switchRadio = running;
@@ -92,7 +94,7 @@ static void toolbarSource(App& a, bool vertical, bool running) {
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
         if (a.devices[a.devIdx].isAudio())
             ImGui::SetTooltip("%s", tr("For WebSDR, a virtual audio cable (VAC), or a radio's speaker or line into the computer. Not a replacement for an SDR when you need megahertz of bandwidth."));
-        else if (srcName != a.devices[a.devIdx].name)
+        else if (srcName != tr(a.devices[a.devIdx].name.c_str()))
             ImGui::SetTooltip("%s", a.devices[a.devIdx].name.c_str());
     }
     {   // the antenna port of a radio with several (one list entry each): the same switch as choosing the entry above
@@ -625,8 +627,9 @@ void tuneListen(App& a, double mhz) {
     const bool file = !a.devices.empty() && a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && (a.devices[a.devIdx].kind == DeviceInfo::File || a.devices[a.devIdx].isAudio());
     if (a.engine.running() && !file && !a.fmMode && !a.second.drawing && !a.centreTuning) {
         const double fs = a.engine.sampleRate() > 0 ? a.engine.sampleRate() : a.tune.sampleRate;
-        const double bw = std::max(0.0, channelWidth(a).mhz) * 1e6;
-        const fmodel::ListenPlan p = fmodel::planListen(mhz * 1e6, a.engine.captureCentreHz(), fs, -bw / 2, bw / 2, a.tuningMode == 1);
+        const ChanWidth cw = channelWidth(a);
+        const double bw = std::max(0.0, cw.mhz) * 1e6, cc = cw.centreMhz * 1e6;   // a sideband box lies above / below the dial
+        const fmodel::ListenPlan p = fmodel::planListen(mhz * 1e6, a.engine.captureCentreHz(), fs, cc - bw / 2, cc + bw / 2, a.tuningMode == 1);
         if (!p.retune) { tuneDecode(a, p.vfoHz / 1e6); return; }
     }
     tuneFreq(a, mhz);

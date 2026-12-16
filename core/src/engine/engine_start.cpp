@@ -42,6 +42,8 @@ bool Engine::start(const DeviceInfo& dev, const TuneSettings& tune, const FileOp
     { std::lock_guard<std::mutex> lk(rxMu_); rxTel_ = RxTelemetry(); }   // the last report of the previous mode must not be shown as this mode's (its seq stays below rxPub_)
     cpuAccounts();   // the receiver's CPU accounts (its number may have changed since the last start)
     noTuneOffset_ = dev.tunesAtDial();   // a sound card or a Hamlib rig's audio has no DC spike to tune off: the signal is where the IF centre puts it (0 Hz)
+    // 16 M samples hold 0.8 s at 20 Msps but 0.3 s at 56: a radio that fast gets the double, the others keep their memory
+    ring_.setCapacity(tune.sampleRate > 32e6 ? size_t(1) << 25 : size_t(1) << 24);
     ring_.clear();
     ring_.resetDropped();
     radioMissing_ = 0; radioMissEvents_ = 0; cpuDropEvents_ = 0; ringDroppedSeen_ = 0; srcLostEvents_ = 0; ringLostSeen_ = 0; lastSrcLostNs_ = 0; cpuCause_ = 0; loopMarks_.clear();
@@ -54,7 +56,7 @@ bool Engine::start(const DeviceInfo& dev, const TuneSettings& tune, const FileOp
         return false;
     }
     if (dev.kind == DeviceInfo::File)
-        src_ = makeFileSource(file.path, file.format, file.sampleRate, file.loop);
+        src_ = makeFileSource(file.path, file.format, file.sampleRate, file.loop, file.offsetBytes, file.endBytes, file.bigEndian);
     else
         src_ = makeSource(dev);
     if (!src_) {
@@ -141,6 +143,9 @@ bool Engine::start(const DeviceInfo& dev, const TuneSettings& tune, const FileOp
         const double lim = 0.45 * rate_.load();
         decodeShiftHz_ = std::min(lim, std::max(-lim, tune.centerHz - fileCentreHz_.load()));
     } else fileCentreHz_ = 0;
+    drmSearch_ = dev.kind == DeviceInfo::File && std::fabs(decodeShiftHz_.load()) <= 600;   // drmSearchFile(): only while the box is on the centre
+    drmSearchFind_.reset();
+    autoVfoHz_ = 0;
     dcn_.set(rate_.load()); dcn_.reset();
     decodeMix_.set(decodeShiftHz_.load(), rate_.load());   // sticky tuning, mixed just before the receiver (after the offset resampler)
     {
@@ -337,6 +342,8 @@ void Engine::placeNarrowReceivers(const DeviceInfo& dev, const TuneSettings& tun
         rxP3i_.setSignalOffset(o);
         rxThuraya_.setSignalOffset(o);
         rxThuraya_.setDialFreqHz(tune.centerHz);   // carrier numbers come from the tuned frequency (a recording: the frequency set for it)
+        rxDtr_.setSignalOffset(o);
+        rxDtr_.setDialFreqHz(tune.centerHz);
         rxLrfhss_.setSignalOffset(o);
         rxAuracast_.setSignalOffset(o);
         rxXf_.setSignalOffset(o);
@@ -772,6 +779,8 @@ void Engine::configureDataReceivers(const DeviceInfo& dev, const TuneSettings& t
     rxThuraya_.configure(rate_);
     rxThuraya_.setWallClock(true);
     rxThuraya_.setLogCallback([this](const std::string& s) { rxLog(s); });
+    rxDtr_.configure(rate_);
+    rxDtr_.setLogCallback([this](const std::string& s) { rxLog(s); });
     rxDvbNip_.configure(rate_);
     rxDvbNip_.setLogCallback([this](const std::string& s) { rxLog(s); });
     rxLrfhss_.configure(rate_);
@@ -909,6 +918,7 @@ void Engine::checkRateAndResetState(const DeviceInfo& dev, const TuneSettings& t
     for (auto& s : modeSeq_) s = 0;
     atscSeq_ = 0; logAState_ = -1;
     activeStd_ = activeStdFor(stdMode_.load());
+    placedAct_ = activeStd_.load();   // started on this frequency: a gain change must not place (and reset) it again
     autoMark_ = 0; lastLockSec_ = 0; logTMode_ = logTGi_ = logTTps_ = -1; logTFec_ = false;
     {
         std::lock_guard<std::mutex> lk(tsMu_);

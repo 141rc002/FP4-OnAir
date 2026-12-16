@@ -19,6 +19,79 @@ using namespace ui2;
 namespace ui2 {
 
 // ---------------------------------------------------------------- variant 0: sidebar (the parent)
+// 5.2 Receiver layout (View > Layout > Receiver, the default): the spectrum and waterfall fill the middle at full height; the mode's tabs and,
+// under them, its list (calls, aircraft, messages ...) share one column on the right. Both dividers can be dragged; a double click resets them.
+static void receiverBody(App& a, float availH) {
+    const float gap = 4 * gUi;
+    const float W = ImGui::GetContentRegionAvail().x;
+    float colW = std::floor(std::max(340.f * gUi, std::min(560.f * gUi, W * 0.40f)));
+    if (a.splitRight > 0) colW = std::floor(clampPx(a.splitRight * gUi, 300 * gUi, W - gap - 420 * gUi));
+    if (inputmap::pressed(inputmap::Action::UnifiedColumn)) uniSpecFold(a, !uniSpecFolded(a));   // F6 by default
+    if (uniSpecFolded(a)) {   // a narrow strip with the button that brings the spectrum back; the decoder has the rest
+        const float stripW = std::floor(26 * gUi);
+        colW = W - stripW - gap;
+        beginPane("##main2fold", ImVec2(stripW, availH));
+        tgRect(a, TgMain);
+        ImGui::SetCursorPosX(std::floor((stripW - 18 * gUi) * 0.5f));
+        if (kit::iconButton("##specShow", Ic::Right, tr("Show the spectrum and waterfall"), false)) uniSpecFold(a, false);
+        endPane();
+        ImGui::SameLine(0, gap);
+    } else {
+        beginPane("##main2", ImVec2(W - colW - gap, availH));
+        tgRect(a, TgMain);
+        char t[160];
+        snprintf(t, sizeof t, "SPECTRUM  %.4f MHz%s", radioCenterMhz(a), a.engine.running() ? "" : "  stopped");
+        bool open = true;
+        if (kit::panelHeader(t, &open)) uniSpecFold(a, !open);
+        kit::tooltip(tr("Fold the spectrum and waterfall to a strip"), "F6");
+        gSpectrumInShell = true;
+        spectrumWaterfall(a, specWaterfallSplit(), true);
+        gSpectrumInShell = false;
+        endPane();
+        ImGui::SameLine(0, 0);
+        splitter("##splitRight", true, gap, availH, a.splitRight, colW, 300 * gUi, W - gap - 420 * gUi, -1, a);
+        ImGui::SameLine(0, 0);
+    }
+    ImGui::BeginGroup();
+    ImGuiStorage* stg = ImGui::GetStateStorage();
+    const ImGuiID kEmpty = ImGui::GetID(("##rcvListEmpty" + std::to_string(a.family)).c_str());
+    const ImGuiID kShown = ImGui::GetID(("##rcvListShown" + std::to_string(a.family)).c_str());
+    const bool listEmpty = stg->GetBool(kEmpty, false);   // measured: this mode's list is only a note, so the tabs take the column
+    float listH = std::floor(std::max(150.f * gUi, std::min(availH * 0.45f, availH - 220.f * gUi)));
+    if (a.splitBottom > 0) listH = clampPx(a.splitBottom * gUi, 110 * gUi, availH - gap - 200 * gUi);
+    const float tabsH = listEmpty ? availH : availH - listH - gap;
+    beginPane("##right2", ImVec2(0, tabsH));
+    decoderColumn(a);
+    endPane();
+    const float emptyLimit = ImGui::GetTextLineHeightWithSpacing() * 3.2f + 10 * gUi;
+    if (listEmpty) {   // drawn out of sight to learn when the list has something to show
+        a.tgMin[TgRight] = a.tgMax[TgRight] = ImVec2(0, 0);
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        ImGui::PushClipRect(p, p, false);
+        ImGui::BeginChild("##rcvListProbe", ImVec2(colW, listH), 0, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoInputs);
+        const float y0 = ImGui::GetCursorPosY();
+        rightPanel(a);
+        const float used = ImGui::GetCursorPosY() - y0;
+        ImGui::EndChild();
+        ImGui::PopClipRect();
+        if (used > emptyLimit) stg->SetBool(kEmpty, false);
+    } else {
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+        splitter("##splitList", false, gap, ImGui::GetContentRegionAvail().x, a.splitBottom, listH, 110 * gUi, availH - gap - 200 * gUi, -1, a);
+        ImGui::PopStyleVar();
+        beginPane("##rcvList", ImVec2(0, std::max(listH, ImGui::GetContentRegionAvail().y)));
+        tgRect(a, TgRight);
+        const float y0 = ImGui::GetCursorPosY();
+        rightPanel(a);
+        // a list that has shown something keeps its place: coming and going with its rows, it resized the map above it under the mouse
+        if (ImGui::GetCursorPosY() - y0 > emptyLimit) stg->SetBool(kShown, true);
+        else if (!stg->GetBool(kShown, false)) stg->SetBool(kEmpty, true);
+        endPane();
+    }
+    ImGui::EndGroup();
+    a.tgMin[TgConst] = a.tgMax[TgConst] = ImVec2(0, 0);
+}
+
 void bodyParent(App& a, float bodyH, ImVec2 disp) {
     // a narrow window (a laptop at 125 or 150 %): the side panel and the list on the right give up width before the spectrum does
     float sideW = std::floor(std::max(244.f * gUi, std::min(296.f * gUi, disp.x * 0.24f)));
@@ -78,6 +151,7 @@ void bodyParent(App& a, float bodyH, ImVec2 disp) {
     const float availH = ImGui::GetContentRegionAvail().y;
     const bool uni = a.layoutUnified && !tx && !a.atsc3Mode;   // Unified: nothing in the central area stays empty (docs/UI-LAYOUT.md)
     if (!uni) { fittedArea(a, tx); ImGui::PopStyleVar(); ImGui::EndChild(); return; }   // the spectrum, the list and the lower row (docs/LAYOUT-4.0.md)
+    if (a.uniSide == 3 && pal::dev() && ImGui::GetContentRegionAvail().x >= 820 * gUi) { receiverBody(a, availH); ImGui::PopStyleVar(); ImGui::EndChild(); return; }   // 5.2 Receiver
     ImGuiStorage* stg = ImGui::GetStateStorage();
     const ImGuiID kRightEmpty = ImGui::GetID("##uniRightEmpty"), kAnaFold = ImGui::GetID("##uniAnaFold");
     const bool running = a.engine.running();
@@ -90,6 +164,7 @@ void bodyParent(App& a, float bodyH, ImVec2 disp) {
     float rightW = std::floor(std::max(236.f * gUi, std::min(330.f * gUi, ImGui::GetContentRegionAvail().x * 0.30f)));
     if (a.splitRight > 0) rightW = std::floor(clampPx(a.splitRight * gUi, 150 * gUi, ImGui::GetContentRegionAvail().x - gap - 260 * gUi));
     const float mainH = std::max(186.f * gUi, availH - (logH > 0 ? logH + gap : 0));
+    const ImGuiID kRightShown = ImGui::GetID(("##uniRightShown" + std::to_string(a.family)).c_str());
     const bool rightEmpty = uni && stg->GetBool(kRightEmpty, false);   // measured last frame: the list is only a note
     const float emptyLimit = ImGui::GetTextLineHeightWithSpacing() * 3.2f + 10 * gUi;
     if (rightEmpty) {   // drawn once more out of sight (clipped away) to learn when it has something to show
@@ -118,7 +193,8 @@ void bodyParent(App& a, float bodyH, ImVec2 disp) {
         tgRect(a, TgRight);
         const float y0 = ImGui::GetCursorPosY();
         rightPanel(a);
-        if (uni && ImGui::GetCursorPosY() - y0 <= emptyLimit) stg->SetBool(kRightEmpty, true);
+        if (ImGui::GetCursorPosY() - y0 > emptyLimit) stg->SetBool(kRightShown, true);   // as in receiverBody: a list that has shown something stays
+        else if (uni && !stg->GetBool(kRightShown, false)) stg->SetBool(kRightEmpty, true);
         endPane();
     }
     if (uni) {

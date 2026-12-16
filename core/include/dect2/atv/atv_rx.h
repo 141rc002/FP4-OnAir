@@ -65,6 +65,10 @@ public:
     // 2 NBTV / mechanical television on an AM carrier, 3 the same on narrow FM: the carrier at the centre of the input (within +-50 kHz), its
     // audio is the video (atv_nbtv.h); the line count and rate come from setNbtv.
     void setModulation(int mode);
+    // FM video: the video pre-emphasis the transmitter uses (atv_emph.h): 0 none (FPV), 1 the 625-line curve, 2 the 525-line curve
+    void setFmEmphasis(int mode);
+    // FM video: the sound subcarrier in kHz (5500, 6000, 6500 ...), -1 found by itself, 0 no sound (default)
+    void setFmSound(int khz);
     // NBTV and mechanical television: lines (24 .. 240; 32 at 12.5 pictures a second is the NBTVA standard), pictures a second, the FM
     // deviation (kHz) and the scan direction (vertical: lines run top to bottom)
     void setNbtv(int lines, double frameHz, double devKhz = 5, bool vertical = true);

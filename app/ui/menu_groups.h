@@ -85,7 +85,8 @@ inline const ToolItem* toolItems(int& n) {
         // Advanced
         {Tool::PluginStore, N_("Plugin store..."), M::Advanced, kTopLevel}, {Tool::Plugins, N_("Plugins..."), M::Advanced, kTopLevel},
         {Tool::Automations, N_("Automations..."), M::Advanced, kTopLevel}, {Tool::ModeBuilder, N_("Mode Builder..."), M::Advanced, kTopLevel},
-        {Tool::Transmit, N_("Transmit..."), M::Advanced, 6}, {Tool::TxStudio, N_("TX studio..."), M::Advanced, 6},
+        {Tool::Transmit, N_("Transmit..."), M::Advanced, 6},
+        {Tool::TxStudio, N_("TX studio..."), M::Advanced, 6},
     };
     n = (int)(sizeof items / sizeof items[0]);
     return items;
@@ -103,6 +104,7 @@ inline const MovedItem* movedItems(int& n) {
     n = (int)(sizeof items / sizeof items[0]);
     return items;
 }
+
 // case-insensitive substring test for the menu's search entry (an empty query matches everything)
 inline bool matchesQuery(const char* label, const char* q) {
     if (!q || !*q) return true;

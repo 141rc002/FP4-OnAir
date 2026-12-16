@@ -250,7 +250,7 @@ void refreshDevices(App& a) {
     a.hackrfErr = err;
     a.hackrfErrHidden = false;
     a.usbHints = std::vector<std::string>();
-    if (std::none_of(a.devices.begin(), a.devices.end(), [](const DeviceInfo& d) { return d.isRadio(); }))
+    if (std::none_of(a.devices.begin(), a.devices.end(), [](const DeviceInfo& d) { return d.isRadio() && d.canReceive; }))
         a.usbHints = usbRadioHints();   // sound cards do not mean a USB radio was found
     for (auto& h : sdrplayApiHints()) a.usbHints.push_back(h);
     for (auto& h : limeLibraryHints()) a.usbHints.push_back(h);
@@ -321,11 +321,13 @@ void syncRadioSettings(App& a) {
         const size_t eq = item.find('=');
         if (eq != std::string::npos && eq > 0) a.tune.radio[radioUnescape(item.substr(0, eq))] = radioUnescape(item.substr(eq + 1));
     }
+    a.tune.radio.erase("gainsplit");   // Auto gain's split choice is never kept between runs (#870; older versions saved it)
 }
 void saveRadioSettings(const App& a) {
     if (a.radioKey.empty()) return;
     std::string v;
-    for (const auto& kv : a.tune.radio) v += (v.empty() ? "" : ";") + radioEscape(kv.first) + "=" + radioEscape(kv.second);
+    for (const auto& kv : a.tune.radio)
+        if (kv.first != "gainsplit") v += (v.empty() ? "" : ";") + radioEscape(kv.first) + "=" + radioEscape(kv.second);   // Auto gain's split is not saved (#870)
     plat::prefs().setS(a.radioKey.c_str(), v);
     plat::prefs().flush();
 }
@@ -792,7 +794,8 @@ double fileCentreMhz(const App& a) {
 // file cannot retune anything); only the demodulator's offset moves, clamped so the passband stays inside the recorded span.
 void fileSetVfo(App& a, double absMhz) {
     if (!fileVfoActive(a)) { a.freqMhz = absMhz; return; }
-    const double bw = std::max(0.0, channelWidth(a).mhz) * 1e6;
+    const ChanWidth cw = channelWidth(a);
+    const double bw = std::max(0.0, cw.mhz + 2 * std::fabs(cw.centreMhz)) * 1e6;   // a sideband box is off the dial: keep its far edge inside the recording too
     const filevfo::Plan p = filevfo::plan(absMhz, fileCentreMhz(a), a.engine.sampleRate(), bw);
     a.freqMhz = p.vfoMhz;
     a.tune.centerHz = p.vfoMhz * 1e6;
@@ -827,7 +830,7 @@ double radioCenterMhz(const App& a) {
     if (fileVfoActive(a)) return a.engine.fileCentreHz() / 1e6;   // a recording: the axis never moves
     const ModeTuning* mt = a.family >= 6 ? modeTuning(a.family + 2) : nullptr;
     const bool file = !a.devices.empty() && a.devIdx >= 0 && a.devIdx < (int)a.devices.size() &&
-                      (a.devices[a.devIdx].kind == DeviceInfo::File || a.devices[a.devIdx].isAudio() || a.devices[a.devIdx].kind == DeviceInfo::Hamlib);
+                      (a.devices[a.devIdx].kind == DeviceInfo::File || a.devices[a.devIdx].tunesAtDial());   // as engine_start.cpp: no offset there
     const double shift = a.engine.running() ? a.engine.decodeShiftHz() / 1e6 : 0.0;   // sticky tuning: the tuned frequency sits this far from the radio centre
     return a.freqMhz - shift + (mt && !file ? mt->tuneOffsetHz / 1e6 : 0.0) + audioViewOffsetHz(a) / 1e6;
 }

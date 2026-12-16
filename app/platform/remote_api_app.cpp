@@ -168,10 +168,10 @@ struct Host : RemoteApiHost {
     }
     bool setVolume(double v, std::string& err) override { return run([v](App& a, std::string&) { a.volume = (float)std::max(0.0, std::min(1.0, v)); return true; }, err); }
     bool setMute(bool on, std::string& err) override { return run([on](App& a, std::string&) { a.muted = on; return true; }, err); }
-    bool setSquelch(bool on, bool au, double db, std::string& err) override {
+    bool setSquelch(bool on, bool au, double db, const std::string& tone, std::string& err) override {
         return run([=](App& a, std::string& e) {
             if (a.family != 55) { e = "the squelch setting is for the General receiver; select that mode first"; return false; }
-            generalApiSquelch(on, au, db);
+            generalApiSquelch(on, au, db, tone);
             return true;
         }, err);
     }
@@ -244,6 +244,7 @@ struct Host : RemoteApiHost {
             auto num = [&](const char* k, double& out) { auto it = body.find(k); if (it == body.end() || it->second.kind != JsonVal::Num) return false; out = it->second.num; return true; };
             auto flag = [&](const char* k, bool& out) { auto it = body.find(k); if (it == body.end() || it->second.kind != JsonVal::Bool) return false; out = it->second.b; return true; };
             if (s.session.running()) { e = "already transmitting: stop it first"; return false; }
+            txui::loadPayloadPrefs(s);   // the saved destination and station texts, also when the Transmit window was never opened
             txui::ensureTxMode(a, s);
             std::string id;
             if (str("mode", id)) {
@@ -337,6 +338,9 @@ struct Host : RemoteApiHost {
             }
             return o + "]";
         });
+    }
+    std::string bandPlanId() override {
+        return query([](App& a) { return bandPlanActiveId(a); });
     }
     std::string modesJson() override {
         std::string o = "[";   // constant: no need to go through the main thread

@@ -24,7 +24,7 @@
 namespace dect2 {
 
 struct NbtvFormat {
-    int lines = 32;               // lines per picture (24 .. 240)
+    int lines = 32;               // lines per picture (24 .. 300)
     double frameHz = 12.5;        // pictures a second
     double aspect = 2.0 / 3;      // picture width / height
     bool vertical = true;         // lines run top to bottom (and follow each other left to right); false: left to right, top to bottom
@@ -41,10 +41,16 @@ struct NbtvFormat {
     double activeStartFrac() const { return syncFrac + porchFrac; }
     double videoBwHz() const { return 0.5 * lineHz() * alongLine() / activeFrac(); }   // the highest frequency the pixels along a line need
     std::string name() const;     // "NBTV 32 lines 12.5/s" or "mechanical 60 lines 25/s"
-    bool valid() const { return lines >= 24 && lines <= 240 && frameHz >= 1 && frameHz <= 60 && aspect > 0.1 && aspect < 10; }
+    bool valid() const { return lines >= 24 && lines <= 300 && frameHz >= 1 && frameHz <= 60 && aspect > 0.1 && aspect < 10; }
 };
 NbtvFormat nbtvStandard();                                   // the NBTVA 32-line standard
 NbtvFormat nbtvMechanical(int lines, double frameHz);         // the same scanning with another line count and rate
+
+// The named mechanical / narrow-bandwidth systems the interface offers in one list (each is a separate system, not a point on a 24 .. 240 scale).
+// The line counts are the historical ones; the picture rate is the usual one for the system (12.5 a second unless the system ran faster).
+// Systems with a different scanning (the 45-line interlaced one) are not in the list.
+struct NbtvSystem { const char* name; int lines; double frameHz; };
+const NbtvSystem* nbtvSystems(int& count);
 
 // The test picture: pattern 0: the top part is luminance bars across the lines (the luminances of the EBU colour bars, white to black), the
 // bottom part a grey ramp along the lines (black at the top, white at the bottom of the picture); 1: bars only; 2: ramp only.
@@ -60,7 +66,15 @@ public:
     void generate(float* out, size_t n);
     // the video level at time t seconds from the start (the generator is a function of time)
     float at(double t) const;
+    // a live picture (camera, file) in place of the test picture; the same source as AtvGenConfig::pullVideo, its middle is cut to the tall frame
+    void setSource(std::function<bool(double t, int w, int h, float* y, float* u, float* v)> pull, std::function<double()> aspect) { pull_ = std::move(pull); aspect_ = std::move(aspect); }
 private:
+    void grab(int64_t frame);
+    std::function<bool(double, int, int, float*, float*, float*)> pull_;
+    std::function<double()> aspect_;
+    int64_t picFrame_ = -1;
+    int picW_ = 0, picH_ = 0;        // 0: the test picture
+    std::vector<float> picY_, picU_, picV_;
     NbtvFormat f_;
     double rate_;
     int pattern_;
@@ -78,6 +92,8 @@ struct NbtvRfConfig {
     double level = 0.4;
     int pattern = 0;
     uint64_t seed = 1;
+    std::function<bool(double t, int w, int h, float* y, float* u, float* v)> pullVideo;   // a live picture; empty: the test picture
+    std::function<double()> pullAspect;
 };
 class AtvNbtvRfGen {
 public:

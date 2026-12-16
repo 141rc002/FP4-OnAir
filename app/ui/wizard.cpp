@@ -97,10 +97,10 @@ void radioStep(App& a) {
     for (int i = 0; i < (int)a.devices.size(); i++) {
         const DeviceInfo& d = a.devices[i];
         if (d.kind == DeviceInfo::Synthetic && demo < 0) demo = i;
-        if (!d.isRadio()) continue;
+        if (!d.isRadio() || !d.canReceive) continue;   // a transmit-only radio (an FL2000 dongle) is no receiver for this step
         radios++;
         ImGui::PushID(i);
-        if (ImGui::RadioButton(d.name.c_str(), a.devIdx == i)) a.devIdx = i;
+        if (ImGui::RadioButton(tr(d.name.c_str()), a.devIdx == i)) a.devIdx = i;
         ImGui::SameLine();
         if (ImGui::SmallButton("?")) dect2::openUrl(setup::radioHelpUrl(d.board, d.name));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Open the help page for this radio in your browser"));

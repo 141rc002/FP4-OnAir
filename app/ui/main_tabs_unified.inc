@@ -36,12 +36,16 @@ void uniSave(App& a) {
 
 void uniLayoutReset(App& a) { uniMap(a).clear(); a.uniSplit.clear(); }   // (uniMap has loaded first, so the cleared map is not filled again from the old text)
 
+// the spectrum folded away in this mode: the same choice (and F6) in the Unified and the Receiver layout
+bool uniSpecFolded(App& a) { return uniMap(a)[a.family].col; }
+void uniSpecFold(App& a, bool fold) { uniMap(a)[a.family].col = fold; uniSave(a); }
+
 template <class F> static void unifiedCentre(App& a, F tabs) {
     UniSt& st = uniMap(a)[a.family];
     const ImVec2 avail = ImGui::GetContentRegionAvail();
     const float vpW = ImGui::GetMainViewport()->Size.x;
     const bool canSide = avail.x >= 640 * gUi;
-    const bool side = a.uniSide == 2 ? canSide : a.uniSide == 1 ? false : (vpW >= 1500 && avail.x >= 900 * gUi);
+    const bool side = a.uniSide == 2 ? canSide : (a.uniSide == 1 || a.uniSide == 3) ? false : (vpW >= 1500 && avail.x >= 900 * gUi);   // 3: the Receiver layout on a window too narrow for its column
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImU32 edge = ImGui::GetColorU32(ImGuiCol_Border), dim = ImGui::GetColorU32(ImGuiCol_TextDisabled), txt = ImGui::GetColorU32(ImGuiCol_Text);
     const ImGuiIO& io = ImGui::GetIO();

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // the TV side: player, service list, programme guide, teletext
+#include "dect2/common/incognito.h"
 #include "../app.h"
 #include "../transcribe/transcribe_app.h"
 #include "dect2/audio/ac4_dec.h"
@@ -55,14 +56,14 @@ const LogoTex* tvLogo(const std::string& service) {
 void tvLogoSet(const std::string& service, const std::string& src) {
     std::error_code ec;
     std::filesystem::create_directories(dect2::u8file(plat::dataDir() + "/tv-logos"), ec);
-    std::filesystem::copy_file(dect2::u8file(src), dect2::u8file(tvLogoPath(service)), std::filesystem::copy_options::overwrite_existing, ec);
+    dect2::saveCopyFile(dect2::u8file(src), dect2::u8file(tvLogoPath(service)), std::filesystem::copy_options::overwrite_existing, ec);
     auto it = gTvLogos.find(service);
     if (it != gTvLogos.end()) { delete it->second.img; gTvLogos.erase(it); }
 }
 
 void tvLogoClear(const std::string& service) {
     std::error_code ec;
-    std::filesystem::remove(dect2::u8file(tvLogoPath(service)), ec);
+    dect2::saveRemove(dect2::u8file(tvLogoPath(service)), ec);
     auto it = gTvLogos.find(service);
     if (it != gTvLogos.end()) { delete it->second.img; gTvLogos.erase(it); }
 }
@@ -663,9 +664,12 @@ void rightPanel(App& a) {
         const ImVec2 p = ImGui::GetCursorScreenPos();
         const bool clicked = ImGui::InvisibleButton("##card", ImVec2(w, cardH));
         const bool hov = ImGui::IsItemHovered();
-        if (!sv.name.empty() && ImGui::BeginPopupContextItem("##tvlogo")) {
-            if (ImGui::MenuItem(tr("Set logo (PNG)..."))) { const std::string f = plat::openFileDialog(); if (!f.empty()) tvLogoSet(sv.name, f); }
-            if (ImGui::MenuItem(tr("Remove logo"), nullptr, false, tvLogo(sv.name) != nullptr)) tvLogoClear(sv.name);
+        if (ImGui::BeginPopupContextItem("##tvlogo")) {
+            if (ImGui::MenuItem(tr("Data / Interactive"))) tvDataInspectorOpen(sv.id);
+            if (!sv.name.empty()) {
+                if (ImGui::MenuItem(tr("Set logo (PNG)..."))) { const std::string f = plat::openFileDialog(); if (!f.empty()) tvLogoSet(sv.name, f); }
+                if (ImGui::MenuItem(tr("Remove logo"), nullptr, false, tvLogo(sv.name) != nullptr)) tvLogoClear(sv.name);
+            }
             ImGui::EndPopup();
         }
         if (clicked) {
@@ -673,6 +677,7 @@ void rightPanel(App& a) {
             else {
                 if (multi && rw.slot != playSlot) a.engine.selectTvChannel(rw.slot);   // another channel of the span plays from now on, the others keep decoding
                 a.engine.player().select(sv.id); a.engine.player().setVolume(a.volume);
+                if (sv.type == 0x0C || (!hasVideo && ac.empty() && !sv.interactive.empty())) tvDataInspectorOpen(sv.id);   // a data service has nothing to play: show what it carries
             }
         }
         dl->AddRectFilled(p, ImVec2(p.x + w, p.y + cardH - 4), sel ? IM_COL32(30, 36, 40, 255) : hov ? IM_COL32(26, 27, 29, 255) : IM_COL32(16, 17, 19, 255), pal::rnd(4.f));
@@ -707,6 +712,7 @@ void rightPanel(App& a) {
         const int avsProf = sel && cardPs.videoStreamType == vType ? cardPs.avsProfile : -1;
         const bool avsUndecodable = vType == 0x42 ? avsNeverDecodable(vType, avsProf) && !(sel && cardPs.hasVideo) : (vType == 0xD2 || vType == 0xD4) && !(sel && cardPs.hasVideo);
         if (avsUndecodable) x += tagAt(dl, ImVec2(x, ty), tr("no picture"), IM_COL32(112, 52, 50, 255)) + 4;
+        if (!sv.interactive.empty()) x += tagAt(dl, ImVec2(x, ty), "interactive", IM_COL32(96, 44, 44, 255)) + 4;   // an AIT (HbbTV) or a carousel (MHEG-5) in its PMT
         if (caSt == CaState::Scrambled) x += tagAt(dl, ImVec2(x, ty), "scrambled", IM_COL32(112, 52, 50, 255)) + 4;
         else if (caSt == CaState::CaFlagClear) x += tagAt(dl, ImVec2(x, ty), "CA flag", IM_COL32(38, 46, 58, 255), IM_COL32(150, 158, 168, 255)) + 4;
         if (multi) { char cb[40]; snprintf(cb, sizeof cb, "channel %.3f MHz", radioCenterMhz(a) + rw.offHz / 1e6); x += tagAt(dl, ImVec2(x, ty), cb, IM_COL32(58, 74, 44, 255)) + 4; }
@@ -754,12 +760,17 @@ void rightPanel(App& a) {
         ImGui::PopID();
     }
     ImGui::EndChild();
+    tvDataInspector(a);
 
     // ---- what the player is doing, as label / value rows
     {
         const Player& pl = a.engine.player();
         const PlayerStats ps = pl.stats();
         sectionHeader(Ic::Play, "Player");
+        if (pl.selected() >= 0) {
+            if (ImGui::SmallButton(tr("Data / Interactive"))) tvDataInspectorOpen(pl.selected());
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("What this service carries beside picture and sound: HbbTV applications with their addresses, and the files of its data carousel (MHEG-5, pictures, pages)."));
+        }
         if (pl.selected() < 0) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled(tr("click a service to play it")); ImGui::PopTextWrapPos(); }
         else if (ImGui::BeginTable("pkv", 2, ImGuiTableFlags_SizingFixedFit)) {
             ImGui::TableSetupColumn("k", ImGuiTableColumnFlags_WidthFixed, 88 * gUi);

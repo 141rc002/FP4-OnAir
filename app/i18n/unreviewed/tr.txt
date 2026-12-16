@@ -2667,7 +2667,6 @@ no transmitter (noise only)
 The test signal is a transmitter on the channel the radio is tuned to: FM video with a 1 kHz tone on the sound subcarrier.
 5.8 / 1.2 GHz video
 TX sample rate
-Requested transmit IQ sample rate. For a shared RX/TX radio, set the same hardware rate on both sides. Stop transmitting before changing it.
 Manual TX sample rate must be greater than zero.
 Data (off)
 Generic
@@ -3068,7 +3067,6 @@ active
 , daytime: best for radio
 not active
 start the receiver to see the echoes
-echoes: +-500 Hz around the beacon line, the last 30 seconds (brighter = stronger over the background)
 beacon
 ping
 long-term spectrum around the beacon (dB over the noise)
@@ -5049,3 +5047,7 @@ Removed from the mode list (the entry goes at the next start); the definition fi
 The definition is valid.
 The definition is valid, with warnings:
 Decode a recording with this definition, or a test signal made from it (random frame contents, with the noise and errors you set).
+Transverter offset
+The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.
+radio transmits at %.6f MHz
+The radio would have to transmit at %.6f MHz, which it cannot do. Check the frequency and the transverter offset.

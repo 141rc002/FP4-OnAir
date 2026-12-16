@@ -12,6 +12,7 @@
 #include "dect2/airband/airband_gen.h"
 #include "dect2/airband/airband_mil.h"
 #include "airband/airport_ui.h"
+#include "airband/name_cell.h"
 #include "dect2/airband/airband_store.h"
 #include "dect2/airband/airband_blacklist.h"
 #include "dect2/airband/airband_tel.h"
@@ -315,8 +316,32 @@ void captureBanner(App& a) {
     flowEnd();
 }
 
+// #896: one line that says what plays and why (listed, or a carrier off the list that the scanner opened), with one click to keep an
+// off-list station in the list
+void playingLine(App& a) {
+    if (!live(a)) return;
+    const auto& t = a.rx.airband;
+    const dect2::AirbandChannelState* p = nullptr;
+    for (const auto& c : t.channels) if (c.playing && c.open && (!p || c.snrDb > p->snrDb)) p = &c;
+    if (!p) { ImGui::TextDisabled("%s", tr("Quiet: nobody is talking in the capture now")); return; }
+    char b[200];
+    if (p->autoAdded) snprintf(b, sizeof b, tr("Playing %s (off the list)"), p->name.c_str());
+    else snprintf(b, sizeof b, tr("Playing %s (%s, listed)"), p->name.c_str(), p->label.empty() ? tr("no name") : p->label.c_str());
+    ImGui::TextColored(pal::okGreen(), "%s", b);
+    if (p->autoAdded) {
+        ImGui::SameLine();
+        char id[64];
+        snprintf(id, sizeof id, "%s##airkeep", tr("Add to the list"));
+        if (ImGui::SmallButton(id)) {
+            dect2::AirbandChannel c; c.freqHz = p->freqHz; c.is833 = p->is833;
+            applyChannels({c}, false);
+        }
+    }
+}
+
 void channelView(App& a) {
     controls(a);
+    playingLine(a);
     airportSection(a, applyChannels);
     addRow(a);
     ImGui::Spacing();
@@ -374,22 +399,10 @@ void channelView(App& a) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%.4f MHz, %s spacing", c.freqHz / 1e6, c.is833 ? "8.33 kHz" : "25 kHz");
         ImGui::SameLine(); ImGui::TextDisabled("%s", c.is833 ? "8.33" : "25");
         ImGui::TableNextColumn();
-        if (S.editing == (int)i) {
-            // the field takes the keys at once; Enter or a click elsewhere keeps the name, Escape drops it, right-click removes the
-            // channel. Before, the field stayed open after a click elsewhere and the row could then not be removed or edited (#148).
-            ImGui::SetNextItemWidth(100 * gUi);
-            if (S.editFocus) { ImGui::SetKeyboardFocusHere(); S.editFocus = false; }
-            ImGui::InputText("##ed", S.editLabel, sizeof S.editLabel);
-            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) remove = (int)i;
-            else if (ImGui::IsItemDeactivated()) {
-                if (!ImGui::IsKeyPressed(ImGuiKey_Escape)) { c.label = S.editLabel; save(); }
-                S.editing = -1;
-            } else if (!ImGui::IsItemActive() && !ImGui::IsItemHovered() && ImGui::IsMouseClicked(0)) S.editing = -1;
-        } else {
-            ImGui::TextUnformatted(c.label.empty() ? "-" : c.label.c_str());
-            if (ImGui::IsItemClicked()) { S.editing = (int)i; S.editFocus = true; snprintf(S.editLabel, sizeof S.editLabel, "%s", c.label.c_str()); }
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Click to rename; right-click to remove the channel.");
-            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) remove = (int)i;
+        switch (airui::nameCell(c.label, (int)i, S.editing, S.editFocus, S.editLabel, sizeof S.editLabel, 110 * gUi)) {
+            case airui::NameAct::Remove: remove = (int)i; break;
+            case airui::NameAct::Renamed: save(); break;
+            case airui::NameAct::None: break;
         }
         ImGui::TableNextColumn();
         {

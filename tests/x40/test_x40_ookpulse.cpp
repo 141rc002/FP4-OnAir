@@ -49,6 +49,13 @@ int main() {
           CHECK(f.size() >= 2, "Manchester: %zu frames", f.size());
           for (auto& fr : f) { CHECK(fr.first.rfind("Manchester", 0) == 0, "Manchester id '%s'", fr.first.c_str()); CHECK(fr.second.size() >= bitsMan.size() - 1 && fr.second.compare(0, bitsMan.size() - 1, bitsMan, 0, bitsMan.size() - 1) == 0, "Manchester bits %s want %s", fr.second.c_str(), bitsMan.c_str()); } }
     }
+    {   // a frame longer than the 96 bits the panel line shows is whole in the table, where the CSV file comes from (#907)
+        std::string longBits; for (int i = 0; i < 160; i++) longBits += (i * 7 / 3) % 2 ? '1' : '0';
+        Ook o{fs, 0, noiseFor(25, 100000, fs), repeat(pwm(longBits, 350e-6, 0.0, 3), 3, 0.0)};
+        auto f = frames(runChunks(x40::OokPulse, fs, 0.6 + 3 * 0.24, std::ref(o), 0, 433.92e6, 0.2));
+        CHECK(f.size() >= 2, "long frame: %zu frames", f.size());
+        for (auto& fr : f) CHECK(fr.second == longBits, "long frame: %zu bits '%s'", fr.second.size(), fr.second.c_str());
+    }
     // noise sweep: PWM frames found of 4 and bits right (carrier to noise in 100 kHz)
     printf("noise sweep (carrier to noise in 100 kHz): PWM frames found of 4 / bit errors\n");
     for (double cnr : {30.0, 20.0, 15.0, 12.0, 9.0}) { Ook o{fs, 0, noiseFor(cnr, 100000, fs), repeat(pwm(bitsPwm, 350e-6, 0.0, 3), 4, 0.0)}; auto x = runChunks(x40::OokPulse, fs, 0.6 + 4 * 0.0165, std::ref(o), 0, 433.92e6, 0.2); auto f = frames(x);

@@ -4,6 +4,8 @@
 // The new interface: the shell around the body (menu bar, top bar with the mode combo and summary, bottom bar, the
 // mode list and side bar, the status line and the log console).
 // Split from ui2.cpp; the shared declarations are in ui2_internal.h.
+#include "dect2/common/incognito.h"
+#include "view_switch.h"
 #include "streamer.h"
 #include "transcribe/transcribe_app.h"
 #include "input_map.h"
@@ -17,12 +19,14 @@
 #include "../codec/speech_codec_ui.h"
 #include "../voice/voice_monitor_ui.h"
 #include "ui_common.h"
+#include "incognito_ui.h"
 #include "tour_logic.h"
 #include "touch_logic.h"   // the touch control sizes (View > Touch control size)
 #include "status_strip.h"
 #include "row_tint.h"
 #include "title_text_logic.h"
 #include "dect2/common/time_fmt.h"
+#include "dect2/net/netradio.h"
 #include "../platform/proc_cpu.h"
 #include <thread>
 #include "../state/workspace.h"
@@ -40,6 +44,8 @@
 #include "../panels/backup_ui.h"
 #include "../badges/badges_ui.h"
 #include "../gfx/render_caps.h"
+#include "ui_drive.h"
+#include "../ext/extension.h"
 
 // the byte length of the UTF-8 character that starts with `lead` (1 for ASCII and for a stray byte)
 static size_t utf8Len(char lead) { const unsigned char c = (unsigned char)lead; return c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1; }
@@ -140,7 +146,7 @@ void modeList(App& a) {
     auto textOn = [&](contrast::Rgb fill, ImVec4 t) { return col(rowtint::liftText(fill, rgb(t), look)); };
     const float sp = ImGui::GetStyle().ItemSpacing.y;   // the fills reach over the gap below a row, so a category reads as one block
     ImFont* semi = typo::fonts().semibold;
-    static char q[32] = "";
+    static char q[64] = "";
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##modeside", tr("search modes (FT8, LoRa, APRS...)"), q, sizeof q);
     if (ImGui::IsItemFocused() && ImGui::IsKeyPressed(ImGuiKey_Escape)) q[0] = 0;
@@ -193,6 +199,7 @@ void modeList(App& a) {
             const float h = ImGui::GetFrameHeight() - 2 * gUi, w = ImGui::GetContentRegionAvail().x;
             ImGui::PushID(i);
             const bool clicked = ImGui::InvisibleButton("##mode", ImVec2(w, h));
+            uidrive::tagMode(i);
             ImGui::PopID();
             const bool hov = ImGui::IsItemHovered();
             const bool focus = ImGui::IsItemFocused() && ImGui::GetIO().NavVisible;
@@ -254,12 +261,12 @@ void sideDisplayBody(App& a) {
     wfAutoButton(a);
     ImGui::AlignTextToFramePadding(); ImGui::TextDisabled("%s", tr("Layout")); ImGui::SameLine(col); ImGui::SetNextItemWidth(std::min(150.f * gUi, ImGui::GetContentRegionAvail().x));
     {
-        const char* lay[2] = {tr("Classic"), tr("Unified")};
-        const int cur = a.layoutUnified ? 1 : 0;
+        const char* lay[3] = {tr("Classic"), tr("Unified"), tr("Receiver")};
+        const int cur = !a.layoutUnified ? 0 : a.uniSide == 3 ? 2 : 1;
         if (ImGui::BeginCombo("##layoutsel", lay[cur])) {   // each row shows a preview of the layout when hovered (ui_preview.h)
-            for (int i = 0; i < 2; i++) {
-                if (ImGui::Selectable(lay[i], cur == i)) { a.layoutUnified = i == 1; savePrefs(a); }
-                uiprev::item(a, uiprev::Opt::Unified, i);
+            for (int i = 0; i < 3; i++) {
+                if (ImGui::Selectable(lay[i], cur == i)) { a.layoutUnified = i >= 1; if (i == 2) a.uniSide = 3; else if (a.uniSide == 3) a.uniSide = 0; savePrefs(a); }
+                if (i < 2) uiprev::item(a, uiprev::Opt::Unified, i);
             }
             ImGui::EndCombo();
         }
@@ -355,8 +362,13 @@ void sideToolsBody(App& a) {
     ImGui::SetNextItemWidth(-1);
     if (ImGui::SliderInt("##sidetxt", &pct, 80, 200, tr("Text size %d%%"))) a.uiTextScale = std::max(0.8f, std::min(2.f, pct / 100.f));
     if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
-    if (ImGui::Checkbox(tr("Touch interface"), &a.touchUi)) savePrefs(a);   // big targets, a bottom dock, full-screen pickers (ui/touch.h)
+    if (ImGui::Checkbox(tr("Touch interface"), &a.touchUi)) { a.touchNarrow = false; savePrefs(a); }   // big targets, a bottom dock, full-screen pickers (ui/touch.h)
     if (ImGui::IsItemHovered()) wrapTooltip(280 * gUi, tr("For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker."));
+    {   // 5.2: a narrow window gets the touch interface on its own (main.cpp)
+        bool narrowAuto = plat::prefs().getB("touchNarrowAuto", true);
+        if (ImGui::Checkbox(tr("Touch layout in a narrow window"), &narrowAuto)) plat::prefs().setB("touchNarrowAuto", narrowAuto);
+        if (ImGui::IsItemHovered()) wrapTooltip(280 * gUi, tr("When the window is made narrow (a phone, or a window beside another), it shows the touch layout, and the desktop layout again when it is wide."));
+    }
     uiprev::item(a, uiprev::Opt::Touch, a.touchUi ? 0 : 1);
 }
 
@@ -368,7 +380,7 @@ void sideLogBody(App& a) {
     const std::vector<std::string> all = a.engine.logSnapshot(nl);
     if (ImGui::SmallButton(tr("Save log..."))) {   // the lines shown below, as a text file to send with a bug report
         const std::string path = saveFileDialog("onair-log.txt");
-        if (!path.empty()) { if (FILE* f = fopen(path.c_str(), "wb")) { for (const std::string& l : all) { fputs(l.c_str(), f); fputc('\n', f); } fclose(f); } }
+        if (!path.empty()) { if (FILE* f = dect2::saveFopen(path.c_str(), "wb")) { for (const std::string& l : all) { fputs(l.c_str(), f); fputc('\n', f); } fclose(f); } }
     }
     ImGui::BeginChild("##logc", ImVec2(0, std::max(40.f * gUi, ImGui::GetContentRegionAvail().y - 4 * gUi)), ImGuiChildFlags_Borders);
     size_t n = 0;
@@ -477,13 +489,18 @@ void statusLine(App& a) {
         else if (l2.find(tr("searching")) != std::string::npos || l2.find(tr("weak")) != std::string::npos) { stateTxt = tr("Searching"); stateCol = pal::warnAmber(); }
         else { stateTxt = tr("Running"); stateCol = pal::okGreen(); }
     }
-    enum Kind { KState, KFreq, KMode, KRx, KSignal, KRate, KLevel, KLoad, KDrop, KCpu };
+    dect2::PlutoFastState piiodFast;
+    const bool showPiiodFast = run && a.devIdx >= 0 && a.devIdx < (int)a.devices.size() &&
+                               a.devices[a.devIdx].kind == DeviceInfo::Native && a.devices[a.devIdx].board == "pluto" &&
+                               dect2::plutoFastState(a.devices[a.devIdx].nativeArgs, piiodFast);
+    enum Kind { KState, KPiiodFast, KFreq, KMode, KRx, KSignal, KRate, KLevel, KLoad, KDrop, KCpu };
     struct Item { Kind k; std::string label, value; ImU32 col; };
     std::vector<Item> items;
     char b[96];
     const int cpuLv = statusstrip::cpuLevel((float)cpuPct);
     const ImVec4 cpuCol = cpuLv == 2 ? pal::badRed() : cpuLv == 1 ? pal::warnAmber() : T.text;
     items.push_back({KState, "", stateTxt, u32(run || scanning ? T.bright : T.dim)});
+    if (showPiiodFast) items.push_back({KPiiodFast, "", "piiod-fast", u32(pal::okGreen())});
     items.push_back({KFreq, "", statusstrip::groupedMhz(listenMhz(a)) + " MHz", u32(T.bright)});
     items.push_back({KMode, tr("mode"), cur->name, u32(T.text)});
     items.push_back({KRx, "RX", std::to_string(a.rxId), u32(T.text)});
@@ -505,6 +522,7 @@ void statusLine(App& a) {
         int prio = 0;
         switch (it.k) {
             case KState: w += lamp; prio = 0; break;
+            case KPiiodFast: w += 18 * gUi; prio = 0; break;
             case KFreq: prio = 0; break;
             case KMode: prio = 1; break;
             case KDrop: prio = 2; break;
@@ -540,6 +558,20 @@ void statusLine(App& a) {
             dl->AddCircleFilled(ImVec2(tx + 3.5f * gUi, o.y + rowH * 0.5f), 3.5f * gUi, u32(stateCol));
             put(tx + lamp, nullptr, it.col, it.value);
             if (hov) ImGui::SetTooltip("%s", run ? tr("The receiver is running; the word follows the mode's lock") : scanning ? tr("A channel scan has the radio") : tr("The receiver is stopped: press Start (Space)"));
+        } else if (it.k == KPiiodFast) {
+            const float py = o.y + 2.5f * gUi, ph = std::max(1.f, rowH - 5.f * gUi);
+            dl->AddRectFilled(ImVec2(tx, py), ImVec2(tx + w, py + ph), IM_COL32(36, 130, 68, 64), 3.f * gUi);
+            dl->AddRect(ImVec2(tx, py), ImVec2(tx + w, py + ph), IM_COL32(68, 200, 108, 190), 3.f * gUi);
+            dl->AddCircleFilled(ImVec2(tx + 7.f * gUi, o.y + rowH * 0.5f), 2.5f * gUi, u32(pal::okGreen()));
+            put(tx + 13.f * gUi, mono, u32(pal::okGreen()), it.value);
+            if (hov) {
+                ImGui::BeginTooltip();
+                ImGui::Text("piiod-fast (%s)  %s:%d", piiodFast.udp ? "UDP" : "TCP", piiodFast.host.c_str(), piiodFast.port);
+                ImGui::Text("%.1f Mbit/s   lost: %llu B   xruns: %llu", piiodFast.mbitPerSec, (unsigned long long)piiodFast.lostBytes, (unsigned long long)piiodFast.xruns);
+                if (piiodFast.lateDatagrams || piiodFast.dmaTimeouts)
+                    ImGui::Text("late datagrams: %llu   DMA timeouts: %llu", (unsigned long long)piiodFast.lateDatagrams, (unsigned long long)piiodFast.dmaTimeouts);
+                ImGui::EndTooltip();
+            }
         } else if (it.k == KSignal) {
             signalStripCell(a, tx, o.y, rowH);   // the same four steps in every mode, with its own tooltip
         } else {
@@ -720,7 +752,9 @@ static void viewMenu(App& a) {
             ImGui::TextDisabled("%s", tr("Panels"));   // both switches act at once, the receiver keeps running; the same two values as Settings > Display
             if (ImGui::MenuItem(tr("Classic"), inputmap::shortcut(inputmap::Action::LayoutToggle).c_str(), !a.layoutUnified && !canvas::on())) { a.layoutUnified = false; canvas::setOn(false); savePrefs(a); }
             uiprev::item(a, uiprev::Opt::Unified, 0);
-            if (ImGui::MenuItem(tr("Unified"), inputmap::shortcut(inputmap::Action::LayoutToggle).c_str(), a.layoutUnified && !canvas::on())) { a.layoutUnified = true; canvas::setOn(false); savePrefs(a); }
+            if (ImGui::MenuItem(tr("Receiver"), nullptr, a.layoutUnified && a.uniSide == 3 && !canvas::on())) { a.layoutUnified = true; a.uniSide = 3; canvas::setOn(false); savePrefs(a); }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The spectrum and waterfall in the middle, the decoder and its list in one column on the right"));
+            if (ImGui::MenuItem(tr("Unified"), inputmap::shortcut(inputmap::Action::LayoutToggle).c_str(), a.layoutUnified && a.uniSide != 3 && !canvas::on())) { a.layoutUnified = true; if (a.uniSide == 3) a.uniSide = 0; canvas::setOn(false); savePrefs(a); }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Try the new layout: the spectrum and waterfall stay on screen above the decoded views"));
             uiprev::item(a, uiprev::Opt::Unified, 1);   // after the text tooltip: the picture goes under it
             canvas::layoutMenuItem(a);   // Workspace: blocks on a blank canvas (app/canvas)
@@ -817,6 +851,7 @@ static void viewMenu(App& a) {
             if (ImGui::MenuItem(tr("Restore the default view"), inputmap::shortcut(inputmap::Action::RestoreView).c_str())) restoreDefaultView(a);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Back to the default interface: the new interface with classic panels, the Sidebar arrangement, no docking, no touch mode"));
             if (ImGui::MenuItem(tr("Reset layout"))) { if (!a.touchUi) layoutReset();   // forgets the saved window positions of every mode
+                ownWindowsReset();   // windows on another screen come back into the main window
                 a.splitSide = a.splitRight = a.splitBottom = a.splitDock = a.splitBot2 = 0; a.panelSizes.clear();
                 specWaterfallSplit() = 0.5f; generalLayoutReset(); uniLayoutReset(a); savePrefs(a); }   // also the spectrum / waterfall bar, so a waterfall squeezed away comes back
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Forgets the saved window positions of every mode and the sizes of the panels"));
@@ -893,6 +928,7 @@ static void menuBarRight(App& a) {
     ImGui::PopStyleColor();
     const float x0 = ImGui::GetItemRectMin().x;
     next();
+    if (ext::hasTopBar()) { ext::topBar(); next(); }
     ImGui::PushStyleColor(ImGuiCol_Text, dimText);
     supportButton();
     ImGui::PopStyleColor();
@@ -908,7 +944,7 @@ static void menuBarRight(App& a) {
 }
 
 void restoreDefaultView(App& a) {
-    a.newUi = true; a.touchUi = false; a.layoutUnified = false; a.uiVariant = 0; a.dockOn = false;
+    a.newUi = true; a.touchUi = false; a.layoutUnified = true; a.uniSide = 3; a.uiVariant = 0; a.dockOn = false;   // 5.2: the Receiver layout is the default
     canvas::setOn(false);   // the Workspace layout off too
     savePrefs(a);
 }
@@ -922,6 +958,7 @@ static void fullMenus(App& a) {
         ImGui::Separator();
         workspaceMenu(a);
         ImGui::Separator();
+        incognitoMenuItem();
         if (ImGui::MenuItem(tr("Streamer mode"), nullptr, streamer::on())) plat::prefs().setB("streamerMode", !streamer::on());   // hides the location and addresses (Settings > Streamer)
         ImGui::Separator();
         if (ImGui::MenuItem(tr("Exit program"), "Alt+F4")) { if (gWindow) glfwSetWindowShouldClose(gWindow, GLFW_TRUE); }
@@ -1051,7 +1088,9 @@ static void simpleMenuBar(App& a) {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("Record"))) {
+        noSaveBegin();
         if (ImGui::MenuItem(tr("Record the radio signal (IQ)"))) toggleIqRecording(a);
+        noSaveEnd();
         toolById(a, T::Recordings);
         toolById(a, T::Scheduler);
         toolById(a, T::Backup);
@@ -1196,7 +1235,7 @@ void topBar(App& a, ImVec2 disp) {
         tourMark("freq", ImVec2(o.x - 4 * gUi, o.y), ImVec2(digitsEnd, o.y + 40 * gUi));   // the lessons point at the run button and the digits
         // a narrow window: the level meter and the volume give up width (the meter goes last), then the summary is cut short
         const float sumX = digitsEnd + 34 * gUi;
-        const float modesW = ImGui::CalcTextSize(tr("Modes")).x + 2 * ImGui::GetStyle().FramePadding.x + 12 * gUi;   // the Mode Browser button, left of the mode name
+        const float modesW = ImGui::CalcTextSize(tr("Modes")).x + 2 * ImGui::GetStyle().FramePadding.x + 1 + ImGui::GetFrameHeight() + 12 * gUi;   // the Mode Browser button and its arrow, left of the mode name
         float vw = 230 * gUi, mw = 260 * gUi;
         const float spare = o.x + W - sumX - modesW - summaryWidth(a) - 40 * gUi;
         if (spare < vw + mw) {
