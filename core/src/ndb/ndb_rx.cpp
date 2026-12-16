@@ -95,6 +95,8 @@ struct NdbReceiver::Impl {
     bool carrierOk() const { return !weak || carrPwr > kCarrierRatio * 0.0033 * pwr; }   // the carrier line must stand out of the noise in the 3 Hz estimate
     static constexpr double kCarrierRatio = 5.0;
     static constexpr float kMinKeySnrDb = 5.0f;
+    static constexpr float kFaintKeySnrDb = 8.0f;  // below it noise repeats itself now and then ("SSS", "BSD BSD"): a word needs more copies
+    bool faint() const { return weak && snr < kFaintKeySnrDb; }
     // the carrier estimate, the AGC and the 20 s depth history settle in the first seconds after a tune or a reset: their ripple reads as keying
     // (junk marks that pull the dot length down), so nothing is keyed until they have
     static constexpr double kIdentWordDots = 6.5;  // a gap this long (1.3 s at 11 WPM, 2 s at 7) separates two idents; shorter gaps lie inside one ident
@@ -341,7 +343,7 @@ struct NdbReceiver::Impl {
         if (w == lastWord) {
             streak++;
             const bool noiseLetter = w == "E" || w == "T";   // what noise keys out; any other single letter repeated three times is a beacon
-            const int needN = w.size() == 1 ? (weak && noiseLetter ? 5 : 3) : (weak && w.size() == 2 && snr < 12.0f) ? 3 : 2;   // a clear key (12 dB and more) does not read noise, two copies are enough
+            const int needN = w.size() == 1 ? (faint() || (weak && noiseLetter) ? 5 : 3) : w.size() == 2 ? (faint() ? 5 : weak && snr < 12.0f ? 3 : 2) : faint() ? 3 : 2;   // a clear key (12 dB and more) does not read noise, two copies are enough
             if (streak >= needN) confirm(w);
         } else {
             lastWord = w;
@@ -378,13 +380,16 @@ struct NdbReceiver::Impl {
             const std::string b = letters.substr(letters.size() - (size_t)n);
             if (a != b) continue;
             // the same rules as for whole words (onWord): a pair needs a third copy below 12 dB, and "EE" twice is one letter, judged below
-            if (n == 2 && weak && snr < 12.0f && ((int)letters.size() < 3 * n || letters.compare(letters.size() - 3 * (size_t)n, (size_t)n, a) != 0)) continue;
+            const int need = n == 2 ? (faint() ? 5 : weak && snr < 12.0f ? 3 : 2) : faint() ? 3 : 2;
+            int copies = 2;
+            while (copies < need && (int)letters.size() >= (copies + 1) * n && letters.compare(letters.size() - (size_t)((copies + 1) * n), (size_t)n, a) == 0) copies++;
+            if (copies < need) continue;
             if (a.find_first_not_of(a[0]) == std::string::npos) continue;
             confirm(a);
         }
         if (!letters.empty()) {
             const char c = letters.back();
-            const size_t need = weak && (c == 'E' || c == 'T') ? 5 : 3;   // noise keys out E and T
+            const size_t need = faint() || (weak && (c == 'E' || c == 'T')) ? 5 : 3;   // noise keys out E and T
             if (letters.size() >= need && letters.find_last_not_of(c) + need + 1 <= letters.size()) confirm(std::string(1, c));
         }
     }

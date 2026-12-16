@@ -90,6 +90,8 @@ Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor co
 - **Windows**: a crash at start on some PCs.
 - **Windows**: a crash on closing OnAir while a scan or a download was still running.
 - **Hunt and Sweep**: the waterfall could crash when it was the first thing opened.
+- **NAVTEX**: a message in a fade no longer collects random letters after its end.
+- **Beacons**: noise on very weak beacons is no longer shown as a name.
 - **ATSC 3.0 on Windows**: reception stopped after about five minutes.
 - **DJI test signal on Windows**: OnAir crashed after a minute or two of it at a high sample rate.
 - **Narrow band TV**: pictures of 60 lines and more with large plain areas were shown turned over or lost.

@@ -54,7 +54,10 @@ private:
     void emitChar(int ch, bool err);
     void finish(bool complete);
     // sure: the two copies agree, or the code word is clearly better than the next one
-    bool combine(const Slot& a, const Slot& b, uint8_t& code, bool& sure) const;
+    // idle: the pair is the idle signal sent between messages (its two halves are different code words)
+    bool combine(const Slot& a, const Slot& b, uint8_t& code, bool& sure, bool& idle) const;
+    void noteToken(bool idle, size_t bodyBefore);
+    bool endsLikeNnnn() const;
 
     bool invert_;
     MsgCb cb_;
@@ -81,6 +84,10 @@ private:
     int mstate_ = 0;                   // 0 outside, 1 header, 2 body
     std::string tail_;                 // last four characters, raw
     std::string hdr_, body_;
+    static constexpr int kIdleWin = 10;
+    uint32_t idleMask_ = 0;            // the last kIdleWin characters of the body: bit set = the idle signal
+    size_t bodyAt_[kIdleWin] = {};     // the body's length before each of them, the newest first
+    size_t idleFrom_ = std::string::npos;   // where the body was when the idle signal began: what follows is noise
 };
 
 } // namespace marine
