@@ -43,7 +43,7 @@ on:
         description: "extra packages for the job: apt names on Linux, pacman names on Windows (MSYS2), e.g. libhamlib-dev (optional)"
         default: ""
       perf:
-        description: "Linux: tests (space separated) to run once more each under perf record, with the hottest functions printed (optional)"
+        description: "Linux: tests (space separated) to run once more each under perf record, with the hottest functions printed; name them in tests too, or they are not built (optional)"
         default: ""
       base:
         description: "tests=auto: the branch this one started from (a worker's integration branch, e.g. integ-47); the change is measured from the merge base with it"
