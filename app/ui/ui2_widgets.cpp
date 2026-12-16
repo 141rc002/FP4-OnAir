@@ -362,24 +362,22 @@ void levelMeter(App& a, float x, float y, float w) {
     }
 }
 
-void volumeControl(App& a, float w) {
+void volumeControl(App& a, float w, bool record) {
     if (iconFlat(a.muted ? Ic::Mute : Ic::Speaker, tr(a.muted ? "Unmute" : "Mute"))) {
         a.muted = !a.muted;
         a.engine.player().setMuted(a.muted); a.engine.dabAudio().setMuted(a.muted);
     }
     ImGui::SameLine(0, 6 * gUi);
-    // the speaker, the slider and three icon buttons (each one frame high, 4 apart) all fit in w: the slider takes what is left
-    ImGui::SetNextItemWidth(std::max(30.f * gUi, w - 4 * ImGui::GetFrameHeight() - 18 * gUi));
+    // the speaker, the slider, the sound button and the record button all fit in w: the slider takes what is left
+    const float buttons = 2 * ImGui::GetFrameHeight() + 10 * gUi + (record ? recordButtonWidth(a) + 4 * gUi : 0.f);
+    ImGui::SetNextItemWidth(std::max(30.f * gUi, w - buttons));
     float vol = a.volume * 100.f;
     if (ImGui::SliderFloat("##vol", &vol, 0, 100, "%.0f %%")) { a.volume = vol / 100.f; a.engine.player().setVolume(a.volume); a.engine.dabAudio().setVolume(a.volume); a.engine.setWideVolume(a.volume); }
     if (ImGui::IsItemHovered() && a.family != 9) ImGui::SetTooltip("%s", tr("Volume of the sound you hear (the speaker button mutes). Only modes that play sound use it."));   // #761: the slider had no tooltip
     if (ImGui::IsItemHovered() && a.family == 9) ImGui::SetTooltip("%s", tr("DMR voice is played when an AMBE+2 codec plug-in is installed (DMR panel, ? button); the volume applies to it."));
     ImGui::SameLine(0, 4 * gUi);
     audioControlButton(a);
-    ImGui::SameLine(0, 4 * gUi);
-    audioCleanupButton(a);
-    ImGui::SameLine(0, 4 * gUi);
-    voiceInversionButton(a);
+    if (record) { ImGui::SameLine(0, 4 * gUi); recordButton(a); }
 }
 
 // ---- draggable splitters between the fixed panels: sizes are kept in unscaled points (0 = automatic), a double click puts the automatic size back

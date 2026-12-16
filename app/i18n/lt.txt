@@ -135,7 +135,6 @@ now	dabar
 Listen	Klausytis
 Mute	Nutildyti
 Unmute	Įjungti garsą
-Volume (shared with the other modes)	Garsumas (bendras visiems režimams)
 #  the new interface: menus and layout
 Light (dark on white)	Šviesi (tamsu ant balto)
 Sidebar	Šoninė juosta
@@ -1225,10 +1224,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	Versijų sąrašas atėjo per veidrodį, o GitHub nebuvo pasiekiamas kontrolinei sumai patvirtinti: šį paketą garantuoja tik veidrodis. Be jūsų patvirtinimo nieko neįdiegiama.
 I understand, download it anyway	Suprantu, vis tiek atsisiųsti
 The list came through the mirror; the checksum was confirmed by GitHub.	Sąrašas atėjo per veidrodį; kontrolinę sumą patvirtino GitHub.
-Noise remover (neural)##gennr	Triukšmo šalintuvas (neuroninis)##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	Išvalyto ir originalaus garso mišinys: dešinėn pašalina daugiau triukšmo, kairėn lieka daugiau originalo. Prideda apie 20 ms vėlinimo.
-Speech only; do not use on music or data modes.	Tik kalbai; nenaudokite su muzika ar duomenų režimais.
-Noise remover (neural)##airnr	Triukšmo šalintuvas (neuroninis)##airnr
 Photo / info	Nuotrauka / informacija
 No identifier to look up	Nėra identifikatoriaus paieškai
 Opens %s in your browser (nothing is loaded until you click)	Atidaro %s naršyklėje (nieko neįkeliama, kol nespustelėsite)
@@ -1517,7 +1512,6 @@ Back to built-in	Grįžti prie įmontuotos
 Using the built-in table again.	Vėl naudojama įmontuota lentelė.
 Hold	Laikyti
 Stay on the channel the scan stopped on, also after it has gone quiet.	Lieka kanale, ties kuriuo sustojo skenavimas, net kai jis nutyla.
-Noise remover (neural)	Triukšmo šalinimas (neuroninis)
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d iš %zu kanalų yra už to, ką radijas dabar priima. Suderinkite užfiksavimą:
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	Nė vienas iš %zu kanalų nepatenka į tai, ką radijas dabar priima. Suderinkite užfiksavimą:
 On air: %s	Eteryje: %s
@@ -2516,7 +2510,6 @@ NFM / VHF / UHF	NFM / VHF / UHF
 WFM broadcast	WFM transliacija
 SSB / HF	SSB / HF
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	Garso valymas: triukšmo mažinimas, notch filtras, lygintuvas ...
 Audio cleanup	Garso valymas
 Basic	Paprastas
 Settings for	Nustatymai
@@ -2846,7 +2839,6 @@ Ping	Pingas
 with interference bursts	su trukdžių impulsais
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	Bandomasis signalas yra švyturys 420 Hz nuo centro su imituotais meteorų aidais: trumpais retais ir keliais ilgais tankiais.
 Beacon echoes, 143.050 MHz	Švyturio aidai, 143,050 MHz
-Voice inversion: undo a simple voice scrambler	Balso inversija: paprasto balso maišiklio atšaukimas
 Voice inversion	Balso inversija
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	Dažnio inversija tik atspindi balso garsą; tai nėra šifravimas. Daugelyje šalių klausytis privačių pokalbių gali būti neteisėta. Jūs atsakote už tai, ką klausote, ir už įstatymų laikymąsi savo vietovėje. Šifruotas srautas niekada neliečiamas.
 I understand and accept	Suprantu ir sutinku
@@ -3766,7 +3758,6 @@ shortcuts	spartieji klavišai
 Broadcast bands (AM)	Transliacijos juostos (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)	Demoduliatorius ir filtras: spustelėkite, kad pakeistumėte (taip pat šoninėje juostoje ir dešiniuoju spustelėjimu ant VFO juostos)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)	Juosta: paspaudus nustatomas paskutinis jūsų ten dažnis su jo demoduliatoriumi (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	Įrašyti: spustelėkite garsui, Shift+spustelėjimas radijo signalui (IQ). R taip pat įrašo garsą.
 step	žingsnis
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.	Derinti į išsaugotą A dažnį (tuščia, kol neišsaugota). Shift+spustelėjimas išsaugo VFO dažnį A.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.	Derinti į išsaugotą B dažnį (tuščia, kol neišsaugota). Shift+spustelėjimas išsaugo VFO dažnį B.
@@ -5772,7 +5763,6 @@ max (a row a frame)	maks. (viena eilutė kadrui)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Vandenkritio greitis. Lėtesnės eilutės paveiksle išlieka ilgiau; vandenkritio kampo mygtukas turi visus greičius, detales ir eksportą.
 4.0 General layout	4.0 bendras išdėstymas
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Išjungta: bendrasis imtuvas grįžta prie 3.9 išdėstymo („Klausyti“ skirtukas). Tas pats jungiklis yra jo „Klausyti“ skirtuke.
-Output device and levels: the speaker settings button above	Išvesties įrenginys ir lygiai: aukščiau esantis garsiakalbių nustatymų mygtukas
 Bookmarks	Žymės
 Signals	Signalai
 MORE  receiver details, history, memories, second mode	DAUGIAU  imtuvo duomenys, istorija, atmintys, antras režimas
@@ -7129,9 +7119,6 @@ Type the exact frequency in Hz (20 to 20000).	Įveskite tikslų dažnį Hz (nuo 
 Remove CTCSS/DCS tone	Pašalinti CTCSS/DCS toną
 %.0f Hz  (click: put the notch here)	%.0f Hz  (spustelėkite: perkelti rėžį čia)
 Stop recording	Sustabdyti įrašymą
-Record audio (WAV)	Įrašyti garsą (WAV)
-only while the squelch is open	tik kol atidarytas triukšmo slopintuvas
-Nothing is written to the recording while the squelch holds the sound off.	Įrašas nieko neįrašo, kol triukšmo slopintuvas garsą išjungia.
 Swap L/R	Sukeisti K/D
 Left only	Tik kairė
 Right only	Tik dešinė
@@ -7142,7 +7129,6 @@ DCS code	DCS kodas
 Flat	Tiesus
 Voice	Balsas
 Music	Muzika
-Audio: squelch, filters, EQ, notch, AGC, output ...  (Alt+Up / Alt+Down: volume, Alt+M: mute)	Garsas: triukšmo slopintuvas, filtrai, ekvalaizeris, rėžis, AGC, išvestis ...  (Alt+Up / Alt+Down: garsumas, Alt+M: nutildyti)
 settings are kept for this mode	nustatymai išsaugomi šiam režimui
 Audio control on	Garso valdymas įjungtas
 Switches the whole chain below. Off: the sound is exactly as the mode makes it.	Įjungia visą žemiau esančią grandinę. Išjungta: garsas tiksliai toks, koks yra režime.
@@ -7161,8 +7147,6 @@ Low-pass	Žemųjų dažnių filtras
 Audio bandwidth: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (already set for each kind of mode)	Garso juosta: AM 100–5000, NFM 300–3000, SSB 300–2700 Hz (jau nustatyta kiekvienam režimo tipui)
 Equalizer	Ekvalaizeris
 Notch	Rėžis
-Finds a steady whistle and cuts it, following it as it drifts (an adaptive line enhancer).	Randa pastovų švilpimą ir jį nukerpa, sekdamas jo dreifą (adaptyvus linijos stiprintuvas).
-cutting about %.0f Hz	kerpama apie %.0f Hz
 De-emphasis	Pakartotinis išryškinimas
 Leave off unless the mode does not de-emphasise by itself (FM broadcast: 50 us Europe, 75 us Americas).	Palikite išjungta, nebent režimas pats nekompensuoja (FM transliacijos: 50 us Europoje, 75 us Amerikoje).
 gain now %+.1f dB (no boost of the noise between transmissions)	dabartinis stiprinimas %+.1f dB (triukšmas tarp perdavimų nestiprinamas)
@@ -7170,7 +7154,6 @@ clarifier %+.0f Hz	patikslinimas %+.0f Hz
 Shifts the whole sound up or down, for a single-sideband station that is a little off tune.	Visą garsą pastumia aukštyn ar žemyn vienos šoninės juostos stočiai, kuri šiek tiek nederinta.
 CW tone %.0f Hz	CW tonas %.0f Hz
 The pitch of the CW tone you hear. The receiver makes 700 Hz; this moves it.	Jūsų girdimo CW tono aukštis. Imtuvas gamina 700 Hz; tai jį perkelia.
-Noise reduction (spectral gating) is in Audio cleanup, the button next to this one.	Triukšmo mažinimas (spektrinis vartimas) yra garso valymo skyriuje, šalia šio mygtuko.
 not found: using the default	nerasta: naudojamas numatytasis
 Remembered for this mode; used the next time the mode's sound starts. A device that is gone falls back to the default.	Įsimenama šiam režimui; naudojama kitą kartą, kai prasideda režimo garsas. Jei įrenginys dingęs, grįžtama prie numatytojo.
 latency %.0f ms	vėlavimas %.0f ms
@@ -7178,7 +7161,6 @@ Sound queued before playback starts. Lower: less delay, but more risk of dropout
 Output rate: the mode's own (48 kHz); the system converts it.	Išvesties dažnis: režimo (48 kHz); sistema konvertuoja.
 solo	solo
 Solo: only this receiver's sound plays, the others are muted.	Solo: groja tik šio imtuvo garsas, kiti nutildomi.
-mute	nutildyti
 Reset audio to defaults	Atstatyti garsą į numatytuosius
 CLIP	APKIRPIMAS
 ADC headroom %.1f dB (target %.0f dB): the robust peak is that far below full scale	ADC atsarga %.1f dB (tikslas %.0f dB): stiprus smailė yra tiek žemiau pilnos skalės
@@ -7339,8 +7321,6 @@ Hear this channel	Klausytis šio kanalo
 Outputs...	Išvestys...
 Where "Hear this channel" plays: the output device, a second output (for example a virtual audio cable for fldigi or WSJT-X) and a local network stream	Kur groja „Klausytis šio kanalo“: išvesties įrenginys, antra išvestis (pavyzdžiui, virtualus garso kabelis fldigi ar WSJT-X) ir vietinis tinklo srautas
 rec	įr.
-Recording the radio's raw samples: click to stop	Įrašomos radijo neapdorotos imtys: spustelėkite, kad sustabdytumėte
-Record the radio's raw samples (IQ) to a file, in the format chosen under Record IQ in the side panel	Įrašyti radijo neapdorotas imtis (IQ) į failą, formatu, pasirinktu šoniniame skydelyje skyrelyje Įrašyti IQ
 Chart	Diagrama
 Photo	Nuotrauka
 Colour SSTV	Spalvotas SSTV
@@ -8208,8 +8188,6 @@ this stream	šis srautas
 Pick a service in the list on the right to start playback.	Atkūrimui pradėti dešinėje sąraše pasirinkite paslaugą.
 Stop##tvplay	Stabdyti##tvplay
 Play##tvplay	Groti##tvplay
-Volume##tvvol	Garsumas##tvvol
-Mute##tvmute	Nutildyti##tvmute
 Pop out##tvpop	Atskirti##tvpop
 Show the video in a window of its own (double-click it for full screen, Esc to leave)	Rodyti vaizdą atskirame lange (dukart spustelėkite – visas ekranas, Esc – išeiti)
 On top##tvtop	Viršuje##tvtop
@@ -9137,3 +9115,4 @@ Open in another mode	Atverti kitu režimu
 Record on decode	Įrašyti iškodavus
 Survey	Apžvalga
 Uses	Naudoja
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Garso nuostatos (Alt+Aukštyn / Alt+Žemyn: garsumas, Alt+M: nutildyti)

@@ -35,7 +35,7 @@
 
 namespace ui2 {   // ui2_widgets.cpp / ui2_shell.cpp (ui2_internal.h is for the ui2 files only)
 float freqDigits(App& a, float fontSize);
-void volumeControl(App& a, float w);
+void volumeControl(App& a, float w, bool record);
 void logConsole(App& a, float h);
 void modeCombo(App& a, float w);
 }
@@ -432,8 +432,7 @@ void audioBody(Workspace& w, Block& b, App& r) {
     bool heard = receiverHeard() == &r;
     if (ImGui::Checkbox(tr("Hear this source"), &heard)) receiverHear(r.rxId);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Only one receiver plays its sound at a time"));
-    ui2::volumeControl(r, ImGui::GetContentRegionAvail().x);
-    listenGroupUi(r);
+    ui2::volumeControl(r, ImGui::GetContentRegionAvail().x, false);   // the Recorder block records
     std::vector<Block*> demods;
     for (Block& o : w.blocks) if (o.kind == Kind::Demod && o.source == b.source) demods.push_back(&o);
     if (demods.empty()) return;

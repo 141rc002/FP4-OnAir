@@ -135,7 +135,6 @@ now	şimdi
 Listen	Dinle
 Mute	Sessize al
 Unmute	Sesi aç
-Volume (shared with the other modes)	Ses düzeyi (diğer modlarla ortak)
 Light (dark on white)	Açık (beyaz üzerine koyu)
 Sidebar	Kenar çubuğu
 Scope	Skop
@@ -1199,10 +1198,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	Sürüm listesi yansı üzerinden geldi ve sağlama toplamını doğrulamak için GitHub'a ulaşılamadı: bu pakete yalnızca yansı kefil. Onayınız olmadan hiçbir şey kurulmaz.
 I understand, download it anyway	Anladım, yine de indir
 The list came through the mirror; the checksum was confirmed by GitHub.	Liste yansıdan geldi; sağlama toplamı GitHub'dan doğrulandı.
-Noise remover (neural)##gennr	Gürültü giderici (sinirsel)##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	Temizlenmiş ve özgün sesin karışımı: sağ daha çok gürültü giderir, sol özgün sesi daha çok korur. Yaklaşık 20 ms gecikme ekler.
-Speech only; do not use on music or data modes.	Yalnız konuşma; müzik veya veri modlarında kullanmayın.
-Noise remover (neural)##airnr	Gürültü giderici (sinirsel)##airnr
 Photo / info	Fotoğraf / bilgi
 No identifier to look up	Aranacak tanımlayıcı yok
 Opens %s in your browser (nothing is loaded until you click)	%s sitesini tarayıcınızda açar (tıklayana kadar hiçbir şey yüklenmez)
@@ -1484,7 +1479,6 @@ Back to built-in	Yerleşiğe dön
 Using the built-in table again.	Yeniden yerleşik tablo kullanılıyor.
 Hold	Tut
 Stay on the channel the scan stopped on, also after it has gone quiet.	Taramanın durduğu kanalda, sessizleştikten sonra da kal.
-Noise remover (neural)	Gürültü giderici (sinirsel)
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d / %zu kanal radyonun şu an aldığının dışında. Bir yakalamaya ayarlayın:
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	%zu kanaldan hiçbiri radyonun şu an aldığı aralıkta değil. Bir yakalamaya ayarlayın:
 On air: %s	Yayında: %s
@@ -2465,7 +2459,6 @@ NFM / VHF / UHF	NFM / VHF / UHF
 WFM broadcast	WFM yayını
 SSB / HF	SSB / HF
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	Ses temizleme: gürültü azaltma, çentik, dengeleyici ...
 Audio cleanup	Ses temizleme
 Basic	Temel
 Settings for	Ayarlar:
@@ -2787,7 +2780,6 @@ Ping	Ping
 with interference bursts	parazit patlamalarıyla
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	Test sinyali, merkezden 420 Hz kaymış, benzetimli meteor yankılı bir işarettir: kısa az yoğunlar ve birkaç uzun aşırı yoğun.
 Beacon echoes, 143.050 MHz	İşaret yankıları, 143.050 MHz
-Voice inversion: undo a simple voice scrambler	Ses evirme: basit bir ses karıştırıcıyı geri al
 Voice inversion	Ses evirme
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	Frekans evirme yalnızca sesi aynalar; şifreleme değildir. Birçok ülkede özel haberleşmeyi dinlemek yasa dışı olabilir. Ne dinlediğinizden ve bulunduğunuz yerin yasalarına uymaktan siz sorumlusunuz. Şifreli trafiğe asla dokunulmaz.
 I understand and accept	Anladım ve kabul ediyorum
@@ -4121,7 +4113,6 @@ shortcuts	kısayollar
 Broadcast bands (AM)	Yayın bantları (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)	Demodülatör ve filtre: değiştirmek için tıklayın (ayrıca kenar çubuğunda ve VFO bandına sağ tıklamada)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)	Bant: bir basış, orada en son kullandığınız frekansa, o kipin demodülatörüyle ayarlar (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	Kayıt: ses için tıklayın, radyo sinyali (IQ) için Shift+tıklayın. R de sesi kaydeder.
 step	adım
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.	Kayıtlı A frekansına ayarla (kaydedilene kadar boş). Shift-tıklama VFO frekansını A'ya kaydeder.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.	Kayıtlı B frekansına ayarla (kaydedilene kadar boş). Shift-tıklama VFO frekansını B'ye kaydeder.
@@ -6040,7 +6031,6 @@ waterfall: %g rows/s	şelale: %g satır/sn
 max (a row a frame)	en yüksek (kare başına bir satır)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Şelale hızı. Daha yavaş satırlar görüntüde daha uzun kalır; Şelale köşe düğmesinde her hız, ayrıntı ve dışa aktarma bulunur.
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Kapalı: Genel alıcı 3.9 düzenine (Dinle sekmesi) döner. Aynı anahtar Dinle sekmesinde de bulunur.
-Output device and levels: the speaker settings button above	Çıkış aygıtı ve seviyeler: yukarıdaki hoparlör ayarları düğmesi
 Bookmarks	Yer imleri
 Signals	Sinyaller
 MORE  receiver details, history, memories, second mode	DAHA FAZLA  alıcı ayrıntıları, geçmiş, bellekler, ikinci mod
@@ -7361,9 +7351,6 @@ Type the exact frequency in Hz (20 to 20000).	Tam frekansı Hz olarak yazın (20
 Remove CTCSS/DCS tone	CTCSS/DCS tonunu kaldır
 Cuts the sub-audible tone (CTCSS 67 to 254 Hz, DCS) that two-way radios send under the voice, with a steep 300 Hz high-pass like the radios use. Leave it off for music.	Telsizlerin konuşmanın altında gönderdiği duyulmayan tonu (CTCSS 67 ila 254 Hz, DCS) telsizlerin kullandığı gibi dik bir 300 Hz yüksek geçiren filtreyle keser. Müzik için kapalı bırakın.
 Stop recording	Kaydı durdur
-Record audio (WAV)	Sesi kaydet (WAV)
-only while the squelch is open	yalnızca susturucu açıkken
-Nothing is written to the recording while the squelch holds the sound off.	Susturucu sesi kapalı tuttuğu sürece kayda hiçbir şey yazılmaz.
 Swap L/R	L/R değiştir
 Left only	Yalnızca sol
 Right only	Yalnızca sağ
@@ -7374,7 +7361,6 @@ DCS code	DCS kodu
 Flat	Düz
 Voice	Konuşma
 Music	Müzik
-Audio: squelch, filters, EQ, notch, AGC, output ...  (Alt+Up / Alt+Down: volume, Alt+M: mute)	Ses: susturucu, filtreler, EQ, çentik, AGC, çıkış ...  (Alt+Yukarı / Alt+Aşağı: ses, Alt+M: sessiz)
 settings are kept for this mode	ayarlar bu mod için saklanır
 Audio control on	Ses denetimi açık
 Switches the whole chain below. Off: the sound is exactly as the mode makes it.	Aşağıdaki zincirin tamamını açar. Kapalı: ses, modun ürettiği gibidir.
@@ -7393,8 +7379,6 @@ Low-pass	Alçak geçiren
 Audio bandwidth: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (already set for each kind of mode)	Ses bant genişliği: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (her mod türü için zaten ayarlı)
 Equalizer	Ekolayzır
 Notch	Çentik
-Finds a steady whistle and cuts it, following it as it drifts (an adaptive line enhancer).	Sabit bir ıslığı bulur ve kaydığı gibi takip ederek keser (uyarlanabilir hat güçlendirici).
-cutting about %.0f Hz	yaklaşık %.0f Hz kesiliyor
 De-emphasis	Vurgu azaltma
 Leave off unless the mode does not de-emphasise by itself (FM broadcast: 50 us Europe, 75 us Americas).	Mod kendiliğinden vurgu azaltmıyorsa kapalı bırakın (FM yayını: Avrupa 50 us, Amerika 75 us).
 gain now %+.1f dB (no boost of the noise between transmissions)	kazanç şimdi %+.1f dB (yayınlar arasında gürültü artırılmaz)
@@ -7402,7 +7386,6 @@ clarifier %+.0f Hz	netleştirici %+.0f Hz
 Shifts the whole sound up or down, for a single-sideband station that is a little off tune.	Tüm sesi yukarı veya aşağı kaydırır; biraz kayık ayarlı bir tek yan bant istasyonu için.
 CW tone %.0f Hz	CW tonu %.0f Hz
 The pitch of the CW tone you hear. The receiver makes 700 Hz; this moves it.	Duyduğunuz CW tonunun perdesi. Alıcı 700 Hz üretir; bu değeri değiştirir.
-Noise reduction (spectral gating) is in Audio cleanup, the button next to this one.	Gürültü azaltma (spektral kapılama) bunun yanındaki düğme olan Ses temizleme içindedir.
 not found: using the default	bulunamadı: varsayılan kullanılıyor
 Remembered for this mode; used the next time the mode's sound starts. A device that is gone falls back to the default.	Bu mod için hatırlanır; modun sesi bir sonraki başlayışında kullanılır. Artık olmayan bir aygıt varsayılana döner.
 latency %.0f ms	gecikme %.0f ms
@@ -7410,7 +7393,6 @@ Sound queued before playback starts. Lower: less delay, but more risk of dropout
 Output rate: the mode's own (48 kHz); the system converts it.	Çıkış hızı: modun kendisi (48 kHz); sistem dönüştürür.
 solo	solo
 Solo: only this receiver's sound plays, the others are muted.	Solo: yalnızca bu alıcının sesi çalar, diğerleri sessize alınır.
-mute	sessiz
 Reset audio to defaults	Sesi varsayılanlara sıfırla
 CLIP	KIRPMA
 ADC headroom %.1f dB (target %.0f dB): the robust peak is that far below full scale	ADC boşluğu %.1f dB (hedef %.0f dB): dayanıklı tepe değer tam ölçeğin bu kadar altında
@@ -7574,8 +7556,6 @@ Play the tuned channel through the speakers in any mode, to recognise a signal: 
 Outputs...	Çıkışlar...
 Where "Hear this channel" plays: the output device, a second output (for example a virtual audio cable for fldigi or WSJT-X) and a local network stream	"Bu kanalı dinle"nin çalacağı yer: çıkış aygıtı, ikinci bir çıkış (örneğin fldigi veya WSJT-X için sanal bir ses kablosu) ve yerel bir ağ akışı
 rec	kayıt
-Recording the radio's raw samples: click to stop	Telsizin ham örnekleri kaydediliyor: durdurmak için tıklayın
-Record the radio's raw samples (IQ) to a file, in the format chosen under Record IQ in the side panel	Telsizin ham örneklerini (IQ) yan panelde IQ kaydet altında seçilen biçimde bir dosyaya kaydet
 Chart	Harita
 Photo	Fotoğraf
 Colour SSTV	Renkli SSTV
@@ -7914,3 +7894,4 @@ Record on decode	Çözülünce kaydet
 Survey	Tarama özeti
 Schedule	Zamanlama
 Uses	Kullanır
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Ses ayarları (Alt+Yukarı / Alt+Aşağı: ses düzeyi, Alt+M: sessiz)

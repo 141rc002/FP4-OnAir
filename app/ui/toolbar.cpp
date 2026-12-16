@@ -30,7 +30,7 @@
 
 // the radio picker, the antenna port, rescan, the add-radio windows and the radio warnings
 static void toolbarSource(App& a, bool vertical, bool running) {
-    if (vertical) panel::subHeading(tr("Radio"));   // the side panel: Radio, Record and Listen groups (radioMessagesUi draws the last two)
+    if (vertical) panel::subHeading(tr("Radio"));   // the side panel
     else { ImGui::TextDisabled("%s", tr("SRC")); ImGui::SameLine(0, 5 * gUi); }
     // in the side panel the box takes the width left by the refresh button; a long name is cut short with "...", whole on hover
     const float srcW = vertical ? std::max(90.f * gUi, ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() - 2 * ImGui::GetStyle().ItemSpacing.x) : 190 * gUi;

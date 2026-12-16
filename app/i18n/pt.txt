@@ -126,7 +126,6 @@ now	agora
 Listen	Ouvir
 Mute	Silenciar
 Unmute	Ativar som
-Volume (shared with the other modes)	Volume (compartilhado com os outros modos)
 Light (dark on white)	Claro (escuro sobre branco)
 Sidebar	Barra lateral
 Scope	Osciloscópio
@@ -1207,10 +1206,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	A lista de versões veio pelo espelho e o GitHub não estava acessível para confirmar a soma: só o espelho garante este pacote. Nada é instalado sem a sua confirmação.
 I understand, download it anyway	Entendo, baixar mesmo assim
 The list came through the mirror; the checksum was confirmed by GitHub.	A lista veio pelo espelho; a soma de verificação foi confirmada pelo GitHub.
-Noise remover (neural)##gennr	Removedor de ruído (neural)##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	Mistura do áudio limpo com o original: à direita remove mais ruído, à esquerda mantém mais o original. Acrescenta cerca de 20 ms de atraso.
-Speech only; do not use on music or data modes.	Só para voz; não usar com música nem modos de dados.
-Noise remover (neural)##airnr	Removedor de ruído (neural)##airnr
 Photo / info	Foto / info
 No identifier to look up	Nenhum identificador para consultar
 Opens %s in your browser (nothing is loaded until you click)	Abre %s no navegador (nada é carregado até clicar)
@@ -1499,7 +1494,6 @@ Back to built-in	Voltar à incorporada
 Using the built-in table again.	A tabela incorporada é usada novamente.
 Hold	Manter
 Stay on the channel the scan stopped on, also after it has gone quiet.	Fica no canal onde a varredura parou, mesmo depois de ficar em silêncio.
-Noise remover (neural)	Removedor de ruído (neural)
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d de %zu canais estão fora do que o rádio abrange agora. Sintonize uma captura:
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	Nenhum dos %zu canais está dentro do que o rádio abrange agora. Sintonize uma captura:
 On air: %s	No ar: %s
@@ -2498,7 +2492,6 @@ NFM / VHF / UHF	NFM / VHF / UHF
 WFM broadcast	Radiodifusão WFM
 SSB / HF	SSB / HF
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	Limpeza de áudio: redução de ruído, filtro notch, nivelador ...
 Audio cleanup	Limpeza de áudio
 Basic	Básico
 Settings for	Definições para
@@ -2828,7 +2821,6 @@ Ping	Ping
 with interference bursts	com rajadas de interferência
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	O sinal de teste é um farol a 420 Hz do centro com ecos de meteoros simulados: curtos subdensos e alguns longos sobredensos.
 Beacon echoes, 143.050 MHz	Ecos do farol, 143,050 MHz
-Voice inversion: undo a simple voice scrambler	Inversão de voz: desfazer um codificador de voz simples
 Voice inversion	Inversão de voz
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	A inversão de frequência apenas espelha o som de uma voz; não é criptografia. Em muitos países pode ser ilegal ouvir comunicações privadas. Você é responsável pelo que ouve e por cumprir a lei onde estiver. O tráfego criptografado nunca é tocado.
 I understand and accept	Entendo e aceito
@@ -3727,7 +3719,6 @@ shortcuts	atalhos
 Broadcast bands (AM)	Bandas de radiodifusão (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)	O desmodulador e o filtro: clique para os mudar (também na barra lateral, e clique direito na faixa do VFO)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)	Banda: um toque sintoniza a última frequência que tinha ali, com o seu desmodulador (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	Gravar: clique para o áudio, Shift+clique para o sinal do rádio (IQ). R também grava o áudio.
 step	passo
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.	Sintonizar a frequência A guardada (vazia até guardar). Shift+clique guarda a frequência do VFO em A.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.	Sintonizar a frequência B guardada (vazia até guardar). Shift+clique guarda a frequência do VFO em B.
@@ -5737,7 +5728,6 @@ max (a row a frame)	máx (uma linha por quadro)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Velocidade da cascata. Linhas mais lentas ficam mais tempo na imagem; o botão de canto da Cascata tem todas as taxas, o detalhe e a exportação.
 4.0 General layout	4.0 Layout geral
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Desligado: o receptor Geral volta ao layout da 3.9 (a aba Ouvir). A mesma chave fica na aba Ouvir.
-Output device and levels: the speaker settings button above	Dispositivo de saída e níveis: o botão de configurações de alto-falante acima
 Bookmarks	Favoritos
 Signals	Sinais
 MORE  receiver details, history, memories, second mode	MAIS  detalhes do receptor, histórico, memórias, segundo modo
@@ -7140,9 +7130,6 @@ Remove CTCSS/DCS tone	Remover tom CTCSS/DCS
 Cuts the sub-audible tone (CTCSS 67 to 254 Hz, DCS) that two-way radios send under the voice, with a steep 300 Hz high-pass like the radios use. Leave it off for music.	Corta o tom subaudível (CTCSS 67 a 254 Hz, DCS) que os rádios transmissores enviam por baixo da voz, com um passa-altas íngreme de 300 Hz como os rádios usam. Deixe desligado para música.
 %.0f Hz  (click: put the notch here)	%.0f Hz  (clique: coloca o notch aqui)
 Stop recording	Parar gravação
-Record audio (WAV)	Gravar áudio (WAV)
-only while the squelch is open	somente enquanto o squelch estiver aberto
-Nothing is written to the recording while the squelch holds the sound off.	Nada é gravado enquanto o squelch mantém o som desligado.
 Swap L/R	Trocar E/D
 Left only	Somente esquerdo
 Right only	Somente direito
@@ -7153,7 +7140,6 @@ DCS code	Código DCS
 Flat	Plano
 Voice	Voz
 Music	Música
-Audio: squelch, filters, EQ, notch, AGC, output ...  (Alt+Up / Alt+Down: volume, Alt+M: mute)	Áudio: squelch, filtros, EQ, notch, AGC, saída ...  (Alt+Seta para cima / Alt+Seta para baixo: volume, Alt+M: silenciar)
 settings are kept for this mode	as configurações são mantidas para este modo
 Audio control on	Controle de áudio ligado
 Switches the whole chain below. Off: the sound is exactly as the mode makes it.	Liga ou desliga toda a cadeia abaixo. Desligado: o som sai exatamente como o modo o produz.
@@ -7172,8 +7158,6 @@ Low-pass	Passa-baixas
 Audio bandwidth: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (already set for each kind of mode)	Largura de banda de áudio: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (já definida para cada tipo de modo)
 Equalizer	Equalizador
 Notch	Notch
-Finds a steady whistle and cuts it, following it as it drifts (an adaptive line enhancer).	Encontra um assobio constante e o corta, acompanhando-o enquanto ele deriva (um realçador de linha adaptativo).
-cutting about %.0f Hz	cortando cerca de %.0f Hz
 De-emphasis	Desênfase
 Leave off unless the mode does not de-emphasise by itself (FM broadcast: 50 us Europe, 75 us Americas).	Deixe desligado, a menos que o modo não faça desênfase sozinho (FM broadcast: 50 us na Europa, 75 us nas Américas).
 gain now %+.1f dB (no boost of the noise between transmissions)	ganho agora %+.1f dB (sem reforço do ruído entre transmissões)
@@ -7181,7 +7165,6 @@ clarifier %+.0f Hz	clarifier %+.0f Hz
 Shifts the whole sound up or down, for a single-sideband station that is a little off tune.	Desloca todo o som para cima ou para baixo, para uma estação de banda lateral única que está um pouco fora de sintonia.
 CW tone %.0f Hz	Tom CW %.0f Hz
 The pitch of the CW tone you hear. The receiver makes 700 Hz; this moves it.	A altura do tom CW que você ouve. O receptor usa 700 Hz; isto o desloca.
-Noise reduction (spectral gating) is in Audio cleanup, the button next to this one.	A redução de ruído (gate espectral) está em Limpeza de áudio, o botão ao lado deste.
 not found: using the default	não encontrado: usando o padrão
 Remembered for this mode; used the next time the mode's sound starts. A device that is gone falls back to the default.	Lembrado para este modo; usado na próxima vez que o som do modo iniciar. Um dispositivo que não está mais disponível volta ao padrão.
 latency %.0f ms	latência %.0f ms
@@ -7189,7 +7172,6 @@ Sound queued before playback starts. Lower: less delay, but more risk of dropout
 Output rate: the mode's own (48 kHz); the system converts it.	Taxa de saída: a do próprio modo (48 kHz); o sistema a converte.
 solo	solo
 Solo: only this receiver's sound plays, the others are muted.	Solo: somente o som deste receptor toca, os outros ficam silenciados.
-mute	silenciar
 Reset audio to defaults	Redefinir áudio para o padrão
 CLIP	CLIP
 ADC headroom %.1f dB (target %.0f dB): the robust peak is that far below full scale	margem do ADC %.1f dB (alvo %.0f dB): o pico robusto fica esse tanto abaixo da escala máxima
@@ -7359,8 +7341,6 @@ Play the tuned channel through the speakers in any mode, to recognise a signal: 
 Outputs...	Saídas...
 Where "Hear this channel" plays: the output device, a second output (for example a virtual audio cable for fldigi or WSJT-X) and a local network stream	Onde "Ouvir este canal" toca: o dispositivo de saída, uma segunda saída (por exemplo um cabo de áudio virtual para o fldigi ou o WSJT-X) e um fluxo de rede local
 rec	grav
-Recording the radio's raw samples: click to stop	Gravando as amostras brutas do rádio: clique para parar
-Record the radio's raw samples (IQ) to a file, in the format chosen under Record IQ in the side panel	Grava as amostras brutas do rádio (IQ) em um arquivo, no formato escolhido em Gravar IQ no painel lateral
 Chart	Gráfico
 Photo	Foto
 Colour SSTV	SSTV colorido
@@ -8178,8 +8158,6 @@ this stream	este fluxo
 Pick a service in the list on the right to start playback.	Escolha um serviço na lista à direita para iniciar a reprodução.
 Stop##tvplay	Parar##tvplay
 Play##tvplay	Reproduzir##tvplay
-Volume##tvvol	Volume##tvvol
-Mute##tvmute	Silenciar##tvmute
 Pop out##tvpop	Destacar##tvpop
 Show the video in a window of its own (double-click it for full screen, Esc to leave)	Mostrar o vídeo numa janela própria (clique duas vezes para ecrã inteiro, Esc para sair)
 On top##tvtop	Sempre no topo##tvtop
@@ -8714,3 +8692,4 @@ Open in another mode	Abrir em outro modo
 Record on decode	Gravar ao decodificar
 Survey	Levantamento
 Uses	Usa
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Ajustes de som (Alt+Cima / Alt+Baixo: volume, Alt+M: mudo)

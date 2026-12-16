@@ -72,6 +72,7 @@ static void tickReceiver(App& a) {
     audioCleanupTick(a);
     audioControlTick(a);
     voiceInversionTick(a);
+    recordTick(a);
     voiceKeysTick(a);
     timeMachineTick(a);
     triggerTick(a);
@@ -227,6 +228,7 @@ static void classicShell(App& a, ImVec2 disp) {
     ImGui::SetNextWindowSize(ImVec2(disp.x, disp.y - menuH));
     ImGui::Begin("##root", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoSavedSettings);
     txViewSwitch(a);   // RX / TX, top left
+    ui2::volumeControl(a, 300 * gUi);
     if (hamViewFlag()) { ImGui::BeginChild("##hambody", ImVec2(0, 0)); hamPanel(a); ImGui::EndChild(); }
     else if (scanViewFlag()) { ImGui::BeginChild("##scanbody", ImVec2(0, 0)); scanPanel(a); ImGui::EndChild(); }
     else if (txViewFlag()) classicTx(a, disp);

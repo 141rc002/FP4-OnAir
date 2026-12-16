@@ -135,7 +135,6 @@ now	most
 Listen	Hallgatás
 Mute	Némítás
 Unmute	Némítás feloldása
-Volume (shared with the other modes)	Hangerő (közös a többi üzemmóddal)
 Light (dark on white)	Világos (sötét fehéren)
 Sidebar	Oldalsáv
 Scope	Oszcilloszkóp
@@ -1211,10 +1210,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	A verziólista a tükrön át jött, és a GitHub nem volt elérhető az ellenőrzőösszeg megerősítéséhez: ezt a csomagot csak a tükör garantálja. Jóváhagyásod nélkül semmi sem települ.
 I understand, download it anyway	Értem, letöltöm mégis
 The list came through the mirror; the checksum was confirmed by GitHub.	A lista a tükrön át jött; az ellenőrzőösszeget a GitHub megerősítette.
-Noise remover (neural)##gennr	Zajszűrő (neurális)##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	A tisztított és az eredeti hang keveréke: jobbra több zajt távolít el, balra több marad az eredetiből. Kb. 20 ms késleltetést ad.
-Speech only; do not use on music or data modes.	Csak beszédhez; ne használd zenéhez vagy adatmódokhoz.
-Noise remover (neural)##airnr	Zajszűrő (neurális)##airnr
 Photo / info	Fotó / infó
 No identifier to look up	Nincs azonosító a kereséshez
 Opens %s in your browser (nothing is loaded until you click)	Megnyitja a(z) %s oldalt a böngészőben (kattintásig semmi sem töltődik be)
@@ -1503,7 +1498,6 @@ Back to built-in	Vissza a beépítetthez
 Using the built-in table again.	Újra a beépített táblázat használatban.
 Hold	Tartás
 Stay on the channel the scan stopped on, also after it has gone quiet.	Azon a csatornán marad, ahol a pásztázás megállt, akkor is, ha elhallgatott.
-Noise remover (neural)	Zajszűrő (neurális)
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d / %zu csatorna kívül esik azon, amit a rádió most átfog. Hangolj egy felvételre:
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	A %zu csatorna egyike sem esik abba, amit a rádió most átfog. Hangolj egy felvételre:
 On air: %s	Adásban: %s
@@ -2502,7 +2496,6 @@ NFM / VHF / UHF	NFM / VHF / UHF
 WFM broadcast	WFM műsorszórás
 SSB / HF	SSB / HF
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	Hangtisztítás: zajcsökkentés, rovátkaszűrő, szintkiegyenlítő ...
 Audio cleanup	Hangtisztítás
 Basic	Alap
 Settings for	Beállítások ehhez:
@@ -2832,7 +2825,6 @@ Ping	Ping
 with interference bursts	zavarimpulzusokkal
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	A tesztjel egy 420 Hz-re a középtől lévő jeladó szimulált meteorvisszhangokkal: rövid alulsűrűek és néhány hosszú túlsűrű.
 Beacon echoes, 143.050 MHz	Jeladó-visszhangok, 143,050 MHz
-Voice inversion: undo a simple voice scrambler	Hanginverzió: egyszerű hangkódolás visszafejtése
 Voice inversion	Hanginverzió
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	A frekvenciainverzió csak tükrözi a hang spektrumát; nem titkosítás. Sok országban illegális lehet a magánjellegű kommunikáció hallgatása. Te felelsz azért, amit hallgatsz, és hogy betartod a helyi törvényeket. A titkosított forgalomhoz soha nem nyúl.
 I understand and accept	Értem és elfogadom
@@ -3716,7 +3708,6 @@ shortcuts	gyorsbillentyűk
 Broadcast bands (AM)	Adósávok (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)	A demodulátor és a szűrő: kattintson a módosításhoz (az oldalsávban is, és a VFO-sávon jobb kattintással)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)	Sáv: egy nyomás a legutóbb ott használt frekvenciát hangolja a saját demodulátorával (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	Felvétel: kattintás a hangra, Shift+kattintás a rádiójelre (IQ). Az R a hangot is rögzíti.
 step	lépés
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.	Hangolás a tárolt A frekvenciára (üres, amíg nincs tárolva). Shift+kattintás a VFO frekvenciát az A-ba menti.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.	Hangolás a tárolt B frekvenciára (üres, amíg nincs tárolva). Shift+kattintás a VFO frekvenciát a B-be menti.
@@ -5743,7 +5734,6 @@ max (a row a frame)	maximum (egy sor képkockánként)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	A vízesés sebessége. A lassabb sorok tovább maradnak a képen; a vízesés sarkában lévő gomb az összes sebességet, a részleteket és az exportot tartalmazza.
 4.0 General layout	4.0 általános elrendezés
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Ki: az Általános vevő visszatér a 3.9-es elrendezéshez (a Hallgatás fül). Ugyanez a kapcsoló a Hallgatás fülén is megvan.
-Output device and levels: the speaker settings button above	Kimeneti eszköz és szintek: a fenti hangszóró-beállítások gomb
 Bookmarks	Könyvjelzők
 Signals	Jelek
 MORE  receiver details, history, memories, second mode	TÖBB  vevő részletei, előzmények, memóriák, második mód
@@ -7139,9 +7129,6 @@ Remove CTCSS/DCS tone	CTCSS/DCS-hang eltávolítása
 Cuts the sub-audible tone (CTCSS 67 to 254 Hz, DCS) that two-way radios send under the voice, with a steep 300 Hz high-pass like the radios use. Leave it off for music.	Levágja a hallhatatlan alatti tónust (CTCSS 67–254 Hz, DCS), amelyet a kétirányú rádiók a hang alá küldenek, a rádiók által is használt meredek, 300 Hz-es felüláteresztővel. Zenéhez hagyd kikapcsolva.
 %.0f Hz  (click: put the notch here)	%.0f Hz  (kattintás: a kiszűrés ide kerül)
 Stop recording	Felvétel leállítása
-Record audio (WAV)	Hang rögzítése (WAV)
-only while the squelch is open	csak amíg a zajzár nyitva van
-Nothing is written to the recording while the squelch holds the sound off.	Amíg a zajzár elnémítja a hangot, a felvételbe semmi nem íródik.
 Swap L/R	L/R csere
 Left only	Csak bal
 Right only	Csak jobb
@@ -7152,7 +7139,6 @@ DCS code	DCS-kód
 Flat	Lapos
 Voice	Beszéd
 Music	Zene
-Audio: squelch, filters, EQ, notch, AGC, output ...  (Alt+Up / Alt+Down: volume, Alt+M: mute)	Hang: zajzár, szűrők, EQ, kiszűrés, AGC, kimenet ...  (Alt+Fel / Alt+Le: hangerő, Alt+M: némítás)
 settings are kept for this mode	a beállítások ehhez a módhoz mentődnek
 Audio control on	Hangvezérlés be
 Switches the whole chain below. Off: the sound is exactly as the mode makes it.	Ez a lenti teljes láncot kapcsolja. Ki: a hang pontosan olyan, amilyet a mód előállít.
@@ -7171,8 +7157,6 @@ Low-pass	Aluláteresztő
 Audio bandwidth: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (already set for each kind of mode)	Hangsávszélesség: AM 100–5000, NFM 300–3000, SSB 300–2700 Hz (módonként már be van állítva)
 Equalizer	Kiegyenlítő
 Notch	Kiszűrő
-Finds a steady whistle and cuts it, following it as it drifts (an adaptive line enhancer).	Megtalálja a folyamatos sípolást és levágja, követve annak elcsúszását (adaptív vonalerősítő).
-cutting about %.0f Hz	kb. %.0f Hz levágása
 De-emphasis	De-emphasis
 Leave off unless the mode does not de-emphasise by itself (FM broadcast: 50 us Europe, 75 us Americas).	Hagyd kikapcsolva, hacsak a mód maga nem végez de-emphasist (FM-rádió: 50 µs Európa, 75 µs Amerika).
 gain now %+.1f dB (no boost of the noise between transmissions)	erősítés most %+.1f dB (az adások közti zaj nem erősödik)
@@ -7180,7 +7164,6 @@ clarifier %+.0f Hz	finomhangolás %+.0f Hz
 Shifts the whole sound up or down, for a single-sideband station that is a little off tune.	A teljes hangot fel vagy le tolja, egy kissé elhangolt egyoldalsávos állomáshoz.
 CW tone %.0f Hz	CW-hang %.0f Hz
 The pitch of the CW tone you hear. The receiver makes 700 Hz; this moves it.	A hallott CW-hang magassága. A vevő 700 Hz-et állít elő; ez mozgatja.
-Noise reduction (spectral gating) is in Audio cleanup, the button next to this one.	A zajcsökkentés (spektrális kapuzás) a Hangtisztítás alatt van, a mellette lévő gombnál.
 not found: using the default	nem található: az alapértelmezett használata
 Remembered for this mode; used the next time the mode's sound starts. A device that is gone falls back to the default.	Ehhez a módhoz megjegyezve; a mód hangjának következő indításakor használjuk. A már nem létező eszköz az alapértelmezettre vált.
 latency %.0f ms	késleltetés %.0f ms
@@ -7188,7 +7171,6 @@ Sound queued before playback starts. Lower: less delay, but more risk of dropout
 Output rate: the mode's own (48 kHz); the system converts it.	Kimeneti sebesség: a mód saját (48 kHz); a rendszer átalakítja.
 solo	szóló
 Solo: only this receiver's sound plays, the others are muted.	Szóló: csak ennek a vevőnek a hangja szól, a többi el van némítva.
-mute	némítás
 Reset audio to defaults	Hang visszaállítása alapértelmezésre
 CLIP	KLIP
 ADC headroom %.1f dB (target %.0f dB): the robust peak is that far below full scale	ADC-tartalék %.1f dB (cél %.0f dB): a robusztus csúcs ennyivel van a teljes skála alatt
@@ -7992,3 +7974,4 @@ Record on decode	Felvétel dekódoláskor
 Survey	Felmérés
 Schedule	Ütemezés
 Uses	Használja
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Hangbeállítások (Alt+Fel / Alt+Le: hangerő, Alt+M: némítás)

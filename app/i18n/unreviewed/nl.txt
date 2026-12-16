@@ -755,7 +755,6 @@ shortcuts
 Broadcast bands (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.
 step
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.
@@ -2649,7 +2648,6 @@ max (a row a frame)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.
 4.0 General layout
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.
-Output device and levels: the speaker settings button above
 Bookmarks
 Signals
 MORE  receiver details, history, memories, second mode
@@ -2711,3 +2709,4 @@ Record on decode
 Survey
 Schedule
 Uses
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)

@@ -136,7 +136,6 @@ now	现在
 Listen	收听
 Mute	静音
 Unmute	取消静音
-Volume (shared with the other modes)	音量（与其他模式共用）
 Light (dark on white)	浅色（白底深色）
 Sidebar	侧边栏
 Scope	示波器
@@ -1218,10 +1217,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	版本列表来自镜像，且无法连接 GitHub 确认校验和：只有镜像为此安装包担保。未经您确认不会安装任何内容。
 I understand, download it anyway	我已了解，仍然下载
 The list came through the mirror; the checksum was confirmed by GitHub.	列表来自镜像；校验和已由 GitHub 确认。
-Noise remover (neural)##gennr	降噪（神经网络）##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	净化音频与原声的混合：向右去除更多噪声，向左保留更多原声。会增加约 20 毫秒延迟。
-Speech only; do not use on music or data modes.	仅用于语音；请勿用于音乐或数据模式。
-Noise remover (neural)##airnr	降噪（神经网络）##airnr
 Photo / info	照片 / 信息
 No identifier to look up	没有可查询的标识符
 Opens %s in your browser (nothing is loaded until you click)	在浏览器中打开 %s（点击前不会加载任何内容）
@@ -1503,7 +1498,6 @@ Back to built-in	恢复内置表
 Using the built-in table again.	已重新使用内置表。
 Hold	保持
 Stay on the channel the scan stopped on, also after it has gone quiet.	停留在扫描停下的频道，即使它已安静下来。
-Noise remover (neural)	降噪（神经网络）
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d / %zu 个频道在电台当前覆盖范围之外。请调谐到一段采集：
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	%zu 个频道都不在电台当前覆盖范围内。请调谐到一段采集：
 On air: %s	正在通话：%s
@@ -2487,7 +2481,6 @@ NFM / VHF / UHF	NFM / VHF / UHF
 WFM broadcast	WFM 广播
 SSB / HF	SSB / HF
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	音频清理：降噪、陷波、电平均衡 ...
 Audio cleanup	音频清理
 Basic	基本
 Settings for	设置对象
@@ -2810,7 +2803,6 @@ Ping	回波
 with interference bursts	含干扰脉冲
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	测试信号为偏离中心 420 Hz 的信标，附模拟流星回波：若干短的欠密型和几个长的过密型。
 Beacon echoes, 143.050 MHz	信标回波，143.050 MHz
-Voice inversion: undo a simple voice scrambler	语音倒频：还原简单的语音扰频
 Voice inversion	语音倒频
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	频率倒置只是把声音的频谱镜像翻转，并不是加密。在许多国家，收听私人通信可能是违法的。你需要对自己收听的内容以及遵守当地法律负责。加密的通信绝不会被处理。
 I understand and accept	我已了解并接受
@@ -5040,7 +5032,6 @@ Audio recording writes to the file only while there is sound, like a squelch: th
 Audio track n uses the audio PID + n, up to	音轨 n 使用音频 PID + n，最多
 Audio tracks	音轨
 Audio##tvaudio	音频##tvaudio
-Audio: squelch, filters, EQ, notch, AGC, output ...  (Alt+Up / Alt+Down: volume, Alt+M: mute)	音频：静噪、滤波器、均衡器、陷波、AGC、输出 ...  (Alt+Up / Alt+Down：音量，Alt+M：静音)
 Austria	奥地利
 Authentication	认证
 Auto (from the band)	自动（按频段）
@@ -6040,7 +6031,6 @@ Find every station in the capture	查找采集带宽内所有电台
 Find pagers	查找寻呼机
 Find sound devices	查找声音设备
 Find the delay and frequency offset between the two radios again (after moving an antenna or a cable).	重新测定两台电台间的延迟和频偏（移动天线或电缆之后）。
-Finds a steady whistle and cuts it, following it as it drifts (an adaptive line enhancer).	查找持续啸叫并将其切除，随其漂移跟踪（自适应线谱增强器）。
 Finds coordinates (decimal, degrees and minutes, UTM, MGRS) and place names from pager_places.csv (name,lat,lon per line) in the data folder, names the parts each address always sends, and groups pages of several addresses about one event. All of it stays on this computer.	从数据文件夹中的 pager_places.csv（每行 name,lat,lon）查找坐标（十进制、度分、UTM、MGRS）和地名，命名各地址固定发送的部分，并将多个地址关于同一事件的寻呼归组。全部只留在本机。
 Finds every LoRa signal in the whole capture at once, whatever its spreading factor, bandwidth or sync word, and says which network it looks like (Meshtastic preset, LoRaWAN plan, LoRa APRS, MeshCore, private). Nothing has to be set first.	一次找出整个采集带宽内的所有 LoRa 信号，不论扩频因子、带宽或同步字，并指出看起来属于哪个网络（Meshtastic 预设、LoRaWAN 频率计划、LoRa APRS、MeshCore、私有）。无需先做任何设置。
 Finds other OnAir SDR programs on this local network and lists what they are doing. Off until you switch it on. Stays on this network (nothing goes to the internet) and sends no IQ and no audio. Controlling another node needs a one-time pairing; transmit and the voice keys can never be reached.	在本地网络上查找其他 OnAir SDR 程序并列出它们正在做什么。默认关闭。只在本网络内（不发送任何内容到互联网），不发送 IQ 和音频。控制其他节点需要一次性配对；发射和语音密钥永远无法被触及。
@@ -6992,7 +6982,6 @@ Multiplex power %+.1f dBr so far (BS.412 needs 60 s)	目前复用功率 %+.1f dB
 Multiplier	倍乘
 Music	音乐
 Music and news from local stations.	本地电台的音乐和新闻。
-Mute##tvmute	静音##tvmute
 Mux rate used	所用复用码率
 My CQ zone	我的 CQ 分区
 My ITU zone	我的 ITU 分区
@@ -7222,7 +7211,6 @@ Noise	噪声
 Noise floor %.1f dBFS per bin, %.1f dB over the ADC's own noise; channel SNR %.1f dB	噪声底每频点 %.1f dBFS，高出 ADC 本底噪声 %.1f dB；信道 SNR %.1f dB
 Noise only	仅噪声
 Noise power, one value per minute	噪声功率，每分钟一个值
-Noise reduction (spectral gating) is in Audio cleanup, the button next to this one.	降噪（频谱门限）在音频清理中，即此按钮旁的按钮。
 Noise, SNR and frequency offsets here are for the receiver's test signal: the transmitter always sends the clean signal.	此处的噪声、SNR 和频偏用于接收机的测试信号：发射机始终发送干净信号。
 Noise: auto	降噪：自动
 Noise: gentle	降噪：轻
@@ -7271,7 +7259,6 @@ Nothing in this period yet.	此时段尚无内容。
 Nothing is docked. Drag a window by its title onto a target here, or bring the panels back: View > Docking > Panels.	没有停靠的窗口。按标题将窗口拖到此处目标上，或恢复面板：视图 > 停靠 > 面板。
 Nothing is sent unless this is armed. Without a licence or outside the amateur bands OnAir SDR warns you and still sends: you are responsible.	未预备前不会发送任何内容。未设执照或在业余频段之外，OnAir SDR 会警告但仍会发送：你须自行负责。
 Nothing is sent unless this is armed. Without a licence, outside the amateur bands or outside your country's plan OnAir SDR warns you and still sends: you are responsible. Disarmed again when you halt or the watchdog fires.	未预备前不会发送任何内容。无执照、在业余频段之外或在你国家的规划之外时，OnAir SDR 会警告但仍会发送：你须自行负责。停止或看门狗触发时会自动解除预备。
-Nothing is written to the recording while the squelch holds the sound off.	静噪关闭声音期间不向录音写入任何内容。
 Nothing matches	无匹配项
 Nothing matches. Try another word, e.g. colour, update, audio.	无匹配项。换个词试试，如 colour、update、audio。
 Nothing measured yet: leave ALE running on a few channels (soundings come every half hour or so).	尚无测量：让 ALE 在几个信道上运行（探测约每半小时一次）。
@@ -7459,7 +7446,6 @@ Other systems too	其他系统也
 Other…	其他…
 Out-landings	场外降落
 Out-of-band mask	带外模板
-Output device and levels: the speaker settings button above	输出设备和电平：上方的扬声器设置按钮
 Output power	输出功率
 Output power at the gain settings (measured with Carrier tune)	当前增益设置下的输出功率（用载波调谐测量）
 Output rate: the mode's own (48 kHz); the system converts it.	输出采样率：用模式自身值（48 kHz）；由系统转换。
@@ -7840,12 +7826,10 @@ Recent alerts	最近的提醒
 Recent voice clips	最近的语音片段
 Reception map (paths coloured by SNR red to green, shaded: night, orange line: terminator, yellow dot: sub-solar point)	接收地图（路径按 SNR 由红到绿着色，阴影：夜间，橙线：晨昏线，黄点：日下点）
 Recognises a regular 100 / 120 Hz impulse train (lamp dimmers, chargers, power lines) and leaves it out of the count.	识别规则的 100 / 120 Hz 脉冲串（调光器、充电器、电力线），并将其排除在计数之外。
-Record audio (WAV)	录制音频 (WAV)
 Record each call##t1_rec	录制每次呼叫##t1_rec
 Record every new conversation automatically	自动录制每个新会话
 Record everything unencrypted in this mode	录制此模式下所有未加密内容
 Record rules	录制规则
-Record the radio's raw samples (IQ) to a file, in the format chosen under Record IQ in the side panel	录制电台的原始采样 (IQ) 到文件，格式在侧面板“录制 IQ”下选择
 Record this	录制此项
 Record this carrier's IQ (WAV, 4 samples per channel step) to the carriers folder	将此载波的 IQ（WAV，每信道步进 4 个采样）录制到 carriers 文件夹
 Record this conversation's audio to a WAV file with a JSON note in the data folder (off by default)	将此会话的音频录制为 WAV 文件，并在数据文件夹中附带 JSON 备注（默认关闭）
@@ -7856,7 +7840,6 @@ Recording (the file of the Recording tab)	录音（“录音”标签页中的�
 Recording and files	录音与文件
 Recording is not possible at this sample rate and channel width.	此采样率和信道宽度下无法录制。
 Recording the drift: %zu points	正在记录漂移：%zu 个点
-Recording the radio's raw samples: click to stop	正在录制电台原始采样：点击停止
 Recording:	正在录制：
 Recordings	录音
 Recordings folder	录音文件夹
@@ -9300,7 +9283,6 @@ Voice noise remover (neural)	语音降噪器（神经网络）
 Voice slots (calls at once)##t1_slots	语音时隙（同时呼叫数）##t1_slots
 Voice, channels 1-88	语音，信道 1-88
 Voices	语音声线
-Volume##tvvol	音量##tvvol
 Vote	投票
 W worked, C confirmed (QSL card or LoTW). Mark a QSL in the log with a right click on the QSO.	W 已通联，C 已确认（QSL 卡或 LoTW）。右键单击 QSO 可在日志中标记 QSL。
 WAAS, EGNOS, MSAS, GAGAN, 1575 MHz	WAAS、EGNOS、MSAS、GAGAN，1575 MHz
@@ -9735,7 +9717,6 @@ course (deg)	航向 (deg)
 crosses: ideal points, dots: symbols after carrier recovery	十字：理想点，圆点：载波恢复后的符号
 current	当前
 cut off	被截断
-cutting about %.0f Hz	切除约 %.0f Hz
 dBm = dBFS +	dBm = dBFS +
 daily average	日均值
 dark ship: silent for (minutes)	隐匿船舶：静默超过（分钟）
@@ -10019,7 +10000,6 @@ motion	运动
 much louder than aircraft at that range	比该距离的飞机强得多
 much weaker than aircraft at that range	比该距离的飞机弱得多
 music	音乐
-mute	静音
 my own ship is moving	本船正在移动
 n=name, m=modulation (OOK_PWM, OOK_PPM, OOK_PCM, OOK_MC_ZEROBIT, OOK_DMC, FSK_PCM, FSK_PWM, FSK_MC_ZEROBIT), s=short and l=long width in microseconds, r=reset gap, g=gap limit, t=tolerance; options bits>=N, rows>=N, repeats>=N, invert, reflect, match={N}hex, get=@0:{8}:id ... A saved decoder reports its rows as a sensor with the name you gave. Same syntax as rtl_433 -X.	n=名称，m=调制 (OOK_PWM, OOK_PPM, OOK_PCM, OOK_MC_ZEROBIT, OOK_DMC, FSK_PCM, FSK_PWM, FSK_MC_ZEROBIT)，s=短、l=长脉宽（微秒），r=复位间隙，g=间隙上限，t=容差；选项 bits>=N, rows>=N, repeats>=N, invert, reflect, match={N}hex, get=@0:{8}:id ... 保存的解码器将其行作为传感器上报，名称为您所设。语法与 rtl_433 -X 相同。
 nRF24 / ESP32 radio	nRF24 / ESP32 电台
@@ -10191,7 +10171,6 @@ on the map	在地图上
 one cell (wide capture from 4 Msps)	单小区（4 Msps 起宽带采集）
 one frame per message	每条消息一帧
 only	仅
-only while the squelch is open	仅静噪打开时
 opacity %.2f	不透明度 %.2f
 open  (measure %.0f)	打开  (测量值 %.0f)
 opens at %.0f dB over the noise	高于噪声 %.0f dB 时打开
@@ -11207,7 +11186,6 @@ Band: a press tunes the last frequency you had there, with its demodulator (Page
 Exchange the A and B frequencies	交换 A 和 B 频率
 Make priority	设为优先
 Marks this memory as the priority channel (one at a time): it is looked at every few seconds while the scan runs.	将此存储设为优先频道（同一时间只有一个）：扫描运行时每隔几秒检查一次。
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	录制：单击录制音频，Shift+单击录制电台信号（IQ）。按 R 也会录制音频。
 Resume delay: how long after the squelch closes the scan stays before moving on.	恢复延迟：静噪关闭后，扫描停留多久再继续。
 Scan this band	扫描此波段
 Skips this frequency from now on (a memory keeps the lockout) and moves on.	从现在起跳过此频率（存储项会保留锁定）并继续。
@@ -12485,3 +12463,4 @@ Open in another mode	以其他模式打开
 Record on decode	解码时录制
 Survey	勘测
 Uses	使用
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	声音设置(Alt+上 / Alt+下:音量,Alt+M:静音)

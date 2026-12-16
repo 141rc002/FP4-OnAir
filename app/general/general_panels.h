@@ -14,7 +14,6 @@ void generalScreen(App& a, float bodyH, ImVec2 disp);   // general_screen.cpp: t
 
 // general_ui.cpp: the sidebar sections (one narrow column)
 void generalSideRadio(App& a);       // the demodulator grid, Auto, the bandwidth, the squelch, AGC / gain, de-emphasis, CW pitch, AM, blanker
-void generalSideAudio(App& a);       // audio filters and the noise remover (the screen draws the volume above)
 void generalSideRecording(App& a);
 void generalSideBookmarks(App& a);   // memories, frequencies, the ham voice segments, the broadcast bands
 void generalSideSignals(App& a);     // "What is this signal?" and the signals spotted automatically
@@ -23,7 +22,6 @@ void generalBar(App& a);             // the thin bar over the spectrum: bandwidt
 float generalDemodChip(App& a);      // the demodulator as a small button (the top bar, next to the frequency): a click opens the same choices; its right edge
 void generalShortcuts(App& a);       // Alt + a letter picks a demodulator (docs/GENERAL-4.0.md); called once a frame by the screen
 void generalBandRow(App& a);         // the band buttons above the plots (general_bands.h)
-void generalRecordButton(App& a);    // the round record button of the top bar: audio on a click, IQ on Shift+click
 extern void (*generalScanHook)(App&);       // the / key: set by the scan; null does nothing
 extern void (*generalLockoutHook)(App&);    // the L key
 extern void (*generalBookmarkHook)(App&);   // the B key: set by the bookmarks (memoryStoreQuick)

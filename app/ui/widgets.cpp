@@ -598,21 +598,5 @@ bool listenControls(App& a, bool& on, const char* prefKey, const char* id, const
     const bool changed = ImGui::Checkbox(lbl, &on);
     if (changed) plat::prefs().setB(prefKey, on);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip);
-    if (!on) return changed;
-    flowNext(6 * gUi);
-    ImGui::PushID(id);
-    if (iconFlat(a.muted ? Ic::Mute : Ic::Speaker, tr(a.muted ? "Unmute" : "Mute"))) a.muted = !a.muted;
-    ImGui::SameLine(0, 4 * gUi);
-    ImGui::SetNextItemWidth(90 * gUi);
-    float vol = a.volume * 100.f;
-    if (ImGui::SliderFloat("##vol", &vol, 0, 100, "%.0f %%")) a.volume = vol / 100.f;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Volume (shared with the other modes)"));
-    ImGui::SameLine(0, 4 * gUi);
-    audioControlButton(a);
-    ImGui::SameLine(0, 4 * gUi);
-    audioCleanupButton(a);
-    ImGui::SameLine(0, 4 * gUi);
-    voiceInversionButton(a);
-    ImGui::PopID();
     return changed;
 }

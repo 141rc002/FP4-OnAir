@@ -453,11 +453,6 @@ void playerTab(App& a) {
     flowNext();
     tvPlaybackRow(a);   // transport: Pause, the live bar, Jump to live, the buffer size
     flowBreak();
-    ImGui::SetNextItemWidth(std::min(160.f * gUi, std::max(60.f * gUi, ImGui::GetContentRegionAvail().x * 0.5f)));
-    if (ImGui::SliderFloat(tr("Volume##tvvol"), &a.volume, 0, 1, "%.2f")) pl.setVolume(a.volume);
-    flowNext();
-    if (ImGui::Checkbox(tr("Mute##tvmute"), &a.muted)) pl.setMuted(a.muted);
-    flowNext();
     ImGui::Checkbox(tr("Pop out##tvpop"), &a.popOut);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Show the video in a window of its own (double-click it for full screen, Esc to leave)"));
     flowNext();
@@ -797,10 +792,6 @@ void rightPanel(App& a) {
             { bool on = a.engine.player().hardwareDecode(); if (ImGui::Checkbox(tr("hardware video decoding"), &on)) { a.engine.player().setHardwareDecode(on); plat::prefs().setB("hwVideo", on); plat::prefs().flush(); }
               if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Use the graphics chip to decode the video. It saves processor time for the receiver.\nSwitch it off if the picture shows green or garbled patches (a graphics driver problem).")); }
 #endif
-            ImGui::TableNextRow(); ImGui::TableNextColumn(); iconInline(a.muted ? Ic::Mute : Ic::Speaker, iconDim(), 0.9f); ImGui::SameLine(0, 5 * gUi); ImGui::TextDisabled(tr("Volume")); ImGui::TableNextColumn();
-            ImGui::SetNextItemWidth(-1);
-            float vol = a.volume * 100.f;
-            if (ImGui::SliderFloat("##vol", &vol, 0, 100, "%.0f %%")) { a.volume = vol / 100.f; a.engine.player().setVolume(a.volume); }
             ImGui::EndTable();
         }
         // a picture or sound OnAir's FFmpeg cannot decode (AVS+, AVS2, AVS3, DRA): why, and the codec note (docs/CODECS.md)

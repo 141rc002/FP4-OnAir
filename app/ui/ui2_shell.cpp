@@ -460,9 +460,9 @@ void statusLine(App& a) {
         segs.push_back({w, prio, true});
     }
     const std::string clock = clockText((int64_t)std::time(nullptr)) + " " + dect2::timefmt::headZone();
-    const float muteW = ImGui::GetFrameHeight(), clockW = textW(clock, mono);
+    const float clockW = textW(clock, mono);
     const bool showClock = R - o.x > 520 * gUi;
-    const float rightW = muteW + pad + (showClock ? clockW + divW : 0.f);
+    const float rightW = showClock ? clockW + divW : 0.f;
     statusstrip::fit(segs, R - o.x - rightW, divW);
     float x = o.x;
     bool firstSeg = true;
@@ -519,7 +519,7 @@ void statusLine(App& a) {
         }
         x += w;
     }
-    // the right side: the "too slow" fix, the last log line (as much as fits), the clock, the mute button at the edge
+    // the right side: the "too slow" fix, the last log line (as much as fits), the clock at the edge
     const float rightX = R - rightW;
     ImGui::SetCursorScreenPos(ImVec2(x + pad, ty));
     if (cpuReliefStrip(a, rightX)) x = ImGui::GetItemRectMax().x;
@@ -539,12 +539,6 @@ void statusLine(App& a) {
         ImGui::InvisibleButton("##clock", ImVec2(clockW + pad, rowH));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The time, as set in Settings > Time display"));
         put(rightX + divW - pad + pad * 0.5f, mono, u32(T.dim), clock);
-    }
-    // the mute button at the right edge (the same click as the volume control)
-    ImGui::SetCursorScreenPos(ImVec2(R - muteW, o.y));
-    if (iconFlat(a.muted ? Ic::Mute : Ic::Speaker, tr(a.muted ? "Unmute" : "Mute"))) {
-        a.muted = !a.muted;
-        a.engine.player().setMuted(a.muted); a.engine.dabAudio().setMuted(a.muted);
     }
 }
 
@@ -1003,9 +997,9 @@ float menuBar(App& a) {
 }
 
 // 4.0: the space between the mode's summary and the level meter, which stood empty. The things wanted all the time, as flat segments in the
-// style of the status bar (muted label, monospaced value, thin rules), right-aligned against the meter: IQ record with its time and size, the
+// style of the status bar (muted label, monospaced value, thin rules), right-aligned against the meter: the
 // memories (quick tune), the offset of the listening frequency from the radio's centre, the mode's bandwidth. A narrow window drops them from
-// the right by priority (statusstrip::fit), record last. The same controls stay where they were (Record IQ in the side panel, the Memory menu).
+// the right by priority (statusstrip::fit).
 static void quickStrip(App& a, float x0, float x1, float y, float h) {
     if (x1 - x0 < 60 * gUi) return;
     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -1017,15 +1011,13 @@ static void quickStrip(App& a, float x0, float x1, float y, float h) {
     snprintf(off, sizeof off, "%+.3f kHz", std::fabs(offKhz) < 0.0005 ? 0.0 : offKhz);
     const double bwMhz = a.tune.bandwidthMhz;
     if (bwMhz > 0 && bwMhz < 1) snprintf(bwv, sizeof bwv, "%.1f kHz", bwMhz * 1e3); else snprintf(bwv, sizeof bwv, "%.3f MHz", bwMhz);
-    const RecordingStats rs = a.engine.recordingStats();
-    enum { QRec, QMem, QOff, QBw };
+    enum { QMem, QOff, QBw };
     struct Q { int k; std::string label, value; };
-    const Q items[4] = {{QRec, "", ""}, {QMem, "", tr("Memory")}, {QOff, tr("offset"), off}, {QBw, tr("bw"), bwv}};
+    const Q items[3] = {{QMem, "", tr("Memory")}, {QOff, tr("offset"), off}, {QBw, tr("bw"), bwv}};
     std::vector<statusstrip::Seg> segs;
     for (const Q& q : items) {
         float w = 0; int prio = 1;
-        if (q.k == QRec) { w = 12 * gUi + ImGui::CalcTextSize(rs.active ? "00:00  000.0 MB" : tr("rec")).x + 8 * gUi; prio = 1; }
-        else if (q.k == QMem) { w = ImGui::CalcTextSize(q.value.c_str()).x + 2 * ImGui::GetStyle().FramePadding.x; prio = 2; }
+        if (q.k == QMem) { w = ImGui::CalcTextSize(q.value.c_str()).x + 2 * ImGui::GetStyle().FramePadding.x; prio = 2; }
         else { w = textW(q.label, nullptr) + 5 * gUi + textW(q.value, mono); prio = q.k == QOff ? 3 : 4; }
         segs.push_back({w, prio, true});
     }
@@ -1036,14 +1028,13 @@ static void quickStrip(App& a, float x0, float x1, float y, float h) {
     float x = x1 - used;
     dl->AddLine(ImVec2(x - pad - 1, y + 4 * gUi), ImVec2(x - pad - 1, y + h - 6 * gUi), IM_COL32(255, 255, 255, 28));   // the same rule as between the top bar's groups
     bool first = true;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
         if (!segs[(size_t)i].on) continue;
         if (!first) { dl->AddLine(ImVec2(x + pad + 0.5f, by + 3 * gUi), ImVec2(x + pad + 0.5f, by + fh - 3 * gUi), u32(T.edge)); x += divW; }
         first = false;
         const Q& q = items[i];
         ImGui::SetCursorScreenPos(ImVec2(x, by));
-        if (q.k == QRec) recordCompact(a);
-        else if (q.k == QMem) {
+        if (q.k == QMem) {
             ImGui::SetCursorScreenPos(ImVec2(x, ty));   // a small button: no vertical frame padding, so on the text line
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
             ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.f);
@@ -1113,12 +1104,7 @@ void topBar(App& a, ImVec2 disp) {
         if (!simpleMenus()) quickStrip(a, sumX + modesW + std::min(summaryWidth(a), sumMax) + 24 * gUi, (mw > 0 ? meterX : o.x + W - vw) - 18 * gUi, o.y, 40 * gUi);
         if (mw > 0) levelMeter(a, meterX, o.y, mw);
         ImGui::SetCursorScreenPos(ImVec2(o.x + W - vw + 4 * gUi, o.y + 8 * gUi));
-        if (isGeneralFamily(a.family)) {   // 4.9: the round record button right of the volume
-            const float rw = 64 * gUi;
-            volumeControl(a, vw - rw);
-            ImGui::SameLine(0, 6 * gUi);
-            generalRecordButton(a);
-        } else volumeControl(a, vw);
+        volumeControl(a, vw);   // mute, volume, the sound settings, record
     }
     ImGui::EndChild();
     ImGui::PopStyleColor();

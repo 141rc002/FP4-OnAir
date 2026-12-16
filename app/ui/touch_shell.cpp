@@ -135,6 +135,8 @@ void volumeSheet(App& a) {
     ImGui::SetNextItemWidth(-1);
     if (ImGui::SliderInt("##tvol", &pct, 0, 200, "%d%%")) a.volume = pct / 100.f;
     ImGui::Checkbox(tr("Mute"), &a.muted);
+    ImGui::SameLine(0, 16 * gUi);
+    audioControlButton(a);   // the sound settings
     endSheet();
 }
 
@@ -151,11 +153,11 @@ void tunerSheet(App& a) {
 
 void moreSheet(App& a) {
     if (gOpenMore) { ImGui::OpenPopup("tsheet_full_more"); gOpenMore = false; }
-    if (!beginSheet("more", gMorePage == 0 ? tr("More") : gMorePage == 1 ? tr("Status") : gMorePage == 2 ? tr("List") : tr("Analysis"), true)) return;
+    if (!beginSheet("more", gMorePage == 0 ? tr("More") : gMorePage == 1 ? tr("Status") : gMorePage == 2 ? tr("List") : gMorePage == 3 ? tr("Analysis") : tr("Record"), true)) return;
     if (gMorePage == 0) {
         const float w = ImGui::GetContentRegionAvail().x;
-        const char* names[3] = {tr("Status"), tr("List"), tr("Analysis")};
-        for (int i = 0; i < 3; i++) if (bigButton(names[i], ImVec2(w, target() * 1.3f))) gMorePage = i + 1;
+        const char* names[4] = {tr("Status"), tr("List"), tr("Analysis"), tr("Record")};
+        for (int i = 0; i < 4; i++) if (bigButton(names[i], ImVec2(w, target() * 1.3f))) gMorePage = i + 1;
         if (gL.secondaryInMore) {   // narrow (#139): the secondary controls of the dock
             if (bigButton(tr("Gain"), ImVec2(w, target() * 1.3f))) { closeSheet(); gOpenGain = true; }
             if (bigButton(tr("Volume"), ImVec2(w, target() * 1.3f))) { closeSheet(); gOpenVol = true; }
@@ -174,7 +176,8 @@ void moreSheet(App& a) {
         ImGui::BeginChild("##tmore", ImVec2(0, 0), 0);
         if (gMorePage == 1) statusBar(a);
         else if (gMorePage == 2) rightPanel(a);
-        else constellationsTab(a);
+        else if (gMorePage == 3) constellationsTab(a);
+        else recordGroupUi(a);
         ImGui::EndChild();
     }
     endSheet();
@@ -184,7 +187,7 @@ void moreSheet(App& a) {
 
 void shell(App& a, ImVec2 disp) {
     frame();
-    if (!gDevDone && !gDevOpen.empty() && ImGui::GetFrameCount() > 60) {   // --touchsheet gain | vol | tuner | more | more1 | more2 | more3
+    if (!gDevDone && !gDevOpen.empty() && ImGui::GetFrameCount() > 60) {   // --touchsheet gain | vol | tuner | more | more1 | more2 | more3 | more4
         gDevDone = true;
         gOpenGain = gDevOpen == "gain"; gOpenVol = gDevOpen == "vol"; gOpenTuner = gDevOpen == "tuner";
         if (gDevOpen.rfind("more", 0) == 0) { gOpenMore = true; gMorePage = gDevOpen.size() > 4 ? gDevOpen[4] - '0' : 0; }

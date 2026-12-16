@@ -129,7 +129,6 @@ now	teraz
 Listen	Słuchaj
 Mute	Wycisz
 Unmute	Włącz dźwięk
-Volume (shared with the other modes)	Głośność (wspólna dla wszystkich trybów)
 #  the new interface: menus and layout
 Light (dark on white)	Jasny (ciemny tekst na białym)
 Sidebar	Panel boczny
@@ -1225,10 +1224,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	Lista wersji przyszła przez serwer lustrzany, a GitHub był niedostępny, by potwierdzić sumę kontrolną: za ten pakiet ręczy tylko serwer lustrzany. Nic nie zostanie zainstalowane bez Twojego potwierdzenia.
 I understand, download it anyway	Rozumiem, pobierz mimo to
 The list came through the mirror; the checksum was confirmed by GitHub.	Lista przyszła przez serwer lustrzany; sumę kontrolną potwierdził GitHub.
-Noise remover (neural)##gennr	Usuwanie szumu (neuronowe)##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	Mieszanka dźwięku oczyszczonego i oryginalnego: w prawo usuwa więcej szumu, w lewo zostaje więcej oryginału. Dodaje około 20 ms opóźnienia.
-Speech only; do not use on music or data modes.	Tylko mowa; nie używaj przy muzyce ani trybach danych.
-Noise remover (neural)##airnr	Usuwanie szumu (neuronowe)##airnr
 Photo / info	Zdjęcie / informacje
 No identifier to look up	Brak identyfikatora do wyszukania
 Opens %s in your browser (nothing is loaded until you click)	Otwiera %s w przeglądarce (nic nie jest ładowane, dopóki nie klikniesz)
@@ -1517,7 +1512,6 @@ Back to built-in	Wróć do wbudowanej
 Using the built-in table again.	Znów używana jest wbudowana tabela.
 Hold	Zatrzymaj
 Stay on the channel the scan stopped on, also after it has gone quiet.	Zostaje na kanale, na którym zatrzymało się skanowanie, także gdy ucichnie.
-Noise remover (neural)	Usuwanie szumów (neuronowe)
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d z %zu kanałów jest poza tym, co radio teraz obejmuje. Dostrój do przechwycenia:
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	Żaden z %zu kanałów nie mieści się w tym, co radio teraz obejmuje. Dostrój do przechwycenia:
 On air: %s	Na antenie: %s
@@ -2516,7 +2510,6 @@ NFM / VHF / UHF	NFM / VHF / UHF
 WFM broadcast	WFM radiofonia
 SSB / HF	SSB / HF
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	Czyszczenie dźwięku: redukcja szumu, filtr notch, wyrównywanie ...
 Audio cleanup	Czyszczenie dźwięku
 Basic	Podstawowy
 Settings for	Ustawienia dla
@@ -2846,7 +2839,6 @@ Ping	Ping
 with interference bursts	z impulsami zakłóceń
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	Sygnał testowy to nadajnik 420 Hz od środka z symulowanymi echami meteorów: krótkimi podgęstymi i kilkoma długimi nadgęstymi.
 Beacon echoes, 143.050 MHz	Echa nadajnika, 143,050 MHz
-Voice inversion: undo a simple voice scrambler	Inwersja głosu: cofnięcie prostego zniekształcenia mowy
 Voice inversion	Inwersja głosu
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	Inwersja częstotliwości tylko odbija dźwięk głosu; to nie jest szyfrowanie. W wielu krajach podsłuchiwanie prywatnych rozmów może być nielegalne. Odpowiadasz za to, czego słuchasz, i za przestrzeganie prawa w miejscu, w którym jesteś. Ruch szyfrowany nigdy nie jest dotykany.
 I understand and accept	Rozumiem i akceptuję
@@ -3746,7 +3738,6 @@ shortcuts	skróty
 Broadcast bands (AM)	Pasma nadawcze (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)	Demodulator i filtr: kliknij, aby je zmienić (także w pasku bocznym; prawy przycisk na pasku VFO)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)	Pasmo: naciśnięcie stroi ostatnią częstotliwość z tym demodulatorem (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	Nagraj: kliknij dla audio, Shift+kliknij dla sygnału radia (IQ). R też nagrywa audio.
 step	krok
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.	Strój na zapisaną częstotliwość A (pusta, dopóki nie zapiszesz). Shift+kliknięcie zapisuje częstotliwość VFO w A.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.	Strój na zapisaną częstotliwość B (pusta, dopóki nie zapiszesz). Shift+kliknięcie zapisuje częstotliwość VFO w B.
@@ -5763,7 +5754,6 @@ max (a row a frame)	maks. (wiersz na klatkę)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Szybkość wodospadu. Wolniejsze wiersze dłużej zostają na obrazie; przycisk w rogu Wodospadu ma wszystkie szybkości, szczegóły i eksport.
 4.0 General layout	Układ 4.0
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Wyłączone: odbiornik Ogólny wraca do układu 3.9 (karta Słuchaj). Ten sam przełącznik jest na jego karcie Słuchaj.
-Output device and levels: the speaker settings button above	Wyjście audio i poziomy: przycisk ustawień głośników powyżej
 Bookmarks	Zakładki
 Signals	Sygnały
 MORE  receiver details, history, memories, second mode	WIĘCEJ  szczegóły odbiornika, historia, pamięci, drugi tryb
@@ -6004,3 +5994,4 @@ Record on decode	Nagrywaj po zdekodowaniu
 Survey	Przegląd
 Schedule	Harmonogram
 Uses	Używa
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Ustawienia dźwięku (Alt+Góra / Alt+Dół: głośność, Alt+M: wycisz)

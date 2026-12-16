@@ -739,7 +739,6 @@ shortcuts
 Broadcast bands (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.
 step
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.
@@ -1678,8 +1677,6 @@ Play the tuned channel through the speakers in any mode, to recognise a signal: 
 Outputs...
 Where "Hear this channel" plays: the output device, a second output (for example a virtual audio cable for fldigi or WSJT-X) and a local network stream
 rec
-Recording the radio's raw samples: click to stop
-Record the radio's raw samples (IQ) to a file, in the format chosen under Record IQ in the side panel
 Chart
 Photo
 Colour SSTV
@@ -2020,3 +2017,4 @@ Open in another mode
 Record on decode
 Survey
 Uses
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)

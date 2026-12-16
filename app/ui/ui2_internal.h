@@ -51,7 +51,7 @@ float freqDigitsFor(App& a, double& mhz, const std::function<void(double)>& tune
 bool runButton(bool running, float size, const char* tip = nullptr);
 bool section(const char* title, bool openByDefault = true);
 void levelMeter(App& a, float x, float y, float w);
-void volumeControl(App& a, float w);
+void volumeControl(App& a, float w, bool record = true);   // mute, volume, the sound settings and the record button
 bool splitter(const char* id, bool vertical, float thick, float len, float& val, float curPx, float minPx, float maxPx, float sign, App& a);
 float clampPx(float v, float lo, float hi);
 void beginTile(const char* id, const char* title, ImVec2 size);

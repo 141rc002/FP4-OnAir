@@ -527,6 +527,7 @@ struct App {
     bool monOn = false; int monDemod = 4; float monVol = 1.f; int monLatency = 100; bool monYield = true;   // demod 4 = Auto (USB below 30 MHz, NFM above)
     std::string monDev, monDev2; bool monOut2 = false; float monVol2 = 1.f; double monOffset = 0;
     bool monNet = false; int monPort = 7355; bool monBindAll = false, monWav = true;
+    std::string monKey;                 // the monitor settings last handed to the engine
     bool audioRecWasActive = false; int audioRecMode = 0; double audioRecFreq = 0; std::string audioRecDonePath;
     int recFormat = 0;                  // IQ recording format: 0 = 8-bit, 1 = float, 2 = X-Midas BLUE .tmp with float samples, 3 = 16-bit (pref "recFormat")
     int tvBufMb = 256;                  // TV live buffer for Pause (pref "tvBufMb")
@@ -917,27 +918,32 @@ void lossTooltip(const SampleLoss& l);
 // what it is, how to install it here, where to put it, a link to the full page and "Look again"
 enum class CodecHelp { Codec2, DmrAmbe, Hdc, Dra, AeroAmbe, IridiumAmbe, DstarAmbe, NxdnAmbe, DpmrAmbe, P25Imbe, Avs, DraTv, Ac4, AvsPlus };
 void codecHelpButton(CodecHelp c, const char* label = "?");   // label: the button's text ("?" by default)
-// Audio cleanup (audio_cleanup_ui.cpp): the button next to the volume that opens the pop-up (true when a setting changed), and the per-frame
-// hand-over of the settings of the mode's kind to the cleanup chain
-bool audioCleanupButton(App& a);
+// Audio cleanup (audio_cleanup_ui.cpp): its tab in the sound pop-up (true when a setting changed), and the per-frame hand-over of the settings of
+// the mode's kind to the cleanup chain
+bool audioCleanupBody(App& a);
+bool audioCleanupOn();                                     // the chain is on for the mode
+void audioCleanupNotch(int profile, float hz, float width, bool automatic);   // the manual notch on hz (0: leave it; width < 0: keep) and the auto notch, in the settings of one kind of mode
+void audioCleanupNeural(int profile, float strength);      // the neural voice noise remover on, 0..1 (settings of older versions)
 void audioCleanupTick(App& a);
-void audioCleanupDevOpen(bool advanced);
+void audioCleanupAdvanced(bool on);
 int audioCleanupProfileOf(const App& a);   // the kind of audio of the mode (AudioProfile): 0 data / off, 1 generic, 2 AM, 3 NFM, 4 WFM, 5 SSB, 6 CW, 7 digital voice
-// Audio control (audio_control_ui.cpp, docs/AUDIO.md): the "Audio" button next to the volume opens one pop-up with volume, squelch, filters, EQ, notch,
-// AGC, stereo, clarifier, output device, recorder and the AF spectrum. Settings are kept per mode (prefs "acl.<family>"), including its own volume.
+// Audio control (audio_control_ui.cpp, docs/AUDIO.md): the button next to the volume opens the one sound pop-up: cleanup, squelch, filters, EQ,
+// AGC, stereo, clarifier, voice inversion, "Hear this channel", the output device and the AF spectrum. Settings are kept per mode (prefs "acl.<family>"), including its own volume.
 bool audioControlButton(App& a);
+void audioControlDevOpen(const char* tab);   // dev flags --audioclean [adv] and --voiceinv: the pop-up opens at the start on this tab
 void audioControlTick(App& a);   // every frame: hands the settings of the heard receiver's mode to the audio chain, per-mode volume, keyboard shortcuts
-// Voice inversion (voice_inversion_ui.cpp): the button next to the audio cleanup button (analog voice only), the per-frame hand-over of its settings
-bool voiceInversionButton(App& a);
+// Voice inversion (voice_inversion_ui.cpp): its tab in the sound pop-up (analog voice only), the per-frame hand-over of its settings
+bool voiceInversionOffered(App& a);
+bool voiceInversionOn();
+bool voiceInversionBody(App& a);
 void voiceInversionTick(App& a);
-void voiceInversionDevOpen();   // dev flag --voiceinv: the pop-up opens at the start   // dev flag --audioclean [adv]: the pop-up opens at the start
 #include "keys/keys_ui.h"   // the Voice keys window and the per-call key status (keys_ui.cpp)
 // A new file path in the "audio-streams" folder of the user data folder, without extension: "<stem>_<date>_<time>" (the stem cleaned for a file name)
 std::string streamSavePath(const std::string& stem);
 // "voice: needs mbelib (libmbe.dll, ...)": the exact file names tried, for the status line of the mbelib modes
 const char* codecNeedMbe();
-// "Listen" for a decoder mode that is silent by default (HF digital, PSK, JS8Call): the switch, remembered under prefKey, then the shared
-// mute and volume, in a flow row (widgets.cpp). True when the switch changed.
+// "Listen" for a decoder mode that is silent by default (HF digital, PSK, JS8Call): the switch, remembered under prefKey
+// (widgets.cpp); the volume is in the top bar. True when the switch changed.
 bool listenControls(App& a, bool& on, const char* prefKey, const char* id, const char* tip);
 int hfDemodLoad(const char* prefKey);                                         // the remembered HfDemod choice (default Auto)
 bool hfDemodControl(App& a, int& choice, const char* prefKey, const char* id, bool sidebandOnly = false);   // the ham front end's demodulator combo; saves on change
@@ -994,7 +1000,10 @@ RxWidthSnap rxWidthSnapshot(const App& a);
 bool rxWidthIsCustom(const App& a);          // a custom width or a chosen sample rate is in force for this mode
 void rxWidthReset(App& a);                   // back to the mode's own bandwidth and rate (the custom values stay saved)
 void rxWidthRestore(App& a, const RxWidthSnap& s);   // Undo of "Reset this mode"
-void recordCompact(App& a);                  // panels/diag_ui.cpp: the top bar's flat IQ record control (dot + "rec", or the time and size while recording)
+void recordButton(App& a);                   // panels/diag_ui.cpp: the one record button beside the volume: a click opens what to record, or stops what is recording
+float recordButtonWidth(const App& a);       // its width now (wider while recording: the time is beside it)
+void recordTick(App& a);                     // every frame: ends an audio recording at a retune, notes finished recordings, sets up "Hear this channel"
+void toggleAudioRecording(App& a);           // start or stop a recording of the sound (the record button, the R key of the General receiver)
 void vorUseNavaidFile(const std::string& path);    // vor_ui.cpp: the auto-downloaded navaids.csv becomes the VOR station list unless the user imported one
 void vorSetFixPair(App& a, double mhz1, double mhz2);   // vor_ui.cpp: the two stations of the fix
 bool airbandListenAt(App& a, double lat, double lon, int altFt, std::string& what);   // airband_ui.cpp: E15: the nearest airport's Tower / Approach / Centre for this aircraft
@@ -1505,8 +1514,8 @@ void systemInfoText(std::string& os, std::string& cpu, std::string& gpu);   // d
 void hardwareWindow(App& a);   // panels/hardware_ui.cpp: Help > Hardware
 bool writeZipFile(const std::string& path, const std::vector<std::pair<std::string, std::string>>& files);   // diag_ui.cpp: a zip, entries stored
 void radioMessagesUi(App& a, bool vertical);
-void recordGroupUi(App& a);   // diag_ui.cpp: the Record group of the Source panel (IQ and audio recording); the Workspace Recorder block too
-void listenGroupUi(App& a);   // diag_ui.cpp: the Listen group (the monitor and its output devices); the Workspace Audio output block too
+void recordGroupUi(App& a);   // diag_ui.cpp: what the record button opens (IQ and audio recording); the Workspace Recorder block and the touch More sheet too
+void listenGroupUi(App& a);   // diag_ui.cpp: the Listen tab of the sound pop-up (the monitor and its output devices)
 // radio_ui.cpp: the "Radio settings" of the selected radio (only the ones it has): a collapsible section in a side panel (vertical), a
 // button with a popup in a one-line bar. A change reaches a running radio at once (a retune, or a restart for one that takes effect at open)
 void radioSettingsUi(App& a, bool vertical);

@@ -770,7 +770,6 @@ shortcuts
 Broadcast bands (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.
 step
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.
@@ -3141,9 +3140,6 @@ Type the exact frequency in Hz (20 to 20000).
 Remove CTCSS/DCS tone
 %.0f Hz  (click: put the notch here)
 Stop recording
-Record audio (WAV)
-only while the squelch is open
-Nothing is written to the recording while the squelch holds the sound off.
 Swap L/R
 Left only
 Right only
@@ -3154,7 +3150,6 @@ DCS code
 Flat
 Voice
 Music
-Audio: squelch, filters, EQ, notch, AGC, output ...  (Alt+Up / Alt+Down: volume, Alt+M: mute)
 settings are kept for this mode
 Audio control on
 Switches the whole chain below. Off: the sound is exactly as the mode makes it.
@@ -3173,8 +3168,6 @@ Low-pass
 Audio bandwidth: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (already set for each kind of mode)
 Equalizer
 Notch
-Finds a steady whistle and cuts it, following it as it drifts (an adaptive line enhancer).
-cutting about %.0f Hz
 De-emphasis
 Leave off unless the mode does not de-emphasise by itself (FM broadcast: 50 us Europe, 75 us Americas).
 gain now %+.1f dB (no boost of the noise between transmissions)
@@ -3182,7 +3175,6 @@ clarifier %+.0f Hz
 Shifts the whole sound up or down, for a single-sideband station that is a little off tune.
 CW tone %.0f Hz
 The pitch of the CW tone you hear. The receiver makes 700 Hz; this moves it.
-Noise reduction (spectral gating) is in Audio cleanup, the button next to this one.
 not found: using the default
 Remembered for this mode; used the next time the mode's sound starts. A device that is gone falls back to the default.
 latency %.0f ms
@@ -3190,7 +3182,6 @@ Sound queued before playback starts. Lower: less delay, but more risk of dropout
 Output rate: the mode's own (48 kHz); the system converts it.
 solo
 Solo: only this receiver's sound plays, the others are muted.
-mute
 Reset audio to defaults
 CLIP
 ADC headroom %.1f dB (target %.0f dB): the robust peak is that far below full scale
@@ -3351,8 +3342,6 @@ Hear this channel
 Outputs...
 Where "Hear this channel" plays: the output device, a second output (for example a virtual audio cable for fldigi or WSJT-X) and a local network stream
 rec
-Recording the radio's raw samples: click to stop
-Record the radio's raw samples (IQ) to a file, in the format chosen under Record IQ in the side panel
 Chart
 Photo
 Colour SSTV
@@ -4222,8 +4211,6 @@ this stream
 Pick a service in the list on the right to start playback.
 Stop##tvplay
 Play##tvplay
-Volume##tvvol
-Mute##tvmute
 Pop out##tvpop
 Show the video in a window of its own (double-click it for full screen, Esc to leave)
 On top##tvtop
@@ -5134,3 +5121,4 @@ Open in another mode
 Record on decode
 Survey
 Uses
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)

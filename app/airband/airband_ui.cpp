@@ -35,7 +35,6 @@ struct State {
     bool loaded = false;
     std::vector<dect2::AirbandChannel> chans;
     float squelch = 6, hang = 0.5f;
-    bool nrOn = false; float nrStr = 80;   // neural noise remover
     bool scan = false, hold = false;
     bool autoOn = true, hopOn = true;    // 4.5: open what keys up by itself, hop across the whole band (no list needed)
     bool hopBusy = false; double hopMhz = 0;   // the last move the scanner made by itself: why (busy / next) and where (MHz)
@@ -81,7 +80,6 @@ void save() {
     d.setD("airSquelch", S.squelch); d.setD("airHang", S.hang); d.setB("airScan", S.scan);
     S.defaultList = false;
     d.setB("airHold", S.hold); d.setB("airOnlyActive", S.onlyActive);
-    d.setB("airNr", S.nrOn); d.setD("airNrStr", S.nrStr);
     d.setB("airAuto", S.autoOn); d.setB("airHop", S.hopOn);
     d.setS("airBlack", dect2::airbandBlacklistEncode(S.black));
     d.flush();
@@ -101,7 +99,6 @@ void load(const App& a) {
     }
     S.hold = d.getB("airHold", false); S.onlyActive = d.getB("airOnlyActive", false);
     S.squelch = (float)d.getD("airSquelch", 6); S.hang = (float)d.getD("airHang", 0.5); S.scan = d.getB("airScan", false);
-    S.nrOn = d.getB("airNr", false); S.nrStr = (float)std::clamp(d.getD("airNrStr", 80), 0.0, 100.0);
     S.rec = d.getB("airRecEach", false);
     S.autoOn = d.getB("airAuto", true); S.hopOn = d.getB("airHop", true);
     S.black = dect2::airbandBlacklistDecode(d.getS("airBlack", ""));
@@ -187,16 +184,6 @@ void controls(App& a) {
     ImGui::SetNextItemWidth(110 * gUi);
     ImGui::SliderFloat("##airhang", &S.hang, 0.f, 3.f, "%.1f s");
     if (ImGui::IsItemDeactivatedAfterEdit()) save();
-    flowNext(12 * gUi);
-    if (ImGui::Checkbox(tr("Noise remover (neural)##airnr"), &S.nrOn)) save();
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Speech only; do not use on music or data modes."));
-    if (S.nrOn) {
-        ImGui::SameLine(0, 5 * gUi);
-        ImGui::SetNextItemWidth(90 * gUi);
-        ImGui::SliderFloat("##airnrs", &S.nrStr, 0.f, 100.f, "%.0f%%");
-        if (ImGui::IsItemDeactivatedAfterEdit()) save();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay."));
-    }
     flowNext(12 * gUi);
     if (live(a)) {
         const auto& t = a.rx.airband;
@@ -630,7 +617,6 @@ void tick(App& a) {
     const bool run = a.engine.running() && a.rx.standard == 27;
     if (!a.engine.running()) { if (S.wasRunning && S.clips) S.clips->flush(); S.wasRunning = false; return; }
     dect2::AirbandReceiver& r = a.engine.airband();
-    r.setNoiseRemover(S.nrOn, S.nrStr / 100.f);
     if (!S.wasRunning || S.dirty) {
         r.setAuto(S.autoOn); r.setHop(S.hopOn); r.setBlacklist(S.black);
         if (!S.wasRunning && !S.learnSaved.empty()) r.setLearnedState(S.learnSaved);

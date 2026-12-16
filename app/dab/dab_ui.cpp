@@ -678,10 +678,6 @@ void dabStations(App& a) {
         row(Ic::Clock, "Buffer", "%.0f ms     A/V %+.0f ms", ps.audioBufferMs, ps.avOffsetMs);
         row(Ic::Layers, "Blocks", "%llu Reed-Solomon ok / %llu lost", (unsigned long long)dmb.rsOk, (unsigned long long)dmb.rsFailed);
         row(Ic::Warning, "Errors", "%llu bytes fixed, %llu pictures late", (unsigned long long)dmb.rsCorrected, (unsigned long long)ps.late);
-        ImGui::TableNextRow(); ImGui::TableNextColumn(); iconInline(a.muted ? Ic::Mute : Ic::Speaker, iconDim(), 0.9f); ImGui::SameLine(0, 5 * gUi); ImGui::TextDisabled("Volume"); ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1);
-        float vol = a.volume * 100.f;
-        if (ImGui::SliderFloat("##dvol", &vol, 0, 100, "%.0f %%")) { a.volume = vol / 100.f; a.engine.player().setVolume(a.volume); }
         ImGui::EndTable();
     }
     else if (!video && ImGui::BeginTable("dkv", 2, ImGuiTableFlags_SizingFixedFit)) {
@@ -719,10 +715,6 @@ void dabStations(App& a) {
         row(Ic::Clock, "Buffer", "%d ms", au.bufferedMs);
         row(Ic::Layers, "Frames", "%llu superframes ok / %llu bad", (unsigned long long)au.superframesOk, (unsigned long long)au.superframesBad);
         row(Ic::Warning, "Errors", "%llu bytes fixed, %llu audio frames bad", (unsigned long long)au.rsCorrected, (unsigned long long)au.auBad);
-        ImGui::TableNextRow(); ImGui::TableNextColumn(); iconInline(a.muted ? Ic::Mute : Ic::Speaker, iconDim(), 0.9f); ImGui::SameLine(0, 5 * gUi); ImGui::TextDisabled("Volume"); ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1);
-        float vol = a.volume * 100.f;
-        if (ImGui::SliderFloat("##dvol", &vol, 0, 100, "%.0f %%")) { a.volume = vol / 100.f; a.engine.dabAudio().setVolume(a.volume); }
         ImGui::EndTable();
     }
     ImGui::Spacing();

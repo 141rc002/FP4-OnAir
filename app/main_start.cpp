@@ -183,8 +183,8 @@ void parseDevFlags(App& app, int argc, char** argv, DevOpts& o) {
         if (std::string(argv[i]) == "--shot" && i + 1 < argc) { o.shotPath = argv[++i]; rcaps::setUnpaced(true); }
         if (std::string(argv[i]) == "--low-power-draw") rcaps::forceLowPower(true);   // as ONAIR_LOW_POWER_DRAW=1: lower frame rate, simple ADS-B map
         if (std::string(argv[i]) == "--shotdelay" && i + 1 < argc) o.shotAfter = atof(argv[++i]);
-        if (std::string(argv[i]) == "--voiceinv") voiceInversionDevOpen();   // dev: the Voice inversion pop-up open
-        if (std::string(argv[i]) == "--audioclean") audioCleanupDevOpen(i + 1 < argc && std::string(argv[i + 1]) == "adv");   // dev: the Audio cleanup pop-up open (adv: Advanced)
+        if (std::string(argv[i]) == "--voiceinv") audioControlDevOpen("inv");   // dev: the sound pop-up open on Voice inversion
+        if (std::string(argv[i]) == "--audioclean") { audioCleanupAdvanced(i + 1 < argc && std::string(argv[i + 1]) == "adv"); audioControlDevOpen("clean"); }   // dev: the sound pop-up open on Audio cleanup (adv: Advanced)
         if (std::string(argv[i]) == "--fmscan") o.fmScanAuto = true;
         if (std::string(argv[i]) == "--vfo" && i + 1 < argc) o.fileVfoMhz = atof(argv[++i]);
         if (std::string(argv[i]) == "--ssb-conversations") ssbConvDevOpen(app, i + 1 < argc && std::string(argv[i + 1]) == "demo");   // dev: open Decode > Signals in view > Conversations (demo: with the synthetic signals)

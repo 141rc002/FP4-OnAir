@@ -127,7 +127,6 @@ now	сейчас
 Listen	Слушать
 Mute	Без звука
 Unmute	Включить звук
-Volume (shared with the other modes)	Громкость (общая для всех режимов)
 Light (dark on white)	Светлая (тёмным по белому)
 Sidebar	Боковая панель
 Scope	Осциллограф
@@ -1208,10 +1207,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	Список версий пришёл через зеркало, а GitHub был недоступен для подтверждения контрольной суммы: за этот пакет ручается только зеркало. Без вашего подтверждения ничего не устанавливается.
 I understand, download it anyway	Понимаю, всё равно скачать
 The list came through the mirror; the checksum was confirmed by GitHub.	Список пришёл через зеркало; контрольная сумма подтверждена GitHub.
-Noise remover (neural)##gennr	Шумоподавление (нейросеть)##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	Смесь очищенного и исходного звука: вправо — больше шума убирается, влево — больше исходного. Добавляет около 20 мс задержки.
-Speech only; do not use on music or data modes.	Только для речи; не используйте для музыки и режимов данных.
-Noise remover (neural)##airnr	Шумоподавление (нейросеть)##airnr
 Photo / info	Фото / информация
 No identifier to look up	Нет идентификатора для поиска
 Opens %s in your browser (nothing is loaded until you click)	Открывает %s в браузере (ничего не загружается, пока вы не нажмёте)
@@ -1500,7 +1495,6 @@ Back to built-in	Вернуться к встроенной
 Using the built-in table again.	Снова используется встроенная таблица.
 Hold	Удерж.
 Stay on the channel the scan stopped on, also after it has gone quiet.	Остаётся на канале, где остановилось сканирование, даже после того как он затих.
-Noise remover (neural)	Шумоподавитель (нейросеть)
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d из %zu каналов вне того, что радио охватывает сейчас. Настройтесь на захват:
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	Ни один из %zu каналов не попадает в то, что радио охватывает сейчас. Настройтесь на захват:
 On air: %s	В эфире: %s
@@ -2499,7 +2493,6 @@ NFM / VHF / UHF	NFM / УКВ / ДМВ
 WFM broadcast	WFM вещание
 SSB / HF	SSB / КВ
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	Очистка звука: шумоподавление, режекторный фильтр, выравнивание ...
 Audio cleanup	Очистка звука
 Basic	Простой
 Settings for	Настройки для
@@ -2829,7 +2822,6 @@ Ping	Пинг
 with interference bursts	с импульсными помехами
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	Тестовый сигнал - маяк на 420 Гц от центра с имитацией метеорного эха: короткие недоплотные и несколько долгих сверхплотных.
 Beacon echoes, 143.050 MHz	Эхо маяка, 143,050 МГц
-Voice inversion: undo a simple voice scrambler	Инверсия голоса: отмена простого скремблера речи
 Voice inversion	Инверсия голоса
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	Инверсия частот лишь зеркально отражает звук голоса; это не шифрование. Во многих странах прослушивание частных переговоров может быть незаконным. Вы сами отвечаете за то, что слушаете, и за соблюдение закона в вашей стране. Зашифрованный трафик никогда не затрагивается.
 I understand and accept	Я понимаю и принимаю
@@ -3730,7 +3722,6 @@ shortcuts	горячие клавиши
 Broadcast bands (AM)	Вещательные диапазоны (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)	Демодулятор и фильтр: щелчок меняет их (также в боковой панели; правый щелчок по полосе VFO)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)	Диапазон: нажатие настраивает на последнюю частоту здесь с её демодулятором (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	Запись: щелчок — звук, Shift+щелчок — сигнал радио (IQ). R тоже записывает звук.
 step	шаг
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.	Настроить на сохранённую частоту A (пусто, пока не сохранена). Shift+щелчок сохраняет частоту VFO в A.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.	Настроить на сохранённую частоту B (пусто, пока не сохранена). Shift+щелчок сохраняет частоту VFO в B.
@@ -5747,7 +5738,6 @@ max (a row a frame)	максимум (строка на кадр)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Скорость водопада. Медленные строки дольше остаются на картинке; кнопка в углу водопада содержит все скорости, детализацию и экспорт.
 4.0 General layout	Вид «Общий» 4.0
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Выключено: приёмник «Общий» возвращается к виду 3.9 (вкладка «Слушать»). Тот же переключатель есть на его вкладке «Слушать».
-Output device and levels: the speaker settings button above	Устройство вывода и уровни: кнопка настроек динамика выше
 Bookmarks	Закладки
 Signals	Сигналы
 MORE  receiver details, history, memories, second mode	ЕЩЁ  подробности приёмника, история, memory, второй режим
@@ -7139,9 +7129,6 @@ Remove CTCSS/DCS tone	Убрать тон CTCSS/DCS
 Cuts the sub-audible tone (CTCSS 67 to 254 Hz, DCS) that two-way radios send under the voice, with a steep 300 Hz high-pass like the radios use. Leave it off for music.	Срезает инфранизкий тон (CTCSS 67–254 Гц, DCS), который рации передают под голосом, крутым фильтром верхних частот 300 Гц, как это делают сами рации. Для музыки оставьте выключенным.
 %.0f Hz  (click: put the notch here)	%.0f Гц  (щелчок: поставить режектор здесь)
 Stop recording	Остановить запись
-Record audio (WAV)	Записывать звук (WAV)
-only while the squelch is open	только пока открыт шумоподавитель
-Nothing is written to the recording while the squelch holds the sound off.	Пока шумоподавитель держит звук закрытым, в запись ничего не попадает.
 Swap L/R	Поменять L/R местами
 Left only	Только левый
 Right only	Только правый
@@ -7152,7 +7139,6 @@ DCS code	Код DCS
 Flat	Плоский
 Voice	Голос
 Music	Музыка
-Audio: squelch, filters, EQ, notch, AGC, output ...  (Alt+Up / Alt+Down: volume, Alt+M: mute)	Звук: шумоподавитель, фильтры, эквалайзер, режектор, АРУ, выход ...  (Alt+вверх / Alt+вниз: громкость, Alt+M: без звука)
 settings are kept for this mode	настройки сохраняются для этого режима
 Audio control on	Управление звуком включено
 Switches the whole chain below. Off: the sound is exactly as the mode makes it.	Включает всю цепочку ниже. Выключено: звук точно такой, какой выдаёт режим.
@@ -7171,8 +7157,6 @@ Low-pass	Фильтр нижних частот
 Audio bandwidth: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (already set for each kind of mode)	Полоса звука: AM 100–5000, NFM 300–3000, SSB 300–2700 Гц (уже задана для каждого вида режима)
 Equalizer	Эквалайзер
 Notch	Режектор
-Finds a steady whistle and cuts it, following it as it drifts (an adaptive line enhancer).	Находит устойчивый свист и срезает его, следуя за ним при дрейфе (адаптивный усилитель линии).
-cutting about %.0f Hz	срезается около %.0f Гц
 De-emphasis	Деэмфазис
 Leave off unless the mode does not de-emphasise by itself (FM broadcast: 50 us Europe, 75 us Americas).	Оставьте выключенным, если режим сам не делает деэмфазис (FM-вещание: 50 мкс Европа, 75 мкс Америка).
 gain now %+.1f dB (no boost of the noise between transmissions)	усиление сейчас %+.1f дБ (без подъёма шума между передачами)
@@ -7180,7 +7164,6 @@ clarifier %+.0f Hz	кларификатор %+.0f Гц
 Shifts the whole sound up or down, for a single-sideband station that is a little off tune.	Сдвигает весь звук вверх или вниз, для станции с однополосной модуляцией, которая немного не настроена.
 CW tone %.0f Hz	тон CW %.0f Гц
 The pitch of the CW tone you hear. The receiver makes 700 Hz; this moves it.	Высота слышимого тона CW. Приёмник создаёт 700 Гц; это её меняет.
-Noise reduction (spectral gating) is in Audio cleanup, the button next to this one.	Шумоподавление (спектральный гейтинг) находится в «Очистке звука», кнопка рядом с этой.
 not found: using the default	не найдено: используется значение по умолчанию
 Remembered for this mode; used the next time the mode's sound starts. A device that is gone falls back to the default.	Запоминается для этого режима; используется при следующем запуске звука режима. Устройство, которого нет, заменяется устройством по умолчанию.
 latency %.0f ms	задержка %.0f мс
@@ -7188,7 +7171,6 @@ Sound queued before playback starts. Lower: less delay, but more risk of dropout
 Output rate: the mode's own (48 kHz); the system converts it.	Частота вывода: своя у режима (48 кГц); система её преобразует.
 solo	соло
 Solo: only this receiver's sound plays, the others are muted.	Соло: играет только звук этого приёмника, остальные выключены.
-mute	без звука
 Reset audio to defaults	Сбросить звук к умолчаниям
 CLIP	ПЕРЕГРУЗ
 ADC headroom %.1f dB (target %.0f dB): the robust peak is that far below full scale	запас АЦП %.1f дБ (цель %.0f дБ): надёжный пик на столько ниже полной шкалы
@@ -7356,8 +7338,6 @@ Play the tuned channel through the speakers in any mode, to recognise a signal: 
 Outputs...	Выходы...
 Where "Hear this channel" plays: the output device, a second output (for example a virtual audio cable for fldigi or WSJT-X) and a local network stream	Куда выводится «Слушать этот канал»: устройство вывода, второй выход (например, виртуальный аудиокабель для fldigi или WSJT-X) и поток в локальной сети
 rec	запись
-Recording the radio's raw samples: click to stop	Запись отсчётов приёмника: щёлкните, чтобы остановить
-Record the radio's raw samples (IQ) to a file, in the format chosen under Record IQ in the side panel	Записывать отсчёты приёмника (IQ) в файл в формате, выбранном в «Запись IQ» на боковой панели
 Chart	Карта
 Photo	Фото
 Colour SSTV	Цветной SSTV
@@ -7423,3 +7403,4 @@ Record on decode	Запись при декодировании
 Survey	Обзор
 Schedule	Расписание
 Uses	Использует
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Настройки звука (Alt+Вверх / Alt+Вниз: громкость, Alt+M: без звука)

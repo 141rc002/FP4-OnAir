@@ -135,7 +135,6 @@ now	ahora
 Listen	Escuchar
 Mute	Silenciar
 Unmute	Activar sonido
-Volume (shared with the other modes)	Volumen (compartido con los demás modos)
 #  the new interface: menus and layout
 Light (dark on white)	Claro (oscuro sobre blanco)
 Sidebar	Barra lateral
@@ -1225,10 +1224,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	La lista de versiones llegó por el espejo y no se pudo llegar a GitHub para confirmar la suma: solo el espejo respalda este paquete. No se instala nada sin su confirmación.
 I understand, download it anyway	Lo entiendo, descargar de todos modos
 The list came through the mirror; the checksum was confirmed by GitHub.	La lista llegó por el espejo; GitHub confirmó la suma de comprobación.
-Noise remover (neural)##gennr	Eliminador de ruido (neuronal)##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	Mezcla de audio limpio y original: a la derecha quita más ruido, a la izquierda conserva más el original. Añade unos 20 ms de retardo.
-Speech only; do not use on music or data modes.	Solo voz; no usar con música ni modos de datos.
-Noise remover (neural)##airnr	Eliminador de ruido (neuronal)##airnr
 Photo / info	Foto / información
 No identifier to look up	Sin identificador que buscar
 Opens %s in your browser (nothing is loaded until you click)	Abre %s en el navegador (no se carga nada hasta que hagas clic)
@@ -1517,7 +1512,6 @@ Back to built-in	Volver a la incorporada
 Using the built-in table again.	Se usa de nuevo la tabla incorporada.
 Hold	Retener
 Stay on the channel the scan stopped on, also after it has gone quiet.	Se queda en el canal donde se detuvo el barrido, incluso cuando se queda en silencio.
-Noise remover (neural)	Reductor de ruido (neuronal)
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d de %zu canales están fuera de lo que la radio abarca ahora. Sintoniza una captura:
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	Ninguno de los %zu canales está dentro de lo que la radio abarca ahora. Sintoniza una captura:
 On air: %s	En el aire: %s
@@ -2516,7 +2510,6 @@ NFM / VHF / UHF	NFM / VHF / UHF
 WFM broadcast	Radiodifusión WFM
 SSB / HF	SSB / HF
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	Limpieza de audio: reducción de ruido, filtro de muesca, nivelador ...
 Audio cleanup	Limpieza de audio
 Basic	Básico
 Settings for	Ajustes para
@@ -2846,7 +2839,6 @@ Ping	Ping
 with interference bursts	con ráfagas de interferencia
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	La señal de prueba es una baliza a 420 Hz del centro con ecos de meteoros simulados: cortos subdensos y algunos largos sobredensos.
 Beacon echoes, 143.050 MHz	Ecos de baliza, 143,050 MHz
-Voice inversion: undo a simple voice scrambler	Inversión de voz: deshacer un codificador de voz sencillo
 Voice inversion	Inversión de voz
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	La inversión de frecuencia solo refleja el sonido de una voz; no es cifrado. En muchos países puede ser ilegal escuchar comunicaciones privadas. Eres responsable de lo que escuchas y de cumplir la ley donde estés. El tráfico cifrado nunca se toca.
 I understand and accept	Lo entiendo y acepto
@@ -3992,7 +3984,6 @@ shortcuts	atajos
 Broadcast bands (AM)	Bandas de radiodifusión (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)	El demodulador y el filtro: haz clic para cambiarlos (también en la barra lateral, y clic derecho en la banda del VFO)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)	Banda: una pulsación sintoniza la última frecuencia que tuviste allí, con su demodulador (AvPág / RePág)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	Grabar: clic para el audio, Mayús+clic para la señal de radio (IQ). R también graba el audio.
 step	paso
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.	Sintoniza la frecuencia A guardada (vacía hasta guardarla). Mayús+clic guarda la frecuencia del VFO en A.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.	Sintoniza la frecuencia B guardada (vacía hasta guardarla). Mayús+clic guarda la frecuencia del VFO en B.
@@ -5767,7 +5758,6 @@ max (a row a frame)	máx (una fila por cuadro)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Velocidad de la cascada. Las filas más lentas permanecen más tiempo en la imagen; el botón de la esquina de la cascada tiene todas las velocidades, el detalle y la exportación.
 4.0 General layout	Disposición General 4.0
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Desactivado: el receptor General vuelve a la disposición de 3.9 (la pestaña Escuchar). El mismo interruptor está en su pestaña Escuchar.
-Output device and levels: the speaker settings button above	Dispositivo de salida y niveles: el botón de ajustes de altavoz de arriba
 Bookmarks	Marcadores
 Signals	Señales
 MORE  receiver details, history, memories, second mode	MÁS  detalles del receptor, historial, memorias, segundo modo
@@ -6790,3 +6780,4 @@ Record on decode	Grabar al decodificar
 Survey	Sondeo
 Schedule	Programación
 Uses	Usa
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Ajustes de sonido (Alt+Arriba / Alt+Abajo: volumen, Alt+M: silenciar)

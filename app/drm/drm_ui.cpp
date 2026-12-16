@@ -17,7 +17,6 @@
 #include "dect2/drm/drm_schedule.h"
 #include "dect2/drm/drm_stream_rec.h"
 #include "state/recdir.h"
-#include "dect2/audio/audio_rec.h"
 #include <ctime>
 #include "ui/kit/kit.h"
 #include "dect2/common/thread_name.h"
@@ -308,9 +307,9 @@ void dataPanel(App& a, float w, float h, const DrmService& s) {
     ImGui::EndChild();
 }
 
-// #893: recording the service being heard. The decoded sound: "Record audio" (WAV, FLAC or MP3, every mode). As broadcast: the xHE-AAC
+// #893: recording the service being heard. The decoded sound is the record button beside the volume. Here, as broadcast: the xHE-AAC
 // stream itself in an .m4a file, not encoded again (the AAC of DRM is a variant that other programs cannot play, so only xHE-AAC).
-static void drmRecording(App& a, const DrmService& s, bool playing) {
+static void drmRecording(App& a, const DrmService& s) {
     sectionHeader(Ic::Record, "Recording");
     kit::recordingsButton("drm", "drm-recordings");
     auto name = [&](const char* ext) {
@@ -325,20 +324,6 @@ static void drmRecording(App& a, const DrmService& s, bool playing) {
         return dir + "/" + n + "_" + ts + ext;
     };
     static std::string err;
-    dect2::AudioRecorder& ar = dect2::AudioRecorder::instance();
-    if (!ar.active()) {
-        ImGui::BeginDisabled(!playing);
-        if (ImGui::Button("Record sound (WAV)")) {
-            dect2::AudioRecOptions o; o.tag = "DRM " + s.label;
-            if (!ar.start(name(".wav"), o, err)) a.engine.log("DRM recording: " + err); else err.clear();
-        }
-        ImGui::EndDisabled();
-    } else {
-        if (ImGui::Button("Stop sound##drmwav")) ar.stop();
-        const auto st = ar.stats();
-        ImGui::SameLine(); ImGui::Text("%02d:%02d", (int)st.seconds / 60, (int)st.seconds % 60);
-    }
-    ImGui::SameLine();
     dect2::drm::XheRecorder& xr = dect2::drm::XheRecorder::instance();
     const bool xhe = s.codecText.find("xHE") != std::string::npos;
     const dect2::drm::StreamRecStats xs = xr.stats();
@@ -348,7 +333,7 @@ static void drmRecording(App& a, const DrmService& s, bool playing) {
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", xhe ? "Saves the xHE-AAC stream as received, not encoded again, in an .m4a file (players need an xHE-AAC decoder, e.g. VLC with FFmpeg 7 or newer)."
-                                        : "Only xHE-AAC services: the AAC of DRM is a variant other programs cannot play. Record sound saves it as WAV.");
+                                        : "Only xHE-AAC services: the AAC of DRM is a variant other programs cannot play. The record button beside the volume saves the sound.");
     } else {
         if (ImGui::Button("Stop##drmxhe")) xr.stop();
         ImGui::SameLine();
@@ -400,7 +385,7 @@ void nowPlaying(App& a, float w, float h) {
     if (s->conditionalAccess) ImGui::TextColored(kWarn, "Conditional access is flagged: the stream may be scrambled.");
     ImGui::PopTextWrapPos();
     ImGui::Spacing();
-    drmRecording(a, *s, t.audioState == 2);
+    drmRecording(a, *s);
     sectionHeader(Ic::Radio, "Text message");
     ImGui::PushTextWrapPos(0);
     if (!s->textMessage) ImGui::TextDisabled("this service sends none");

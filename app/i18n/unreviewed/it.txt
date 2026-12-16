@@ -784,7 +784,6 @@ max (a row a frame)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.
 4.0 General layout
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.
-Output device and levels: the speaker settings button above
 Bookmarks
 Signals
 MORE  receiver details, history, memories, second mode
@@ -1041,3 +1040,4 @@ Record on decode
 Survey
 Schedule
 Uses
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)

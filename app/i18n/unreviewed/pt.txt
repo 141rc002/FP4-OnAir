@@ -597,3 +597,4 @@ Open in another mode
 Record on decode
 Survey
 Uses
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)

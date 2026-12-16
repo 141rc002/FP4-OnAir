@@ -129,7 +129,6 @@ now	今
 Listen	聴く
 Mute	ミュート
 Unmute	ミュート解除
-Volume (shared with the other modes)	音量 (他のモードと共通)
 #  the new interface: menus and layout
 Light (dark on white)	ライト (白地に暗い文字)
 Sidebar	サイドバー
@@ -1225,10 +1224,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	バージョン一覧はミラー経由で、GitHub に接続できずチェックサムを確認できませんでした。このパッケージを保証するのはミラーだけです。確認なしにはインストールしません。
 I understand, download it anyway	理解しました。それでもダウンロードする
 The list came through the mirror; the checksum was confirmed by GitHub.	一覧はミラー経由ですが、チェックサムは GitHub で確認されました。
-Noise remover (neural)##gennr	ノイズ除去（ニューラル）##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	処理後と元の音声の混ぜ具合：右へ動かすほどノイズが減り、左は元の音に近づきます。約20 msの遅延が加わります。
-Speech only; do not use on music or data modes.	音声専用。音楽やデータモードでは使わないでください。
-Noise remover (neural)##airnr	ノイズ除去（ニューラル）##airnr
 Photo / info	写真 / 情報
 No identifier to look up	検索する識別子がありません
 Opens %s in your browser (nothing is loaded until you click)	%s をブラウザで開きます (クリックするまで何も読み込まれません)
@@ -1517,7 +1512,6 @@ Back to built-in	内蔵に戻す
 Using the built-in table again.	再び内蔵の表を使います。
 Hold	ホールド
 Stay on the channel the scan stopped on, also after it has gone quiet.	スキャンが止まったチャンネルに、静かになった後も留まります。
-Noise remover (neural)	ノイズ除去（ニューラル）
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d / %zu チャンネルが現在の受信範囲外です。取り込みに同調してください:
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	%zu 個のチャンネルはどれも現在の受信範囲に入っていません。取り込みに同調してください:
 On air: %s	送信中: %s
@@ -2516,7 +2510,6 @@ NFM / VHF / UHF	NFM / VHF / UHF
 WFM broadcast	WFM 放送
 SSB / HF	SSB / HF
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	音声クリーンアップ: ノイズ低減、ノッチ、レベラー ...
 Audio cleanup	音声クリーンアップ
 Basic	基本
 Settings for	設定の対象
@@ -2846,7 +2839,6 @@ Ping	ピング
 with interference bursts	干渉バースト付き
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	テスト信号は中心から420 Hz離れたビーコンと模擬流星エコーです。短い低密のものと、いくつかの長い過密のものを含みます。
 Beacon echoes, 143.050 MHz	ビーコンエコー、143.050 MHz
-Voice inversion: undo a simple voice scrambler	音声反転：簡易音声スクランブルを元に戻す
 Voice inversion	音声反転
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	周波数反転は声のスペクトルを反転させるだけで、暗号化ではありません。多くの国では、私的な通信を傍受することは違法となる場合があります。何を聞くか、また所在地の法律を守ることは、あなた自身の責任です。暗号化された通信には一切手を加えません。
 I understand and accept	理解して同意する
@@ -3740,7 +3732,6 @@ shortcuts	ショートカット
 Broadcast bands (AM)	放送バンド (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)	復調器とフィルター: クリックで変更 (サイドバーや VFO 帯の右クリックでも可)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)	バンド: 押すと、そのバンドで最後に使った周波数と復調器に同調します (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	録音: クリックで音声、Shift+クリックでラジオ信号 (IQ)。R キーでも音声を録音します。
 step	ステップ
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.	保存済みの A 周波数に同調 (保存するまで空)。Shift+クリックで VFO の周波数を A に保存します。
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.	保存済みの B 周波数に同調 (保存するまで空)。Shift+クリックで VFO の周波数を B に保存します。
@@ -5756,7 +5747,6 @@ max (a row a frame)	最大 (1 フレームに 1 行)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	ウォーターフォールの速度。遅いほど行が画面に長く残ります。ウォーターフォールの隅のボタンで、すべての速度、詳細、書き出しを設定できます。
 4.0 General layout	4.0 全般レイアウト
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	オフ: 全般受信機は 3.9 のレイアウト (受信タブ) に戻ります。同じスイッチは受信タブにもあります。
-Output device and levels: the speaker settings button above	出力デバイスとレベル: 上のスピーカー設定ボタン
 Bookmarks	ブックマーク
 Signals	信号
 MORE  receiver details, history, memories, second mode	もっと見る  受信機の詳細、履歴、メモリー、2 つ目のモード
@@ -7152,9 +7142,6 @@ Remove CTCSS/DCS tone	CTCSS/DCSトーンを除去
 Cuts the sub-audible tone (CTCSS 67 to 254 Hz, DCS) that two-way radios send under the voice, with a steep 300 Hz high-pass like the radios use. Leave it off for music.	無線機が音声に重ねて送る可聴域未満のトーン（CTCSS 67～254 Hz、DCS）を、無線機と同様の急峻な300 Hzハイパスフィルターで除去します。音楽の場合はオフのままにしてください。
 %.0f Hz  (click: put the notch here)	%.0f Hz（クリック: ここにノッチを設定）
 Stop recording	録音を停止
-Record audio (WAV)	音声を録音（WAV）
-only while the squelch is open	スケルチが開いている間のみ
-Nothing is written to the recording while the squelch holds the sound off.	スケルチが音声を止めている間は、録音に何も書き込まれません。
 Swap L/R	L/R を入れ替え
 Left only	左のみ
 Right only	右のみ
@@ -7185,3 +7172,4 @@ Record on decode	デコード時に録音
 Survey	サーベイ
 Schedule	スケジュール
 Uses	使用
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	音声設定(Alt+上 / Alt+下: 音量、Alt+M: ミュート)

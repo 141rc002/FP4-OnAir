@@ -498,12 +498,6 @@ void fmRadioPanel(App& a) {
         ImGui::TableNextRow(); ImGui::TableNextColumn(); iconInline(Ic::Sliders, iconDim(), 0.9f); ImGui::SameLine(0, 5 * gUi); ImGui::TextDisabled("%s", tr("Warm")); ImGui::TableNextColumn();
         if (ImGui::Checkbox("##fmwarm", &a.fmWarm)) savePrefs(a);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Warm: a gentle cut above 6 kHz (3 dB) for a station that sounds sharp or hissy. Bass and treble are off at 0 dB; with all three off the sound is unchanged."));
-        ImGui::TableNextRow(); ImGui::TableNextColumn();
-        if (iconFlat(a.muted ? Ic::Mute : Ic::Speaker, tr(a.muted ? "Unmute" : "Mute"))) { a.muted = !a.muted; }
-        ImGui::SameLine(0, 5 * gUi); ImGui::TextDisabled("%s", tr("Volume")); ImGui::TableNextColumn();
-        ImGui::SetNextItemWidth(-1);
-        float vol = a.volume * 100.f;
-        if (ImGui::SliderFloat("##fmvol", &vol, 0, 100, "%.0f %%")) a.volume = vol / 100.f;
         // rows that exist only while the station sends them go below the controls, so those do not move (#853)
         if (live) {   // RadioText+: what is playing, as the station tags it
             std::string artist, title;

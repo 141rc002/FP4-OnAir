@@ -13,4 +13,4 @@
 
 ## Reporting a bug
 
-Open a [GitHub issue](https://github.com/adswill/OnAir-SDR/issues). bug reports. Attach an IQ recording of the problem: press **Record IQ** in the Source panel (or run `onair-cli --record auto --secs 10`); files go to the `recordings` folder of the app data folder, and **Show recording** opens it. With **SigMF** ticked (the default) every recording also gets a `.sigmf-meta` file, so it opens directly in [IQEngine](https://iqengine.org). **Save bug report** makes one zip with diagnostics, log and crash report.
+Open a [GitHub issue](https://github.com/adswill/OnAir-SDR/issues). bug reports. Attach an IQ recording of the problem: press the red record button beside the volume, then **Record IQ** (or run `onair-cli --record auto --secs 10`); files go to the `recordings` folder of the app data folder, and **Show recording** opens it. With **SigMF** ticked (the default) every recording also gets a `.sigmf-meta` file, so it opens directly in [IQEngine](https://iqengine.org). **Save bug report** makes one zip with diagnostics, log and crash report.

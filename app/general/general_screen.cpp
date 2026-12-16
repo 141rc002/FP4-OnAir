@@ -90,12 +90,6 @@ void sidebarBody(App& a) {
         if (a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && a.devices[a.devIdx].isRadio()) radioSettingsUi(a, false);
     }
     if (sec(N_("Radio"), SecRadio)) { Ind i; generalSideRadio(a); }
-    if (sec(N_("Audio"), SecAudio)) {
-        Ind i;
-        volumeControl(a, ImGui::GetContentRegionAvail().x);
-        ImGui::TextDisabled("%s", tr("Output device and levels: the speaker settings button above"));
-        generalSideAudio(a);
-    }
     if (sec(N_("Display"), SecDisplay)) { Ind i; sideDisplayBody(a); displayExtras(a); }
     if (sec(N_("Recording"), SecRecording)) { Ind i; generalSideRecording(a); }
     if (sec(N_("Bookmarks"), SecBookmarks)) { Ind i; generalSideBookmarks(a); }

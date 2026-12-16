@@ -2158,3 +2158,4 @@ Record on decode
 Survey
 Schedule
 Uses
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)

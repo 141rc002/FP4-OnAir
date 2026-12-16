@@ -129,7 +129,6 @@ now	nu
 Listen	Luisteren
 Mute	Dempen
 Unmute	Geluid aan
-Volume (shared with the other modes)	Volume (gedeeld met de andere modi)
 #  the new interface: menus and layout
 Light (dark on white)	Licht (donker op wit)
 Sidebar	Zijbalk
@@ -1225,10 +1224,6 @@ A mirror is a third-party web address you chose. It sees that you check for upda
 The list of versions came through the mirror and GitHub could not be reached to confirm the checksum: only the mirror vouches for this package. Nothing is installed without your confirmation.	De lijst met versies kwam via de mirror en GitHub was niet bereikbaar om de checksum te bevestigen: alleen de mirror staat in voor dit pakket. Zonder uw bevestiging wordt niets geïnstalleerd.
 I understand, download it anyway	Ik begrijp het, toch downloaden
 The list came through the mirror; the checksum was confirmed by GitHub.	De lijst kwam via de mirror; de checksum is door GitHub bevestigd.
-Noise remover (neural)##gennr	Ruisonderdrukking (neuraal)##gennr
-Mix of cleaned and original audio: right removes more noise, left keeps more of the original. Adds about 20 ms of delay.	Mix van gereinigd en origineel geluid: naar rechts meer ruis weg, naar links meer van het origineel. Voegt ongeveer 20 ms vertraging toe.
-Speech only; do not use on music or data modes.	Alleen spraak; niet gebruiken bij muziek of datamodi.
-Noise remover (neural)##airnr	Ruisonderdrukking (neuraal)##airnr
 Photo / info	Foto / info
 No identifier to look up	Geen identificatie om op te zoeken
 Opens %s in your browser (nothing is loaded until you click)	Opent %s in uw browser (er wordt niets geladen totdat u klikt)
@@ -1517,7 +1512,6 @@ Back to built-in	Terug naar ingebouwd
 Using the built-in table again.	De ingebouwde tabel wordt weer gebruikt.
 Hold	Vasthouden
 Stay on the channel the scan stopped on, also after it has gone quiet.	Blijft op het kanaal waar de scan stopte, ook als het weer stil is.
-Noise remover (neural)	Ruisonderdrukker (neuraal)
 %d of %zu channels are outside what the radio takes in now. Tune to a capture:	%d van %zu kanalen vallen buiten wat de radio nu opneemt. Stem op een opname af:
 None of the %zu channels is inside what the radio takes in now. Tune to a capture:	Geen van de %zu kanalen valt binnen wat de radio nu opneemt. Stem op een opname af:
 On air: %s	In de lucht: %s
@@ -2516,7 +2510,6 @@ NFM / VHF / UHF	NFM / VHF / UHF
 WFM broadcast	WFM-omroep
 SSB / HF	SSB / HF
 CW	CW
-Audio cleanup: noise reduction, notch, leveller ...	Audio opschonen: ruisonderdrukking, notchfilter, nivelleerder ...
 Audio cleanup	Audio opschonen
 Basic	Eenvoudig
 Settings for	Instellingen voor
@@ -2846,7 +2839,6 @@ Ping	Ping
 with interference bursts	met stoorpulsen
 The test signal is a beacon 420 Hz off the centre with simulated meteor echoes: short underdense ones and a few long overdense ones.	Het testsignaal is een baken 420 Hz naast het midden met gesimuleerde meteorenechoën: korte onderdichte en enkele lange overdichte.
 Beacon echoes, 143.050 MHz	Bakenechoën, 143,050 MHz
-Voice inversion: undo a simple voice scrambler	Stem-inversie: een eenvoudige stemvervormer ongedaan maken
 Voice inversion	Stem-inversie
 Frequency inversion only mirrors the sound of a voice; it is not encryption. In many countries it may be illegal to listen to private communications. You are responsible for what you listen to and for following the law where you are. Encrypted traffic is never touched.	Frequentie-inversie spiegelt alleen het geluid van een stem; het is geen versleuteling. In veel landen kan het illegaal zijn om privécommunicatie af te luisteren. Jij bent verantwoordelijk voor wat je beluistert en voor het naleven van de wet waar je bent. Versleuteld verkeer wordt nooit aangeraakt.
 I understand and accept	Ik begrijp het en ga akkoord
@@ -3743,7 +3735,6 @@ shortcuts	sneltoetsen
 Broadcast bands (AM)	Omroepbanden (AM)
 The demodulator and the filter: click to change them (also in the sidebar, and a right click on the VFO band)	De demodulator en het filter: klik om ze te wijzigen (ook in de zijbalk, en met rechtsklik op de VFO-band)
 Band: a press tunes the last frequency you had there, with its demodulator (PageUp / PageDown)	Band: een druk stemt af op de laatste frequentie die je daar had, met zijn demodulator (PageUp / PageDown)
-Record: click for the audio, Shift+click for the radio signal (IQ). R also records the audio.	Opnemen: klik voor de audio, Shift+klik voor het radiosignaal (IQ). R neemt ook de audio op.
 step	stap
 Tune to the stored A frequency (empty until stored). Shift-click stores the VFO frequency in A.	Stem af op de opgeslagen A-frequentie (leeg tot er een is opgeslagen). Shift-klik slaat de VFO-frequentie op in A.
 Tune to the stored B frequency (empty until stored). Shift-click stores the VFO frequency in B.	Stem af op de opgeslagen B-frequentie (leeg tot er een is opgeslagen). Shift-klik slaat de VFO-frequentie op in B.
@@ -5760,7 +5751,6 @@ max (a row a frame)	max (een rij per beeld)
 Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall corner button has every rate, the detail and the export.	Snelheid van de waterval. Langzamere rijen blijven langer in beeld; de knop Waterval in de hoek bevat elke snelheid, het detail en de export.
 4.0 General layout	4.0 Algemene indeling
 Off: the General receiver goes back to the layout of 3.9 (the Listen tab). The same switch is in its Listen tab.	Uit: de algemene ontvanger keert terug naar de indeling van 3.9 (het tabblad Luisteren). Dezelfde schakelaar staat op zijn tabblad Luisteren.
-Output device and levels: the speaker settings button above	Uitvoerapparaat en niveaus: de knop met luidsprekerinstellingen hierboven
 Bookmarks	Bladwijzers
 Signals	Signalen
 MORE  receiver details, history, memories, second mode	MEER  ontvangerdetails, geschiedenis, geheugens, tweede modus
@@ -7153,9 +7143,6 @@ Remove CTCSS/DCS tone	CTCSS/DCS-toon verwijderen
 Cuts the sub-audible tone (CTCSS 67 to 254 Hz, DCS) that two-way radios send under the voice, with a steep 300 Hz high-pass like the radios use. Leave it off for music.	Snijdt de subhoorbare toon (CTCSS 67 tot 254 Hz, DCS) weg die portofoons onder de spraak sturen, met een steil hoogdoorlaatfilter van 300 Hz zoals de radio's gebruiken. Laat hem uit voor muziek.
 %.0f Hz  (click: put the notch here)	%.0f Hz  (klik: zet de notch hier)
 Stop recording	Opnemen stoppen
-Record audio (WAV)	Audio opnemen (WAV)
-only while the squelch is open	alleen terwijl de squelch open is
-Nothing is written to the recording while the squelch holds the sound off.	Er wordt niets in de opname geschreven terwijl de squelch het geluid uithoudt.
 Swap L/R	L/R omwisselen
 Left only	Alleen links
 Right only	Alleen rechts
@@ -7166,7 +7153,6 @@ DCS code	DCS-code
 Flat	Vlak
 Voice	Spraak
 Music	Muziek
-Audio: squelch, filters, EQ, notch, AGC, output ...  (Alt+Up / Alt+Down: volume, Alt+M: mute)	Audio: squelch, filters, EQ, notch, AGC, uitgang ...  (Alt+Omhoog / Alt+Omlaag: volume, Alt+M: dempen)
 settings are kept for this mode	instellingen worden bewaard voor deze modus
 Audio control on	Audiobesturing aan
 Switches the whole chain below. Off: the sound is exactly as the mode makes it.	Schakelt de hele keten hieronder. Uit: het geluid is precies zoals de modus het maakt.
@@ -7185,8 +7171,6 @@ Low-pass	Laagdoorlaat
 Audio bandwidth: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (already set for each kind of mode)	Audiobandbreedte: AM 100-5000, NFM 300-3000, SSB 300-2700 Hz (al ingesteld voor elk soort modus)
 Equalizer	Equalizer
 Notch	Notch
-Finds a steady whistle and cuts it, following it as it drifts (an adaptive line enhancer).	Zoekt een vaste fluittoon en snijdt die weg, en volgt hem terwijl hij afdrijft (een adaptieve lijnversterker).
-cutting about %.0f Hz	snijdt ongeveer %.0f Hz weg
 De-emphasis	De-emphasis
 Leave off unless the mode does not de-emphasise by itself (FM broadcast: 50 us Europe, 75 us Americas).	Laat uit tenzij de modus zelf niet de-emphasis toepast (FM-omroep: 50 us Europa, 75 us Amerika).
 gain now %+.1f dB (no boost of the noise between transmissions)	versterking nu %+.1f dB (geen versterking van de ruis tussen zendingen)
@@ -7194,7 +7178,6 @@ clarifier %+.0f Hz	clarifier %+.0f Hz
 Shifts the whole sound up or down, for a single-sideband station that is a little off tune.	Verschuift het hele geluid omhoog of omlaag, voor een single-sideband-station dat iets naast de juiste afstemming zit.
 CW tone %.0f Hz	CW-toon %.0f Hz
 The pitch of the CW tone you hear. The receiver makes 700 Hz; this moves it.	De toonhoogte van de CW-toon die u hoort. De ontvanger maakt 700 Hz; dit verschuift hem.
-Noise reduction (spectral gating) is in Audio cleanup, the button next to this one.	Ruisreductie (spectrale poort) staat bij Audio-opschoning, de knop naast deze.
 not found: using the default	niet gevonden: de standaard wordt gebruikt
 Remembered for this mode; used the next time the mode's sound starts. A device that is gone falls back to the default.	Onthouden voor deze modus; wordt gebruikt de volgende keer dat het geluid van de modus start. Een apparaat dat weg is, valt terug op de standaard.
 latency %.0f ms	latentie %.0f ms
@@ -7202,7 +7185,6 @@ Sound queued before playback starts. Lower: less delay, but more risk of dropout
 Output rate: the mode's own (48 kHz); the system converts it.	Uitvoersnelheid: die van de modus zelf (48 kHz); het systeem zet hem om.
 solo	solo
 Solo: only this receiver's sound plays, the others are muted.	Solo: alleen het geluid van deze ontvanger speelt, de rest is gedempt.
-mute	dempen
 Reset audio to defaults	Audio resetten naar standaard
 CLIP	CLIP
 ADC headroom %.1f dB (target %.0f dB): the robust peak is that far below full scale	ADC-marge %.1f dB (doel %.0f dB): de robuuste piek ligt zo ver onder vol bereik
@@ -7298,3 +7280,4 @@ Record on decode	Opnemen bij decodering
 Survey	Overzicht
 Schedule	Planning
 Uses	Gebruikt
+Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)	Geluidsinstellingen (Alt+Omhoog / Alt+Omlaag: volume, Alt+M: dempen)
