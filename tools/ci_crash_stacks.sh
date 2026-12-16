@@ -20,7 +20,10 @@ for t in json.load(sys.stdin)["tests"]:
   for n in 1 2 3 4 5; do
     echo "== $t under gdb, try $n"
     (cd "$B" && timeout 600 gdb -nx -batch -ex 'set pagination off' -ex run -ex 'bt 40' -ex 'info registers rip rsp' -ex 'x/6i $pc' -ex 'thread apply all bt 16' --args "${CMD[@]}") > gdb.txt 2>&1
-    if grep -qE 'SIGSEGV|SIGABRT|received signal' gdb.txt; then grep -vE '^\[(New|Thread)' gdb.txt | cut -c1-400 | tail -n 260; break; fi
+    if grep -qE 'SIGSEGV|SIGABRT|received signal' gdb.txt; then
+      # from the signal on: the crashed thread's stack comes first, then every thread's
+      awk '/received signal/{on=1} on' gdb.txt | grep -vE '^\[(New|Thread)' | cut -c1-400 | head -n 600; break
+    fi
     tail -n 3 gdb.txt
   done
 done
