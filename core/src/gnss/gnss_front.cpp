@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstring>
 #include "dect2/dsp/dsp_compat.h"
+#include "dect2/dsp/simd.h"
 
 namespace dect2 {
 
@@ -137,8 +138,8 @@ void GnssBand::process(const cf32* x, size_t n) {
     const int64_t inEnd = inBase_ + (int64_t)hist_.size();
     while (true) {
         const double pos = (double)nextOut_ * ratio_;
-        const int64_t fl = (int64_t)std::floor(pos);
-        int q = (int)std::lround((pos - (double)fl) * kPhases);
+        const int64_t fl = ifloor(pos);
+        int q = (int)iround((pos - (double)fl) * kPhases);
         int64_t i0 = fl - (taps_ / 2 - 1);
         if (q == kPhases) { q = 0; i0 += 1; }
         if (i0 + taps_ > inEnd) break;

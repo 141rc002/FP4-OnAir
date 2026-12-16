@@ -160,12 +160,21 @@ inline std::function<size_t(std::vector<cf32>&, size_t)> radio8Hook(const Radio8
         const float g = (float)std::pow(10.0, r.gainDb / 20.0);
         const float sp = (float)std::sin(r.phaseDeg * 3.14159265358979 / 180.0), cp = (float)std::cos(r.phaseDeg * 3.14159265358979 / 180.0);
         auto q8 = [](float x) { return (std::max(0.f, std::min(255.f, std::round(x * 127.5f + 127.5f))) - 127.5f) / 127.5f; };
+        // The drift turns the phase by c t^2, so from one sample to the next the turn itself grows by the same small angle: two complex
+        // products a sample, from the exact phase again every 256 samples (a sine and a cosine per sample were 40 % of test_gnss_glonass).
+        const double c = 2 * 3.14159265358979 * 0.5 * r.driftHzPerS / (rate * rate), gr = std::cos(2 * c), gi = std::sin(2 * c);
+        double zr = 1, zi = 0, tr = 1, ti = 0;
         for (size_t k = 0; k < b.size(); k++) {
             cf32 v = b[k];
             if (r.driftHzPerS != 0) {
-                const double t = (double)(done + k) / rate;
-                const double a = 2 * 3.14159265358979 * 0.5 * r.driftHzPerS * t * t;
-                v *= cf32((float)std::cos(a), (float)std::sin(a));
+                if ((k & 255) == 0) {
+                    const double n = (double)(done + k), a = c * n * n, d = c * (2 * n + 1);
+                    zr = std::cos(a); zi = std::sin(a); tr = std::cos(d); ti = std::sin(d);
+                }
+                v *= cf32((float)zr, (float)zi);
+                const double z = zr * tr - zi * ti, t = tr * gr - ti * gi;
+                zi = zr * ti + zi * tr; zr = z;
+                ti = tr * gi + ti * gr; tr = t;
             }
             const float i = v.real() * g, q = v.imag() * cp - v.real() * sp;
             b[k] = cf32(q8(i + (float)r.dcI), q8(q + (float)r.dcQ));

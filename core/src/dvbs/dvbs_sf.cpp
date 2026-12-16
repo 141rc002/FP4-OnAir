@@ -82,10 +82,17 @@ int sfDecodeSffi(const float soft[15], float& match) {
     return format;
 }
 
-SfScrambler::SfScrambler(uint32_t n) : quarter(kSfl) {
+static std::vector<uint8_t> sfQuarters(uint32_t n) {
     static const MSequences m;
+    std::vector<uint8_t> q(kSfl);
     auto z = [&](uint32_t i) { return (uint8_t)(m.x[(i + n) % kM] ^ m.y[i]); };
-    for (uint32_t i = 0; i < (uint32_t)kSfl; i++) quarter[i] = (uint8_t)(2 * z((i + 524288u) % kM) + z(i));
+    for (uint32_t i = 0; i < (uint32_t)kSfl; i++) q[i] = (uint8_t)(2 * z((i + 524288u) % kM) + z(i));
+    return q;
+}
+
+SfScrambler::SfScrambler(uint32_t n) {
+    static const std::vector<uint8_t> zero = sfQuarters(0);   // the one every receiver starts with, twice
+    if (n == 0) quarter = zero; else quarter = sfQuarters(n);
 }
 
 cf32 SfScrambler::factor(size_t i) const {

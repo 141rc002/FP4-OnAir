@@ -10,6 +10,7 @@
 // sample is therefore sigma^2 = Pa * (fs / B) / 10^(SNR/10).
 #pragma once
 #include "dect2/dsp/gen_util.h"
+#include "dect2/dsp/simd.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -73,6 +74,14 @@ inline void shift(Sig& x, double hz, double rate, double phase0) {
     }
 }
 
+// 24 complex samples against 24 taps, each tap twice in a row
+DECT2_SIMD_BODY cf32 dot24Body(const float* p, const float* k) {
+    float a[8] = {};
+    for (int j = 0; j < 48; j += 8) for (int l = 0; l < 8; l++) a[l] += k[j + l] * p[j + l];
+    return cf32(a[0] + a[2] + a[4] + a[6], a[1] + a[3] + a[5] + a[7]);
+}
+DECT2_AVX2_DISPATCH(inline cf32, dot24, (const float* p, const float* k), (p, k))
+
 // sample clock error: the receiver gets (1 + ppm/1e6) times as many samples per second of signal. Windowed sinc interpolation, 24 taps (Kaiser,
 // beta 9) at 1024 fractional positions: flat to 0.4 of the sample rate and 60 dB down above 0.55, because wide modes (ATSC 5.4 MHz at 8 Msps,
 // DVB-T 7.6 MHz at 9.1 Msps) fill most of the band and a 4 point cubic (Catmull-Rom) interpolator damaged them by a time varying filter that moved
@@ -83,7 +92,7 @@ inline Sig clockError(const Sig& x, double ppm) {
     static const std::vector<float> tab = [] {
         auto i0 = [](double v) { double s = 1, t = 1; for (int k = 1; k < 40; k++) { t *= (v / (2.0 * k)) * (v / (2.0 * k)); s += t; } return s; };
         const double beta = 9.0, den = i0(beta);
-        std::vector<float> t((size_t)NPH * 2 * H);
+        std::vector<float> t((size_t)NPH * 4 * H);
         for (int p = 0; p < NPH; p++) {
             const double f = (double)p / NPH;
             double sum = 0; std::vector<double> w(2 * H);
@@ -94,7 +103,7 @@ inline Sig clockError(const Sig& x, double ppm) {
                 const double sinc = std::fabs(u) < 1e-12 ? 1.0 : std::sin(M_PI * u) / (M_PI * u);
                 w[(size_t)(k + H - 1)] = sinc * win; sum += w[(size_t)(k + H - 1)];
             }
-            for (int k = 0; k < 2 * H; k++) t[(size_t)p * 2 * H + k] = (float)(w[(size_t)k] / sum);
+            for (int k = 0; k < 2 * H; k++) t[(size_t)p * 4 * H + 2 * k] = t[(size_t)p * 4 * H + 2 * k + 1] = (float)(w[(size_t)k] / sum);
         }
         return t;
     }();
@@ -104,11 +113,7 @@ inline Sig clockError(const Sig& x, double ppm) {
     for (double t = H; t < (double)x.size() - H - 2; t += step) {
         const size_t i = (size_t)t;
         const int ph = std::min(NPH - 1, (int)((t - (double)i) * NPH + 0.5));
-        const float* k = &tab[(size_t)ph * 2 * H];
-        const cf32* p = &x[i - (H - 1)];
-        float re = 0, im = 0;
-        for (int j = 0; j < 2 * H; j++) { re += k[j] * p[j].real(); im += k[j] * p[j].imag(); }
-        y.push_back(cf32(re, im));
+        y.push_back(dot24(reinterpret_cast<const float*>(&x[i - (H - 1)]), &tab[(size_t)ph * 4 * H]));
     }
     return y;
 }

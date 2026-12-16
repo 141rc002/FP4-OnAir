@@ -4,6 +4,7 @@
 #include "dect2/fm/fm_subcarrier.h"
 #include "dect2/fm/fm_rds.h"
 #include "dect2/dsp/resampler.h"
+#include "dect2/dsp/simd.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -25,12 +26,23 @@ struct Osc {
     void reset() { z = {1, 0}; k = 0; }
     cd next() {
         const cd o((float)z.real(), (float)z.imag());
-        z *= r;
+        z = {z.real() * r.real() - z.imag() * r.imag(), z.real() * r.imag() + z.imag() * r.real()};
         if (++k >= 1024) { k = 0; z /= std::abs(z); }
         return o;
     }
 };
 
+// n interleaved floats against the taps, each of them twice in a row: (real, imaginary)
+DECT2_SIMD_BODY cd firDotBody(const float* s, const float* h, size_t n) {
+    float a[8] = {}, re = 0, im = 0;
+    size_t k = 0;
+    for (; k + 8 <= n; k += 8) for (int l = 0; l < 8; l++) a[l] += s[k + l] * h[k + l];
+    for (; k < n; k += 2) { re += s[k] * h[k]; im += s[k + 1] * h[k + 1]; }
+    return cd(re + a[0] + a[2] + a[4] + a[6], im + a[1] + a[3] + a[5] + a[7]);
+}
+DECT2_AVX2_DISPATCH(cd, firDot, (const float* s, const float* h, size_t n), (s, h, n))
+
+// The last n samples are kept twice, n apart, so that they always lie in one piece (a wrapped index per tap was a third of test_fm_neighbour)
 struct CFir {
     std::vector<float> h; std::vector<cd> b; size_t p = 0;
     void design(double cut, int n) {
@@ -41,10 +53,13 @@ struct CFir {
             h[(size_t)i] = (float)v; s += v;
         }
         for (auto& v : h) v = (float)(v / s);
-        b.assign((size_t)n, 0); p = 0;
+        std::vector<float> two;
+        for (float v : h) { two.push_back(v); two.push_back(v); }
+        h.swap(two);
+        b.assign(2 * (size_t)n, 0); p = 0;
     }
-    void push(cd v) { b[p] = v; p = (p + 1) % b.size(); }
-    cd out() const { cd a = 0; size_t k = p; for (float t : h) { a += t * b[k]; k = (k + 1) % b.size(); } return a; }
+    void push(cd v) { const size_t n = b.size() / 2; b[p] = b[p + n] = v; if (++p == n) p = 0; }
+    cd out() const { return firDot(reinterpret_cast<const float*>(b.data() + p), h.data(), h.size()); }
     void reset() { std::fill(b.begin(), b.end(), cd(0)); p = 0; }
 };
 

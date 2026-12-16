@@ -42,7 +42,10 @@ public:
         do {
             u = 2.f * ((float)rng() / 4294967296.f) + -1.f;
             v = 2.f * ((float)rng() / 4294967296.f) + -1.f;
-            s = std::fma(u, u, v * v);
+            // fma(u, u, v * v) without the library call it is on a processor built for the x86-64 baseline: u and v are multiples of 2^-24, so
+            // the sum is a multiple of 2^-48 below 4 and exact in a double, and the one rounding is the cast's, as in the fused operation
+            const float vv = v * v;
+            s = (float)((double)u * (double)u + (double)vv);
         } while (s > 1.f || s == 0.f);
         const float f = std::sqrt(-2.f * std::log(s) / s);
         spare_ = v * f; have_ = true;
