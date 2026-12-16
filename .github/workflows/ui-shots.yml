@@ -16,12 +16,16 @@ on:
         type: choice
         options: [full, quick, power]
         default: full
+      bin_run:
+        description: "power only: take the program from this earlier run (its id) instead of building it"
+        default: ""
 concurrency:
   group: ui-shots-${{ github.ref }}-${{ inputs.set == 'power' }}
   cancel-in-progress: true
 jobs:
   build:
     name: Build the app
+    if: ${{ !inputs.bin_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -51,7 +55,7 @@ jobs:
   shots:
     name: Shots ${{ matrix.size }} at ${{ matrix.scale }}
     needs: build
-    if: ${{ inputs.set != 'power' }}
+    if: ${{ inputs.set != 'power' && !inputs.bin_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -85,6 +89,8 @@ jobs:
   power:
     name: Power (this build and the last release)
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.bin_run) }}
+    permissions: { contents: read, actions: read }   # actions: the program of an earlier run
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -92,7 +98,7 @@ jobs:
       - uses: ./.github/actions/linux-deps
         with: { extra: "xvfb libgl1-mesa-dri fonts-dejavu-core", set-name: uishots }
       - uses: actions/download-artifact@v7
-        with: { name: dect2-bin, path: dist }
+        with: { name: dect2-bin, path: dist, run-id: "${{ inputs.bin_run || github.run_id }}", github-token: "${{ github.token }}" }
       - name: Processor time, memory and frame rate, idle and receiving
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
