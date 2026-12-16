@@ -536,6 +536,19 @@ struct EngineHost : RemoteApiHost {
     bool setGainDb(double, std::string&) override { return true; }
 };
 
+// DVB-T2 knows the symbol timing (state 2) before anything is decoded: not locked until the signalling decodes, and never locked without an SNR
+static void testT2Lock() {
+    RxTelemetry rx; rx.standard = 0; rx.state = 2;
+    std::string j = rxTelemetryJson(rx);
+    CHECK(j.find("\"locked\":false") != std::string::npos && j.find("\"snrDb\":null") != std::string::npos, "only the timing known: %.200s", j.c_str());
+    rx.l1postOk = true; rx.p2SnrDb = 29.5f;
+    j = rxTelemetryJson(rx);
+    CHECK(j.find("\"locked\":true") != std::string::npos && j.find("\"snrDb\":29.5") != std::string::npos, "the signalling decoded: %.200s", j.c_str());
+    rx.dataValid = true; rx.dataSnrDb = 31.f;
+    j = rxTelemetryJson(rx);
+    CHECK(j.find("\"snrDb\":31") != std::string::npos, "the data cells' SNR once there are some: %.200s", j.c_str());
+}
+
 static void testEngine() {
     EngineHost h;
     h.tune.bandwidthMhz = 8;
@@ -645,6 +658,7 @@ int main(int argc, char** argv) {
         testAuth();
         testTls();
     }
+    testT2Lock();
     testEngine();
     printf(fails ? "remote_api tests FAILED (%d)\n" : "remote_api tests passed\n", fails);
     return fails ? 1 : 0;
