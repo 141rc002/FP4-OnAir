@@ -914,17 +914,6 @@ static void setLinkedDbRange(App& a, float lo, float hi) {
     a.wf.maxDb = hi;
 }
 
-// The frequency zoom of the Display section: 0 the whole capture, 1 the narrowest view. The text is the span in view.
-void freqZoomSlider(App& a) {
-    float zoom = a.specZoom;
-    const std::string span = plt::formatFreqUnit(std::max(0.0, gXHi - gXLo));
-    const bool changed = ImGui::SliderFloat("##specfreqzoom", &zoom, 0.f, 1.f, span.c_str(), ImGuiSliderFlags_NoRoundToFormat | ImGuiSliderFlags_NoInput);
-    if (changed) a.specZoom = zoom;
-    gFreqZoomSliderActive = ImGui::IsItemActive();
-    if (gFreqZoomSliderActive || changed) applyFreqZoomSlider(a, a.specZoom);
-    if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
-}
-
 // Ctrl+Up / Ctrl+Down move the dB range of the spectrum by 5 dB, Ctrl+Shift+Up / Down widen or narrow it, Ctrl+Home puts it back
 // to the default. Only while the spectrum is hovered, like the frequency keys below (#91).
 // The key actions of the range (View > Controls rebinds them): the new lo / hi, false when no key fired
@@ -947,6 +936,17 @@ static bool dbRangeKeys(App& a) {
     return true;
 }
 } // namespace
+
+// The frequency zoom of the Display section: 0 the whole capture, 1 the narrowest view. The text is the span in view.
+void freqZoomSlider(App& a) {
+    float zoom = a.specZoom;
+    const std::string span = plt::formatFreqUnit(std::max(0.0, gXHi - gXLo));
+    const bool changed = ImGui::SliderFloat("##specfreqzoom", &zoom, 0.f, 1.f, span.c_str(), ImGuiSliderFlags_NoRoundToFormat | ImGuiSliderFlags_NoInput);
+    if (changed) a.specZoom = zoom;
+    gFreqZoomSliderActive = ImGui::IsItemActive();
+    if (gFreqZoomSliderActive || changed) applyFreqZoomSlider(a, a.specZoom);
+    if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
+}
 
 bool specDbRangeKeys(App& a) {
     float lo = a.yMin, hi = a.yMax;
