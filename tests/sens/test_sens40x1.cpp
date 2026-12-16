@@ -203,7 +203,7 @@ void sarsatGuard() {
 
 // ---------------------------------------------------------------- NDB: ident folding (long integration over the repeated ident)
 
-struct NdbResult { bool ok = false; int wrong = 0; };
+struct NdbResult { bool ok = false; int wrong = 0; std::string words; };   // words: the wrong ones
 
 // 'BND' at 7 WPM on a 400 Hz tone (80 % AM), `secs` seconds from a random point of the ident cycle, 48 kS/s. snrDb: the signal's mean power over the
 // noise in 300 Hz (the sens_sweep definition). path 0: 3.9 receiver, 1: 4.0 weak-signal path, 2: + ident folding. noiseOnly: no beacon at all.
@@ -239,7 +239,7 @@ NdbResult ndbTrial(int path, double snrDb, double cfoHz, double ppm, double secs
     NdbResult r;
     r.ok = isRot(t.ident);
     // a part of the ident ("ND", "B") is incomplete, not wrong: wrong is a word that is not in the repeated ident
-    for (const auto& h : t.history) if (std::string("BNDBND").find(h) == std::string::npos) r.wrong++;
+    for (const auto& h : t.history) if (std::string("BNDBND").find(h) == std::string::npos) { r.wrong++; r.words += " " + h; }
     if (path == 2 && getenv("ONAIR_X1_VERBOSE") && !r.ok)
         printf("    ndb fold %.1f dB: period %.2f s, z %.1f, quality %.1f, text '%s', ident '%s'\n", snrDb, t.foldPeriodSec, t.foldZ, t.foldQuality, t.foldText.c_str(), t.ident.c_str());
     return r;
