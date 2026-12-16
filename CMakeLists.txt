@@ -4433,7 +4433,12 @@ if(DECT2_BUILD_APP AND NOT APPLE AND NOT EMSCRIPTEN)   # Linux and Windows packa
   install(PROGRAMS $<TARGET_FILE:onair-extcap> DESTINATION ${CMAKE_INSTALL_LIBDIR}/onair)
   # the headless server (docs/headless-server.md, docs/ONAIR-WEB.md) and its systemd unit (installed, not enabled: the admin turns it on)
   if(TARGET dect2)
-    add_dependencies(dect2 onair-server)
+    if(CMAKE_GENERATOR MATCHES "Ninja")
+      # before dect2 is linked, not before its files compile: add_dependencies() held all of them back until dect2core and the server were done
+      set_property(TARGET dect2 APPEND PROPERTY LINK_DEPENDS "$<TARGET_FILE:onair-server>")
+    else()
+      add_dependencies(dect2 onair-server)
+    endif()
   endif()
   install(PROGRAMS $<TARGET_FILE:onair-server> DESTINATION ${CMAKE_INSTALL_BINDIR})
   install(FILES packaging/linux/onair-server.service DESTINATION lib/systemd/system)
