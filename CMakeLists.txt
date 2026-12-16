@@ -59,6 +59,19 @@ if(ONAIR_DEBUG_SYMBOLS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   endif()
 endif()
 
+# Windows: GCC keeps 32-byte vectors on the stack with aligned moves, but the stack is only 16-byte aligned there (GCC bug 54412), so any AVX2 copy
+# of a hot loop (dect2/dsp/simd.h) that spills a register could crash, depending on the caller's stack. The assembler writes the aligned moves as
+# unaligned ones, which run at the same speed on every processor with AVX.
+if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  include(CheckCXXCompilerFlag)
+  check_cxx_compiler_flag(-Wa,-muse-unaligned-vector-move DECT2_HAS_UNALIGNED_VMOVE)
+  if(DECT2_HAS_UNALIGNED_VMOVE)
+    add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:-Wa,-muse-unaligned-vector-move>)
+  else()
+    message(WARNING "The assembler has no -muse-unaligned-vector-move (binutils 2.38 and later have it): AVX2 code may crash on Windows (GCC bug 54412)")
+  endif()
+endif()
+
 set(_dect2_app_default ${APPLE})
 if(IOS)
   set(_dect2_app_default OFF)   # the iPhone app is a native Xcode project (ios/), not this GUI
