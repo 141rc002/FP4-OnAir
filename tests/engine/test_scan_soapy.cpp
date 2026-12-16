@@ -43,20 +43,15 @@ int main(int argc, char** argv) {
     cfg.identifyServices = false;
     cfg.lockTimeoutSec = 15;   // the signal runs at half speed
     cfg.tune = t;
-    {
-        const auto t0 = std::chrono::steady_clock::now();
-        { Engine e; }
-        printf("  a receiver made and removed in %.0f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
-    }
     // the scan tab's order: the receiver lets go of the radio, and the scan opens it at once
     rx.stop();
+    setenv("ONAIR_TEST_DEAD_NEXT", "1", 1);   // and gets a silent stream, also when this computer took longer than 0.3 s
     Scanner s;
     CHECK(s.start(radio, cfg, err), "the scan starts (%s)", err.c_str());
     for (int i = 0; i < 1200 && (s.progress().running || i < 5); i++) std::this_thread::sleep_for(std::chrono::milliseconds(100));
     const ScanProgress pr = s.progress();
     const auto res = s.results();
     printf("  scan: %s (silent streams the radio started: %s)\n", pr.phase.c_str(), getenv("ONAIR_TEST_DEAD_STREAMS") ? getenv("ONAIR_TEST_DEAD_STREAMS") : "0");
-    printf("  the scan opened the radio %s ms after the receiver let go of it\n", getenv("ONAIR_TEST_REOPEN_GAP_MS") ? getenv("ONAIR_TEST_REOPEN_GAP_MS") : "?");
     CHECK(getenv("ONAIR_TEST_DEAD_STREAMS"), "the radio never started a silent stream: the test does not test the hand-over");
     CHECK(!pr.running && pr.phase == "finished", "the scan finished");
     CHECK(res.size() == 2, "two channels were scanned (%zu)", res.size());

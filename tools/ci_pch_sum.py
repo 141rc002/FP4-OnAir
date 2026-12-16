@@ -43,7 +43,7 @@ def split_windows(line):
 
 def preprocess_command(line):
     """the header's own compile command, changed to print its contents"""
-    a = split_windows(line) if re.search(r"^\S*\\\S*\.exe\b", line) else shlex.split(line)
+    a = split_windows(line) if re.search(r"(?:^|\s)\"?[A-Za-z]:\\\S", line) else shlex.split(line)
     out, skip = [], 0
     for i, t in enumerate(a):
         if skip:
