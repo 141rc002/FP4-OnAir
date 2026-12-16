@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <vector>
+#include "../common/impair.h"
 using namespace dect2;
 using testjobs::jprintf;
 static std::atomic<int> fails{0};
@@ -25,17 +26,16 @@ static std::atomic<int> fails{0};
 
 // fractional-delay sample from a stream using a 32-tap Kaiser-windowed sinc (a clean resampler for the SRO simulation)
 static cf32 sincSample(const std::vector<cf32>& x, double pos) {
-    const int T = 16;
+    static const impair::SincTaps taps;
+    constexpr int T = impair::SincTaps::H;
     const long i0 = (long)std::floor(pos);
-    const double f = pos - i0;
+    double h[impair::SincTaps::T];
+    taps.at(pos - (double)i0, h);
     cf32 acc(0, 0);
     for (int t = -T + 1; t <= T; t++) {
         const long idx = i0 + t;
         if (idx < 0 || idx >= (long)x.size()) continue;
-        const double d = t - f;
-        const double s = std::fabs(d) < 1e-9 ? 1.0 : std::sin(M_PI * d) / (M_PI * d);
-        const double w = 0.5 + 0.5 * std::cos(M_PI * d / T); // Hann window over the kernel
-        acc += x[idx] * (float)(s * w);
+        acc += x[idx] * (float)h[t + T - 1];
     }
     return acc;
 }

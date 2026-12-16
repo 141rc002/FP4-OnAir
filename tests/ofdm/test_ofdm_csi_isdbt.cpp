@@ -64,6 +64,7 @@ int main() {
     Generator gen(p, countingSource(5), 1);
     std::vector<cf32> base, f;
     for (int i = 0; i < nFrames; i++) { gen.nextFrame(f); base.insert(base.end(), f.begin(), f.end()); }
+    impair::noiseKeep = base.size();   // about 240 runs with the same noise at another level
     const Chan chans[] = {
         {"AWGN", 0, 0, 0, 0},
         {"static echo -2 dB @ 100 samples (deep notches)", 2, 100, 0, 0},

@@ -1285,36 +1285,48 @@ void GnssSim::generate(cf32* out, size_t count) {
         for (size_t k = 0; k < m; k++) o[k] = cf32(0.f, 0.f);
         for (auto& c : p.ch) {
             const double dpf = c.dp;
-            float* of = reinterpret_cast<float*>(o);
-            double pe = c.p + 0.5 * c.dp;                 // end of the interval of the first sample
-            double cy = c.cyc;
-            // carrier by recurrence, renormalised every 256 samples
+            const double pe0 = c.p + 0.5 * c.dp;          // end of the interval of the first sample
+            // In blocks of 256: the carrier from its exact phase at the block's start, eight samples at a time, and the code one chip at a
+            // time (the value only changes in the sample that straddles a chip edge). One sample after the other, this loop was most of the
+            // time of the GNSS tests.
+            constexpr size_t B = 256;
             const double w = 2 * kPiS * c.dcyc;
-            const cf32 rot((float)std::cos(w), (float)std::sin(w));
-            const double ph0 = 2 * kPiS * (cy - std::floor(cy));
-            cf32 z((float)std::cos(ph0), (float)std::sin(ph0));
-            // floor(pe), carried along instead of computed per sample (a libm call on the baseline x86-64 build; with the rest of this loop
-            // 40 % of test_gnss_glonass's CPU, perf run 46007136672): pe only grows, so fl steps up when pe passes fl + 1 (the same value)
-            double fl = std::floor(pe);
-            for (size_t k = 0; k < m; k++) {
-                while (pe >= fl + 1.0) fl += 1.0;
-                while (pe < fl) fl -= 1.0;   // a negative code rate (never in practice): still floor(pe)
-                const int64_t idx = c.base + (int64_t)fl;
-                const double frac = pe - fl;
-                if (idx != c.lastIdx) {
-                    // the element before this one, for the sample interval that straddles the boundary
-                    c.prev = idx == c.lastIdx + 1 ? c.cur : p.element(c, idx - 1);
-                    c.cur = p.element(c, idx);
-                    c.lastIdx = idx;
+            float lr[8], li[8];                           // the carrier's turn over 0 .. 7 samples
+            for (int l = 0; l < 8; l++) { lr[l] = (float)std::cos(w * l); li[l] = (float)std::sin(w * l); }
+            const float r8 = (float)std::cos(w * 8), i8 = (float)std::sin(w * 8);
+            for (size_t k0 = 0; k0 < m; k0 += B) {
+                const size_t len = std::min(B, m - k0);
+                float code[B], zr[B + 8], zi[B + 8];
+                size_t k = 0;
+                while (k < len) {
+                    const double pe = pe0 + (double)(k0 + k) * dpf, fl = std::floor(pe), frac = pe - fl;
+                    const int64_t idx = c.base + (int64_t)fl;
+                    if (idx != c.lastIdx) {
+                        // the element before this one, for the sample interval that straddles the boundary
+                        c.prev = idx == c.lastIdx + 1 ? c.cur : p.element(c, idx - 1);
+                        c.cur = p.element(c, idx);
+                        c.lastIdx = idx;
+                    }
+                    // the sample integrates the chip stream over its own interval
+                    if (frac < dpf) { code[k++] = c.amp * (float)((c.cur * frac + c.prev * (dpf - frac)) / dpf); continue; }
+                    // whole samples inside the chip: up to the last one that ends before the next edge
+                    size_t run = dpf > 0 ? (size_t)std::max(1.0, std::ceil((1.0 - frac) / dpf)) : 1;
+                    while (run > 1 && pe0 + (double)(k0 + k + run - 1) * dpf >= fl + 1.0) run--;
+                    run = std::min(run, len - k);
+                    const float a = c.amp * c.cur;
+                    for (size_t j = 0; j < run; j++) code[k + j] = a;
+                    k += run;
                 }
-                // the sample integrates the chip stream over its own interval
-                const float v = frac < dpf ? (float)((c.cur * frac + c.prev * (dpf - frac)) / dpf) : c.cur;
-                const float a = c.amp * v;
-                of[2 * k] += a * z.real();
-                of[2 * k + 1] += a * z.imag();
-                z *= rot;
-                pe += dpf;
-                if ((k & 255) == 255) z /= std::abs(z);
+                const double cy = c.cyc + (double)k0 * c.dcyc, ph0 = 2 * kPiS * (cy - std::floor(cy));
+                const float cr = (float)std::cos(ph0), ci = (float)std::sin(ph0);
+                for (int l = 0; l < 8; l++) { zr[l] = cr * lr[l] - ci * li[l]; zi[l] = cr * li[l] + ci * lr[l]; }
+                for (size_t j = 8; j < len; j += 8)
+                    for (size_t l = 0; l < 8; l++) {
+                        zr[j + l] = zr[j + l - 8] * r8 - zi[j + l - 8] * i8;
+                        zi[j + l] = zr[j + l - 8] * i8 + zi[j + l - 8] * r8;
+                    }
+                float* of = reinterpret_cast<float*>(o + k0);
+                for (size_t j = 0; j < len; j++) { of[2 * j] += code[j] * zr[j]; of[2 * j + 1] += code[j] * zi[j]; }
             }
             c.p += (double)m * c.dp;
             c.cyc += (double)m * c.dcyc;
