@@ -218,6 +218,7 @@ int main() {
                 const bool atTarget = std::fabs(kCentre + c.offHz - tgtHz) <= t->bwHz;
                 if (!atTarget) s.falseCands++;
                 const Proof pr = proveTarget(*t, win, nWin, kRate, c.offHz);
+                if (s.sweeps == 1) printf("  %s, first sweep: candidate %+.0f Hz, %.1f dB, proof %s: %s\n", kModes[m].id, c.offHz, c.snrDb, pr.ok ? "yes" : "no", pr.what.c_str());
                 if (!pr.ok) continue;
                 s.holds++;
                 if (atTarget) { s.trueHolds++; held = true; }
