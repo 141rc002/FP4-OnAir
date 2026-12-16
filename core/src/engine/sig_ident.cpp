@@ -79,16 +79,15 @@ Line findLine(const std::vector<float>& P, double fs, double f0, double f1, doub
     // prefix sums over the bins the local means need (circular)
     const int c0 = k0 - W - 1, span = k1 - k0 + 2 * W + 3;
     std::vector<double> cs((size_t)span + 1, 0.0);
-    for (int i = 0; i < span; i++) cs[(size_t)i + 1] = cs[(size_t)i] + P[(size_t)(((c0 + i) % N + N) % N)];
+    for (int i = 0, j = ((c0 % N) + N) % N; i < span; i++) { cs[(size_t)i + 1] = cs[(size_t)i] + P[(size_t)j]; if (++j == N) j = 0; }
     auto sum = [&](int a, int b) { return cs[(size_t)(b - c0 + 1)] - cs[(size_t)(a - c0)]; };   // bins a..b
     double best = 0; int bk = 0;
     for (int k = k0; k <= k1; k++) {
         if (excludeWidth > 0 && std::fabs(k * bin - excludeHz) < excludeWidth) continue;
-        const int kk = (k + N) % N;
-        const double p3 = P[(size_t)kk] + P[(size_t)((kk + 1) % N)] + P[(size_t)((kk + N - 1) % N)];
-        const double around = (sum(k - W, k + W) - sum(k - 2, k + 2)) / (2 * W - 4);
-        const double ratio = p3 / 3 / std::max(1e-30, around);
-        if (ratio > best) { best = ratio; bk = k; }
+        const int kk = k < 0 ? k + N : k;   // k0 > -N/2 and k1 < N/2
+        const double p3 = P[(size_t)kk] + P[(size_t)(kk + 1 == N ? 0 : kk + 1)] + P[(size_t)(kk == 0 ? N - 1 : kk - 1)];
+        const double around = std::max(1e-30, (sum(k - W, k + W) - sum(k - 2, k + 2)) / (2 * W - 4));
+        if (p3 > 3 * best * around) { best = p3 / 3 / around; bk = k; }
     }
     if (best <= 0) return r;
     // parabolic peak on the log spectrum
@@ -101,15 +100,36 @@ Line findLine(const std::vector<float>& P, double fs, double f0, double f1, doub
     return r;
 }
 
-// one-sided [fmin, fmax] line search of a real feature (mean removed), with a look at f/2 and f/3 (the lowest strong one is the rate)
-Line rateLine(const std::vector<float>& feat, double fs, double fmin, double fmax, std::vector<float>* Pout = nullptr) {
-    std::vector<cf32> z(feat.size());
-    double m = 0; size_t c = 0;
-    for (float v : feat) if (v != 0) { m += v; c++; }   // the mean of the samples that are on (0 = off)
-    m /= std::max<size_t>(1, c);
-    for (size_t i = 0; i < feat.size(); i++) z[i] = cf32((float)(feat[i] == 0 ? 0 : feat[i] - m), 0);
-    const auto P = powerSpec(z.data(), z.size());
-    if (Pout) *Pout = P;
+// The power spectra of two real features of the same length (each with its mean removed; 0 = off), from one complex transform: the first is the
+// real part, the second the imaginary one, and the symmetry of a real signal's spectrum tells them apart. Both are brought to the same level
+// first, so that the rounding of the stronger one does not cover the weaker.
+void featureSpecs(const std::vector<float>& a, const std::vector<float>& b, std::vector<float>& Pa, std::vector<float>& Pb) {
+    const size_t N = std::min<size_t>(pow2At(std::max<size_t>(a.size(), 16)), (size_t)1 << 20), n = std::min(a.size(), N);
+    const std::vector<float>* f[2] = {&a, &b};
+    double mean[2], rms[2];
+    for (int j = 0; j < 2; j++) {
+        double m = 0, e = 0; size_t c = 0;
+        for (float v : *f[j]) if (v != 0) { m += v; c++; }   // the mean of the samples that are on
+        m /= std::max<size_t>(1, c);
+        for (size_t i = 0; i < n; i++) if ((*f[j])[i] != 0) { const double d = (*f[j])[i] - m; e += d * d; }
+        mean[j] = m; rms[j] = e > 0 ? std::sqrt(e / (double)n) : 1.0;
+    }
+    std::vector<cf32> z(N, cf32(0, 0));
+    for (size_t i = 0; i < n; i++) z[i] = cf32(a[i] == 0 ? 0.f : (float)((a[i] - mean[0]) / rms[0]), b[i] == 0 ? 0.f : (float)((b[i] - mean[1]) / rms[1]));
+    Fft t((int)N);
+    t.forward(z.data());
+    Pa.resize(N); Pb.resize(N);
+    const float ga = (float)(0.25 * rms[0] * rms[0]), gb = (float)(0.25 * rms[1] * rms[1]);
+    for (size_t k = 0; k <= N / 2; k++) {
+        const size_t o = k == 0 ? 0 : N - k;
+        const cf32 x = z[k], y = std::conj(z[o]);
+        Pa[k] = Pa[o] = ga * std::norm(x + y);
+        Pb[k] = Pb[o] = gb * std::norm(x - y);
+    }
+}
+
+// one-sided [fmin, fmax] line search in the spectrum of a real feature, with a look at f/2 and f/3 (the lowest strong one is the rate)
+Line rateLine(const std::vector<float>& P, double fs, double fmin, double fmax) {
     Line l = findLine(P, fs, fmin, fmax);
     if (!l.ok) return l;
     for (int d = 3; d >= 2; d--) {
@@ -383,16 +403,13 @@ void gate(Work& w, Features& f, double sigBw) {
 void powerLines(Work& w, Features& f) {
     const size_t m = std::min<size_t>(w.y.size(), (size_t)1 << 20);
     std::vector<cf32> z(m);
-    const int pw[4] = {1, 2, 4, 8};
-    for (int j = 0; j < 4; j++) {
-        for (size_t i = 0; i < m; i++) {
-            const cf32 v = w.y[i];
-            const float a = std::abs(v);
-            if (!w.core[i] || a < 1e-12f) { z[i] = 0; continue; }
-            cf32 u = v / a, r = u;
-            for (int q = 1; q < pw[j]; q++) r *= u;
-            z[i] = r;
-        }
+    for (size_t i = 0; i < m; i++) {
+        const cf32 v = w.y[i];
+        const float a2 = std::norm(v);
+        z[i] = !w.core[i] || a2 < 1e-24f ? cf32(0, 0) : v * (1.f / std::sqrt(a2));
+    }
+    for (int j = 0; j < 4; j++) {   // powers 1, 2, 4 and 8: each the square of the one before
+        if (j) for (size_t i = 0; i < m; i++) { const float x = z[i].real(), y = z[i].imag(); z[i] = cf32(x * x - y * y, 2 * x * y); }
         w.P[j] = powerSpec(z.data(), m);
         const Line l = findLine(w.P[j], w.fsd, -w.fsd * 0.48, w.fsd * 0.48);
         f.lineDb[j] = l.ok ? l.db : 0; f.lineHz[j] = l.hz;
@@ -1081,7 +1098,8 @@ static Result identifyImpl(const cf32* x, size_t n, double fs, const Options& o)
     dm /= std::max<size_t>(1, dn);
     for (size_t i = 0; i < w.d.size(); i++) dsq[i] = w.core[i] ? (float)((w.d[i] - dm) * (w.d[i] - dm)) : 0.f;
     std::vector<float> Pe, Pd;
-    const Line le = rateLine(env, w.fsd, std::max(fmin, 0.25 * sigW), fmax, &Pe), ld = rateLine(dsq, w.fsd, fmin, fmax, &Pd);
+    featureSpecs(env, dsq, Pe, Pd);
+    const Line le = rateLine(Pe, w.fsd, std::max(fmin, 0.25 * sigW), fmax), ld = rateLine(Pd, w.fsd, fmin, fmax);
     // The strongest line is not always the symbol rate (a frame structure, a pattern); the rates of the table are looked at one by one, and one of
     // them with a line of its own wins over a stronger line anywhere else. The higher of two rates with about the same line is taken (a line at half the rate is a harmonic of the data).
     auto tableLines = [&]() {
