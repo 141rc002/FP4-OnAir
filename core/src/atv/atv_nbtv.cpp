@@ -330,6 +330,18 @@ struct AtvNbtvDecoder::Impl {
         }
     }
 
+    // The top that follows a pulse is short, as a sync pulse is. A line of one brightness from end to end stays at the top: a white one, or a
+    // black one once hi has come down to black. Counted as well, a picture with such lines was turned over (half of it white: from 60 lines
+    // up, all of it white or black: at 32 lines too).
+    bool shortTop(double t, double sw) const {
+        const double w = std::max(1.0, std::floor(0.5 * sw)), tip = meanAt(t + 0.25 * sw, t + 0.8 * sw);
+        double top = -1e30;
+        for (double a = t + sw; a < t + sw + 0.15 * P; a += w) top = std::max(top, meanAt(a, a + w - 1));
+        int high = 0, all = 0;
+        for (double a = t + sw; a + w <= t + 0.97 * P; a += w, all++) high += meanAt(a, a + w - 1) > top - 0.15 * (top - tip) ? 1 : 0;
+        return high < 0.35 * all;
+    }
+
     void oneLine(const LineRec& r) {
         lineCount++;
         const double t = r.t;
@@ -368,7 +380,7 @@ struct AtvNbtvDecoder::Impl {
             if (r.pulse && hi > lo) {
                 double mx = -1e30;
                 for (uint64_t k = (uint64_t)std::ceil(t + sw); k <= (uint64_t)std::floor(t + sw + 0.15 * P); k++) mx = std::max(mx, (double)at(k));
-                topAfter += mx > hi - 0.06 * (hi - lo) ? 1 : 0;
+                topAfter += mx > hi - 0.06 * (hi - lo) && shortTop(t, sw) ? 1 : 0;
                 if (++topLines >= 2 * f.lines) {
                     const bool wrong = topAfter > 0.85 * topLines;
                     topAfter = topLines = 0;

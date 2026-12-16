@@ -175,6 +175,21 @@ int main() {
         printf("NBTV %d, %d lines, %g/s at %.0f kHz: %d x %d, left %.0f, right %.0f\n", z.sig, z.lines, z.fps, z.rate / 1e3, g.frame->width, g.frame->height, a, b);
         CHECK(a > 180 && b < 60, "NBTV %d lines: left %.0f, right %.0f", z.lines, a, b);
     }
+    // one brightness all over: no line has anything but its sync pulse to go by, and the picture must not be taken for one turned over
+    for (const float level : {1.f, 0.f}) {
+        TxRequest l = r;
+        l.videoSrc = 2;
+        l.pullVideo = [level](double, int w, int h, float* y, float* u, float* v) {
+            for (int j = 0; j < w * h; j++) { y[j] = level; u[j] = v[j] = 0; }
+            return true;
+        };
+        const Got g = pass({{"hamtv.signal", 2}}, l, 2e6, 4, [](AtvReceiver& rx) { rx.setModulation(2); });
+        CHECK(g.tel.state == 2 && g.frame, "NBTV, all %s: state %d", level > 0 ? "white" : "black", g.tel.state);
+        if (!g.frame) continue;
+        const double a = luma(*g.frame, 0.5, 0.5);
+        printf("NBTV, all %s: state %d, brightness %.0f\n", level > 0 ? "white" : "black", g.tel.state, a);
+        CHECK(level > 0 ? a > 220 : a < 30, "NBTV, all %s: brightness %.0f", level > 0 ? "white" : "black", a);
+    }
     {   // the width shown, and the sample rates that follow from it
         const TxModeSpec& m = *txModeById("hamtv");
         const auto width = [&](double sig, double lines, double fps, TxRequest& q) {
