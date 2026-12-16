@@ -35,6 +35,7 @@ struct Scenario {
     int threads = 2;              // decoder threads, 0 = decode inside feed() (no drops, deterministic)
     uint32_t seed = 1;            // the seed of the numbered packets
     uint64_t rngSeed = 12;
+    double clockPpm = 0;          // the error of the sample clock: the receiver is told a rate that is off by this much
     double rxBwMhz = 8;           // the channel width the receiver is set to
     bool verbose = false;
 };
@@ -77,7 +78,7 @@ inline Result run(const Scenario& o) {
     Result r;
     Signal sig(o.sc, testPacketSource(o.seed));
     CmmbReceiver rx;
-    rx.configure(o.sc.rate, o.rxBwMhz > 0 ? o.rxBwMhz : 8.0);
+    rx.configure(o.sc.rate * (1 + o.clockPpm * 1e-6), o.rxBwMhz > 0 ? o.rxBwMhz : 8.0);
     // The 4.4 system information does not carry the constellation, the rate or the
     // Reed-Solomon code, so the receiver has to be told: here it runs in the configuration
     // of the signal that is played into it.

@@ -701,6 +701,37 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
         }
     };
 
+    // ---- the drift of the clock inside the slot.
+    // 50 ppm move the symbols by 12 samples from the first to the last one of a slot, which turns the carriers at the edges of the band by
+    // several whole turns: the average of the pilots over the slot then cancels there. The delay of a symbol is a phase that grows with the
+    // frequency, so the advance of the pilots over two symbols differs between the upper and the lower half of the band by the drift times
+    // the distance of their middles. It is taken off every carrier, from the middle of the slot.
+    auto removeClockDrift = [&] {
+        const auto freq = [V](int i) { return i < V / 2 ? i + 1 : i - V; };   // the order of 5.7: the upper half of the band comes first
+        cf32 half[2] = {cf32(0, 0), cf32(0, 0)};
+        for (int s = 2; s < N; s++) {
+            const cf32* cur = &symbols[(size_t)s * (size_t)V];
+            const cf32* prev = &symbols[(size_t)(s - 2) * (size_t)V];
+            for (int i = 0; i < V; i++)
+                if (isScatteredPilot(s, i)) half[freq(i) > 0 ? 0 : 1] += mul(cur[i], std::conj(prev[i]));
+        }
+        const double diff = std::arg(mul(half[0], std::conj(half[1])));
+        const double perCarrier = 0.5 * diff / (0.5 * (double)V);   // per symbol and carrier; the halves are V / 2 carriers apart
+        for (int s = 0; s < N; s++) {
+            cf32* car = &symbols[(size_t)s * (size_t)V];
+            const double w = -perCarrier * ((double)s - 0.5 * (double)(N - 1));
+            const cf32 step((float)std::cos(w), (float)std::sin(w));
+            for (int h = 0; h < 2; h++) {
+                const int a = h ? V / 2 : 0, b = h ? V : V / 2;
+                cf32 rot((float)std::cos(w * freq(a)), (float)std::sin(w * freq(a)));
+                for (int i = a; i < b; i++) {
+                    car[i] = mul(car[i], rot);
+                    rot = mul(rot, step);
+                }
+            }
+        }
+    };
+
     enum class TrackResult { Done, Wait, Fallback };
     auto tryTracked = [&]() -> TrackResult {
         if (!st.tracked || st.lastSync < 0) return TrackResult::Fallback;
@@ -726,6 +757,8 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
     case TrackResult::Done:
         break;
     }
+
+    removeClockDrift();
 
     const long syncAbs = st.base + slotStart;
     if (st.lastSync >= 0) {
