@@ -13,6 +13,7 @@
 #include "dect2/wxsat/wxsat_proto.h"
 #include "dect2/wxsat/wxsat_rx.h"
 #include "dect2/wxsat/wxsat_tel.h"
+#include <random>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 #include "dect2/dtr/dtr_gen.h"
 #include "dect2/source/source.h"
+#include <random>
 #include <algorithm>
 #include <cmath>
 

@@ -10,6 +10,7 @@
 // Simulated signals only: no recording is involved.
 #include "../common/test_long.h"
 #include "sens_modes.h"
+#include <random>
 #include <algorithm>
 #include <atomic>
 #include <chrono>

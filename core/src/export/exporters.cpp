@@ -15,6 +15,8 @@
 
 namespace dect2::xport {
 
+void Table::add(std::vector<std::string> r, double t) { rows.push_back(std::move(r)); epoch.push_back(t); }
+
 namespace {
 std::string lower(std::string s) { for (char& c : s) c = (char)std::tolower((unsigned char)c); return s; }
 

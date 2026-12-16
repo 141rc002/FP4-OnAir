@@ -13,6 +13,7 @@
 // point below 90 %) and the packet / block error ratio. Trials are deterministic: seed = hash(mode, scenario, snr, trial), the result of a trial never
 // depends on which thread ran it.
 #include "sens_modes.h"
+#include <random>
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
