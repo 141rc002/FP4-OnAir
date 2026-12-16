@@ -210,8 +210,10 @@ void GnssReceiver::Impl::runAuxAcq(double seconds, double signalNow) {
         auxRoundHits = 0;
     }
     if (signalNow < auxIdleUntil) return;
-    // 8 ms: QZSS and SBAS are as strong as GPS; the weak ones come in the rounds after the first
-    auxAcq.setPlan(gpsAcq.windowCenterHz(), gpsAcq.windowHalfHz(), auxEmptyRounds == 0 && r % 2 == 1 ? kShortMs : kShortMs / 2);
+    // 8 ms: QZSS and SBAS are as strong as GPS; the weak ones come in the rounds after the first, the weakest (a geostationary SBAS satellite low in
+    // the sky, 32 dB-Hz) in every third round once one of them is tracked, with the long integration the BeiDou search uses
+    const int ms = nAux > 0 && r % 3 == 2 ? kLongMs / 2 : auxEmptyRounds == 0 && r % 2 == 1 ? kShortMs : kShortMs / 2;
+    auxAcq.setPlan(gpsAcq.windowCenterHz(), gpsAcq.windowHalfHz(), ms);
     auxCredit = std::min(auxCredit + seconds * 1000.0 * (double)acqRate.load() / 2.0, 300.0);
     if (auxCredit < 8) return;
     std::vector<GnssAcqHit> hits;
