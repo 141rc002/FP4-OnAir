@@ -13,11 +13,13 @@
 #include "dect2/hfdl/hfdl_proto.h"
 #include "dect2/vdl2/vdl2_proto.h"
 #include "dect2/mesh/mesh_lora.h"
+#include "dect2/dsp/simd.h"
 #include <mutex>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <map>
 
 namespace dect2 {
@@ -130,10 +132,63 @@ const std::vector<double>& hann(size_t n) {
     return w;
 }
 
+constexpr size_t kTurnLen = 256;   // samples one call of turnSums takes
+
+// The four sums of f[i] * table[i] over n2 floats (n2 / 2 samples) that channel() needs: the tables follow each other, 2 * kTurnLen floats each
+DECT2_SIMD_BODY void turnSumsBody(const float* f, const float* tab, size_t n2, double* s) {
+    typedef float v8 __attribute__((vector_size(32)));
+    constexpr size_t T = 2 * kTurnLen;
+    v8 a0{}, a1{}, a2{}, a3{};
+    size_t i = 0;
+    for (; i + 8 <= n2; i += 8) {
+        v8 x, t0, t1, t2, t3;
+        memcpy(&x, f + i, sizeof x);
+        memcpy(&t0, tab + i, sizeof x); memcpy(&t1, tab + T + i, sizeof x); memcpy(&t2, tab + 2 * T + i, sizeof x); memcpy(&t3, tab + 3 * T + i, sizeof x);
+        a0 += x * t0; a1 += x * t1; a2 += x * t2; a3 += x * t3;
+    }
+    for (int q = 0; q < 4; q++) s[q] = 0;
+    for (int l = 0; l < 8; l++) { s[0] += a0[l]; s[1] += a1[l]; s[2] += a2[l]; s[3] += a3[l]; }
+    for (; i < n2; i++) for (size_t q = 0; q < 4; q++) s[q] += (double)(f[i] * tab[q * T + i]);
+}
+DECT2_AVX2_DISPATCH(void, turnSums, (const float* f, const float* tab, size_t n2, double* s), (f, tab, n2, s))
+
+// channel() for a decimation of 32 and more. Two boxcars in a row weight the samples of one output as a triangle over two blocks of D: rising
+// over the block before (0 .. D-1), falling over its own (D .. 1). With A = the sum of a block's mixed samples and J = the sum of each times
+// its place 1 .. D, the output is (D+1) A - J of its own block and J - A of the block before.
+std::vector<cd> channelBlocks(const cf32* x, size_t n, double w, size_t D) {
+    std::vector<float> tab(8 * kTurnLen);   // real and imaginary part of the turned sample, and the same times the place in the piece
+    for (size_t k = 0; k < kTurnLen; k++) {
+        const float c = (float)std::cos(w * (double)k), s = (float)std::sin(w * (double)k), q = (float)k;
+        const float row[8] = {c, -s, s, c, q * c, -q * s, q * s, q * c};
+        for (size_t t = 0; t < 4; t++) { tab[t * 2 * kTurnLen + 2 * k] = row[2 * t]; tab[t * 2 * kTurnLen + 2 * k + 1] = row[2 * t + 1]; }
+    }
+    const cd piece = std::polar(1.0, w * (double)kTurnLen);   // from one piece of a block to the next
+    const double g = 1.0 / ((double)D * (double)D), dD = (double)D;
+    std::vector<cd> out;
+    out.reserve(n / D + 1);
+    // the first sample ends a block of zeros: it stands at place D
+    cd prev = n ? (dD - 1) * cd(x[0].real(), x[0].imag()) : cd(0, 0);
+    for (size_t b0 = 1; b0 + D <= n; b0 += D) {
+        cd turn = std::polar(1.0, w * (double)b0), A(0, 0), J(0, 0);
+        for (size_t k = 0; k < D; k += kTurnLen) {
+            double s[4];
+            turnSums(reinterpret_cast<const float*>(x + b0 + k), tab.data(), 2 * std::min(kTurnLen, D - k), s);
+            const cd a = turn * cd(s[0], s[1]);
+            A += a;
+            J += turn * cd(s[2], s[3]) + (double)(k + 1) * a;
+            turn *= piece;
+        }
+        out.push_back(((dD + 1) * A - J + prev) * g);
+        prev = J - A;
+    }
+    return out;
+}
+
 // Mix offHz to zero, two cascaded boxcars of length d (a CIC of order 2) and decimate by d. One pass over the capture with only the last d
 // samples kept: every candidate of a scan goes through here several times with up to a second of the radio's full rate.
 std::vector<cd> channel(const cf32* x, size_t n, double rate, double offHz, int d) {
     const double w = -2 * M_PI * offHz / rate;
+    if (d >= 32) return channelBlocks(x, n, w, (size_t)d);
     constexpr size_t B = 256;
     double tc[B], ts[B];   // the mixer's turn inside a block; each block starts from its exact phase
     for (size_t k = 0; k < B; k++) { tc[k] = std::cos(w * (double)k); ts[k] = std::sin(w * (double)k); }
