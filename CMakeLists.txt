@@ -12,17 +12,24 @@ endif()
 
 # A compiler cache, when one is installed, makes repeat builds take seconds (-DDECT2_CCACHE=OFF turns it off).
 option(DECT2_CCACHE "Use ccache when it is installed" ON)
+set(_onair_pch_default ON)
+if(CMAKE_CXX_COMPILER_LAUNCHER OR EMSCRIPTEN OR ANDROID OR IOS)
+  set(_onair_pch_default OFF)
+endif()
 if(DECT2_CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
   find_program(DECT2_CCACHE_PROGRAM ccache)
   if(DECT2_CCACHE_PROGRAM)
-    set(CMAKE_C_COMPILER_LAUNCHER ${DECT2_CCACHE_PROGRAM})
-    set(CMAKE_CXX_COMPILER_LAUNCHER ${DECT2_CCACHE_PROGRAM})
+    # the sloppiness lets ccache keep files that use the precompiled header below
+    set(_onair_launcher ${CMAKE_COMMAND} -E env CCACHE_SLOPPINESS=pch_defines,time_macros ${DECT2_CCACHE_PROGRAM})
+    set(CMAKE_C_COMPILER_LAUNCHER ${_onair_launcher})
+    set(CMAKE_CXX_COMPILER_LAUNCHER ${_onair_launcher})
   endif()
 endif()
-# Precompiled headers (cmake/onair_pch.h) for the big C++ targets: a faster cold build. Off for the web (Emscripten) build for now.
-# Off by default: GCC's .gch is not byte-identical from one build to the next, and ccache hashes it, so with a PCH every CI run would miss the
-# shared warm cache. A warm cache saves far more than a PCH (docs/CI-FAST.md, 5.0). Turn it on for a cold local build without ccache.
-option(DECT2_PCH "Precompiled headers for dect2core, dect2 and imgui (standard headers only; see cmake/onair_pch.h)" OFF)
+# Precompiled headers (cmake/onair_pch.h) for the big C++ targets: a faster build from nothing, on by default.
+# Off for the web, Android and iPhone builds, and where a compiler launcher is given on the command line (the CI): GCC's .gch is not
+# byte-identical from one build to the next and ccache hashes it, so with a PCH every CI run would miss the shared warm cache, which saves
+# far more than a PCH (docs/CI-FAST.md, 5.0).
+option(DECT2_PCH "Precompiled headers for dect2core, dect2 and imgui (see cmake/onair_pch.h)" ${_onair_pch_default})
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
@@ -64,7 +71,7 @@ if(NOT DECT2_UI_BACKEND)
     set(DECT2_UI_BACKEND OpenGL3)
   endif()
 endif()
-option(DECT2_BUILD_TESTS "Build the tests, tools and benchmarks" ON)
+option(DECT2_BUILD_TESTS "Build the tests, developer tools and benchmarks: about 2,400 more programs, far longer than the app itself" OFF)
 option(DECT2_UI_LAYOUT_CHECK "Developer build of the app that reports overlapping, cut-off and squashed controls (tools/ui_layout_check.sh); never for release" OFF)
 option(DECT2_PORTABLE "Use the portable DSP kernels instead of Accelerate (macOS)" OFF)
 option(DECT2_WITH_SOAPY "Support generic radios (Airspy, SDRplay, RTL-SDR, PlutoSDR, LimeSDR, ...) through SoapySDR when it is installed" ON)
@@ -1502,6 +1509,17 @@ if(DECT2_PCH)
   endforeach()
 endif()
 
+# The command-line receiver and scanner: part of the packages, so they come with the app
+if((DECT2_BUILD_APP OR DECT2_BUILD_TESTS) AND NOT EMSCRIPTEN AND NOT IOS)
+  add_executable(dect2cli tools/dect2cli.cpp)
+  target_link_libraries(dect2cli PRIVATE dect2core)
+  if(EXISTS "${_ONAIR_RX888_FW}")
+    _onair_bundle_rx888_fw(dect2cli)
+  endif()
+  add_executable(dect2scan tools/dect2scan.cpp)
+  target_link_libraries(dect2scan PRIVATE dect2core)
+endif()
+
 if(DECT2_BUILD_TESTS)
   add_executable(test_sync tests/t2/test_sync.cpp)
   target_link_libraries(test_sync PRIVATE dect2core)
@@ -1691,12 +1709,6 @@ if(DECT2_BUILD_TESTS)
   add_executable(test_audio_stall tests/audio/test_audio_stall.cpp)
   target_include_directories(test_audio_stall PRIVATE core/include)
   add_test(NAME audio_stall COMMAND test_audio_stall)
-
-  add_executable(dect2cli tools/dect2cli.cpp)
-  target_link_libraries(dect2cli PRIVATE dect2core)
-  if(EXISTS "${_ONAIR_RX888_FW}")
-    _onair_bundle_rx888_fw(dect2cli)
-  endif()
 
   add_executable(test_fec tests/t2/test_fec.cpp)
   target_link_libraries(test_fec PRIVATE dect2core)
@@ -2130,8 +2142,6 @@ if(DECT2_BUILD_TESTS)
   add_executable(dect2fastscan tools/dect2fastscan.cpp)   # the fast scanner on a real radio: firmware sweep vs retune, pass times, channel list
   target_link_libraries(dect2fastscan PRIVATE dect2core)
   target_link_libraries(dect2sweep PRIVATE dect2core)
-  add_executable(dect2scan tools/dect2scan.cpp)
-  target_link_libraries(dect2scan PRIVATE dect2core)
 
   add_executable(test_gpu_ldpc tests/dsp/test_gpu_ldpc.cpp)
   target_link_libraries(test_gpu_ldpc PRIVATE dect2core)
@@ -4408,7 +4418,7 @@ if(DECT2_BUILD_APP AND NOT APPLE AND NOT EMSCRIPTEN)   # Linux and Windows packa
   install(FILES packaging/linux/onair.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
   install(FILES packaging/icons/onair.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps RENAME onair.svg)
   install(FILES packaging/icons/onair_1024.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/1024x1024/apps RENAME onair.png)
-  if(DECT2_BUILD_TESTS)
+  if(TARGET dect2cli)
     install(PROGRAMS $<TARGET_FILE:dect2cli> DESTINATION ${CMAKE_INSTALL_BINDIR} RENAME onair-cli)
     install(PROGRAMS $<TARGET_FILE:dect2scan> DESTINATION ${CMAKE_INSTALL_BINDIR} RENAME onair-scan)
   endif()

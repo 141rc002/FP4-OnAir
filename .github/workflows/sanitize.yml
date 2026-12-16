@@ -46,7 +46,7 @@ jobs:
           key: ccache-sanitize-${{ matrix.key }}-${{ github.run_id }}
           restore-keys: ccache-sanitize-${{ matrix.key }}-
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDECT2_BUILD_APP=ON ${{ matrix.flag }} -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON ${{ matrix.flag }} -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
       - name: Build and run the tests
         env:
           LIST: ${{ matrix.env == 'ASAN_TESTS' && (inputs.tests || env.ASAN_TESTS) || env.TSAN_TESTS }}
