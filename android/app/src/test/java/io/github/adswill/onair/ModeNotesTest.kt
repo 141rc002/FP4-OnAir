@@ -17,7 +17,8 @@ class ModeNotesTest {
     @Test fun tvModesCarryNoNoteBecauseThePicturePlays() {
         val tv = Modes.all.filter { !it.removed && it.group == 0 && it.subId == null }
         assertFalse(tv.isEmpty())
-        for (m in tv) assertEquals("family ${m.family}", 0, m.note)
+        // Internet TV (family 209) has no radio signal and needs the desktop program: the one row that says so
+        for (m in tv) assertEquals("family ${m.family}", if (m.family == 209) ModeNotes.DESKTOP_ONLY else 0, m.note)
     }
 
     @Test fun noModeUsesTheRetiredPictureNote() {
