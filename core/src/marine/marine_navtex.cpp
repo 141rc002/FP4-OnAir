@@ -254,7 +254,8 @@ void NavtexDecoder::onChar(const Slot& s) {
     }
 }
 
-bool NavtexDecoder::combine(const Slot& a, const Slot& b, uint8_t& code) const {
+bool NavtexDecoder::combine(const Slot& a, const Slot& b, uint8_t& code, bool& sure) const {
+    sure = true;
     if (a.valid && b.valid && a.code == b.code) { code = a.code; return true; }
     // Soft decision over both copies (time diversity): the code word with four marks that best matches the sum of the soft values of the
     // DX and RX bits. A copy with four marks can still be wrong (two bits swapped); the other copy's soft values then overrule it.
@@ -266,12 +267,14 @@ bool NavtexDecoder::combine(const Slot& a, const Slot& b, uint8_t& code) const {
     }
     if (tot <= 0) return false;
     static const std::vector<uint8_t> valid = [] { std::vector<uint8_t> v; for (unsigned c = 0; c < 128; c++) if (popcount7(c) == 4) v.push_back((uint8_t)c); return v; }();
-    float best = -1e9f; uint8_t bc = 0;
+    float best = -1e9f, second = -1e9f; uint8_t bc = 0;
     for (uint8_t c : valid) {
         float m = 0;
         for (int i = 0; i < 7; i++) m += ((c >> i) & 1) ? llr[i] : -llr[i];
-        if (m > best) { best = m; bc = c; }
+        if (m > best) { second = best; best = m; bc = c; }
+        else if (m > second) second = m;
     }
+    sure = best - second >= 1.2f;   // one good copy alone gives about 1.6, two noisy ones less than 1
     code = bc;
     return true;
 }
@@ -285,9 +288,11 @@ void NavtexDecoder::process(bool force) {
         Slot none;
         const Slot& b = (nextDx_ + 5 < slotNext_) ? slots_[(size_t)(nextDx_ + 5 - slotBase_)] : none;
         uint8_t code = 0;
-        if (combine(a, b, code)) {
-            if (code == kLtrs) figs_ = false;
-            else if (code == kFigs) figs_ = true;
+        bool sure = false;
+        if (combine(a, b, code, sure)) {
+            // a shift read out of the noise of a fade turns all the text after it into figures (or letters): only a sure one counts
+            if (code == kLtrs) { if (sure) figs_ = false; }
+            else if (code == kFigs) { if (sure) figs_ = true; }
             else if (!isControl(code)) { const int ch = ccir476Char(code, figs_); if (ch) emitChar(ch, false); }
         } else emitChar('*', true);
         nextDx_ += 2;

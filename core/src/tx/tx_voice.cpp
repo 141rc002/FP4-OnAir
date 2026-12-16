@@ -130,7 +130,7 @@ public:
         // AM with sound above 5 kHz: the cubic interpolation alone leaves images above 24 kHz, so the sound is first brought to 192 kHz by a filter
         wide_ = kind == 2 && (lp <= 0 || lp > 5000);
         if (wide_) {
-            for (double t : hfdig::lowpass(4 * kUpN, 24000.0 / (4 * kFs), 6.0)) upTaps_.push_back((float)(4 * t));
+            for (double t : hfdig::lowpass(4 * kUpN, 24000.0 / (4 * kFs), 8.0)) upTaps_.push_back((float)(4 * t));
             step_ *= 4;
         }
         // Hilbert taps (odd, zeros on even), Hamming-windowed: delay of kHilN samples on the real path

@@ -53,7 +53,8 @@ private:
     void process(bool force);
     void emitChar(int ch, bool err);
     void finish(bool complete);
-    bool combine(const Slot& a, const Slot& b, uint8_t& code) const;
+    // sure: the two copies agree, or the code word is clearly better than the next one
+    bool combine(const Slot& a, const Slot& b, uint8_t& code, bool& sure) const;
 
     bool invert_;
     MsgCb cb_;
