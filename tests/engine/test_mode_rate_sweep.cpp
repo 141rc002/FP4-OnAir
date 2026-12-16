@@ -31,6 +31,7 @@ static int sweepMode(const ModeTuning& mt) {
     for (double rate : kRates) {
         printf("%s @ %.2f Msps\n", mt.id, rate / 1e6);
         fflush(stdout);
+        const auto begun = std::chrono::steady_clock::now();
         alarm(40);   // a hang at this rate: SIGALRM kills the child and the parent names the rate
         Engine e;
         DeviceInfo dev;
@@ -53,6 +54,7 @@ static int sweepMode(const ModeTuning& mt) {
             e.stop();
         }
         alarm(0);
+        printf("  %.2f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - begun).count());   // which generator or receiver is slow to start or stop
     }
     return 0;
 }
