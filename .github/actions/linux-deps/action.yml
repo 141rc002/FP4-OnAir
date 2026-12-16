@@ -25,7 +25,7 @@ runs:
       env: { EXTRA: "${{ inputs.extra }}" }
       run: |
         sudo mkdir -p ~/debs/partial
-        tools/release/retry.sh sudo apt-get update
+        tools/release/retry.sh tools/release/apt_update.sh
         # the compiler and the C library headers by name: two machine images of one run then have the same ones, and the shards can use what
         # the compile jobs made (release-setup/action.yml)
         V=$(gcc -dumpversion)

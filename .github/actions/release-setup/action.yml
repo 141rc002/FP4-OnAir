@@ -21,7 +21,7 @@ runs:
       if: inputs.plat == 'linux'
       shell: bash
       run: |
-        tools/release/retry.sh sudo apt-get update
+        tools/release/retry.sh tools/release/apt_update.sh
         # the compiler and the C library headers by name, so that every machine has the newest: while GitHub replaces its images, two jobs of
         # one run had libc6-dev 3.18 and 3.19, and the package compiled all of the parts' 2800 files again (72 min)
         V=$(gcc -dumpversion)
@@ -91,7 +91,7 @@ runs:
       shell: bash
       run: |
         set -eu
-        tools/release/retry.sh sudo apt-get update
+        tools/release/retry.sh tools/release/apt_update.sh
         tools/release/retry.sh sudo apt-get install -y -o Acquire::Retries=5 --no-install-recommends ninja-build ccache nasm pkg-config zip
         eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
         HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 tools/release/retry.sh brew install mingw-w64

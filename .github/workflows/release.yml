@@ -220,7 +220,7 @@ jobs:
         with: { name: windows-x64-zip, path: dist }
       - name: Install NSIS
         run: |
-          tools/release/retry.sh sudo apt-get update
+          tools/release/retry.sh tools/release/apt_update.sh
           tools/release/retry.sh sudo apt-get install -y -o Acquire::Retries=5 --no-install-recommends nsis
       - name: Build the installer from the zip
         env:
@@ -666,7 +666,7 @@ jobs:
       - name: Click through the shipped app (docs/UI-DRIVE.md)
         run: |
           set -eu
-          tools/release/retry.sh sudo apt-get update
+          tools/release/retry.sh tools/release/apt_update.sh
           tools/release/retry.sh sudo apt-get install -y -o Acquire::Retries=5 xvfb libgl1-mesa-dri
           mkdir -p pkg && tar xzf dist/onair-*-portable.tar.gz -C pkg
           APP=$(ls -d "$PWD"/pkg/onair-*-portable)/bin/onair

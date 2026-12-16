@@ -13,6 +13,9 @@ on:
       macos:
         type: boolean
         default: false
+      skip_linux:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       macos:
@@ -22,6 +25,7 @@ on:
 jobs:
   build:
     name: Build the app
+    if: ${{ !inputs.skip_linux }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -109,10 +113,20 @@ jobs:
             ccache-uidrive-mac-
             ccache-macos-warm-${{ github.ref_name }}-
             ccache-macos-warm-main-
+      # the compile jobs of the same run (ci.yml) have compiled the app's objects: this build is then links
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with: { pattern: "ccpart-macos-*", path: ccparts }
+      - name: Read the compile jobs' ccache parts
+        run: |
+          R=""; for d in ccparts/*/; do [ -d "$d" ] && R="$R file://$PWD/${d%/}|read-only=true"; done
+          [ -z "$R" ] || echo "CCACHE_REMOTE_STORAGE=${R# }" >> "$GITHUB_ENV"; echo "ccache parts:${R:- none}"; ccache -z
       - name: Build the app only
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=OFF -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-          cmake --build build -j 3 --target dect2
+          # configured as the test shards are (tests on): the same compile commands, so their objects fit
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build -j 4 --target dect2
+          ccache -s
       - uses: actions/cache/save@v6
         if: always()
         with: { path: .ccache, key: "ccache-uidrive-mac-${{ github.sha }}" }

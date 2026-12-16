@@ -221,7 +221,7 @@ jobs:
           git rev-parse --verify -q "$BASE^{commit}" > /dev/null || BASE=origin/main
           python3 tools/ci_select.py --build-dir build --base "$BASE" --scope "$SCOPE" $([ "${{ matrix.plat }}" = linux ] || echo --no-slow) $([ "${{ matrix.plat }}" = linux ] || echo --subset ${{ env.SUBSET }}) --shard 1/1 --out sel > /dev/null
           ccache -z
-          python3 tools/ci_objs.py --build-dir build --targets sel/targets.txt $([ "${{ matrix.plat }}" = linux ] && echo "--extra dect2") --part ${{ matrix.part }}/${{ matrix.of }} --run -j 4
+          python3 tools/ci_objs.py --build-dir build --targets sel/targets.txt ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule') && '--extra dect2' || '' }} --part ${{ matrix.part }}/${{ matrix.of }} --run -j 4
           ccache -s
       # an artifact of this run, not a cache entry: 16 part caches a run pushed main's warm caches out of the 10 GB store (5.0)
       - uses: actions/upload-artifact@v7
@@ -605,13 +605,19 @@ jobs:
     needs: lint
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'wide' || inputs.scope == 'full' }}
     uses: ./.github/workflows/ui-drive.yml
-    with:
-      macos: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule' }}
+
+  # macOS on tags and nightly: after the compile jobs, whose objects it uses (one Mac compiled the whole app on its own: 55 min)
+  uidrive-macos:
+    name: UI
+    needs: [lint, compile-macos]
+    if: ${{ !cancelled() && needs.lint.result == 'success' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule') }}
+    uses: ./.github/workflows/ui-drive.yml
+    with: { macos: true, skip_linux: true }
 
   # required check "Linux x86_64": passes when every shard of it passed
   # the compile parts are only for this run: deleted once every job that reads them has finished (they were 0.9 GB of the store)
   drop-parts:
-    needs: [lint, linux-shards, macos-shards, windows-shards, gl31]
+    needs: [lint, linux-shards, macos-shards, windows-shards, gl31, uidrive-macos]
     if: always() && needs.lint.outputs.fanout == '1'
     runs-on: ubuntu-24.04
     permissions: { actions: write }
@@ -646,7 +652,7 @@ jobs:
   # required check "macOS arm64": passes when every shard of it passed
   gather-macos:
     name: macOS arm64
-    needs: [macos-shards]
+    needs: [macos-shards, uidrive-macos]
     if: ${{ !cancelled() }}   # a shard failing or skipped still fails this; a run replaced by a newer one has nothing to gather
     runs-on: ubuntu-24.04
     steps:
@@ -663,8 +669,9 @@ jobs:
         run: python3 tools/ci_failed.py --logs shard-logs --os macos --ref "${{ github.ref_name }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - env:
           MAIN_PUSH: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || inputs.platforms == 'linux') && '1' || '' }}   # shards skipped on purpose there
+          MAC_UI: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule') && '1' || '' }}   # the click-through on macOS runs only there
         run: |
-          echo '${{ toJSON(needs) }}' | python3 -c "import os,sys,json; ok=('success','skipped') if os.environ.get('MAIN_PUSH') else ('success',); r=json.load(sys.stdin); bad=[k for k,v in r.items() if v['result'] not in ok]; print('results',{k:v['result'] for k,v in r.items()}); sys.exit(1 if bad else 0)"
+          echo '${{ toJSON(needs) }}' | python3 -c "import os,sys,json; ok=('success','skipped') if os.environ.get('MAIN_PUSH') else ('success',); r=json.load(sys.stdin); bad=[k for k,v in r.items() if v['result'] not in ok and not (k=='uidrive-macos' and v['result']=='skipped' and not os.environ.get('MAC_UI'))]; print('results',{k:v['result'] for k,v in r.items()}); sys.exit(1 if bad else 0)"
 
   # required check "Windows x64 (MinGW-w64)": passes when every shard of it passed
   gather-windows:

@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build tools and headers
         run: |
-          tools/release/retry.sh sudo apt-get update -qq
+          tools/release/retry.sh tools/release/apt_update.sh -qq
           tools/release/retry.sh sudo apt-get install -y -o Acquire::Retries=5 pkg-config ccache libhackrf-dev libusb-1.0-0-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev
       - name: Headers only (the distribution's pkg-config files would put the host's glibc headers before the NDK's)
         run: |
