@@ -20,7 +20,6 @@
 #include "../voice/voice_monitor_ui.h"
 #include "ui_common.h"
 #include "incognito_ui.h"
-#include "tour_logic.h"
 #include "touch_logic.h"   // the touch control sizes (View > Touch control size)
 #include "status_strip.h"
 #include "row_tint.h"
@@ -350,7 +349,6 @@ void sideToolsBody(App& a) {
     tool("Antenna rotator...", a.rotatorOpen, "Connect a GS-232-compatible rotator (serial or TCP), set azimuth and elevation");
     tool("Sweep scanner", a.sweepOpen, N_("Fast wideband sweep with a noise-floor measurement, signal log and waterfall"));
     tool("Search everything heard", a.heardOpen, N_("One box for a call sign, ICAO address, MMSI or frequency, across the history of every mode"));
-    tool("Insights", a.insightOpen, N_("What your decodes show: who hears you, antenna pattern, APRS health, talkgroup busy hours, trunk load, automatic pages, overdue broadcasts"));
     tool("My station", a.stationOpen, N_("Your radios and antennas, entered once: modes pick the right ones and the mode list shows what can be received"));
     ImGui::Separator();
     themeChoice(a, false);
@@ -393,32 +391,24 @@ void sideLogBody(App& a) {
 void sidebar(App& a) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8 * gUi, 4 * gUi));
     // the tour points at the sections: Source, and Gain with Tuner (next to each other)
-    const float sideX0 = ImGui::GetWindowPos().x, sideX1 = sideX0 + ImGui::GetWindowSize().x;
-    const float srcY0 = ImGui::GetCursorScreenPos().y;
-    float gainY0 = srcY0;
-    auto sectionDone = [&]() { gainY0 = ImGui::GetCursorScreenPos().y; };
     if (section(N_("Source"))) {
         ImGui::Indent(6 * gUi);
         toolbarParts(a, TbSource, true);
         ImGui::Unindent(6 * gUi);
         ImGui::Spacing();
     }
-    sectionDone();
-    tourMark("source", ImVec2(sideX0, srcY0), ImVec2(sideX1, gainY0));
     if (section(N_("Gain"))) {
         ImGui::Indent(6 * gUi);
         toolbarParts(a, TbGain, true);
         ImGui::Unindent(6 * gUi);
         ImGui::Spacing();
     }
-    tourMark("gain", ImVec2(sideX0, gainY0), ImVec2(sideX1, ImGui::GetCursorScreenPos().y));   // the gain lesson
     if (section(a.fmMode ? N_("Tuner (FM)###Tuner") : a.dabMode ? N_("Tuner (DAB)###Tuner") : N_("Tuner"))) {
         ImGui::Indent(6 * gUi);
         toolbarParts(a, TbTuner, true);
         ImGui::Unindent(6 * gUi);
         ImGui::Spacing();
     }
-    tourMark("tuning", ImVec2(sideX0, gainY0), ImVec2(sideX1, ImGui::GetCursorScreenPos().y));
     if (section(N_("Mode"))) { ImGui::Indent(6 * gUi); modeList(a); ImGui::Unindent(6 * gUi); ImGui::Spacing(); }
     if (section(N_("Display"))) {
         ImGui::Indent(6 * gUi);
@@ -674,11 +664,8 @@ static void toolMenuItem(App& a, const menugroups::ToolItem& it) {
         case T::Transmit: ImGui::MenuItem(lab, nullptr, &txViewFlag()); break;
         case T::Map: ImGui::MenuItem(lab, nullptr, &a.mapOpen);
             tip(tr("A world map: find a position by coordinates or Maidenhead locator, distance and bearing from your location")); break;
-        case T::VoiceScout: ImGui::MenuItem(lab, nullptr, &a.voiceScoutOpen); break;
         case T::Sweep: ImGui::MenuItem(lab, nullptr, &a.sweepOpen); break;
         case T::Heard: ImGui::MenuItem(lab, nullptr, &a.heardOpen); break;
-        case T::Insights: ImGui::MenuItem(lab, nullptr, &a.insightOpen); break;
-        case T::SignalCheck: if (ImGui::MenuItem(lab)) signalCheckStart(a); break;
         case T::MyStation: ImGui::MenuItem(lab, nullptr, &a.stationOpen); break;
         case T::WideAll: ImGui::MenuItem(lab, nullptr, &a.wideAllOpen); break;
         case T::Trunking: ImGui::MenuItem(lab, nullptr, &a.trunkPoolOpen); break;
@@ -704,26 +691,10 @@ static void toolsOfMenu(App& a, menugroups::Menu m, bool memorySubmenu) {
         if (items[i].id == menugroups::Tool::Memory && memorySubmenu) memoryMenu(a, false);   // the Memory submenu: panel, store, show as a tab, the quick list
         else toolMenuItem(a, items[i]);
     }
-    {   // stubs of the removed items that sit directly in their menu (one release)
-        int nm = 0; const menugroups::MovedItem* mv = menugroups::movedItems(nm);
-        for (int i = 0; i < nm; i++) {
-            if (mv[i].menu != m || mv[i].sub != menugroups::kTopLevel) continue;
-            bool dup = false; for (int j = 0; j < i; j++) if (mv[j].menu == m && mv[j].sub == menugroups::kTopLevel && !strcmp(mv[j].label, mv[i].label)) dup = true;
-            if (!dup) ImGui::MenuItem(tr(mv[i].label), nullptr, false, false);
-        }
-    }
     for (int s = 0; s < menugroups::kNumSubMenus; s++) {
         if (menugroups::subMenu(s).menu != m) continue;
         if (!ImGui::BeginMenu(tr(menugroups::subMenu(s).title))) continue;
         for (int i = 0; i < n; i++) if (items[i].menu == m && items[i].sub == s) toolMenuItem(a, items[i]);
-        {   // stubs of the removed items (one release): one line per distinct text
-            int nm = 0; const menugroups::MovedItem* mv = menugroups::movedItems(nm);
-            for (int i = 0; i < nm; i++) {
-                if (mv[i].menu != m || mv[i].sub != s) continue;
-                bool dup = false; for (int j = 0; j < i; j++) if (mv[j].menu == m && mv[j].sub == s && !strcmp(mv[j].label, mv[i].label)) dup = true;
-                if (!dup) ImGui::MenuItem(tr(mv[i].label), nullptr, false, false);
-            }
-        }
         ImGui::EndMenu();
     }
 }
@@ -736,8 +707,6 @@ static void toolMenu(App& a, menugroups::Menu m, menugroups::TopMenu accel) {
 static menugroups::TopMenu gAltMenu = menugroups::TopMenu::None;   // the menu Alt+letter asked for this frame (set in menuBar)
 
 static void viewMenu(App& a) {
-    const float vx0 = ImGui::GetCursorScreenPos().x, vy0 = ImGui::GetWindowPos().y, vy1 = vy0 + ImGui::GetWindowHeight();
-    struct Mark { float x0, y0, y1; ~Mark() { tourMark("view", ImVec2(x0, y0), ImVec2(ImGui::GetCursorScreenPos().x, y1)); } } mark{vx0, vy0, vy1};   // the tour points at the View menu
     gViewMenuCentre = ImVec2(ImGui::GetCursorScreenPos().x + ImGui::CalcTextSize(tr("View")).x * 0.5f + 6 * gUi, ImGui::GetCursorScreenPos().y + ImGui::GetFrameHeight() * 0.5f);
     menuAccelOpen((int)menugroups::TopMenu::View, tr("View"));
     if (ImGui::BeginMenu(tr("View"))) {
@@ -1003,38 +972,16 @@ static void fullMenus(App& a) {
     }
     viewMenu(a);
     if (gAltMenu == menugroups::TopMenu::Memory) gAltMenu = menugroups::TopMenu::Receive;   // Alt+E: Memory is inside Receive in this menu bar
-    const float mx0 = ImGui::GetCursorScreenPos().x, my0 = ImGui::GetWindowPos().y, my1 = my0 + ImGui::GetWindowHeight();
     toolMenu(a, menugroups::Menu::Receive, menugroups::TopMenu::Receive);
-    const float mx1 = ImGui::GetCursorScreenPos().x;
-    tourMark("memory", ImVec2(mx0, my0), ImVec2(mx1, my1));   // the tour's Memory step points at the Receive menu, which holds Memory
     toolMenu(a, menugroups::Menu::Decode, menugroups::TopMenu::Decode);
     toolMenu(a, menugroups::Menu::Analyse, menugroups::TopMenu::Analyse);
     mapSendServerMenu(a);
     toolMenu(a, menugroups::Menu::Advanced, menugroups::TopMenu::Advanced);
     if (gAltMenu == menugroups::TopMenu::Settings) { settingsOpen() = !settingsOpen(); gAltMenu = menugroups::TopMenu::None; }   // Alt+S
     if (ImGui::MenuItem(tr("Settings"), inputmap::shortcut(inputmap::Action::OpenSettings).c_str())) settingsOpen() = !settingsOpen();   // a window of its own, not a submenu (Ctrl+, by default; the menu shows the user's key)
-    const float sx1 = ImGui::GetCursorScreenPos().x;
-    tourMark("server", ImVec2(mx1, my0), ImVec2(sx1, my1));
-    const float hx0 = ImGui::GetCursorScreenPos().x;
     menuAccelOpen((int)menugroups::TopMenu::Help, tr("Help"));
     if (ImGui::BeginMenu(tr("Help"))) {
-        if (ImGui::BeginMenu(tr("Setup and lessons"))) {
-            if (ImGui::MenuItem(tr("Run setup again"))) setupWizardOpen(a);
-            if (ImGui::MenuItem(tr("Lessons"))) a.lessonsOpen = true;
-            if (ImGui::MenuItem(tr("Continue the lessons"))) lessonsStart(a);
-            ImGui::EndMenu();
-        }
-        ImGui::MenuItem(tr("Moved: use Signal check (was Checkup)"), nullptr, false, false);
-        ImGui::MenuItem(tr("Moved: use the (?) tips (was Concepts glossary)"), nullptr, false, false);
-        if (ImGui::BeginMenu(tr("Guided tours"))) {
-            if (ImGui::MenuItem(tr("Overview"))) tourStart(a);
-            ImGui::Separator();
-            int nt = 0;
-            const tour::Tour* ts = tour::tours(&nt);
-            for (int i = 0; i < nt; i++) if (ImGui::MenuItem(tr(ts[i].title))) tourStartTour(a, i);
-            ImGui::EndMenu();
-        }
-        if (ImGui::MenuItem(tr("Get me listening"))) listenWizardOpen(a);
+        if (ImGui::MenuItem(tr("Run setup again"))) setupWizardOpen(a);
         ImGui::Separator();
         if (ImGui::MenuItem(tr("Documentation"))) dect2::openUrl("https://on-air.dev/docs/");
         if (ImGui::MenuItem(tr("Troubleshooting"))) dect2::openUrl("https://on-air.dev/docs/troubleshooting/");
@@ -1049,7 +996,6 @@ static void fullMenus(App& a) {
         if (ImGui::MenuItem(tr("Report a problem"), "Ctrl+D")) debugReportRequest();
         ImGui::EndMenu();
     }
-    tourMark("help", ImVec2(hx0, my0), ImVec2(ImGui::GetCursorScreenPos().x, my1));
 }
 
 // Simple menus (Settings > Appearance > Simple layout, #592): five task menus and one "More" with the complete set. Plain words; the
@@ -1071,7 +1017,6 @@ static void simpleMenuBar(App& a) {
     if (ImGui::BeginMenu(tr("Listen"))) {
         if (ImGui::MenuItem(tr(running ? "Stop receiver" : "Start receiver"), "Space")) { if (running) a.engine.stop(); else startReceiver(a); }
         if (ImGui::MenuItem(tr("Choose a mode..."), "M")) modePickerOpen(a);
-        if (ImGui::MenuItem(tr("Get me listening"))) listenWizardOpen(a);
         ImGui::Separator();
         toolById(a, T::Frequencies);
         memoryMenu(a);
@@ -1098,9 +1043,6 @@ static void simpleMenuBar(App& a) {
     }
     if (ImGui::MenuItem(tr("Settings"), inputmap::shortcut(inputmap::Action::OpenSettings).c_str())) settingsOpen() = !settingsOpen();
     if (ImGui::BeginMenu(tr("Help"))) {
-        if (ImGui::MenuItem(tr("Guided tour"))) tourStart(a);
-        ImGui::MenuItem(tr("Moved: use Signal check (was Checkup)"), nullptr, false, false);
-        ImGui::MenuItem(tr("Moved: use the (?) tips (was Concepts glossary)"), nullptr, false, false);
         if (ImGui::MenuItem(tr("Run setup again"))) setupWizardOpen(a);
         if (ImGui::MenuItem(tr("Documentation"))) dect2::openUrl("https://on-air.dev/docs/");
         if (ImGui::MenuItem(tr("Troubleshooting"))) dect2::openUrl("https://on-air.dev/docs/troubleshooting/");
@@ -1232,7 +1174,6 @@ void topBar(App& a, ImVec2 disp) {
             ImGui::SetCursorScreenPos(ImVec2(digitsEnd + 12 * gUi, o.y + 8 * gUi));
             digitsEnd = generalDemodChip(a);
         }
-        tourMark("freq", ImVec2(o.x - 4 * gUi, o.y), ImVec2(digitsEnd, o.y + 40 * gUi));   // the lessons point at the run button and the digits
         // a narrow window: the level meter and the volume give up width (the meter goes last), then the summary is cut short
         const float sumX = digitsEnd + 34 * gUi;
         const float modesW = ImGui::CalcTextSize(tr("Modes")).x + 2 * ImGui::GetStyle().FramePadding.x + 1 + ImGui::GetFrameHeight() + 12 * gUi;   // the Mode Browser button and its arrow, left of the mode name
@@ -1266,7 +1207,6 @@ void topBar(App& a, ImVec2 disp) {
             ImGui::SameLine(0, 6 * gUi);
             generalRecordButton(a);
         } else volumeControl(a, vw);
-        tourMark("audio", ImVec2(o.x + W - vw, o.y), ImVec2(o.x + W, o.y + 40 * gUi));
     }
     ImGui::EndChild();
     ImGui::PopStyleColor();

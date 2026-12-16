@@ -19,12 +19,11 @@ namespace menugroups {
 enum class Tool {
     Transcripts, Passes, Scheduler, Recordings, SatNogs, Df, Rfi, PassiveRadar, Images, Feeds, EchoLink, Wireshark, Swarm, Messages,
     ProtoLab, Esp32, SignalLab, ModeBuilder, TxStudio, VideoGen, Integrations, Conversations, Watchlists, Automations, Plugins, Backup,
-    Memory, Datasets, Packs, Frequencies, FreqTab, Transmit, Map, Sweep, Heard, Insights, MyStation,
-    WideAll, Trunking, VoiceScout, Propagation, AntDesigner, Rotator, VoiceKeys, Calibrate,
+    Memory, Datasets, Packs, Frequencies, FreqTab, Transmit, Map, Sweep, Heard, MyStation,
+    WideAll, Trunking, Propagation, AntDesigner, Rotator, VoiceKeys, Calibrate,
     PluginStore,   // new in 4.0: opens the plugin window on its Store tab
     RecordOnDecode,   // new in 4.8: opens the Record on decode window (rules and triggered recordings)
     SharedChannels,   // the crowd-sourced OnAir channel list (was a loose entry of the Tools menu)
-    SignalCheck,      // 4.9: the Check signal card (the same card as the action row button)
 };
 enum class Menu { Receive, Decode, Analyse, Server, Advanced };
 constexpr int kNumMenus = 5;
@@ -46,7 +45,7 @@ inline const SubMenu& subMenu(int s) {
         {Menu::Analyse, N_("Plan")},
         {Menu::Server, N_("Feeds and network")},
         {Menu::Advanced, N_("Transmit and generate")},
-        {Menu::Analyse, N_("More tools")}};   // 4.9: the specialist tools; Insights, Signal Lab, Protocol lab, Passive radar, Interference hunter, nRF24/ESP32, video generator, LAN swarm
+        {Menu::Analyse, N_("More tools")}};   // 4.9: the specialist tools: Signal Lab, Protocol lab, Passive radar, Interference hunter, nRF24/ESP32, video generator, LAN swarm
     return t[s >= 0 && s < kNumSubMenus ? s : 0];
 }
 struct ToolItem { Tool id; const char* label; Menu menu; int sub; };
@@ -57,7 +56,7 @@ inline const ToolItem* toolItems(int& n) {
         // Receive
         {Tool::Frequencies, N_("Frequencies..."), M::Receive, kTopLevel}, {Tool::FreqTab, N_("Show Frequencies as a tab"), M::Receive, kTopLevel},
         {Tool::SharedChannels, N_("Shared channel list"), M::Receive, kTopLevel}, {Tool::Memory, N_("Memory..."), M::Receive, kTopLevel},
-        {Tool::VoiceScout, N_("Voice scout"), M::Receive, 0}, {Tool::Sweep, N_("Sweep scanner"), M::Receive, 0},
+        {Tool::Sweep, N_("Sweep scanner"), M::Receive, 0},
         {Tool::Trunking, N_("Multi-radio trunking"), M::Receive, 0},
         {Tool::Passes, N_("Passes"), M::Receive, 1}, {Tool::SatNogs, N_("SatNOGS transmitters"), M::Receive, 1},
         // Decode
@@ -70,12 +69,11 @@ inline const ToolItem* toolItems(int& n) {
         {Tool::RecordOnDecode, N_("Record on decode..."), M::Decode, 3}, {Tool::Datasets, N_("Datasets..."), M::Decode, 3},
         {Tool::Packs, N_("Data packs..."), M::Decode, 3}, {Tool::Backup, N_("Backup and restore..."), M::Decode, 3},
         // Analyse
-        {Tool::SignalCheck, N_("Signal check"), M::Analyse, kTopLevel},
         {Tool::Df, N_("Direction finder"), M::Analyse, kTopLevel},
         {Tool::Calibrate, N_("Calibrate frequency..."), M::Advanced, kTopLevel}, {Tool::MyStation, N_("My station"), M::Analyse, kTopLevel},
         {Tool::Propagation, N_("Propagation..."), M::Analyse, 4}, {Tool::AntDesigner, N_("Antenna designer..."), M::Analyse, 4},
         {Tool::Rotator, N_("Antenna rotator..."), M::Analyse, 4},
-        {Tool::Insights, N_("Insights"), M::Analyse, 7}, {Tool::SignalLab, N_("Signal Lab..."), M::Analyse, 7},
+        {Tool::SignalLab, N_("Signal Lab..."), M::Analyse, 7},
         {Tool::ProtoLab, N_("Protocol lab..."), M::Analyse, 7}, {Tool::PassiveRadar, N_("Passive radar"), M::Analyse, 7},
         {Tool::Rfi, N_("Interference hunter"), M::Analyse, 7}, {Tool::Esp32, N_("nRF24 / ESP32 radio..."), M::Analyse, 7},
         {Tool::VideoGen, N_("Digital video generator..."), M::Analyse, 7}, {Tool::Swarm, N_("LAN swarm..."), M::Analyse, 7},
@@ -91,20 +89,6 @@ inline const ToolItem* toolItems(int& n) {
     n = (int)(sizeof items / sizeof items[0]);
     return items;
 }
-// 4.9: items taken out of the menus. Each leaves one stub in its submenu for one release (rules: a moved feature is never silent). Several removed items share a stub.
-struct MovedItem { const char* was; const char* label; Menu menu; int sub; };
-inline const MovedItem* movedItems(int& n) {
-    static const MovedItem items[] = {
-        {"RF fingerprint", N_("Moved: use Signal check"), Menu::Analyse, kTopLevel},
-        {"Station health", N_("Moved: use Signal check"), Menu::Analyse, kTopLevel},
-        {"Reception doctor", N_("Moved: use Signal check"), Menu::Analyse, kTopLevel},
-        {"Scanner (highly experimental)", N_("Moved: use the Sweep scanner"), Menu::Receive, 0},
-        {"Calibrate frequency...", N_("Moved: use Advanced > Calibrate frequency"), Menu::Analyse, kTopLevel},
-    };
-    n = (int)(sizeof items / sizeof items[0]);
-    return items;
-}
-
 // case-insensitive substring test for the menu's search entry (an empty query matches everything)
 inline bool matchesQuery(const char* label, const char* q) {
     if (!q || !*q) return true;

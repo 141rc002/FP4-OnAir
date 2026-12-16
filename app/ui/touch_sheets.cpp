@@ -225,10 +225,7 @@ void menuSheet(App& a, ImVec2 disp) {
         }
     }
     ui2::themeChoice(a, false);
-    const float hw = (w - sp) / 2;
     drawViewSwitch(false, w);
-    if (bigButton(tr("Tour"), ImVec2(hw, 0))) { tourStart(a); closeSheet(); }
-    if (bigButton(tr("Lessons"), ImVec2(hw, 0))) { a.lessonsOpen = true; closeSheet(); }
     languageButton(a);
     endSheet();
 }

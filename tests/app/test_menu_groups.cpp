@@ -48,10 +48,8 @@ static const char* const kOld[] = {
     "Show Frequencies as a tab",
     "Transmit...",
     "Map",
-    "Voice scout",
     "Sweep scanner",
     "Search everything heard",
-    "Insights",
     "My station",
     "Everything in view",
     "Multi-radio trunking",
@@ -62,8 +60,8 @@ static const char* const kOld[] = {
     "Calibrate frequency..."
 };
 
-// 4.9: removed on purpose (the owner's declutter). Each is absent from the table and leaves a "Moved" stub for one release.
-static const char* const kRemoved[] = {"Station health", "Reception doctor", "RF fingerprint", "Scanner (highly experimental)"};
+// Removed on purpose (4.9 and 5.3, less clutter): absent from the table.
+static const char* const kRemoved[] = {"Station health", "Reception doctor", "RF fingerprint", "Scanner (highly experimental)", "Signal check", "Insights", "Voice scout"};
 
 int main() {
     int n = 0;
@@ -86,19 +84,15 @@ int main() {
     }
     // every item of the old flat Tools menu is present exactly once in the new menus
     for (const char* l : kOld) CHECK(seen[l] == 1, "\"%s\" appears %d times in the table (want 1)", l, seen[l]);
-    for (const char* l : kRemoved) CHECK(seen[l] == 0, "\"%s\" was removed in 4.9 but is still in the table", l);
-    { int nm = 0; const MovedItem* mv = movedItems(nm);
-      for (const char* l : kRemoved) { int c = 0; for (int i = 0; i < nm; i++) if (!strcmp(mv[i].was, l)) { c++; CHECK(!strncmp(mv[i].label, "Moved: use ", 11), "%s: stub text", l); } CHECK(c == 1, "\"%s\" has %d Moved stubs (want 1)", l, c); }
-      for (int i = 0; i < nm; i++) CHECK(mv[i].sub == kTopLevel || (mv[i].sub >= 0 && mv[i].sub < kNumSubMenus && subMenu(mv[i].sub).menu == mv[i].menu), "stub %d: submenu does not belong to its menu", i); }
+    for (const char* l : kRemoved) CHECK(seen[l] == 0, "\"%s\" was removed but is still in the table", l);
     { int more = -1; for (int s = 0; s < kNumSubMenus; s++) if (!strcmp(subMenu(s).title, "More tools")) more = s;
       CHECK(more >= 0, "More tools submenu missing");
-      for (const char* l : {"Insights", "Signal Lab...", "Protocol lab...", "Passive radar", "Interference hunter", "nRF24 / ESP32 radio...", "Digital video generator...", "LAN swarm..."}) {
+      for (const char* l : {"Signal Lab...", "Protocol lab...", "Passive radar", "Interference hunter", "nRF24 / ESP32 radio...", "Digital video generator...", "LAN swarm..."}) {
           bool in = false; for (int i = 0; i < n; i++) if (!strcmp(it[i].label, l) && it[i].sub == more) in = true;
           CHECK(in, "\"%s\" not under More tools", l); } }
     CHECK(seen["Plugin store..."] == 1, "Plugin store entry missing");
     CHECK(seen["Record on decode..."] == 1, "Record on decode entry missing");
     CHECK(seen["Shared channel list"] == 1, "Shared channel list entry missing");
-    CHECK(seen["Signal check"] == 1, "Signal check entry missing (Analyse, top level)");
     CHECK(n == (int)(sizeof kOld / sizeof kOld[0]) + 4, "table has %d items, the old menu %d (without the 4 removed) + Plugin store + Record on decode + Shared channel list + Signal check", n, (int)(sizeof kOld / sizeof kOld[0]));
     CHECK(n == 49, "49 entries (52 minus the 4 removed, plus Signal check, minus the online sky-wave tab), got %d", n);
     // the Simple layout reaches items by id (toolById): the ones it uses must still exist

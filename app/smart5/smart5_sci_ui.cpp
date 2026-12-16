@@ -251,12 +251,3 @@ void smart5MeteorCard(App& a) {
     else s5ui::line(MR.rate->hours().back().outburst ? 1 : 0, MR.rate->text() + (MR.rate->ready() ? "" : tr(" (learning the station's curve: 3 days)")));
 }
 
-void smart5InsightSci(App& a) {
-    (void)a;
-    ImGui::SeparatorText(tr("GNSS"));
-    if (N.clock.ready()) ImGui::TextUnformatted(N.clock.text().c_str()); else ImGui::TextDisabled("-");
-    ImGui::SeparatorText(tr("Science"));
-    if (DS.have && DS.res.valid) ImGui::TextUnformatted(s5::driftScanText(DS.res).c_str());
-    if (MR.rate && !MR.rate->hours().empty()) ImGui::TextUnformatted(MR.rate->text().c_str());
-    ImGui::Text(tr("%zu VLF paths with sunrise and sunset marks today"), VL.ev.size());
-}

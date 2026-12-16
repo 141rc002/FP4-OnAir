@@ -178,8 +178,7 @@ struct App {
     int netPort = 8089;
     char netKey[32] = "";
     // first-run tour (wizard.inc)
-    bool wizOpen = false, wizStart = false, wizAcked = false;
-    int wizTour = -1;           // the guided tour on screen (index in tour::tours), -1 for the first-run tour
+    bool wizStart = false;   // press Start on the next frame (the DECT2_DEMO test hook)
     int creditsTab = 0;         // 0 Contributors, 1 Projects and licences (the tab the Credits window opens on)
     bool voiceKeysOpen = false;     // the Voice keys window (Tools menu, the "encrypted: add your key" buttons; app/keys)
     bool voiceCodecsOpen = false;   // the Voice codecs overview window (Help menu)
@@ -202,11 +201,6 @@ struct App {
     bool surpriseReq = false;           // Surprise me (the command palette, My station): handled once per request by stationWindow
     bool stationOpen = false;           // My station window (View > My station; app/panels/station_ui.cpp)
     bool heardOpen = false;             // Search everything heard (View > Search everything; app/panels/heard_ui.cpp)
-    bool insightOpen = false;           // Insights (View > Insights; app/panels/insight_ui.cpp): who hears me, talkgroup activity, trunk load, automatic pages, overdue broadcasts
-    bool signalCheckOpen = false;       // the Signal check card under the mode action row (app/panels/signal_check_ui.cpp)
-    bool doctorOpen = false;            // the Reception Doctor window (View > Reception doctor; app/panels/doctor_ui.cpp)
-    bool stationHealthOpen = false;     // the station health report window (View > Station health; app/panels/station_health_ui.cpp)
-    bool voiceScoutOpen = false;        // the Voice Scout window
     bool sweepOpen = false;             // the sweep scanner window (View > Sweep scanner)
     bool scannerOpen = false;           // the scanner window (View > Scanner, highly experimental)
     bool schedulerOpen = false;         // Tools > Scheduler: timed and satellite-pass jobs that tune, record and restore (app/panels/scheduler_ui.cpp)
@@ -221,10 +215,8 @@ struct App {
     bool mapOpen = false;               // the map window (View > Map): positions and Maidenhead locators
     bool antdOpen = false;              // Tools > Antenna designer (app/antd): wire antenna modeller, method of moments (docs/ANTENNA.md)
     bool rotatorOpen = false;           // View > Antenna rotator (rotator_ui.cpp)
-    int wizStep = 0;
     bool setupOpen = false;             // the setup wizard (language, radio, location, goals); Help > Setup wizard
     int setupStep = 0, setupRegion = 0;
-    unsigned setupGoals = 0;            // bit per learn::Goal (app/ui/learn_logic.h)
     int setupAntenna = 0;               // learn::Antenna
     int setupUnits = 0;                 // setup wizard: 0 follow the region, 1 metric, 2 imperial
     bool setupEasy = true;              // setup wizard: Easy mode (every mode opens its Simple view)
@@ -232,9 +224,6 @@ struct App {
     unsigned setupInterests = 0;        // bit per setup::Interest (app/ui/setup_logic.h): the interests ticked in the setup wizard
     char setupQuery[48] = "";           // the city or country typed in the wizard's location step
     char setupCountry[4] = "";          // the country chosen from the search ("" when the position decides)
-    bool lessonsOpen = false;   // Help > Setup and lessons (learn.cpp)
-    double wizStepT = 0;
-    float wizX = -1;
     ImVec2 tgMin[8], tgMax[8];   // screen rectangles of the parts of the window the tour points at
     VideoTex video;
     float volume = 1.f;
@@ -817,7 +806,6 @@ std::string mapSendDiagnosticsBlock(const App& a);  // map.on-air.dev ingest sta
 std::string passesArmFamily(App& a, int family);   // passes_ui.cpp: one click: track the next pass of this mode's satellite
 constexpr int kPassFamilyIssSstv = 100025;           // passes_ui.cpp: a pass link's "family" for the ISS's SSTV events (the SSTV entry of family 25, on FM)
 constexpr int kPassFamilyIssSstvUhf = 100026;        // passes_ui.cpp: the same on 437.550 MHz (UHF, NFM)
-std::string passesFamilyLine(App& a, int family, bool* armed);   // passes_ui.cpp: "Next pass: ..." of this mode's satellites, for the mode's hint line
 void passesDevTle(const std::string& path);       // dev (--tle): TLEs from a file, as if pasted
 std::vector<std::pair<std::string, double>> passesArgosDoppler(double unixSec, double freqHz);       // passes_ui.cpp: MetOp (Argos downlink) satellites above the horizon and their Doppler
 std::vector<std::pair<std::string, double>> passesGlobalstarDoppler(double unixSec, double freqHz);   // passes_ui.cpp: Globalstar satellites above the horizon and their Doppler (TLEs from the planner)
@@ -869,14 +857,14 @@ void wideAllWindow(App& a);                          // wide_all_ui.cpp: every s
 void passesDownloadTles();                          // passes_ui.cpp: fetch the TLE sets (CelesTrak) in the background
 bool wideAllWorthIt(const App& a);                   // the capture is wide enough to hold several signals (or it is on already)
 void wideAllButton(App& a);                          // the one button of it (Simple views and the window)
-void insightWindow(App& a);                         // insight_ui.cpp: View > Insights, and the analysers' tick (called every frame)
+void insightTick(App& a);                           // insight_ui.cpp: feeds the analysers behind the automation events and the mode screens, every frame
 void insightFeedFtx(double slotUtc, double dialHz, const std::string& msg, float snr);   // insight_ui.cpp: an FT8 / FT4 / JS8 decode for who hears me and the antenna pattern
 bool wmbusIsMine(const std::string& meterKey);       // insight_ui.cpp: the wM-Bus meters the user marked as their own (leak check)
 void wmbusSetMine(const std::string& meterKey, bool mine);
 std::string insightBustedHint(const std::string& call, std::string* why);
 bool insightAnalysisOn();   // insight_ui.cpp: "Analyse decodes" is on (the Smart checks cards show only then)
 bool insightPagerAutomatic(const char* protocol, uint32_t address);   // insight_ui.cpp: the capcode sends automatic or test pages (the pager view's hide switch)   // insight_ui.cpp: the call a decoded one is probably a busted copy of, "" if none   // insight_ui.cpp: an FT8 / FT4 / JS8 decode for who hears me and the antenna pattern
-// app/smart5: the round-5 smart cards in the mode screens (docs/SMART5-UI-3.9.md); fed every frame by smart5Tick (from insightWindow)
+// app/smart5: the round-5 smart cards in the mode screens (docs/SMART5-UI-3.9.md); fed every frame by smart5Tick (from insightTick)
 void smart5FmCard(App& a); void smart5AmCard(App& a); void smart5DabCard(App& a); void smart5DrmCard(App& a); void smart5HdCard(App& a);
 void smart5TvCard(App& a); void smart5DvbsCard(App& a); void smart5AtvCard(App& a);
 void smart5WxPassCard(App& a); void smart5GeoCard(App& a); void smart5LbandCard(App& a); void smart5CubeCard(App& a);
@@ -892,12 +880,6 @@ struct ModeDef;
 bool stationFit(const App& a, const ModeDef& m, ModeFit& out);   // station_ui.cpp: the mode list's verdict from the whole station; false when no station was entered (the selected radio's check applies)
 std::string stationUseLine(const App& a, const ModeDef& m);      // station_ui.cpp: "HackRF + Discone" for the mode's card, "" when nothing was entered
 void chooseSampleRate(App& a, double hz);          // ui/toolbar_source.cpp: set and apply a sample rate for this mode and radio (0 = Auto)
-void voiceScoutWindow(App& a);
-bool voiceScoutSelectFrequency(App& a, double mhz);
-bool voiceScoutScanning();
-void voiceScoutSpectrumInteraction(App& a);
-struct VoiceScoutMarker { double mhz = 0; bool active = false; bool selected = false; int id = 0; };
-std::vector<VoiceScoutMarker> voiceScoutMarkers();
 void sweepWindow(App& a);                          // sweep_ui.cpp: the fast sweep scanner window (a.sweepOpen)
 void scannerWindow(App& a);                        // scanner_ui.cpp: the scanner window (a.scannerOpen) and its scan loop, every frame (HIGHLY EXPERIMENTAL)
 void scannerButton(App& a);                        // a button that opens it (the classic interface's Scan tab)
@@ -1023,7 +1005,6 @@ bool rxWidthIsCustom(const App& a);          // a custom width or a chosen sampl
 void rxWidthReset(App& a);                   // back to the mode's own bandwidth and rate (the custom values stay saved)
 void rxWidthRestore(App& a, const RxWidthSnap& s);   // Undo of "Reset this mode"
 void recordCompact(App& a);                  // panels/diag_ui.cpp: the top bar's flat IQ record control (dot + "rec", or the time and size while recording)
-bool nextStepLine(App& a, float maxW = 0.f); // panels/diag_ui.cpp: the "what do I do next" line of the mode on screen (app/ui/next_step_logic.h), drawn by modeActionBar; maxW > 0: on one row, cut to fit
 void vorUseNavaidFile(const std::string& path);    // vor_ui.cpp: the auto-downloaded navaids.csv becomes the VOR station list unless the user imported one
 void vorSetFixPair(App& a, double mhz1, double mhz2);   // vor_ui.cpp: the two stations of the fix
 bool airbandListenAt(App& a, double lat, double lon, int altFt, std::string& what);   // airband_ui.cpp: E15: the nearest airport's Tower / Approach / Centre for this aircraft
@@ -1037,12 +1018,10 @@ void startOpenFrame(App& a);                  // ui/first_start.cpp (4.9): Setti
 bool startOpenWizard(App& a, const std::string& startModeId, double fmMhz);   // ui/first_start.cpp (4.9): the wizard's start; true when General took it
 const char* curModeName(const App& a);        // ui/mode_hints.cpp: the name of the current mode-list entry (null: none)
 std::string modeAntennaNote(const ModeDef& m);
-void modeHintsLine(App& a);   // ui/mode_hints.cpp: next pass, satellite visibility and other per-mode hints under the next step line (antenna false: without the antenna line)
 std::string modeAntennaHint(const App& a);    // ui/mode_hints.cpp: the antenna text of the mode on screen (the (?) beside the mode name), empty when there is none
 std::string modeGeoNote(const ModeDef& m);   // ui/mode_hints.cpp: non-blocking "below your horizon" note for the mode browser
-void signalCheckStart(App& a);              // panels/signal_check_ui.cpp: "Check signal": opens the card and takes a capture
-void signalCheckCard(App& a);               // panels/signal_check_ui.cpp: the card under the mode action row (a.signalCheckOpen)
-void modeActionBar(App& a);                  // ui/kit/mode_actions.cpp: next step line, "Auto setup" and "Reset this mode" with its undo note
+void navaidFetchTick(App& a);                // ui/mode_hints.cpp: VOR: the public navaid list is fetched once and becomes the station list
+void modeActionBar(App& a);                  // ui/kit/mode_actions.cpp: "Reset this mode" with its undo, and Simple / Advanced, above the tabs of every mode
 bool captureRowShown(const App& a);           // the Advanced row is drawn for a radio or the test signal (not a recording or a sound card)
 bool sampleRateAdvanced(App& a);              // ui/toolbar_source.cpp: the sample-rate half of that row (true when it changed the rate)
 double savedSampleRate(const App& a);
@@ -1659,26 +1638,10 @@ void fmRadioTab(App& a);
 void fmRadioPanel(App& a);
 void fmTune(App& a, double mhz);
 // wizard.cpp
-void wizEnter(App& a, int step);
-void wizAction(App& a, int step);   // tour.cpp: step 2 starts the synthetic demo signal (the DECT2_DEMO test hook)
-void wizard(App& a, ImVec2 disp);                      // tour.cpp: the first-run tour, each frame
-void tourStart(App& a);                                // tour.cpp: (re)start the tour from the first step
-void tourStartTour(App& a, int which);                 // tour.cpp: start one of the Help > Guided tours (resumes where it was left)
-void tourMark(const char* id, ImVec2 lo, ImVec2 hi);   // tour.cpp: report where a part of the window is this frame (the tour points at it)
-void wizEnter(App& a, int step);
 void setupWizardOpen(App& a);                        // wizard.cpp: (re)start the setup wizard
 bool regionPresetRow(const std::string& current, std::string& picked);   // wizard.cpp: the buttons of the regional presets, wrapped; true on a click (id in picked)
 void setupApplyPreset(App& a, const std::string& presetId, int units);   // wizard.cpp: a regional preset (Settings > Region preset), no wizard
 void setupWizard(App& a, ImVec2 disp);               // wizard.cpp: the window, each frame
-void lessonsStart(App& a, int planPos = -1);         // learn.cpp: the hands-on lessons for the setup's goals (resumes where they were left when planPos < 0)
-void lessonsUi(App& a, ImVec2 disp);                 // learn.cpp: the running lesson (spotlight + card), the Lessons list, each frame
-void selectModeById(App& a, const std::string& id);  // learn.cpp: "fm", "tv" (the region's TV standard), a protocol entry or a mode id; restarts a running receiver
-bool tourAnchor(const char* id, ImVec2& lo, ImVec2& hi);   // tour.cpp: where a part of the window was reported this frame or the last; false when it is not on screen
-void listenWizardOpen(App& a);                       // listen_wizard.cpp: "Get me listening" (Help menu, or a start with no source configured)
-bool listenWizardShown();                              // listen_wizard.cpp: "Get me listening" is open (it waits behind the setup and the tour, #491)
-void starCardLaunch();                                // star_card.cpp: one start of the app counted (not a --shot / test run)
-void starCardDevOpen();                              // star_card.cpp: dev (--star): the card shown at once
-void starCard(App& a, ImVec2 disp);                   // star_card.cpp: the "star OnAir on GitHub" card, each frame (core/include/dect2/engine/star_prompt.h)
-void listenWizard(App& a, ImVec2 disp);              // listen_wizard.cpp: the window, each frame
+void selectModeById(App& a, const std::string& id);  // wizard.cpp: "fm", "tv" (the region's TV standard), a protocol entry or a mode id; restarts a running receiver
 #include "dect2/engine/device_claims.h"
 #include "state/receivers.h"

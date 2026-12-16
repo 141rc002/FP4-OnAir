@@ -134,7 +134,7 @@ static void classicTopBar(App& a, ImVec2 disp) {
     const ImVec2 sw0 = ImGui::GetCursorScreenPos();
     // the right-hand buttons: laid out by toprow::layout (ui/top_row.h) from the widths they had last frame, never on top of the mode
     // selector or of each other (a button drawn over another gets no clicks: #139, #424)
-    enum { BRadio, BExt, BSupport, BUpdate, BClear, BLang, BServer, BNewUi, BTouch, BTour, BCount };
+    enum { BRadio, BExt, BSupport, BUpdate, BClear, BLang, BServer, BNewUi, BTouch, BCount };
     static float sW[BCount] = {};   // each button's width as drawn last frame
     static float sRowW = 0;         // all of them with their spacing: the mode selector keeps that much room
     const float sp = ImGui::GetStyle().ItemSpacing.x;
@@ -178,10 +178,6 @@ static void classicTopBar(App& a, ImVec2 disp) {
         case BTouch:
             if (ImGui::SmallButton(tr("Touch"))) { a.touchUi = true; savePrefs(a); }
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Switch to the touch interface (big buttons, on-screen keypad). You can switch back at any time."));
-            break;
-        case BTour:
-            if (ImGui::SmallButton(tr("Tour"))) tourStart(a);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Take the guided tour"));
             break;
         }
         ImGui::EndGroup();
@@ -248,11 +244,10 @@ static void floatingWindows(App& a, ImVec2 disp) {
     rfiWindow(a);
     galleryWindow(a);
     scannerWindow(a);
-    voiceScoutWindow(a);
     sweepWindow(a);
     stationWindow(a);
     heardWindow(a);
-    insightWindow(a);
+    insightTick(a);
     wideAllWindow(a);
     trunkPoolWindow(a);
     calibrateFrequencyDraw(a);
@@ -266,10 +261,6 @@ static void floatingWindows(App& a, ImVec2 disp) {
     kiwiFindWindow(a);
     hamlibRigWindow(a);
     setupWizard(a, disp);
-    listenWizard(a, disp);
-    wizard(a, disp);
-    lessonsUi(a, disp);
-    starCard(a, disp);
     if (gIdentifyDev && a.engine.running() && ImGui::GetFrameCount() > 120) { gIdentifyDev = false; identifyStart(a, radioCenterMhz(a) * 1e6, 0, 0, radioCenterMhz(a) * 1e6); }
     identifyWindow(a);
     generalAutoFrame(a);

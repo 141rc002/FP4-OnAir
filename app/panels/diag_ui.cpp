@@ -24,7 +24,6 @@
 #include "bugreport_logic.h"
 #include "dect2/voicekeys/key_guard.h"
 #include "../ui/panel_layout.h"
-#include "../ui/next_step_logic.h"
 #include "../ui/ease_logic.h"
 #include <fstream>
 #include <iterator>
@@ -287,7 +286,6 @@ void audioRecordUi(App& a, int part = 0) {
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", tr(!can ? "Start the radio first" : "Saves the sound you hear, in any mode, to a file (before the volume slider, so the level does not depend on it)"));
     }
-    tourMark("record", ImGui::GetItemRectMin(), ImGui::GetItemRectMax());   // the recording lesson
     toRecordCol(rowX0);
     ImGui::BeginDisabled(rs.active);
     static const char* const fm[] = {"WAV", "FLAC", "MP3"};
@@ -648,72 +646,6 @@ void recordCompact(App& a) {
         }
     }
     if (hov) ImGui::SetTooltip("%s", rs.active ? tr("Recording the radio's raw samples: click to stop") : isFile ? tr("Recordings of a file are not needed") : !can ? tr("Start the radio first") : tr("Record the radio's raw samples (IQ) to a file, in the format chosen under Record IQ in the side panel"));
-}
-
-// "What do I do next": one plain line about how the reception is going and, when a click helps, the one fix (app/ui/next_step_logic.h).
-// maxW > 0 (4.0, the one action row above the tabs): a coloured dot, the line on one row cut to fit with the whole of it in the tooltip, then
-// the fix button on the same row. maxW 0: the line wraps and the button goes under it, as before. Returns false when there is nothing to say.
-bool nextStepLine(App& a, float maxW) {
-    static double startedAt = -1;
-    const double now = ImGui::GetTime();
-    const bool run = a.engine.running();
-    if (run && startedAt < 0) startedAt = now;
-    if (!run) startedAt = -1;
-    nextstep::In in;
-    in.running = run;
-    in.hasRadio = !a.devices.empty();
-    in.radioHasGain = a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && a.devices[a.devIdx].isRadio();
-    in.autoGain = a.agcOn;
-    in.levelCompensated = adcLevelCompensated();
-    in.runSec = run ? now - startedAt : 0;
-    const SampleLoss sl = a.engine.sampleLoss();
-    in.network = sl.network;
-    in.radioLoss = sl.live && (sl.rateLow || (sl.sinceSourceLostSec >= 0 && sl.sinceSourceLostSec < 5));   // a network radio's link was down
-    const bool overflow = sl.live && sl.sinceCpuSec >= 0 && sl.sinceCpuSec < 5;   // which kind (overflow_cause.h): one at a start or retune is the start's own
-    in.cpuLoss = overflow && sl.cpuCause == OverflowCause::Cpu;
-    in.heldUp = overflow && (sl.cpuCause == OverflowCause::Waiting || sl.cpuCause == OverflowCause::Stalled);
-    in.rmsDbfs = a.spec.stats.rmsDbfs;
-    in.clipFraction = a.spec.stats.clipFraction;
-    // the lock state is known for the modes whose telemetry the app reads here; the others get only the measured hints
-    if (run && a.fmMode && a.rx.standard == 6) { in.lockKnown = true; in.locked = a.rx.fm.state == 2; in.snrDb = a.rx.fm.carrier ? a.rx.fm.snrDb : NAN; }
-    else if (run && a.dabMode && a.rx.standard == 3) { in.lockKnown = true; in.locked = a.rx.dab.state == 2; in.snrDb = a.rx.dab.snrDb; }
-    else if (run && !a.fmMode && !a.dabMode && a.rx.standard >= 0 && a.rx.standard <= 1) { in.lockKnown = true; in.locked = a.rx.state == 2; in.snrDb = a.rx.dataValid ? a.rx.dataSnrDb : NAN; }
-    const nextstep::Out o = nextstep::advise(in);
-    if (!o.text[0]) return false;
-    std::string text = tr(o.text);
-    // always one line, in the same place in every mode: grey while nothing needs doing, green when it works, amber when a step helps
-    // the dot carries the state (amber only for a real problem, not for "stopped"); the line itself stays in the normal text colours
-    const bool warn = o.needsAttention() && o.state != nextstep::State::Stopped;
-    const ImVec4 dotCol = warn ? pal::warnAmber() : o.state == nextstep::State::Good ? pal::okGreen() : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
-    const ImVec4 col = warn ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled);
-    if (maxW > 0) {
-        const float dot = 10 * gUi;
-        const float fixW = o.fix != nextstep::Fix::None ? ImGui::CalcTextSize(tr(o.fixLabel)).x + 2 * ImGui::GetStyle().FramePadding.x + ImGui::GetStyle().ItemSpacing.x : 0.f;
-        const std::string shown = ellipsize(text, std::max(40 * gUi, maxW - dot - fixW));
-        const ImVec2 p = ImGui::GetCursorScreenPos();
-        const float h = ImGui::GetFrameHeight();
-        ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(p.x + 3.5f * gUi, p.y + h * 0.5f), 3.5f * gUi, ImGui::GetColorU32(dotCol));
-        ImGui::SetCursorScreenPos(ImVec2(p.x + dot, p.y));
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextColored(col, "%s", shown.c_str());
-        if (shown != text && ImGui::IsItemHovered()) { ImGui::BeginTooltip(); ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30); ImGui::TextUnformatted(text.c_str()); ImGui::PopTextWrapPos(); ImGui::EndTooltip(); }
-    } else {
-        ImGui::PushStyleColor(ImGuiCol_Text, col);
-        ImGui::PushTextWrapPos(0.0f);
-        ImGui::TextUnformatted(text.c_str());
-        ImGui::PopTextWrapPos();
-        ImGui::PopStyleColor();
-    }
-    if (o.fix != nextstep::Fix::None) {
-        ImGui::PushID("nextstep");
-        if (maxW > 0) ImGui::SameLine();
-        if (ImGui::SmallButton(tr(o.fixLabel))) {
-            if (o.fix == nextstep::Fix::AutoGain) autogainRun(a, 1);
-            else if (o.fix == nextstep::Fix::Start) startReceiver(a);
-        }
-        ImGui::PopID();
-    }
-    return true;
 }
 
 void radioMessagesUi(App& a, bool vertical) {

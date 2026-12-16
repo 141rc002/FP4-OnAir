@@ -79,27 +79,20 @@ void sidebarBody(App& a) {
     const float x0 = ImGui::GetWindowPos().x, x1 = x0 + ImGui::GetWindowSize().x;
     using namespace genlayout;
     if (sec(N_("Status"), SecStatus)) { Ind i; statusBar(a); }
-    const float srcY0 = ImGui::GetCursorScreenPos().y;
     if (sec(N_("Source"), SecSource)) {
         Ind i;
         toolbarParts(a, TbSource, true);
         if (sourceOptionsOpen(a)) sourceOptions(a);
-        tourMark("source", ImVec2(x0, srcY0), ImVec2(x1, ImGui::GetCursorScreenPos().y));
-        const float gY0 = ImGui::GetCursorScreenPos().y;
         ImGui::TextDisabled("%s", tr("Gain"));
         toolbarParts(a, TbGain, true);
-        tourMark("gain", ImVec2(x0, gY0), ImVec2(x1, ImGui::GetCursorScreenPos().y));
         ImGui::TextDisabled("%s", tr("Tuner"));
         toolbarParts(a, TbTuner, true);
-        tourMark("tuning", ImVec2(x0, gY0), ImVec2(x1, ImGui::GetCursorScreenPos().y));
         if (a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && a.devices[a.devIdx].isRadio()) radioSettingsUi(a, false);
     }
     if (sec(N_("Radio"), SecRadio)) { Ind i; generalSideRadio(a); }
     if (sec(N_("Audio"), SecAudio)) {
         Ind i;
-        const float y0 = ImGui::GetCursorScreenPos().y;
         volumeControl(a, ImGui::GetContentRegionAvail().x);
-        tourMark("audio", ImVec2(x0, y0), ImVec2(x1, ImGui::GetCursorScreenPos().y));
         ImGui::TextDisabled("%s", tr("Output device and levels: the speaker settings button above"));
         generalSideAudio(a);
     }

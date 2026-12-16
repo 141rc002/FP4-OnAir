@@ -404,17 +404,6 @@ void Engine::muteReceiver(int a, bool m) {
     }
 }
 
-void Engine::setVoiceScoutExclusiveAudio(bool enabled) {
-    hunterExclusiveAudio_.store(enabled, std::memory_order_relaxed);
-    // Standard receiver sound is produced independently from wideband VFOs.
-    // It must be muted or it remains audible behind Hunter's selected voice.
-    // The mode can change while Hunter runs: release the receiver that was muted, not the one active now (#845).
-    if (hunterMuted_ >= 0) muteReceiver(hunterMuted_, false);
-    hunterMuted_ = enabled ? activeStd_.load() : -1;
-    if (enabled) muteReceiver(hunterMuted_, true);
-    if (secTh_.joinable()) muteReceiver(activeStdFor(secStd_.load()), enabled || !secSound_.load());
-}
-
 void Engine::setSecondarySound(bool on) {
     secSound_ = on;
     std::lock_guard<std::mutex> ck(secCtlMu_);

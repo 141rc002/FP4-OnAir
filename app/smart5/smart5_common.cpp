@@ -43,8 +43,6 @@ void post(const char* area, const char* kind, int severity, const std::string& k
     dect2::insight::live().post(i);
 }
 
-void clearPosts() { lastPosts().clear(); }
-
 void edge(bool& state, bool on, const char* area, const char* kind, int severity, const std::string& key, const std::string& text) {
     if (on && !state) post(area, kind, severity, key, text);
     state = on;
@@ -59,9 +57,8 @@ void line(int severity, const std::string& text) {
 bool card(const char* id) {
     ImGui::PushID(id);
     if (!insightAnalysisOn()) return false;   // analysis off: no Smart checks block at all
-    const bool open = typo::collapsingHeader(trw("Smart checks"), ImGuiTreeNodeFlags_DefaultOpen);
+    const bool open = typo::collapsingHeader(trw("Smart checks"), ImGuiTreeNodeFlags_None);
     ImGui::PopID();
-    if (open && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Automatic: these run on what the receiver already measures. Findings also go to View > Insights."));
     return open;
 }
 
@@ -86,11 +83,6 @@ void writeData(const char* file, const std::string& text) {
 }
 
 }  // namespace s5ui
-
-void smart5ClearFindings() {
-    s5ui::clearPosts();
-    smart5BroadcastClear();
-}
 
 void smart5Tick(App& a) {
     if (!insightAnalysisOn()) return;

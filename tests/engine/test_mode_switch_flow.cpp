@@ -53,25 +53,6 @@ int main() {
         CHECK(frames(e, seq, 5, 5000), "%s: spectrum frames flow after the switch", id);
         CHECK(std::abs(e.radioRate() - rate) < 1, "%s: the radio runs at the mode's rate %.0f (got %.0f)", id, rate, e.radioRate());
     }
-    // Voice Hunter's exclusive audio over a mode switch: the release unmutes the receiver that was muted (#845)
-    const char* hunt[] = {"general", "dmr"};
-    for (const char* id : hunt) {
-        const ModeTuning* m = modeTuningById(id);
-        CHECK(m, "mode %s has a tuning", id);
-        if (!m) continue;
-        e.stop();
-        e.setStandard(m->stdMode);
-        TuneSettings t;
-        t.synth.mode = m->stdMode; t.sampleRate = m->sampleRate; t.bandwidthMhz = m->bandwidthMhz; t.centerHz = m->defMhz * 1e6;
-        FileOptions fo;
-        CHECK(e.start(dev, t, fo), "%s starts", id);
-        if (std::strcmp(id, "general") == 0) {
-            e.setVoiceScoutExclusiveAudio(true);
-            CHECK(e.general().muted(), "exclusive audio mutes the active receiver");
-        }
-    }
-    e.setVoiceScoutExclusiveAudio(false);
-    CHECK(!e.general().muted(), "the first receiver is audible again after a mode switch");
     e.stop();
     return testSummary("mode_switch_flow");
 }

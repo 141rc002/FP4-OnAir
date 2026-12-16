@@ -418,7 +418,6 @@ datawell_hxv	0.0	0.1	0.0
 datawell_rx	18.8	19.6	18.0
 debug_dump	0.1	0.3	0.2
 debug_report_parts	0.2	0.1	0.0
-decode_help	0.1	0.2	0.0
 decode_shift	1.3	2.4	1.6
 dect_engine	17.2	18.4	16.6
 dect_proto	0.1	0.1	0.0
@@ -1248,7 +1247,6 @@ midi	0.1	0.1	0.0
 milhf_ident	5.7	5.2	12.6
 milhf_mode	0.1	0.2	0.1
 mirics	0.1	0.1	0.0
-mode_actions	0.1	0.1	0.0
 mode_exports	0.0	0.1	0.3
 mode_numbers	0.2	0.4	0.2
 mode_panel_logic	0.1	0.1	0.0
@@ -1315,7 +1313,6 @@ ndb_rx	2.1	2.7	3.1
 net_crypto	0.1	0.1	0.0
 net_proto_rs	2.8	2.0	1.7
 neural_nr	2.6	7.4	3.0
-next_step	0.1	0.1	0.0
 nfc_capture2msps	0.1	0.2	0.1
 nfc_decode	1.0	1.0	1.4
 nfc_mode	0.3	0.3	0.1
@@ -1542,7 +1539,6 @@ real_dsc	0.5	0.3	1.3
 real_dtmb	0.1	0.3	0.1
 rec_tags	0.1	0.1	0.0
 recdir	0.1	0.1	0.0
-reception_doctor	3.1	1.2	4.3
 recmgr	0.0	0.1	0.1
 record_rules	0.2	0.1	0.0
 redpitaya_gain	0.1	0.1	0.1
@@ -1771,7 +1767,6 @@ ssdv_proto	0.1	0.1	0.0
 ssdv_rx	12.2	10.8	17.7
 ssdv_wenet	8.0	8.7	11.2
 ssdv_wenet_tel	0.1	0.1	0.0
-star_prompt	0.1	0.1	0.0
 station	0.1	0.1	0.0
 station_fun	0.1	0.1	0.0
 station_health	4.9	7.0	6.3
@@ -1847,7 +1842,6 @@ tones_rx	25.5	17.6	53.6
 tones_ssb	3.1	3.1	3.1
 top_row	0.1	0.1	0.0
 touch_logic	0.1	0.1	0.0
-tour_logic	0.3	0.1	0.2
 tr101290	0.1	0.1	0.1
 track	3.3	3.5	3.4
 transcribe	3.3	1.4	1.0

@@ -337,8 +337,8 @@ void closeExtras(const std::set<ImGuiID>& base) {
 }
 
 // The first-start screens, walked to the end so their code runs: the setup (every page, then "Skip setup", which changes
-// nothing; the test script opens it with DECT2_SETUP), the window tour (every step), "Get me listening", and any question.
-// The tour draws nothing for 0.3 s after each step, so "nothing to press" has to hold for a few seconds before it counts.
+// nothing; the test script opens it with DECT2_SETUP), and any question.
+// "Nothing to press" has to hold for a few seconds before it counts.
 void firstStart() {
     say("first start: through the opening screens");
     const char* const answers[] = {"Not now", "Maybe later", "Next", "Skip setup", "Finish", "Skip", "Cancel", "Dismiss", "OK", "Close"};
@@ -365,8 +365,6 @@ void firstStart() {
         quiet = now();
     }
     if (gApp->setupOpen) fail("first start: the setup stays open");
-    if (gApp->wizOpen) fail("first start: the tour stays open");
-    for (ImGuiWindow* w : openWindows()) if (std::strcmp(w->Name, "##listen") == 0) fail("first start: Get me listening stays open");
     if (ImGui::GetTopMostPopupModal()) fail("first start: a dialog stays open: " + std::string(ImGui::GetTopMostPopupModal()->Name));
 }
 

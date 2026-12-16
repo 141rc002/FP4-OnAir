@@ -3293,8 +3293,6 @@ OnAir SDR does not include or download these codecs (they are patented). You bui
 Antenna: %s	Antenne: %s
 Easy mode (recommended)	Eenvoudige modus (aanbevolen)
 Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Elke modus opent in de eenvoudige weergave: het spectrum en één scherm met een Start-knop en de belangrijkste bediening. De gedetailleerde tabs zijn één klik weg (Eenvoudig | Geavanceerd erboven).
-Change any of this at any time: Help > Setup and lessons > Run setup again, Mode > Modes shown, View > Language, Settings > Appearance > Font look.	Dit alles is op elk moment te wijzigen: Help > Installatie en lessen > Installatie opnieuw uitvoeren, Modus > Getoonde modi, Beeld > Taal, Instellingen > Uiterlijk > Lettertype.
-The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Setup and lessons > Run setup again, or from Settings.	De installatie heeft zes korte schermen en elk kan worden overgeslagen. Niets is verplicht.\n\nRadio: OnAir SDR zoekt radio's via USB en het netwerk en kiest er een. Het „?” naast een radio opent de helppagina. Zonder radio laat het testsignaal u OnAir SDR uitproberen.\n\nLocatie: een klik op een regiovoorinstelling (Litouwen, EU, ...) of een stad, locator of coördinaten stellen het land, het bandplan, de tv-kanalen, de FM-band en stap, de standaardfrequenties en de eenheden in.\n\nAntenne: tips over wat u met uw antenne kunt horen.\n\nInteresses: bepalen welke modi een ster krijgen en bovenaan staan, waar OnAir SDR start en enkele startvoorinstellingen. Alles blijft beschikbaar.\n\nCodecs: digitale spraak heeft een codec-plug-in nodig die u zelf installeert; Opnieuw zoeken controleert de map.\n\nDe eenvoudige modus op het laatste scherm opent elke modus in de eenvoudige weergave. Voer de installatie op elk moment opnieuw uit via Help > Installatie en lessen > Installatie opnieuw uitvoeren, of via Instellingen.
 Interests	Interesses
 Codecs	Codecs
 Done	Klaar
@@ -3800,7 +3798,6 @@ Fill the display, hiding the taskbar (F11 or Alt+Enter). The same shortcut leave
 Exit program	Programma afsluiten
 Browse all modes...	Alle modi bekijken...
 Modes shown...	Getoonde modi...
-Setup and lessons	Instellen en lessen
 Run setup again	Installatie opnieuw uitvoeren
 Continue the lessons	De lessen voortzetten
 Moved: use Signal check (was Checkup)	Verplaatst: gebruik Signaalcontrole (was Controle)

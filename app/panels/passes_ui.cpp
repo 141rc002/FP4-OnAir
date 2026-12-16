@@ -1855,29 +1855,6 @@ std::string passesArmFamily(App& a, int family) {
     return armNextOfFamily(family);
 }
 
-// A mode's own line about its satellites (app/ui/mode_hints.cpp): the next pass in plain words, and one click to follow it. While it is on screen the passes
-// are worked out and the elements are kept up to date (once a day, the same limit as the planner, with a line saying so while it happens).
-std::string passesFamilyLine(App& a, int family, bool* armed) {
-    (void)a;
-    loadState();
-    S.cardAt = nowSec();
-    if (armed) *armed = false;
-    if (S.sats.empty()) return gDl.load() == 1 ? tr("Getting the satellite orbits from celestrak.org...") : tr("No orbits for this satellite yet: update them in View > Passes.");
-    const double now = nowSec();
-    const Row* best = nullptr;
-    for (const Row& r : S.rows) {
-        const Sat& s = S.sats[r.sat];
-        if (r.p.los < now || s.retired || r.p.maxElDeg < S.minEl || !s.hasFamily(family)) continue;
-        if (!best || r.p.aos < best->p.aos) best = &r;
-    }
-    if (!best) return gCalc.load() != 0 || S.rows.empty() ? tr("Working out the next pass...") : tr("No pass of this satellite in the next two days.");
-    const Sat& s = S.sats[best->sat];
-    if (armed) *armed = armedIdx(s.norad, best->p) >= 0;
-    std::string line = ease::passLine(s.name, timeText(best->p.aos), best->p.maxElDeg, best->p.aos - now, best->p.los - now);
-    if (gDl.load() == 1) line += std::string(" ") + tr("(updating the orbits from celestrak.org)");
-    return line;
-}
-
 void passesDevTle(const std::string& path) {
     loadState();
     for (const dect2::Tle& t : dect2::parseTleText(readText(path))) S.tles[t.norad] = t;
