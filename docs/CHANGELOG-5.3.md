@@ -1,10 +1,48 @@
 # OnAir SDR 5.3
 
-Work in progress: what has been added since 5.2.
+5.3 is a clean-up release. The interface has been rebuilt so that every control is in one place, OnAir uses less memory, and the Android app has the same new look and runs more smoothly. It also adds RDS2, HD Radio transmit with real sound and amateur TV transmit.
+
+## Downloads
+
+| System | File |
+|---|---|
+| macOS 15 or later, Apple silicon | `OnAir-5.3-macos-arm64.dmg` |
+| macOS 15 or later, Intel | `OnAir-5.3-macos-x86_64.dmg` |
+| Windows 10 / 11, 64-bit | `OnAir-5.3-windows-x64-setup.exe` or `OnAir-5.3-windows-x64.zip` |
+| Linux x86-64 | `onair_5.3_amd64.deb`, `OnAir-5.3-linux-x86_64.AppImage` or `onair-5.3-linux-x86_64-portable.tar.gz` |
+| Linux arm64 | `onair_5.3_arm64.deb`, `OnAir-5.3-linux-aarch64.AppImage` or `onair-5.3-linux-aarch64-portable.tar.gz` |
+| Android 9 or later, arm64 | `OnAir-5.3-android.apk` |
+
+`SHA256SUMS` lists the checksum of every file.
+
+## New interface
+
+- **One interface for everyone**: there is no Simple and Advanced any more. Every mode shows its controls in the same order, under plain headings.
+- **One place for every control**: one volume and mute, one sound pop-up, one record button, one zoom. The copies are gone.
+- **Modes in one list**, with search, instead of buttons, groups and windows.
+- **Five menus** without submenus. Tools that belong together share one window with tabs: Frequencies, Alerts, Recordings, Messages, Signals in view, Signal Lab and others.
+- **A flat, quieter look**: grey panes without outlines. Amber now only means a warning.
+
+### Removed
+
+Signal check and the reception doctor, Insights, Voice scout, the guided tours and lessons, Get me listening, Auto setup, My station, Surprise me, the hint rows, and the separate recording library (Recordings has its tags now). The first-run setup, automatic gain and "Reset this mode" stay.
+
+## Lighter
+
+@@NUMBERS@@
+- Only the receivers that run are set up. Before, every start prepared about 200 of them, and every retune reset them all.
+- The sample buffer fits the radio's rate: 8 to 32 MB up to 2.8 Msps, where it was always 128 MB.
+- An unchanged picture is not drawn again, and nothing is painted under the waterfall.
+
+## Android
+
+- The same flat look with four pages: Listen, Modes, Found and Radio.
+- Long result lists, the spectrum and tuning no longer stutter: only the rows on the screen are built, and only the new line of the waterfall goes to the graphics chip.
+- The power saver and a dark screen lower the update rate.
 
 ## New
 
-- **RDS2 on FM**: the station logo, name and text from the three extra RDS2 subcarriers, shown on the FM screen. The FM transmitter sends RDS2 too: switch it on under Advanced and choose a small PNG or JPEG as the logo.
+- **RDS2 on FM**: the station logo, name and text from the three extra RDS2 subcarriers, shown on the FM screen. The FM transmitter sends RDS2 too: switch it on in its settings and choose a small PNG or JPEG as the logo.
 - **AMSS transmit**: AM can now carry the station's name and ID, as OnAir already receives them. In the General receiver's AM, AM broadcast, and AM stereo set to mono.
 - **Wide AM, both ways**: AM filters of 20, 30 and 44 kHz with one click, and Auto quality no longer cuts the sound at 10 kHz when the filter is set wide. The transmitter sends AM with sound up to 20 kHz (40 kHz on the air). AM stereo: 15 kHz on receive, 15 and 20 kHz on transmit.
 - **HD Radio transmit with real sound**: the microphone, a sound file or a tone now goes out in all forms (MP1, MP3, MA1, MA3 and the new MP11), on the analog signal with stereo and RDS, and on the digital programmes when you add an HDC encoder you build yourself ([how](CODECS.md)). Also new: slogan, call sign and the digital level. MA3 could already be received and sent.
@@ -34,6 +72,11 @@ Work in progress: what has been added since 5.2.
 - **Fast radios**: a larger sample buffer above 32 Msps, so short bursts lose nothing.
 - **FM**: the station filter at 500 kHz, and tuning after the spectrum had been moved.
 - **DTMB and CMMB**: channel width detected correctly, and less processor use.
+- **CMMB** on a radio whose clock is off by 50 ppm: the station was not read at all.
+- **Pagers**: transmitters with a wrong baud rate and weak ones are read again.
+- **NAVTEX**: wrong figures and letters in a fading signal.
+- **Aircraft and marine beacons (NDB)**: noise clicks no longer show up as idents, and the mode needs far less processor time.
+- **Mobitex** off frequency, **Sidewalk** at any sample rate, and false GOES sensor data on noise.
 - **Windows**: a crash at start on some PCs.
 - **Linux**: the packages bring a newer window library, with Wayland.
 - **Analog TV transmit**: the microphone or file sound was dull, and a long transmission used more and more memory.
