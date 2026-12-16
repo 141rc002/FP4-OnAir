@@ -70,6 +70,7 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_MAXSIZE: 1G
+      CCACHE_COMPILERCHECK: content
       CCACHE_COMPRESS: "true"
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
     steps:

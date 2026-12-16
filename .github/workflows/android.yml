@@ -37,6 +37,7 @@ permissions:
 # ccache around the core's compile (CMake uses it when it is installed); restored from the newest older run, saved also when the run fails
 env:
   CCACHE_MAXSIZE: 1G
+  CCACHE_COMPILERCHECK: content
   CCACHE_COMPRESS: "true"
 
   NDK_VERSION: "27.2.12479018"

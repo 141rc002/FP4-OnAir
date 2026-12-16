@@ -86,6 +86,12 @@ int hostileChild(const Entry& en, double rate, int kind, const std::string& path
     wd.disarm();
     wd.arm("reading the file", 90);
     const auto t0 = Clock::now();
+    // The file's length is known. Once all of it is read and nothing has moved for kQuiet, the run goes on to the retune and the stop (which
+    // joins every decoder thread). The 8 s stall limit stays for an input that stops before its end: sat out after every one of the 3300
+    // files, it made the sweep 16 tests of 30 minutes, nearly all of it sleep.
+    std::error_code fec;
+    const double fileSec = (double)std::filesystem::file_size(path, fec) / (kHostile[kind].f32 ? 8 : 4) / std::max(1.0, rate);
+    const auto kQuiet = std::chrono::milliseconds(1500);
     double last = -1; auto lastMove = t0;
     RxTelemetry rx; uint64_t seq = 0;
     for (;;) {
@@ -96,6 +102,7 @@ int hostileChild(const Entry& en, double rate, int kind, const std::string& path
         if (e.latestRx(rx, seq)) seq = rx.seq;   // the telemetry path reads the receiver's state too
         if (sig > last + 1e-6) { last = sig; lastMove = Clock::now(); }
         if (!e.running()) break;                                                       // the end of the file stopped it
+        if (!fec && sig >= 0.97 * fileSec - 0.01 && Clock::now() - lastMove > kQuiet) break;   // all of it read and quiet
         if (Clock::now() - lastMove > std::chrono::seconds(8)) break;                  // nothing more to read
         if (Clock::now() - t0 > std::chrono::seconds(60)) break;
     }

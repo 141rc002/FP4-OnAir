@@ -12,6 +12,7 @@
 #include <cmath>
 #include <complex>
 #include <cstdio>
+#include <cstdlib>
 #include <random>
 #include <string>
 #include <vector>
@@ -185,8 +186,11 @@ int main() {
 
     ModeStats st[kNumModes];
     std::mt19937_64 rng(42);
+    int shard = 1, shards = 1;   // ONAIR_TEST_SHARD=k/N: every N-th sweep (one process took over 50 min for all of them on a CI runner)
+    if (const char* e = std::getenv("ONAIR_TEST_SHARD")) std::sscanf(e, "%d/%d", &shard, &shards);
     for (int sw = 0; sw < kSweeps; sw++) {
-        const size_t start = (size_t)(rng() % maxStart);
+        const size_t start = (size_t)(rng() % maxStart);   // drawn for every sweep, so the shards together look at the same places as one run
+        if (sw % std::max(1, shards) != shard - 1) continue;
         const cf32* win = iqBand.data() + start;
         for (size_t m = 0; m < kNumModes; m++) {
             const HuntTarget* t = huntTarget(kModes[m].id);

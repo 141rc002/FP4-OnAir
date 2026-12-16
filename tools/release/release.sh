@@ -13,7 +13,8 @@
 #                       are used, which needs the prefix of tools/release/upload_win_prefix.sh on the draft release ci-windows-prefix
 #   --dist DIR          where the files are collected (default: ./release-dist-<version>); files already there are reused
 #   --reuse-runs        do not start the builds; use the newest finished successful runs of the commit (release.yml per platform, android.yml)
-#   --skip-ci-check     do not require green CI runs on the commit (refused together with --publish)
+#   --skip-ci-check     do not require green CI runs on the commit (refused together with --publish); a ci.yml run still going is waited for
+#                       while the packages build
 #   --no-draft          stop after collecting the assets (dry run: no GitHub release object is created)
 #   --publish           after the draft is complete and verified, make it public (GitHub creates the tag v<version> on the commit then)
 #
@@ -24,7 +25,7 @@
 set -eu
 V=${1:?usage: release.sh <x.y> [--ref BRANCH] [--apk FILE] [--windows DIR] [--dist DIR] [--reuse-runs] [--skip-ci-check] [--no-draft] [--publish]}; shift
 REPO=adswill/OnAir-SDR; TAG=v$V
-REF=""; APK=""; WINDIR=""; DIST=""; REUSE=0; SKIPCI=0; DRAFT=1; PUBLISH=0
+CIWAIT=""; REF=""; APK=""; WINDIR=""; DIST=""; REUSE=0; SKIPCI=0; DRAFT=1; PUBLISH=0
 while [ $# -gt 0 ]; do
   case $1 in
     --ref) REF=$2; shift;; --apk) APK=$2; shift;; --windows) WINDIR=$2; shift;; --dist) DIST=$2; shift;;
@@ -52,8 +53,14 @@ bash tools/release/check_versions.sh "$V" --final || die "version / credits / ch
 tools/gate/run.sh --no-compile || die "the quick gate failed (above)"
 if [ $SKIPCI = 0 ]; then
   # the quick CI (ci.yml) must be green on exactly this commit
-  c=$(gh run list --repo $REPO --workflow ci.yml --commit "$SHA" --json conclusion,status --jq '[.[]|select(.status=="completed")|.conclusion]|join(",")')
-  case ",$c," in *,success,*) echo "ci.yml green on $SHA";; *) die "no successful ci.yml run on $SHA (found: '${c:-none}'). Run it (gh workflow run ci.yml --repo $REPO --ref $REF), or the laptop worker with the full test list, then use --skip-ci-check if you accept that";; esac
+  # The builds need not wait for the tests: both run at once, and step 3 goes on only when ci.yml is green on this very commit.
+  ci_state() { gh run list --repo $REPO --workflow ci.yml --commit "$SHA" --json databaseId,conclusion,status --jq 'if any(.[]; .conclusion=="success") then "green" else ([.[]|select(.status!="completed")|.databaseId]|first // "none") end'; }
+  c=$(ci_state)
+  case $c in
+    green) echo "ci.yml green on $SHA";;
+    none) die "no successful or running ci.yml run on $SHA. Run it (gh workflow run ci.yml --repo $REPO --ref $REF), or the laptop worker with the same selection (tools/ci_local.sh), or pass --skip-ci-check";;
+    *) echo "ci.yml is still running on $SHA (run $c): the packages build meanwhile, and nothing is drafted before it is green"; CIWAIT=$c;;
+  esac
 fi
 # the Nix flake (nix.yml, started by hand): a warning only, the flake is not a release asset
 n=$(gh run list --repo $REPO --workflow nix.yml --commit "$SHA" --json conclusion,status --jq '[.[]|select(.status=="completed")|.conclusion]|join(",")' 2>/dev/null || true)
@@ -118,6 +125,10 @@ else
   bad=0; for p in $p1 $p2 $p3 $p4; do wait "$p" || bad=1; done
   [ $bad = 0 ] || die "a build failed (above); fix it, push, and start again, or run the failed jobs by hand and use --reuse-runs"
 fi
+if [ -n "$CIWAIT" ]; then
+  wait_run "$CIWAIT" "ci.yml" || die "the tests failed on $SHA: no release from it"
+  [ "$(ci_state)" = green ] || die "ci.yml is not green on $SHA"
+fi
 # #803: Windows files go on a release only from a run whose "Windows start check" job (a real Windows machine starts
 # the zip's and the installer's OnAir.exe) passed. No local Windows files (--windows), no runs without the check.
 [ -z "$WINDIR" ] || die "--windows is not allowed: Windows files must come from a release.yml run that passed the Windows start check"
@@ -132,6 +143,10 @@ check_start() { # run-id job-name-prefix expected-count
 }
 check_start "$MID" "macOS start check" 2
 check_start "$LID" "Linux start check" 6
+# the click-through of the shipped programs, in jobs of its own next to the start checks
+check_start "$WID" "Windows click-through" 4
+check_start "$MID" "macOS click-through" 5
+check_start "$LID" "Linux click-through" 8
 for pair in "windows:$WID" "macos:$MID" "linux:$LID" "android:$AID"; do
   n=0; until gh run download "${pair#*:}" --repo $REPO --dir "$DL/${pair%%:*}-$n"; do n=$((n+1)); [ $n -lt 4 ] || die "could not download the artifacts of run ${pair#*:}"; sleep 20; done
 done

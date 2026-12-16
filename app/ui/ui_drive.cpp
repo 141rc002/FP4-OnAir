@@ -755,7 +755,15 @@ void watchdog() {
     int still = 0;
     for (;;) {
         std::this_thread::sleep_for(std::chrono::seconds(5));
-        if (gDone) return;
+        if (gDone) {   // the script is through: the app must close by itself, or its threads are stuck (a run printed PASS and never ended)
+            std::this_thread::sleep_for(std::chrono::seconds(60));
+            note("HANG: the app did not close within 60 s after the last step");
+#ifndef _WIN32
+            pthread_kill(gMain, SIGABRT);   // the crash report shows where the shutdown is stuck
+            std::this_thread::sleep_for(std::chrono::seconds(20));
+#endif
+            std::abort();
+        }
         const long n = gFrames.load();
         still = n == last ? still + 5 : 0;
         last = n;

@@ -2086,8 +2086,10 @@ if(DECT2_BUILD_TESTS)
   add_test(NAME scan_stt COMMAND test_scan_stt)
   add_executable(test_scan_bench tests/scan/test_scan_bench.cpp)   # scan bench: 2000 synthetic sweeps of a confuser band (SMPS comb, spurs, noise bursts, TETRA next to DMR, weak AM, NFM, POCSAG) through hunt stage 1 + stage 2: no false holds, every real signal held
   target_link_libraries(test_scan_bench PRIVATE dect2core)
-  add_test(NAME scan_bench COMMAND test_scan_bench)
-  set_tests_properties(scan_bench PROPERTIES TIMEOUT 3000 LABELS slow)   # 2000 sweeps x every mode: over 10 min on a CI runner, the slow tier (nightly, before a release)
+  foreach(k RANGE 1 8)   # 2000 sweeps x every mode: the slow tier (nightly, before a release); one test ran into its 50 min limit
+    add_test(NAME scan_bench_${k} COMMAND test_scan_bench)
+    set_tests_properties(scan_bench_${k} PROPERTIES TIMEOUT 3000 LABELS slow ENVIRONMENT "ONAIR_TEST_SHARD=${k}/8")
+  endforeach()
   add_executable(test_scan_hooks tests/fastscan/test_scan_hooks.cpp)   # sweep source fast-scan hooks: scanBegin once, retuneFast per hop, scanEnd once
   target_link_libraries(test_scan_hooks PRIVATE dect2core)
   add_test(NAME scan_hooks COMMAND test_scan_hooks)

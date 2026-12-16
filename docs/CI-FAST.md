@@ -143,3 +143,20 @@ A worker's check should cost one or a few runners, and the full run happens once
 - **A worker's check never takes the shards.** `quick.yml tests=auto` on a change that reaches shared code (scope wide) used to stop and send the worker to `ci.yml`, ~14 jobs per check, which filled the free plan's 20 runners when a few workers checked at once. It now runs the wide scope's tests up to 5 s (~1200) on its one runner; the integration branch's `ci.yml` runs the rest.
 - **Area checks keep their own tests up to 120 s** (`--area-max-seconds`): the changed area's long tests are the ones most likely to catch the change.
 - **Release packages compile in parallel parts.** Each package (Linux x86_64/arm64 5 parts each, Windows 6, macOS 3 per arch) has compile-part jobs that run the package's own configure and compile every N-th object into a ccache store uploaded as an artifact (`tools/package/prebuild_part.sh`); the package job reads them all and only links. The setup of parts and package is one composite action (`.github/actions/release-setup`). Windows is cross-built on Linux with Homebrew's mingw-w64, the same formula and GCC the prefix was built with (Ubuntu's own mingw-w64 is what failed `check_win_dlls.sh` before). Measured before: Windows 106 min, macOS 64-90, Linux 55, all with 0 cache hits.
+
+## 5.3: the caches that were never read
+
+Measured on 2026-12-15: a release took 110 to 196 minutes, a nightly full run 131, and every Linux build compiled from nothing. The causes were in the set-up, not in the amount of code:
+
+| what was slow | cause | change |
+|---|---|---|
+| release package jobs compiled everything again after the compile parts had done it (Windows 68 min with 0 of 2866 files found, Linux x86_64 67, macOS 16) | `release.yml` did not set `CCACHE_COMPILERCHECK`, so ccache knew the compiler by its file date, and that differs from runner to runner | `content` in every workflow that uses ccache |
+| `ci.yml` never found what the warm-up had compiled | the warm-up used `content`, `ci.yml` the file date: two different hashes | the same |
+| no warm cache for Linux and macOS at all | one merge waited for all platforms; the cold macOS parts were stopped at 60 minutes every night, so nothing was saved | a merge per platform; a part stops by itself (`tools/ci_objs.py --minutes`) and saves what it has, the next run goes on from there |
+| the caches did not fit GitHub's 10 GB | two nights of release caches, each with files of older builds | the nightly saves only what its build used and deletes the older copies at once |
+| release start checks 50 to 83 min | the click-through ran after the start check in one job | jobs of its own (Windows 4, macOS 5, Linux 8), still required for a release |
+| 16 hostile-input tests of 30 min each | 8 s of waiting after each of 3300 short files | 1.5 s once the whole file was read |
+| `scan_bench` hit its 50 min limit | one process for 2000 sweeps | 8 tests over the same sweeps |
+| tests of 200 s in the quick check | new tests had no recorded time and counted as 5 s | `tools/ci_times.tsv` from run 49654505553 |
+
+`tools/release/release.sh` starts the packages while `ci.yml` still runs on the commit and drafts nothing before it is green. A branch can warm its own cache: `gh workflow run ccache-warm.yml --ref <branch>`; its quick checks then start from it. An app that prints PASS in the click-through but does not close is stopped after 60 s with a crash report instead of holding the job for 50 minutes.
