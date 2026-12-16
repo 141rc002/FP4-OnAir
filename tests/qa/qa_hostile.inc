@@ -115,18 +115,26 @@ int hostileChild(const Entry& en, double rate, int kind, const std::string& path
     _exit(0);
 }
 
-// the parent: every selected mode with every kind, one child each
+// the parent: every selected mode with every kind, one child each, four at a time (a child mostly waits for its receiver to go quiet)
 int hostileSweep(const std::string& self, const std::vector<const Entry*>& sel) {
     const std::string dir = (std::filesystem::temp_directory_path() / ("qa_hostile_" + std::to_string(getpid()))).string();
     std::filesystem::create_directories(dir);
     int fails = 0, runs = 0, known = 0;
     for (const Entry* en : sel) {
         const double rate = en->rate > 0 ? en->rate : 9.142857e6;
+        struct { bool written = false; ChildResult r; } res[kNHostile];
+        JobPool pool;
+        for (int k = 0; k < kNHostile; k++)
+            pool.add([&, k] {
+                const std::string path = dir + "/" + kHostile[k].name + (kHostile[k].f32 ? ".cf32" : ".ci16");
+                if (!(res[k].written = writeHostile(k, rate, 1.5, path))) return;
+                char rb[32]; snprintf(rb, sizeof rb, "%.6f", rate);
+                res[k].r = spawn({self, "--hostile-run", en->id, rb, std::to_string(k), path}, 240, 200);
+            });
+        pool.run(4);
         for (int k = 0; k < kNHostile; k++) {
-            const std::string path = dir + "/" + kHostile[k].name + (kHostile[k].f32 ? ".cf32" : ".ci16");
-            if (!writeHostile(k, rate, 1.5, path)) { printf("HOSTILE %s %s: could not write the file\n", en->id.c_str(), kHostile[k].name); fails++; continue; }
-            char rb[32]; snprintf(rb, sizeof rb, "%.6f", rate);
-            const ChildResult r = spawn({self, "--hostile-run", en->id, rb, std::to_string(k), path}, 240, 200);
+            if (!res[k].written) { printf("HOSTILE %s %s: could not write the file\n", en->id.c_str(), kHostile[k].name); fails++; continue; }
+            const ChildResult& r = res[k].r;
             runs++;
             std::string why;
             if (r.timedOut) why = "no end after 200 s";
