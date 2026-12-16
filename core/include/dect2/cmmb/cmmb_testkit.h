@@ -36,6 +36,7 @@ struct Scenario {
     uint32_t seed = 1;            // the seed of the numbered packets
     uint64_t rngSeed = 12;
     double clockPpm = 0;          // the error of the sample clock: the receiver is told a rate that is off by this much
+    size_t startAt = 0;           // the receiver hears the signal from this sample on (the signal starts with a slot)
     double rxBwMhz = 8;           // the channel width the receiver is set to
     bool verbose = false;
 };
@@ -126,6 +127,7 @@ inline Result run(const Scenario& o) {
     uint64_t last = 0, produced = 0;
     double cpu = 0, tonePhase = 0;
 
+    if (o.startAt > 0) { buf.resize(o.startAt); sig.generate(buf.data(), o.startAt); }
     while (produced < total) {
         size_t n = o.chunkMode == 0 ? 16384 : (produced < 3000 ? 1 : produced < 6000 ? 7 : odd[oddIdx++ % 10]);
         n = std::min(n, total - (size_t)produced);

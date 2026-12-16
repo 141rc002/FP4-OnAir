@@ -12320,3 +12320,6 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	清
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	频率缩放（右 = 最窄视图，约 1 kHz）。在频谱上滚动滚轮也可缩放。
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	电台在频率周围捕获的频谱范围。自动为该模式自身的宽度。
 Bottom and top of the level scale (drag)	电平刻度的下限与上限（拖动）
+Recordings of a file are not needed	不需要录制文件
+Start the radio first	请先启动设备
+Stop transmitting first.	请先停止发射。

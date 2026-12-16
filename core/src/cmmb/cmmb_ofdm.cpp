@@ -178,6 +178,7 @@ struct SyncState {
     std::vector<cf32> ref;       // its first 256 samples
     std::vector<double> rho;      // the coherence of the delay-and-multiply over the buffer
     double waveNorm2 = 0.0;
+    size_t skip = 0;             // samples to drop when the search met a beacon whose slot began before the buffer, else 0
     Fft fft;
 
     SyncState() {
@@ -234,6 +235,7 @@ void delayMultiply(const cf32* x, size_t count, std::vector<double>& rho) {
 bool searchBeacon(SyncState& st, const cf32* x, size_t count, int& slotStart, double& cfoHz) {
     slotStart = -1;
     cfoHz = 0;
+    st.skip = 0;
     if (count < (size_t)(kSyncLen + kFftSize)) return false;
 
     // ---- 1. where the sync is: the normalised delay-and-multiply.
@@ -257,8 +259,10 @@ bool searchBeacon(SyncState& st, const cf32* x, size_t count, int& slotStart, do
         break;
     }
     if (u < 0) return false;
+    // a beacon whose slot began before the buffer: the caller drops the samples up to the end of its second copy and looks for the next one
+    const size_t pastBeacon = (size_t)u + (size_t)kSyncLen;
     long tau = u - (long)kSyncDelay;    // the start of the sync body
-    if (tau < 0) return false;
+    if (tau < 0) { st.skip = pastBeacon; return false; }
     if (tau + kSyncLen > (long)count) return false;
     // The position is not sharpened here: the correlation of the buffer with the sync waveform has a comb
     // with a tooth every fs/2048, and between the teeth its peak is an order of magnitude lower - as low
@@ -369,7 +373,7 @@ bool searchBeacon(SyncState& st, const cf32* x, size_t count, int& slotStart, do
     const Geometry& g = geometry();
     const int syncWindowAt = g.firstSymbol - g.syncWindow + g.ofdmGi;
     slotStart = (int)(syncTau - (syncWindowAt + g.syncGi));
-    if (slotStart < 0) return false;
+    if (slotStart < 0) { st.skip = pastBeacon; return false; }
     cfoHz = fineF;
     return true;
 }
@@ -627,7 +631,14 @@ void FrontEnd::process(const cf32* samples, size_t count, std::vector<cf32>& sym
     double advanceDeg = 0.0;
     auto searchSlot = [&]() -> bool {
         double cfoHz = 0;
-        if (!searchBeacon(*st.sync, st.ptr(), st.avail(), slotStart, cfoHz)) {
+        bool found = searchBeacon(*st.sync, st.ptr(), st.avail(), slotStart, cfoHz);
+        // The first slot of the buffer is cut: go on behind its beacon. Dropping whole slot lengths instead would stop at the same place of
+        // the next slot, and the next, and never lock.
+        while (!found && st.sync->skip > 0 && st.sync->skip < st.avail()) {
+            st.consume(st.sync->skip, slotLen);
+            found = searchBeacon(*st.sync, st.ptr(), st.avail(), slotStart, cfoHz);
+        }
+        if (!found) {
             // no beacon: keep only what is still worth searching
             if (st.avail() > 2 * slotLen) {
                 st.consume(st.avail() - slotLen, slotLen);

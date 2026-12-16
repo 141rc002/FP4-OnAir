@@ -103,6 +103,19 @@ int main(int argc, char** argv) {
         }
     }
 
+    // ---- the receiver starts just after a slot began, so the sync of that slot is whole and its start is missing
+    CASE("QPSK start in a slot") {
+        for (double ppm : {0.0, 50.0}) {
+            kit::Scenario o;
+            o.sc = kit::makeSignal(Modulation::Qpsk, LdpcRate::Half, RsCode::R224, 25);
+            o.startAt = 100;
+            o.clockPpm = ppm;
+            o.seconds = 2.0;
+            kit::Result r = kit::run(o);
+            expectGood(ppm > 0 ? "QPSK 1/2, 25 dB, starts 100 samples into a slot, clock +50 ppm" : "QPSK 1/2, 25 dB, starts 100 samples into a slot", r, 0.9, 0.8);
+        }
+    }
+
     // ---- odd chunk sizes and 8 bit samples
     CASE("QPSK odd chunks") {
         kit::Scenario o;
