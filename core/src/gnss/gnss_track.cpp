@@ -67,12 +67,14 @@ void correlate(const cf32* x, int N, double theta0, double dtheta, const float* 
 } // namespace
 
 void gnssFractionalReplica(const float* chips, int L, double phi, double rc, int N, double shiftChips, float* out) {
-    auto at = [&](long long k) { return chips[(int)(((k % L) + L) % L)]; };
+    // c runs over one code period and a chip or two beside it: a step back into the period instead of two divisions per sample
+    auto at = [&](long long k) { while (k < 0) k += L; while (k >= L) k -= L; return chips[k]; };
+    auto down = [](double v) { const long long i = (long long)v; return i - (v < (double)i); };   // floor, without its library call
     const double half = 0.5 * rc;
     for (int n = 0; n < N; n++) {
         const double c = phi + n * rc + shiftChips;
         const double a = c - half, b = c + half;
-        const long long ia = (long long)std::floor(a), ib = (long long)std::floor(b);
+        const long long ia = down(a), ib = down(b);
         if (ia == ib) out[n] = at(ia);
         else out[n] = (float)((at(ia) * (ib - a) + at(ib) * (b - (double)ib)) / (b - a));   // the window crosses one chip edge
     }
@@ -154,11 +156,11 @@ void GnssTracker::epoch(const GnssBand& band, int N, double startIdx) {
         // replica: rep[j] is the chip at sample (j - D) of this epoch
         rep_.resize((size_t)N + 2 * D);
         double p = phi_ - D * rc;
+        p -= std::floor(p / L) * L;
         for (int j = 0; j < N + 2 * D; j++) {
-            double q = p - std::floor(p / L) * L;
-            int idx = (int)q; if (idx >= L) idx = L - 1;
-            rep_[j] = chips_[idx];
+            rep_[j] = chips_[std::min((int)p, L - 1)];
             p += rc;
+            if (p >= L) p -= L;
         }
         rp = rep_.data() + D; re = rep_.data() + 2 * D; rl = rep_.data();
     }

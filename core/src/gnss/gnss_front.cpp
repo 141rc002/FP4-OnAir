@@ -87,8 +87,10 @@ void GnssBand::excise() {
             } else { exRe_ = exA_; exIm_ = exB_; }
         }
         // overlap-add: output the first half (this frame's first half plus the previous frame's second half)
+        const size_t at = buf_.size();
+        buf_.resize(at + (size_t)kExHop);
         for (int i = 0; i < kExHop; i++) {
-            buf_.push_back(cf32(exTail_[i].real() + exRe_[i] * exWin_[i], exTail_[i].imag() + exIm_[i] * exWin_[i]));
+            buf_[at + (size_t)i] = cf32(exTail_[i].real() + exRe_[i] * exWin_[i], exTail_[i].imag() + exIm_[i] * exWin_[i]);
             exTail_[i] = cf32(exRe_[kExHop + i] * exWin_[kExHop + i], exIm_[kExHop + i] * exWin_[kExHop + i]);
         }
         frames++;
