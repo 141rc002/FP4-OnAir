@@ -438,8 +438,6 @@ static void toolMenuItem(App& a, const menugroups::ToolItem& it) {
         case T::Generators: group(WinGroup::Generators);
             tip(tr("Make a transmit signal as a file, or an MPEG transport stream from a camera, picture or video. No radio, nothing is transmitted.")); break;
         case T::Esp32: ImGui::MenuItem(lab, nullptr, &a.esp32Open); break;
-        case T::SimTx: if (ImGui::MenuItem(lab, nullptr, simtxOn())) simtxSet(a, !simtxOn());
-            tip(tr("SimTX: receive what the SimTX game world hears at your station's place, see who transmits there, and send Transmit into the SimTX app on this computer. Nothing goes on the air.")); break;
         case T::Plugins: ImGui::MenuItem(lab, nullptr, &a.pluginsOpen); break;
         case T::Count: break;
     }
@@ -598,13 +596,13 @@ static void menuBarRight(App& a, float rightEdge) {
         ImGui::SameLine(0, 2 * g + 1); ImGui::SetCursorPosY(y); noBaseShift();
     };
     if (showBy) {
-        ImGui::SameLine(); ImGui::SetCursorPos(ImVec2(xRest - 2 * g - 1 - cw, y)); noBaseShift();   // not SameLine(x): inside a menu bar it counts from after the padding
+        ImGui::SameLine(); ImGui::SetCursorPosX(xRest - 2 * g - 1 - cw); ImGui::SetCursorPosY(y); noBaseShift();   // not SameLine(x): inside a menu bar it counts from after the padding
         ImGui::PushStyleColor(ImGuiCol_Text, dimText);
         if (ImGui::SmallButton(credit)) { a.creditsOpen = true; a.creditsTab = 0; }
         ImGui::PopStyleColor();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Thank you to everyone who reported bugs, sent recordings and opened pull requests."));
         next();
-    } else { ImGui::SameLine(); ImGui::SetCursorPos(ImVec2(xRest, y)); noBaseShift(); }
+    } else { ImGui::SameLine(); ImGui::SetCursorPosX(xRest); ImGui::SetCursorPosY(y); noBaseShift(); }
     const float x0 = ImGui::GetCursorScreenPos().x;
     if (ext::hasTopBar()) { ext::topBar(); next(); }
     ImGui::PushStyleColor(ImGuiCol_Text, dimText);

@@ -7826,7 +7826,6 @@ Averaging	Átlagolás
 Choose a mode (M)	Mód kiválasztása (M)
 Hide the spectrum and waterfall (F6)	Spektrum és vízesés elrejtése (F6)
 Show the spectrum and waterfall (F6)	Spektrum és vízesés megjelenítése (F6)
-Leave SimTX	Kilépés a SimTX-ből
 Search: ft8, 1090, pager	Keresés: ft8, 1090, pager
 Spectrum dB	Spektrum dB
 Waterfall dB	Vízesés dB

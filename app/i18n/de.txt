@@ -8212,7 +8212,6 @@ Averaging	Mittelung
 Choose a mode (M)	Modus wählen (M)
 Hide the spectrum and waterfall (F6)	Spektrum und Wasserfall ausblenden (F6)
 Show the spectrum and waterfall (F6)	Spektrum und Wasserfall anzeigen (F6)
-Leave SimTX	SimTX verlassen
 Search: ft8, 1090, pager	Suche: ft8, 1090, pager
 Spectrum dB	Spektrum dB
 Waterfall dB	Wasserfall dB

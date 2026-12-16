@@ -8552,7 +8552,6 @@ Averaging	Média
 Choose a mode (M)	Escolher um modo (M)
 Hide the spectrum and waterfall (F6)	Ocultar o espectro e a cascata (F6)
 Show the spectrum and waterfall (F6)	Mostrar o espectro e a cascata (F6)
-Leave SimTX	Sair do SimTX
 Search: ft8, 1090, pager	Pesquisar: ft8, 1090, pager
 Spectrum dB	Espectro dB
 Waterfall dB	Cascata dB

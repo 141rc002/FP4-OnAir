@@ -561,11 +561,11 @@ void txTick(App& a) {
     dl->AddText(ImVec2(x + pad, 4 * gUi + pad), IM_COL32(255, 255, 255, 255), b);
 }
 
-// The Receive / Transmit / Ham / Scan switch at the right end of the menu row, with SimTX's button before it while that is on. Switching the
+// The Receive / Transmit / Ham / Scan switch at the right end of the menu row, with the Real / SimTX switch before it. Switching the
 // view starts and stops nothing. Returns the width drawn.
 float txViewSwitch(App& a, float rowH) {
     const float x0 = ImGui::GetCursorScreenPos().x;
-    simtxStrip(a);
+    simtxSwitch(a, rowH);
     return ImGui::GetCursorScreenPos().x - x0 + drawViewSwitch(ui().session.running(), 0.f, rowH);
 }
 

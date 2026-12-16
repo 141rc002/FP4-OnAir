@@ -7142,7 +7142,6 @@ Averaging	Middeling
 Choose a mode (M)	Kies een modus (M)
 Hide the spectrum and waterfall (F6)	Spectrum en waterval verbergen (F6)
 Show the spectrum and waterfall (F6)	Spectrum en waterval tonen (F6)
-Leave SimTX	SimTX verlaten
 Search: ft8, 1090, pager	Zoeken: ft8, 1090, pager
 Spectrum dB	Spectrum dB
 Waterfall dB	Waterval dB

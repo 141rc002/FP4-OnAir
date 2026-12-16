@@ -8134,7 +8134,6 @@ Averaging	Moyennage
 Choose a mode (M)	Choisir un mode (M)
 Hide the spectrum and waterfall (F6)	Masquer le spectre et la cascade (F6)
 Show the spectrum and waterfall (F6)	Afficher le spectre et la cascade (F6)
-Leave SimTX	Quitter SimTX
 Search: ft8, 1090, pager	Rechercher : ft8, 1090, pager
 Spectrum dB	Spectre dB
 Waterfall dB	Cascade dB

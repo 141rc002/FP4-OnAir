@@ -6641,7 +6641,6 @@ Averaging	Promediado
 Choose a mode (M)	Elegir un modo (M)
 Hide the spectrum and waterfall (F6)	Ocultar el espectro y la cascada (F6)
 Show the spectrum and waterfall (F6)	Mostrar el espectro y la cascada (F6)
-Leave SimTX	Salir de SimTX
 Search: ft8, 1090, pager	Buscar: ft8, 1090, pager
 Spectrum dB	Espectro dB
 Waterfall dB	Cascada dB

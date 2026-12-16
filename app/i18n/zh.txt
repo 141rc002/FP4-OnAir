@@ -12237,6 +12237,8 @@ Sign in to SimTX	登录 SimTX
 Sign in to see the server list, or type an address below.	登录以查看服务器列表，或在下方输入地址。
 Signed in to SimTX	已登录 SimTX
 SimTX is made by the SimTX team. Thank you for letting OnAir join your world.	SimTX 由 SimTX 团队制作。感谢你们让 OnAir 加入你们的世界。
+Real	真实
+Real: your own radio, and Transmit goes where you set it.	真实：使用您自己的无线电，发射发送到您设置的位置。
 SimTX settings	SimTX 设置
 SimTX: receive what the SimTX game world hears at your station's place, see who transmits there, and send Transmit into the SimTX app on this computer. Nothing goes on the air.	SimTX：接收 SimTX 游戏世界在您站点位置听到的内容，查看谁在那里发射，并将发射信号送入本机的 SimTX 应用。不会真正发射到空中。
 Text strings	文本字符串
@@ -12288,7 +12290,6 @@ Averaging	平均
 Choose a mode (M)	选择模式 (M)
 Hide the spectrum and waterfall (F6)	隐藏频谱和瀑布图 (F6)
 Show the spectrum and waterfall (F6)	显示频谱和瀑布图 (F6)
-Leave SimTX	退出 SimTX
 Search: ft8, 1090, pager	搜索：ft8、1090、pager
 Spectrum dB	频谱 dB
 Waterfall dB	瀑布图 dB
@@ -12309,7 +12310,6 @@ The frequencies you keep, the known frequencies of every mode, and the satellite
 Watchlists, rules and scripts, recording when a decode matches, and what a scan hit does	监视列表、规则和脚本、解码匹配时录制，以及扫描命中时的动作
 Close the setup for now. It continues at this step next time, or from Help > Run setup again.	暂时关闭设置。下次启动时从此步骤继续，也可通过 帮助 > 重新运行设置 继续。
 Hides the capcodes that send the same text at a steady pace (test and keep-alive pages).	隐藏以固定间隔发送相同文本的 Capcode（测试和保活寻呼）。
-SimTX	SimTX
 drop	丢失
 Steps through the memories marked 'Include in the memory scan' and stops on activity. A memory with another mode switches the receiver.	逐个扫描标记为“包含在存储扫描中”的存储，有活动时停下。使用其他模式的存储会切换接收机。
 Steps through the memories marked 'Include in the memory scan' in this demodulator and stops while the squelch is open. A memory that needs another mode hands the scan to the Scan view.	在此解调器中逐个扫描标记为“包含在存储扫描中”的存储，静噪打开时停下。需要其他模式的存储会将扫描交给“扫描”视图。

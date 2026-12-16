@@ -7033,7 +7033,6 @@ Averaging	平均化
 Choose a mode (M)	モードを選ぶ (M)
 Hide the spectrum and waterfall (F6)	スペクトラムとウォーターフォールを隠す (F6)
 Show the spectrum and waterfall (F6)	スペクトラムとウォーターフォールを表示 (F6)
-Leave SimTX	SimTX を終了
 Search: ft8, 1090, pager	検索: ft8, 1090, pager
 Spectrum dB	スペクトラム dB
 Waterfall dB	ウォーターフォール dB

@@ -7750,7 +7750,6 @@ Averaging	Ortalama
 Choose a mode (M)	Mod seç (M)
 Hide the spectrum and waterfall (F6)	Spektrumu ve şelaleyi gizle (F6)
 Show the spectrum and waterfall (F6)	Spektrumu ve şelaleyi göster (F6)
-Leave SimTX	SimTX'ten çık
 Search: ft8, 1090, pager	Ara: ft8, 1090, pager
 Spectrum dB	Spektrum dB
 Waterfall dB	Şelale dB

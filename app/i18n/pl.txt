@@ -5857,7 +5857,6 @@ Averaging	Uśrednianie
 Choose a mode (M)	Wybierz tryb (M)
 Hide the spectrum and waterfall (F6)	Ukryj widmo i wodospad (F6)
 Show the spectrum and waterfall (F6)	Pokaż widmo i wodospad (F6)
-Leave SimTX	Opuść SimTX
 Search: ft8, 1090, pager	Szukaj: ft8, 1090, pager
 Spectrum dB	Widmo dB
 Waterfall dB	Wodospad dB

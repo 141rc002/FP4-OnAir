@@ -8,6 +8,7 @@
 #include "../i18n/i18n.h"
 #include "../panels/tx_state.h"
 #include "../platform/platform.h"
+#include "../ui/kit/theme_tokens.h"
 #include "../ui/theme.h"
 #include "../ui/ui_common.h"
 #include "dect2/net/netradio.h"
@@ -311,26 +312,50 @@ void transmittersPopup(App& a) {
 bool simtxOn() { return st().on; }
 std::vector<dect2::simtx::TxMark> simtxMarks() { return st().on ? st().poll.marks() : std::vector<dect2::simtx::TxMark>{}; }
 
-void simtxSet(App& a, bool on) {
-    if (on == st().on || txui::ui().session.running()) return;
-    if (on) turnOn(a); else turnOff(a);
-}
-
-void simtxStrip(App& a) {
+void simtxSwitch(App& a, float rowH) {
     State& s = st();
-    if (!s.on) return;
-    const int idx = simtxIndex(a);
-    if (idx < 0 && !a.devicesDirty) a.devices.push_back(dect2::simtxRadioDevice(serverHost(), serverPort()));   // a rescan dropped it
-    if (idx >= 0 && a.devIdx != idx) { s.on = false; s.poll.stop(); return; }   // another radio was picked by hand: SimTX is off
+    if (s.on) {
+        const int idx = simtxIndex(a);
+        if (idx < 0 && !a.devicesDirty) a.devices.push_back(dect2::simtxRadioDevice(serverHost(), serverPort()));   // a rescan dropped it
+        if (idx >= 0 && a.devIdx != idx) { s.on = false; s.poll.stop(); }   // another radio was picked by hand: back to Real
+    }
+    const bool txBusy = txui::ui().session.running();
+    const kit::Tokens& t = kit::tokens();
+    const char* const names[2] = {tr("Real"), "SimTX"};
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 o = ImGui::GetCursorScreenPos();
+    float x = o.x;
     ImGui::PushID("simtx");
-    char b[64];
-    snprintf(b, sizeof b, "SimTX: %zu on air##stxlist", s.poll.marks().size());
-    if (ImGui::BeginMenu(b)) {
-        transmittersPopup(a);
-        ImGui::Separator();
-        if (ImGui::BeginMenu(tr("SimTX settings"))) { accountPopup(a); ImGui::EndMenu(); }
-        if (ImGui::MenuItem(tr("Leave SimTX"), nullptr, false, !txui::ui().session.running())) simtxSet(a, false);
-        ImGui::EndMenu();
+    ImGui::BeginDisabled(txBusy);
+    for (int i = 0; i < 2; i++) {
+        const ImVec2 ts = ImGui::CalcTextSize(names[i]);
+        const float w = std::floor(ts.x + 20 * gUi);
+        const ImVec2 p(x, o.y), p1(x + w, o.y + rowH);
+        ImGui::SetCursorScreenPos(p);
+        const bool sel = (i == 1) == s.on;
+        const bool clicked = ImGui::InvisibleButton(names[i], ImVec2(w, rowH));   // the name is for the screen reader
+        const bool hot = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
+        if (hot)
+            ImGui::SetTooltip("%s", txBusy ? tr("Stop transmitting first.")
+                                    : i == 0 ? tr("Real: your own radio, and Transmit goes where you set it.")
+                                             : tr("SimTX: receive what the SimTX game world hears at your station's place, see who transmits there, and send Transmit into the SimTX app on this computer. Nothing goes on the air."));
+        if (sel || hot) dl->AddRectFilled(p, p1, kit::u32(sel ? t.bg3 : t.bg2));
+        dl->AddText(ImVec2(p.x + std::floor((w - ts.x) * 0.5f), p.y + std::floor((rowH - ts.y) * 0.5f)), kit::u32(sel ? t.text : t.textDim), names[i]);
+        if (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible) dl->AddRect(p, p1, kit::u32(t.accent));
+        if (clicked && !sel) { if (i == 1) turnOn(a); else turnOff(a); }
+        x += w;
+    }
+    ImGui::EndDisabled();
+    ImGui::SetCursorScreenPos(ImVec2(x + 8 * gUi, o.y));
+    if (s.on) {
+        char b[64];
+        snprintf(b, sizeof b, "%zu on air##stxlist", s.poll.marks().size());
+        if (ImGui::BeginMenu(b)) {
+            transmittersPopup(a);
+            ImGui::Separator();
+            if (ImGui::BeginMenu(tr("SimTX settings"))) { accountPopup(a); ImGui::EndMenu(); }
+            ImGui::EndMenu();
+        }
     }
     ImGui::PopID();
 }

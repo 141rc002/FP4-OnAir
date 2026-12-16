@@ -7264,7 +7264,6 @@ Averaging	Усреднение
 Choose a mode (M)	Выбрать режим (M)
 Hide the spectrum and waterfall (F6)	Скрыть спектр и водопад (F6)
 Show the spectrum and waterfall (F6)	Показать спектр и водопад (F6)
-Leave SimTX	Выйти из SimTX
 Search: ft8, 1090, pager	Поиск: ft8, 1090, pager
 Spectrum dB	Спектр, дБ
 Waterfall dB	Водопад, дБ
