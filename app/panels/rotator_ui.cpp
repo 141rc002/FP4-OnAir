@@ -4,6 +4,7 @@
 // Analyse > Antenna rotator / mount: GS-232, Hamlib rotctld or ASCOM Alpaca mount, calibration offsets, limits, park, satellite pass tracking.
 #include "../app.h"
 #include "../ui/typography.h"
+#include "dect2/common/exit_stop.h"
 #include "dect2/geo/passes.h"
 #include "dect2/source/rotator.h"
 #include "dect2/source/mount_driver.h"
@@ -270,6 +271,8 @@ void applyConnect() {
 }
 
 } // namespace
+
+static const dect2::exitstop::AtExit gStop([] { dect2::Rotator::get().disconnect(); });   // its thread logs: it ends before the engine does
 
 void rotatorLoadPrefs() {
     load();

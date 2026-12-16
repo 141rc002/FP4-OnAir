@@ -23,6 +23,7 @@
 #include <GLFW/glfw3.h>
 
 
+#include "dect2/common/verbose_log.h"
 #include "dect2/engine/engine.h"
 #include "dect2/engine/modes.h"
 #include "dect2/dsp/gpu_ldpc.h"
@@ -627,6 +628,8 @@ struct App {
     DirectionFinder dir;
     int antKind = 0;          // 0 directional, 1 dipole / indoor, 2 omnidirectional
     bool dirAgcWas = false;
+    // last, so it goes first: driver and worker threads that still run at exit write to stderr from here on, not into the engine's log
+    struct DiagDetach { ~DiagDetach() { dect2::setDiagSink(nullptr); } } diagDetach;
 };
 
 
