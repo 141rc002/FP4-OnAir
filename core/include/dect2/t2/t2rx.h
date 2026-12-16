@@ -218,6 +218,13 @@ struct P1Info {
 };
 
 struct RxTelemetry {
+    RxTelemetry();   // defined once in core/src/t2/rx_telemetry.cpp: generated in every file that uses them, these six took most of its compile time
+    ~RxTelemetry();
+    RxTelemetry(const RxTelemetry&);
+    RxTelemetry(RxTelemetry&&) noexcept;
+    RxTelemetry& operator=(const RxTelemetry&);
+    RxTelemetry& operator=(RxTelemetry&&) noexcept;
+
     std::vector<WideCarrier> wide;   // whole-span decoding: the carriers table (empty otherwise)
     WideStatus wideStatus;           // whole-span decoding: noise floor, CPU load and cap of the bank
     std::vector<TvChannelRow> tvChannels;   // multi-channel TV (DVB-T / DVB-T2): the channels of the span (empty otherwise)
