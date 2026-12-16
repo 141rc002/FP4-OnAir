@@ -16,8 +16,8 @@ set(_onair_pch_default ON)
 if(CMAKE_CXX_COMPILER_LAUNCHER OR EMSCRIPTEN OR ANDROID OR IOS)
   set(_onair_pch_default OFF)
 endif()
-# The Linux CI: ccache hashes a checksum of the header's contents (tools/ci_pch_sum.py) in place of the .gch, so the objects are shared
-if(CMAKE_CXX_COMPILER_LAUNCHER AND "$ENV{CCACHE_PCH_EXTSUM}" AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT EMSCRIPTEN AND NOT ANDROID)
+# The CI: ccache hashes a checksum of the header's contents (tools/ci_pch_sum.py) in place of the .gch / .pch, so the objects are shared
+if(CMAKE_CXX_COMPILER_LAUNCHER AND "$ENV{CCACHE_PCH_EXTSUM}" AND CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows|Darwin)$" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT EMSCRIPTEN AND NOT ANDROID AND NOT IOS)
   set(_onair_pch_default ON)
 endif()
 if(DECT2_CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)

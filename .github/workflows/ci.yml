@@ -47,7 +47,7 @@ env:
   CCACHE_COMPRESS: "true"
   CCACHE_COMPRESSLEVEL: "6"
   CCACHE_COMPILERCHECK: content   # part of the hash: without it (the file date) nothing the warm-up compiled was ever found here
-  CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the cache can share (Linux; tools/ci_pch_sum.py)
+  CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the cache can share (tools/ci_pch_sum.py)
   CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
   SCOPE: ${{ inputs.scope || ((startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule') && 'full') || 'auto' }}
   TEST_TIMEOUT: ${{ (inputs.scope == 'full' || startsWith(github.ref, 'refs/tags/')) && '1500' || '600' }}
@@ -218,6 +218,7 @@ jobs:
           mkdir -p .ccache-p${{ matrix.part }}
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
+          python3 tools/ci_pch_sum.py --build-dir build --targets all
       - name: Compile this part of the selection
         run: |
           BASE="$BASE_IN"; case "$BASE" in ""|0000000000000000000000000000000000000000) BASE=origin/main;; esac
@@ -377,6 +378,7 @@ jobs:
         run: |
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
+          python3 tools/ci_pch_sum.py --build-dir build --targets all
       - name: Select the tests of this shard
         run: |
           BASE="$BASE_IN"; case "$BASE" in ""|0000000000000000000000000000000000000000) BASE=origin/main;; esac
@@ -443,6 +445,7 @@ jobs:
           mkdir -p .ccache-p${{ matrix.part }}
           export CCACHE_REMOTE_STORAGE="file:///$(cygpath -m "$PWD")/.ccache-p${{ matrix.part }}"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          python tools/ci_pch_sum.py --build-dir build --targets all
           BASE="$BASE_IN"; case "$BASE" in ""|0000000000000000000000000000000000000000) BASE=origin/main;; esac
           git rev-parse --verify -q "$BASE^{commit}" > /dev/null || BASE=origin/main
           python tools/ci_select.py --build-dir build --base "$BASE" --scope "$SCOPE" --no-slow --subset ${{ env.SUBSET }} --shard 1/1 --out sel > /dev/null
@@ -517,6 +520,7 @@ jobs:
       - name: Configure, select and build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          python tools/ci_pch_sum.py --build-dir build --targets all
           BASE="$BASE_IN"; case "$BASE" in ""|0000000000000000000000000000000000000000) BASE=origin/main;; esac
           git rev-parse --verify -q "$BASE^{commit}" > /dev/null || BASE=origin/main
           python tools/ci_select.py --build-dir build --base "$BASE" --scope "$SCOPE" --no-slow --subset ${{ env.SUBSET }} --shard ${{ matrix.shard }}/${{ matrix.of }} --times tools/ci_times.tsv --plat windows --out sel
