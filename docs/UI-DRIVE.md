@@ -17,7 +17,8 @@ end: the setup (every page, then "Skip setup"; the script opens it with `DECT2_S
 leaves the rest of that part out and reports `cut_short=1`.
 
 It fails on a crash, a Rust panic, a crash report, a frame that does not come for 90 s, a mode that cannot be found or selected, or a
-search box that does not open. The log (`drive.log`) has one line per step, so the last lines say what was being done.
+search box that does not open. The click-through does not wait for the display and paints small pictures, so its speed is that of the
+app's own drawing code. The log (`drive.log`) has one line per step, so the last lines say what was being done.
 
 ## Running it
 
