@@ -9,7 +9,6 @@ Baud	Baud
 Browse…	Procurar…
 Carrier tune	Sintonia da portadora
 Clear all	Limpar tudo
-Clears all previous data: the decoded lists of every mode (aircraft, ships, messages, pictures and so on), on every open receiver. The saved copy on disk is emptied too.	Apaga todos os dados anteriores: as listas descodificadas de todos os modos (aeronaves, navios, mensagens, imagens e assim por diante), em todos os recetores abertos. A cópia guardada no disco também é esvaziada.
 Comment	Comentário
 CQ	CQ
 DATV (DVB-S/S2 file)	DATV (ficheiro DVB-S/S2)
@@ -131,7 +130,6 @@ Shows on your Discord profile that you are using OnAir SDR, the mode and the fre
 Discord application ID not set in this build	ID do aplicativo Discord não definido nesta compilação
 Passes	Passagens
 Data feeds	Feeds de dados
-by: Kristijonas Adomaitis, made with help from the community	por: Kristijonas Adomaitis, feito com a ajuda da comunidade
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Obrigado a todos que relataram bugs, enviaram gravações e abriram pull requests.
 Source	Fonte
 Tuner	Sintonizador
@@ -260,9 +258,6 @@ Aero, L-band	Aero, banda L
 EGC, L-band	EGC, banda L
 SRC	SRC
 FREQ	FREQ
-RATE	TAXA
-STD	STD
-COMPUTE	CÁLCULO
 DAB channel	Canal DAB
 FM station	Estação FM
 Channel bandwidth	Largura de banda do canal
@@ -275,7 +270,6 @@ Cannot connect: %s	Não foi possível conectar: %s
 Added radios (listed with the others)	Rádios adicionados (listados com os outros)
 This build has no SoapySDR, which SoapyRemote needs.	Esta compilação não tem SoapySDR, necessário para o SoapyRemote.
 Antenna port%s%s	Porta de antena%s%s
-Sample rate of the radio for this mode	Taxa de amostragem do rádio para este modo
 Sample rate of the radio for this mode, remembered for this radio. Auto is the mode's own rate.	Taxa de amostragem do rádio neste modo, lembrada para este rádio. Auto é a taxa própria do modo.
 Sample rate (Msps)	Taxa de amostragem (Msps)
 The test signal is made at the mode's own rate (%s).	O sinal de teste é gerado na taxa própria do modo (%s).
@@ -511,8 +505,6 @@ Ensemble	Ensemble
 Map	Mapa
 Analyzer	Analisador
 Record IQ	Gravar IQ
-Recordings of a file are not needed	Não é preciso gravar um arquivo
-Start the radio first	Inicie o rádio primeiro
 Saves the radio's raw samples to a file, for a bug report	Salva as amostras brutas do rádio num arquivo, para um relato de bug
 Copy diagnostics	Copiar diagnóstico
 Copied	Copiado
@@ -671,8 +663,6 @@ Running several radios at the same time needs a lot of processing power. Perform
 SNR dB	SNR dB
 Satellites	Satélites
 Satellites, 1.6 GHz	Satélites, 1,6 GHz
-Save bug report	Guardar relatório de erro
-Saves one zip file with the diagnostics, the log and the last crash report: attach it to a GitHub issue	Guarda um arquivo zip com o diagnóstico, o registo e o último relatório de falha: anexe-o a uma issue no GitHub
 Search	Procurar
 Seen	Visto
 Send spots to PSK Reporter (pskreporter.info)	Enviar spots para o PSK Reporter (pskreporter.info)
@@ -3079,7 +3069,6 @@ The picture holds the last %.0f minutes.	The picture holds the last %.0f minutes
 Average the rows	Average the rows
 Clock time on the time scale	Clock time on the time scale
 The waterfall's time scale shows the time of day of each row instead of seconds ago	The waterfall's time scale shows the time of day of each row instead of seconds ago
-time of day	time of day
 Watched only	Watched only
 Show only the capcodes of the watch list (set it in the Capcodes view)	Show only the capcodes of the watch list (set it in the Capcodes view)
 Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.	Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.
@@ -3121,7 +3110,6 @@ TCI: a radio of the ExpertSDR family (SunSDR and others) on the network. Receive
 SDR++ server: a radio shared by another computer running SDR++.	Servidor SDR++: um rádio partilhado por outro computador com SDR++.
 A sound card or a web radio used as the input.	Uma placa de som ou um rádio web como entrada.
 Run setup again...	Executar a configuração de novo...
-Easy mode	Modo fácil
 European Union (generic)	União Europeia (genérico)
 Lithuania	Lituânia
 United Kingdom	Reino Unido
@@ -3146,15 +3134,12 @@ Digital voice (DMR, P25, NXDN, dPMR, D-STAR, Yaesu, TETRA) is silent until you i
 Only digital voice modes need a codec. You can skip this screen and come back from Help > Voice codecs.	Só os modos de voz digital precisam de um codec. Pode saltar este ecrã e voltar através de Ajuda > Codecs de voz.
 OnAir SDR does not include or download these codecs (they are patented). You build or install them on your own computer; whether you may use them is your own responsibility. FreeDV, M17, DAB, DRM and TV need nothing.	O OnAir SDR não inclui nem descarrega estes codecs (estão patenteados). Compila-os ou instala-os no seu próprio computador; se os pode usar é responsabilidade sua. FreeDV, M17, DAB, DRM e TV não precisam de nada.
 Antenna: %s	Antena: %s
-Easy mode (recommended)	Modo fácil (recomendado)
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Cada modo abre na vista Simples: o espetro e um ecrã com um botão Iniciar e os controlos principais. Os separadores detalhados estão a um clique (Simples | Avançado por cima).
-The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.	A configuração tem seis ecrãs curtos e cada um pode ser saltado. Nada é obrigatório.\n\nRádio: o OnAir SDR procura rádios por USB e na rede e escolhe um. O «?» junto a um rádio abre a sua página de ajuda. Sem rádio, o sinal de teste permite experimentar o OnAir SDR.\n\nLocalização: um clique numa predefinição de região (Lituânia, UE, ...) ou uma cidade, um localizador ou coordenadas definem o país, o plano de bandas, os canais de TV, a banda FM e o passo, as frequências predefinidas e as unidades.\n\nAntena: sugestões sobre o que pode ouvir com a sua antena.\n\nInteresses: decidem que modos ficam marcados e listados primeiro, onde o OnAir SDR começa e algumas predefinições iniciais. Tudo continua disponível.\n\nCodecs: a voz digital precisa de um plug-in de codec que instala você; Procurar de novo verifica a pasta.\n\nO modo fácil no último ecrã abre cada modo na vista Simples. Execute a configuração de novo quando quiser em Ajuda > Executar a configuração de novo, ou nas Definições.
+The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nRun the setup again any time from Help > Run setup again, or from Settings.	A configuração tem seis ecrãs curtos e cada um pode ser saltado. Nada é obrigatório.\n\nRádio: o OnAir SDR procura rádios por USB e na rede e escolhe um. O «?» junto a um rádio abre a sua página de ajuda. Sem rádio, o sinal de teste permite experimentar o OnAir SDR.\n\nLocalização: um clique numa predefinição de região (Lituânia, UE, ...) ou uma cidade, um localizador ou coordenadas definem o país, o plano de bandas, os canais de TV, a banda FM e o passo, as frequências predefinidas e as unidades.\n\nAntena: sugestões sobre o que pode ouvir com a sua antena.\n\nInteresses: decidem que modos ficam marcados e listados primeiro, onde o OnAir SDR começa e algumas predefinições iniciais. Tudo continua disponível.\n\nCodecs: a voz digital precisa de um plug-in de codec que instala você; Procurar de novo verifica a pasta.\n\nExecute a configuração de novo quando quiser em Ajuda > Executar a configuração de novo, ou nas Definições.
 Interests	Interesses
 Codecs	Codecs
 Done	Concluído
 Region preset	Predefinição de região
 First-run setup	Primeira configuração
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. Off: the detailed tabs.	Cada modo abre na vista Simples: o espetro e um ecrã com um botão Iniciar e os controlos principais. Desligado: os separadores detalhados.
 One click sets the band plan, TV channels, FM band and step, default frequencies and units for a region (Lithuania, EU, ...).	Um clique define o plano de bandas, os canais de TV, a banda FM e o passo, as frequências predefinidas e as unidades de uma região (Lituânia, UE, ...).
 Open the setup again: radio, region, antenna, interests, voice codecs.	Abrir a configuração de novo: rádio, região, antena, interesses, codecs de voz.
 Why	Por quê
@@ -3166,14 +3151,12 @@ decoding, but over a third of the blocks are lost: a stronger signal or a better
 decoding well	decodificando bem
 Base stations	Estações base
 Calls	Chamadas
-Channel options	Opções do canal
 Chat	Bate-papo
 Devices	Dispositivos
 Ground stations	Estações terrestres
 Neighbours	Vizinhas
 Nodes	Nós
 On air	No ar
-Selected	Selecionado
 Table	Tabela
 Vessels	Embarcações
 some stations are hidden	algumas estações estão ocultas
@@ -3344,8 +3327,6 @@ Show on map	Mostrar no mapa
 # custom bandwidth chip and reset (3.6)
 custom	personalizada
 default	padrão
-How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	Quanto espectro o rádio captura. O padrão é a largura própria do modo; clique para definir qualquer largura.
-Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	Volta à largura de banda e à taxa de amostragem próprias deste modo. Seus valores personalizados continuam salvos para a próxima vez que você marcar Personalizado.
 16-bit	16-bit
 Tones (Hz)	Tons (Hz)
 Frequency (kHz)	Frequência (kHz)
@@ -3556,7 +3537,6 @@ Hamlib + audio	Hamlib + áudio
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	O Hamlib segue a frequência e o modo do rádio nos dois sentidos; o IQ ou o áudio é capturado à taxa da placa de som.
 radio runs at %s	o rádio opera a %s
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	O rádio está a operar a %s; foram pedidos %s. O driver arredondou a taxa, ou o OnAir SDR faz o rádio correr mais depressa de propósito (sintonia com deslocamento, afastando-se do pico DC; Decimar no OnAir SDR) e repõe ele próprio a taxa pedida.
-The radio's sample rate for this mode, remembered for this radio. The standard rate is the mode's own; tick Custom to choose any rate: the ones the radio lists, or a typed one that goes to the driver as it is. A rate the radio does not list, or below what the decoder needs, only gets a warning.	A taxa de amostragem do rádio para este modo, guardada para este rádio. A taxa padrão é a do próprio modo; marque Personalizada para escolher qualquer taxa: as que o rádio lista, ou uma escrita que segue para o driver tal como está. Uma taxa que o rádio não lista, ou abaixo do que o descodificador precisa, só gera um aviso.
 Custom##srcustom	Personalizado##srcustom
 content	conteúdo
 built-in	integrado
@@ -5653,11 +5633,6 @@ Each receiver uses CPU. The default is 3 on a computer with 8 cores or more, 2 o
 Notch (follows the tuning). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Notch (acompanha a sintonia). O espectro mostra o sinal depois do notch, então uma portadora sob ele aparece baixa aqui.
 Notch (stays at this RF frequency). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Notch (fica nesta frequência de RF). O espectro mostra o sinal depois do notch, então uma portadora sob ele aparece baixa aqui.
 Zoom	Zoom
-Frequency zoom (top = narrowest view, down to about 1 kHz)	Zoom de frequência (topo = visão mais estreita, até cerca de 1 kHz)
-Max	Máx
-Top of the dB range (higher = more vertical stretch)	Topo da faixa de dB (mais alto = mais esticado na vertical)
-Min	Mín
-Bottom of the dB range (raises or lowers the trace on screen)	Base da faixa de dB (eleva ou abaixa o traço na tela)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	Mantém as faixas do espectro e da cascata no piso de ruído da visão (clique de novo para parar de seguir; mexer em Mín ou Máx também para)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	As cores da cascata. Calor azul-marinho (o padrão) e Azul-verde mantêm o piso de ruído escuro com sua textura; a faixa automática põe o piso onde cada paleta fica melhor.
 Start from	Começar a partir de
@@ -6276,7 +6251,6 @@ Remove after	Remover após
 Take an aircraft off the map and the list this long after its last transmission. Never keeps every aircraft.	Retirar uma aeronave do mapa e da lista este tempo após sua última transmissão. Nunca mantém todas as aeronaves.
 Only aircraft with a position	Somente aeronaves com posição
 Nearby	Próximas
-Band and channels	Banda e canais
 Automatic (needs a start-of-message pattern)	Automático (precisa de um padrão de início de mensagem)
 2400 bit/s coded, short	2400 bit/s codificado, curto
 1200 bit/s coded, short	1200 bit/s codificado, curto
@@ -8597,3 +8571,9 @@ Waterfall dB	Cascata dB
 Tools	Ferramentas
 The memory this program uses now	A memória que este programa usa agora
 Back to the default interface: no workspace, no docking, no touch mode	Voltar à interface padrão: sem espaço de trabalho, sem encaixe, sem modo de toque
+Capture width	Largura de captura
+Clear all decoded data...	Limpar todos os dados decodificados...
+Empties the decoded lists of every mode, on every open receiver. Asks first.	Esvazia as listas decodificadas de todos os modos em todos os receptores abertos. Pergunta antes.
+Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Zoom de frequência (direita = vista mais estreita, até cerca de 1 kHz). A roda sobre o espectro também faz zoom.
+How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Quanto espectro o rádio captura em torno da frequência. Auto é a largura própria do modo.
+Bottom and top of the level scale (drag)	Base e topo da escala de nível (arraste)

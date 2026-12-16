@@ -1305,7 +1305,7 @@ void statusBlock(App& a, const std::vector<RigCaps>& rigs, const RigCaps& rig, c
     ImGui::SeparatorText(tr("Public listing"));
     listingControls(S, plan, url, !url.empty());
     // listeners: who is on, with kick and block
-    if (ImGui::CollapsingHeader(trw("Listeners and invites"), ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (typo::collapsingHeader(trw("Listeners and invites"), ImGuiTreeNodeFlags_DefaultOpen)) {
         if (users.empty()) ImGui::TextDisabled("%s", tr("Nobody is listening right now."));
         for (const auto& u : users) {
             ImGui::PushID(u.id);
@@ -1533,7 +1533,7 @@ void drawPopups(App& a) {
         statusBlock(a, rigs, rig, plan);
         ImGui::Separator();
         const bool running = g.phase == Phase::Sharing || g.phase == Phase::Starting || g.phase == Phase::Downloading || g.phase == Phase::Stopping;
-        if (ImGui::CollapsingHeader(trw("Advanced"), g.demo ? ImGuiTreeNodeFlags_DefaultOpen : 0) && ImGui::BeginTabBar("##wsTabs")) {
+        if (typo::collapsingHeader(trw("Advanced"), g.demo ? ImGuiTreeNodeFlags_DefaultOpen : 0) && ImGui::BeginTabBar("##wsTabs")) {
             if (ImGui::BeginTabItem(trw("Radio and range"), nullptr, g.tab == 0 ? ImGuiTabItemFlags_SetSelected : 0)) { if (ImGui::IsItemVisible()) {} tabRadio(a, rigs, rig, plan, running); ImGui::EndTabItem(); }
             if (ImGui::BeginTabItem(trw("Decoders and limits"), nullptr, g.tab == 1 ? ImGuiTabItemFlags_SetSelected : 0)) { tabDecoders(plan); ImGui::EndTabItem(); }
             if (ImGui::BeginTabItem(trw("Access and listing"), nullptr, g.tab == 2 ? ImGuiTabItemFlags_SetSelected : 0)) { tabAccess(a, plan, running); ImGui::EndTabItem(); }

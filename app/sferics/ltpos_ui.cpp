@@ -12,9 +12,9 @@
 #include "dect2/sferics/ltpos_rx.h"
 #include "i18n/i18n.h"
 #include "platform/platform.h"
+#include "ui/kit/mode_panel.h"
 #include "ui/kit/kit.h"
 #include "ui/kit/mode_frame.h"
-#include "ui/kit/mode_panel.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -282,15 +282,6 @@ void tab(App& a) {
                       {"##ltmap", tr("Map"), [&a] { mapPane(a); }, 2.f, 340.f}}, 340.f);
 }
 
-void command(App& a) {
-    load();
-    kit::modeHeader({790, "Lightning position", live(a) ? 1 : a.engine.running() ? 2 : 0, -1000.f, a.freqMhz * 1e6});
-    if (!live(a)) { intro(); notRunning(a); return; }
-    modepanel::panes({{"##ltmap2", tr("Map"), [&a] { mapPane(a); }, 2.f, 340.f},
-                      {"##ltclk2", tr("Timing"), [&a] { clockPane(a); }, 1.f, 260.f},
-                      {"##ltst2", tr("Stations"), [&a] { stationsPane(a); }, 1.f, 260.f}}, 300.f);
-}
-
 void receiver(App& a) {
     if (!live(a)) { notRunning(a); return; }
     const dect2::LtPosTelemetry& t = a.rx.ltpos;
@@ -447,5 +438,4 @@ const ModeUi kLtposUi = {
     .decoder = decoder,
     .synth = synth,
     .tick = tick,
-    .command = command,
 };

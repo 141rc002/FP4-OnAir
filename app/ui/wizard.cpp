@@ -6,7 +6,7 @@
 // DAB band III, TV channels, the ADS-B position and the time zone, 3 the interests (which modes come first, the starting mode and a
 // starter preset list), 4 a summary.
 // v3 adds regional presets (Lithuania, EU, ... one click sets band plan, TV raster, FM band, default frequencies and units), an antenna screen with
-// hints for the chosen interests, a codec screen (user-installed voice codecs, "Look again") and Easy mode (every mode opens its Simple view). Re-run from Help > Run setup again.
+// hints for the chosen interests, a codec screen (user-installed voice codecs, "Look again"). Re-run from Help > Run setup again.
 // The step is saved, so a setup closed halfway resumes there. The place tables, the mappings and the interests are in setup_logic.h
 // (tested by tests/app/test_setup.cpp); the antennas, regions and radio notes are in learn_logic.h.
 #include "../app.h"
@@ -21,7 +21,6 @@
 #include <set>
 #include "../state/presets_app.h"
 #include "../codec/speech_codec_ui.h"
-#include "kit/mode_panel.h"
 
 
 namespace {
@@ -280,11 +279,6 @@ void doneStep(App& a) {
     if (!startName.empty()) { ImGui::TextUnformatted(tr("OnAir SDR will start in:")); ImGui::SameLine(); ImGui::TextColored(pal::accent(), "%s", startName.c_str()); }
     else ImGui::TextUnformatted(tr("OnAir SDR keeps the mode it has."));
     ImGui::Spacing();
-    ImGui::Checkbox(tr("Easy mode (recommended)"), &a.setupEasy);
-    ImGui::Indent(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x);
-    ImGui::TextDisabled("%s", tr("Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them)."));
-    ImGui::Unindent(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x);
-    ImGui::Spacing();
     ImGui::TextDisabled("%s", tr("Change any of this at any time: Help > Run setup again, Tools > Modes shown, View > Language."));
 }
 
@@ -294,7 +288,7 @@ void helpButton() {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("What the setup does"));
     if (ImGui::BeginPopup("##setuphelppop")) {
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 34);
-        ImGui::TextUnformatted(tr("The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. \"?\" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings."));
+        ImGui::TextUnformatted(tr("The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. \"?\" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nRun the setup again any time from Help > Run setup again, or from Settings."));
         ImGui::PopTextWrapPos();
         ImGui::EndPopup();
     }
@@ -313,7 +307,6 @@ void setupWizardOpen(App& a) {
     snprintf(a.setupCountry, sizeof a.setupCountry, "%s", plat::prefs().getS("setupCountry", "").c_str());
     a.setupQuery[0] = 0;
     a.setupUnits = (int)std::max(0L, std::min(2L, plat::prefs().getI("setupUnits", 0)));
-    a.setupEasy = modepanel::easyModeOn();
     if (!plat::prefs().getB("setupDone", false)) saveStep(a);   // the step key marks an unfinished setup, so it resumes even when the settings are saved at exit
 }
 
@@ -411,7 +404,6 @@ static void setupFinish(App& a, int how) {
         plat::prefs().setS("setupLoc", a.setupLoc);
         plat::prefs().setS("setupCountry", a.setupCountry);
         plat::prefs().setI(learn::prefAntenna(), a.setupAntenna);
-        modepanel::setEasyMode(a.setupEasy);
         if (a.setupInterests) {
             applyInterests(a, d);
             const std::string startId = setup::startModeFor(a.setupInterests);

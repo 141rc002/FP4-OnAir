@@ -8,7 +8,9 @@
 #include "imgui.h"
 #include "theme.h"
 #include "kit/kit.h"
+#include "touch.h"
 #include <algorithm>
+#include <cfloat>
 #include <string>
 
 #include "scale.h"
@@ -30,13 +32,19 @@ inline void subHeading(const char* text) {
     kit::sectionHeader(text);
 }
 
-// a row: the label in the label column (with its tooltip), then the control starts at the column; returns the width left for the control
-inline float rowLabel(const char* label, const char* tip = nullptr) {
-    const float x0 = ImGui::GetCursorPosX();
+// One row of the side panel: the label on the left, the control lined up on the right. The next item is as wide as the column; rowLabel also
+// returns that width. The touch sheets keep a narrow label column, so the control gets the width of the sheet.
+inline void gridRow(const char* label, const char* tip = nullptr) {
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", label);
+    ImGui::TextUnformatted(label);
     if (tip && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tip);
-    ImGui::SameLine(x0 + labelW());
+    const float avail = ImGui::GetContentRegionAvail().x, lw = ImGui::CalcTextSize(label).x + 8 * gUi;
+    const float w = touch::on() ? avail - labelW() : std::floor(std::min(152.f * gUi, avail * 0.58f));
+    ImGui::SameLine(std::max(ImGui::GetCursorPosX() + lw, ImGui::GetCursorPosX() + avail - w));
+    ImGui::SetNextItemWidth(-FLT_MIN);
+}
+inline float rowLabel(const char* label, const char* tip = nullptr) {
+    gridRow(label, tip);
     return std::max(60.f * gUi, ImGui::GetContentRegionAvail().x);
 }
 

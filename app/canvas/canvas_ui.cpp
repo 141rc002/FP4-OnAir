@@ -502,7 +502,7 @@ void sourceBody(Workspace& w, Block& b) {
     const bool heard = receiverHeard() == r;
     ImGui::TextColored(run ? pal::okGreen() : ImVec4(0.6f, 0.6f, 0.6f, 1), "RX %d  %s%s", r->rxId, run ? tr("receiving") : tr("stopped"), heard ? "  (heard)" : "");
     ui2::freqDigits(*r, 22.f);
-    toolbarParts(*r, TbSource | TbRate | TbTuner | TbGain, true);
+    toolbarParts(*r, TbSource | TbRate | TbTuner | TbGain | TbAdvanced, true);
     if (sourceOptionsOpen(*r)) sourceOptions(*r);
     if (ImGui::TreeNode(trw("Status"))) { statusBar(*r); ImGui::TreePop(); }
     // the settings that go with the workspace: refreshed while the receiver is stopped or now and then

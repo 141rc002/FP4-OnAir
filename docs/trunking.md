@@ -10,7 +10,7 @@ Receive only. One radio sits on the control channel of a trunked system; as gran
 
 **One radio.** A grant inside the radio's capture is followed as a slice of it (the P25 follower decodes it, no retune). A grant outside the capture is not followed; the status line says "Control channel only: outside the capture ... add a second radio or widen the capture", once per channel in the message line.
 
-Advanced (not shown in Easy mode): hang time, retune wait, priority pre-emption, record switch, follow unlisted talkgroups, talkgroup / radio-ID rules (allow, deny, priority), channel plan import, call log export. Turning the pool on hands the P25 follower's own voice radio and single-radio retune over to the pool (they are restored when it is turned off).
+Advanced: hang time, retune wait, priority pre-emption, record switch, follow unlisted talkgroups, talkgroup / radio-ID rules (allow, deny, priority), channel plan import, call log export. Turning the pool on hands the P25 follower's own voice radio and single-radio retune over to the pool (they are restored when it is turned off).
 
 ## Pool logic (TrunkPool)
 

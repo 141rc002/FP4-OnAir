@@ -49,7 +49,6 @@
 static size_t utf8Len(char lead) { const unsigned char c = (unsigned char)lead; return c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1; }
 
 
-void clearAllButtonAt(App& a, bool sameLine);   // update_ui.cpp: Clear all, without its own SameLine
 using namespace ui2;
 
 namespace ui2 {
@@ -94,14 +93,7 @@ void summaryText(App& a, std::string& l1, std::string& l2) {
 }
 
 // the bodies of the sidebar sections (sidebar() below; the General screen of 4.0 puts them in its own sidebar, general/general_screen.cpp)
-// One row of the property grid: the label on the left, the control (the caller draws it, as wide as it was given) lined up on the right.
-static void gridRow(const char* label) {
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
-    const float w = std::floor(std::min(152.f * gUi, ImGui::GetContentRegionAvail().x * 0.58f));
-    ImGui::SameLine(std::max(ImGui::CalcTextSize(label).x + 8 * gUi, ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - w));
-    ImGui::SetNextItemWidth(-FLT_MIN);
-}
+using panel::gridRow;
 
 void sideDisplayBody(App& a) {
     static const int kFft[] = {0, 4096, 8192, 16384, 32768, 65536, 131072, 262144};
@@ -120,8 +112,11 @@ void sideDisplayBody(App& a) {
     ImGui::SliderFloat("##gavg", &a.specAvgSec, 0.f, 2.f, a.specAvgSec <= 0.001f ? tr("off") : "%.2f s", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
     if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Time constant of the averaged spectrum line: longer is calmer"));
+    gridRow(tr("Zoom"), tr("Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too."));
+    freqZoomSlider(a);
     gridRow(tr("Spectrum dB"));
     if (ImGui::DragFloatRange2("##specdb", &a.yMin, &a.yMax, 1, -160, 20, "%.0f", "%.0f")) a.specAutoDb = false;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Bottom and top of the level scale (drag)"));
     gridRow(tr("Waterfall dB"));
     if (ImGui::DragFloatRange2("##wfdb", &a.wf.minDb, &a.wf.maxDb, 1, -160, 20, "%.0f", "%.0f")) a.wf.autoTrack = a.specAutoDb = false;
     static const float kRates[] = {0, 30, 15, 10, 5, 2, 1, 0.5f, 0.2f, 100};
@@ -197,7 +192,7 @@ void sidebar(App& a) {
         if (sideDecoderShown(a)) toolbarParts(a, TbDecoder, true);
     });
     if (section(N_("Display"))) rows([&] { sideDisplayBody(a); });
-    if (a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && a.devices[a.devIdx].isRadio() && section(N_("Advanced"), false)) rows([&] { radioSettingsUi(a, false); });
+    if (section(N_("Advanced"), false)) rows([&] { toolbarParts(a, TbAdvanced, true); });
     ImGui::PopStyleVar();
 }
 
@@ -374,7 +369,11 @@ void statusLine(App& a) {
         const float room = rightX - x - divW;
         if (!lines.empty() && room > 60 * gUi) {
             divider(x + pad);
-            const std::string t = ellipsize(lines.back(), room, fs);
+            // without the "12.34s " of the log: the line is the newest one
+            const std::string& last = lines.back();
+            size_t cut = last.find_first_not_of(" 0123456789.");
+            cut = cut != std::string::npos && cut > 0 && last.compare(cut, 2, "s ") == 0 ? last.find_first_not_of(' ', cut + 1) : 0;
+            const std::string t = ellipsize(last.substr(cut == std::string::npos ? 0 : cut), room, fs);
             dl->AddText(ImGui::GetFont(), fs, ImVec2(x + divW, ty), u32(T.dim), t.c_str());
         }
     }
@@ -571,7 +570,7 @@ static bool discordButton() {
 static void menuBarRight(App& a, float rightEdge) {
     const ImGuiStyle& ist = ImGui::GetStyle();
     const float g = 6.f * gUi, margin = 12.f * gUi, W = rightEdge;
-    const char* credit = tr("by: Kristijonas Adomaitis, made with help from the community");
+    const char* credit = "by Kristijonas Adomaitis";
     const float cw = ImGui::CalcTextSize(credit).x + 2.f * ist.FramePadding.x;
     const float lineH = ImGui::GetTextLineHeight();
     const float y = std::max(1.f * gUi, std::floor((ImGui::GetWindowHeight() - lineH) * 0.5f));   // centred in the bar itself
@@ -604,21 +603,15 @@ static void menuBarRight(App& a, float rightEdge) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Thank you to everyone who reported bugs, sent recordings and opened pull requests."));
         next();
     } else { ImGui::SameLine(xRest); ImGui::SetCursorPosY(y); noBaseShift(); }
-    ImGui::PushStyleColor(ImGuiCol_Text, dimText);
-    if (ImGui::SmallButton(tr("Credits"))) { a.creditsOpen = true; a.creditsTab = 0; }
-    ImGui::PopStyleColor();
-    const float x0 = ImGui::GetItemRectMin().x;
-    next();
     if (ext::hasTopBar()) { ext::topBar(); next(); }
     ImGui::PushStyleColor(ImGuiCol_Text, dimText);
+    const float x0 = ImGui::GetCursorScreenPos().x;
     supportButton();
     ImGui::PopStyleColor();
     next();
     if (discordButton()) dect2::openUrl(appcodec::discordInviteUrl());
     next();
     updateButton(a);
-    next();
-    clearAllButtonAt(a, false);
     gBarRestW = ImGui::GetItemRectMax().x - x0;
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(4);
@@ -641,6 +634,9 @@ static void fullMenus(App& a) {
         ImGui::Separator();
         incognitoMenuItem();
         if (ImGui::MenuItem(tr("Streamer mode"), nullptr, streamer::on())) plat::prefs().setB("streamerMode", !streamer::on());   // hides the location and addresses (Settings > Streamer)
+        ImGui::Separator();
+        if (ImGui::MenuItem(tr("Clear all decoded data..."))) clearAllAsk();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Empties the decoded lists of every mode, on every open receiver. Asks first."));
         ImGui::Separator();
         if (ImGui::MenuItem(tr("Exit program"), "Alt+F4")) { if (gWindow) glfwSetWindowShouldClose(gWindow, GLFW_TRUE); }
         ImGui::EndMenu();
@@ -678,6 +674,8 @@ static void fullMenus(App& a) {
         if (ImGui::MenuItem(tr("Credits and licences"))) { a.creditsOpen = true; a.creditsTab = 1; }
         ImGui::Separator();
         if (ImGui::MenuItem(tr("Report a problem"), "Ctrl+D")) debugReportRequest();
+        if (ImGui::MenuItem(tr("Copy diagnostics"))) { ImGui::SetClipboardText(diagnosticsText(a).c_str()); a.diagCopiedAt = ImGui::GetTime(); }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Copies the version, system, radios, messages and radio log lines, for a bug report"));
         ImGui::EndMenu();
     }
 }
@@ -706,6 +704,7 @@ float menuBar(App& a) {
     }
     ImGui::PopStyleVar();
     workspaceDialogs(a);
+    clearAllDialog(a);
     creditsWindow(a);
     appcodec::voiceCodecsWindow(a);
     hardwareWindow(a);

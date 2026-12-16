@@ -6,6 +6,7 @@
 // recording, the user-installed codec). One Auto button restarts the search; the CPU budget and the Inmarsat-C switch are under Advanced.
 // What the mode does and does not decode is said on the Voice tab and in docs/INMARSAT.md. See docs/INMARSAT-REVAMP.md.
 #include "../adsb/adsb_map.h"
+#include "../ui/typography.h"
 #include "../codec/speech_codec_ui.h"
 #include "../panels/picsave_ui.h"
 #include "app.h"
@@ -617,7 +618,7 @@ void tick(App& a) {
 
 void tuner(App&, bool&) {
     load();
-    if (ImGui::CollapsingHeader("Advanced##inmsat")) {
+    if (typo::collapsingHeader("Advanced##inmsat")) {
         ImGui::TextDisabled("CPU budget"); ImGui::SameLine(); ImGui::SetNextItemWidth(120 * gUi);
         float b = (float)S.budget;
         if (ImGui::SliderFloat("##inmbud", &b, 2.f, 24.f, "%.0f")) { S.budget = std::round(b); plat::prefs().setI("inmsatBudget", (long)S.budget); }

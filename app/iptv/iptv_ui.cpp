@@ -6,6 +6,7 @@
 // The bytes are fetched by dect2::iptv::Stream (HTTP(S), HLS, UDP / RTP) and go to the Player as transport stream packets, the same way a
 // recording does (tvrec_ui.cpp).
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "../panels/tv_dolby_text.h"
 #include "app.h"
 #include "dect2/common/png.h"
@@ -524,7 +525,7 @@ void tab(App& a) {
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("Matched to the channels by their tvg-id. The playlist often names its own guide; it is filled in for you."));
     // advanced
-    if (ImGui::CollapsingHeader("Advanced##iptvadv")) {
+    if (typo::collapsingHeader("Advanced##iptvadv")) {
         ImGui::SetNextItemWidth(320 * gUi); ImGui::InputTextWithHint("User-Agent##iptvua", "OnAir SDR (some providers want a player name, e.g. VLC/3.0)", S.uaBuf, sizeof S.uaBuf);
         ImGui::SetNextItemWidth(320 * gUi); ImGui::InputTextWithHint("Referer##iptvref", "optional", S.refBuf, sizeof S.refBuf);
         ImGui::InputTextMultiline("Headers##iptvhdr", S.hdrBuf, sizeof S.hdrBuf, ImVec2(320 * gUi, 56 * gUi));

@@ -7,7 +7,7 @@ The user guides and notes that live in the repository. The same text is on the [
 
 - Install and first run: [../README.md](../README.md) (assets: `OnAir-4.1.0-macos-arm64.dmg`, `-macos-x86_64.dmg`, `-windows-x64-setup.exe`, `-windows-x64.zip`, `onair_4.1.0_amd64.deb` / `_arm64.deb`, Linux portable `.tar.gz` and AppImage, the Android APK, `SHA256SUMS`).
 - Radios: [../DEVICES.md](../DEVICES.md), [NETWORK_RADIOS.md](NETWORK_RADIOS.md), [RASPBERRY_PI.md](RASPBERRY_PI.md). Every mode: [../MODES.md](../MODES.md).
-- Settings and keys: [SETTINGS.md](SETTINGS.md), [CONTROLS.md](CONTROLS.md), [SIMPLE-ADVANCED.md](SIMPLE-ADVANCED.md).
+- Settings and keys: [SETTINGS.md](SETTINGS.md), [CONTROLS.md](CONTROLS.md).
 - Voice codecs and optional libraries (you install them): [CODECS.md](CODECS.md), [OPTIONAL-LIBRARIES.md](OPTIONAL-LIBRARIES.md), [USERLIBS-3.8.md](USERLIBS-3.8.md).
 - Share, serve and automate: [HOST-A-RECEIVER.md](HOST-A-RECEIVER.md), [headless-server.md](headless-server.md), [REMOTE-API.md](REMOTE-API.md), [MCP.md](MCP.md), [INTEGRATIONS.md](INTEGRATIONS.md), [plugins.md](plugins.md).
 - What changed in each release: [CHANGELOG-4.1.md](CHANGELOG-4.1.md), [CHANGELOG-4.0.md](CHANGELOG-4.0.md), [CHANGELOG-3.9.md](CHANGELOG-3.9.md), [CHANGELOG-3.8.md](CHANGELOG-3.8.md) and the older `CHANGELOG-*.md` files. Dated files such as `*-3.7.md`, `*-3.8.md`, `*-3.9.md`, `*-4.0.md`, `*-4.1.md` describe the version in their name.
@@ -172,7 +172,6 @@ The table below is the list of topic pages.
 | [MULTI-VFO.md](MULTI-VFO.md) | Multi-VFO | Several channels on one capture. |
 | [RECORD-REPLAY.md](RECORD-REPLAY.md) | Record and replay | Recording IQ and audio and playing them back. |
 | [SETTINGS.md](SETTINGS.md) | Settings | Where each setting lives. |
-| [SIMPLE-ADVANCED.md](SIMPLE-ADVANCED.md) | Simple / Advanced view | Per-mode simple and advanced controls. |
 | [STREAM-OUT.md](STREAM-OUT.md) | Stream out | Sending the stream over the network (MPEG-TS). |
 | [WIDE-SESSION.md](WIDE-SESSION.md) | Wide decode | Several signals decoded from one wide capture. |
 | [HOST-A-RECEIVER.md](HOST-A-RECEIVER.md) | Host a receiver | Put your radio on the internet and list it on web.on-air.dev. |

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "app.h"
 #include "dect2/common/diag.h"
 #include "wefax_gallery.h"
@@ -361,7 +362,7 @@ void galleryView(App& a) {
     if (g.dirty) scan();
     if (!g.sel.empty()) { bigView(a); return; }
 
-    if (ImGui::CollapsingHeader("Autosave settings")) settingsBlock();
+    if (typo::collapsingHeader("Autosave settings")) settingsBlock();
     static const char* const sortN[] = {"newest", "oldest", "station", "frequency"};
     ImGui::SetNextItemWidth(110 * gUi);
     if (ImGui::Combo("##wfgsort", &g.sort, sortN, 4)) plat::prefs().setI("wefaxSort", g.sort);

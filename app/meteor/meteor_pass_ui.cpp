@@ -4,6 +4,7 @@
 // Meteor-M pass report card: one row per pass (maximum elevation, SNR, % frames decoded, lines, gaps), compared with earlier passes at a similar
 // elevation; kept in <data folder>/stats/meteor-passes.csv. Core: dect2/meteor/pass_report.h.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "app.h"
 #include "panels/gallery.h"
 #include "dect2/geo/passes.h"
@@ -94,7 +95,7 @@ void meteorPassPanel(App& a) {
     (void)a;
     load();
     if (!M.last.empty()) ImGui::TextDisabled("%s", M.last.c_str());
-    if (!ImGui::CollapsingHeader(trw("Pass reports##metpass"))) return;
+    if (!typo::collapsingHeader(trw("Pass reports##metpass"))) return;
     if (M.hist.empty()) { ImGui::TextDisabled("%s", tr("No passes yet. A pass is written when frames stop for a minute.")); return; }
     if (!ImGui::BeginTable("##metpt", 8, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV, ImVec2(0, 200 * gUi))) return;
     ImGui::TableSetupScrollFreeze(0, 1);

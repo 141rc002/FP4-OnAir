@@ -303,7 +303,7 @@ void settingsColumn(Studio& s) {
     ImGui::SetNextItemWidth(110 * gUi);
     ImGui::InputDouble(tr("Centre frequency (MHz, file info only)"), &s.centerMhz, 0, 0, "%.6f");
     if (dect2::txModeFinite(m)) ImGui::TextDisabled("%s", tr("This signal ends by itself (a message or file): it may be shorter than the length."));
-    if (ImGui::CollapsingHeader(trw("Advanced parameters"))) advancedPanel(s.ui, m, false);
+    if (typo::collapsingHeader(trw("Advanced parameters"))) advancedPanel(s.ui, m, false);
 }
 
 // IQ scatter of the samples in the time window

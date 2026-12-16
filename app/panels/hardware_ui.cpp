@@ -6,6 +6,7 @@
 // as text. The lists and rules are in hardware_logic.h. The hardware encoders are tried on a worker thread (a few black pictures each, as the
 // video generator does), so the window opens at once and fills in.
 #include "../app.h"
+#include "../ui/typography.h"
 #include "hardware_logic.h"
 #include "../ui/icons.h"
 #include "../ui/theme.h"
@@ -509,10 +510,10 @@ void hardwareWindow(App& a) {
     }
     ImGui::Separator();
     if (ImGui::BeginChild("##hwbody")) {
-        if (ImGui::CollapsingHeader(trw("This computer"), ImGuiTreeNodeFlags_DefaultOpen)) sectionThisComputer(s);
-        if (ImGui::CollapsingHeader(trw("Minimum requirements"), ImGuiTreeNodeFlags_DefaultOpen)) sectionRequirements(s);
-        if (ImGui::CollapsingHeader(trw("Media support"), ImGuiTreeNodeFlags_DefaultOpen)) sectionMedia(s);
-        if (ImGui::CollapsingHeader(trw("USB radio drivers"), ImGuiTreeNodeFlags_DefaultOpen)) sectionUsb(s);
+        if (typo::collapsingHeader(trw("This computer"), ImGuiTreeNodeFlags_DefaultOpen)) sectionThisComputer(s);
+        if (typo::collapsingHeader(trw("Minimum requirements"), ImGuiTreeNodeFlags_DefaultOpen)) sectionRequirements(s);
+        if (typo::collapsingHeader(trw("Media support"), ImGuiTreeNodeFlags_DefaultOpen)) sectionMedia(s);
+        if (typo::collapsingHeader(trw("USB radio drivers"), ImGuiTreeNodeFlags_DefaultOpen)) sectionUsb(s);
     }
     ImGui::EndChild();
     ImGui::End();

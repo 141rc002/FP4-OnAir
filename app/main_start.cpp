@@ -11,7 +11,6 @@
 #include "dect2/packs/datasets.h"
 #include "dect2/session/session_store.h"
 #include "ui/input_map.h"
-#include "ui/kit/mode_panel.h"
 #include "dect2/source/device_pick.h"
 #ifdef __linux__
 #include <unistd.h>
@@ -67,7 +66,6 @@ void startApp(App& app, int argc, char** argv) {
             if (!plat::prefs().has("openIn")) plat::prefs().setI("openIn", startopen::freshOpen());
             if (!plat::prefs().has("genAutoDemod")) plat::prefs().setB("genAutoDemod", startopen::freshAutoBand());
         }
-        modepanel::startup(fresh);   // Simple / Advanced default (ui/kit/mode_panel.h)
         setupPending = setup::wizardPending(argc == 1, plat::prefs().getB("setupDone", false), keys, failedStarts >= 2, plat::prefs().has("setupStep"));
     }
     if (setupPending) setupWizardOpen(app);

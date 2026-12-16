@@ -5,6 +5,7 @@
 // and the detection threshold, a waterfall of the sweeps, and a log of the signals found. Click a signal to tune it. The sweep itself is in
 // core/src/sweep (docs/scanner.md); this file is the window and the worker thread.
 #include "../d40/d40_ui.h"
+#include "../ui/typography.h"
 #include "dect2/common/thread_name.h"
 #include "../app.h"
 #include "dect2/sweep/sweep.h"
@@ -149,7 +150,7 @@ void csvButtons(App& a) {
 // The band survey: the sweeps of one range kept over time (core/src/sweep/survey.cpp)
 void surveyPanel(App& a) {
     (void)a;
-    if (!ImGui::CollapsingHeader(trw("Band survey"))) return;
+    if (!typo::collapsingHeader(trw("Band survey"))) return;
     std::string err;
     std::lock_guard<std::mutex> l(S.mu);
     S.survey.setThreshold(S.thrDb);

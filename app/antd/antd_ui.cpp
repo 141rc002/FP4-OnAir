@@ -6,6 +6,7 @@
 // front to back, beamwidth, take-off angle and efficiency, the current on every wire; trim or optimise the dimensions; calculators for the
 // feed side; export the pattern for Analyse > Propagation (docs/ANTENNA.md). The solver is core/include/dect2/antd/antd.h (method of moments).
 #include "antd_ui.h"
+#include "../ui/typography.h"
 #include "../gfx/colormap.h"
 #include "dect2/common/u8file.h"
 #include <algorithm>
@@ -623,7 +624,7 @@ void wiresTab() {
             S.selWire = -1; ch = true;
         }
     }
-    if (ImGui::CollapsingHeader("Add a wire")) {
+    if (typo::collapsingHeader("Add a wire")) {
         const char* lb[6] = {"x1##n", "y1##n", "z1##n", "x2##n", "y2##n", "z2##n"};
         for (int k = 0; k < 6; ++k) { if (k % 3) ImGui::SameLine(); lenInput(lb[k], &S.nw[k]); }
         double rr = S.u.rad(S.nw[6]);
@@ -644,7 +645,7 @@ void wiresTab() {
             }
         }
     }
-    if (ImGui::CollapsingHeader("Move, mirror, array")) {
+    if (typo::collapsingHeader("Move, mirror, array")) {
         lenInput("dx##mv", &S.moveBy[0]); ImGui::SameLine(); lenInput("dy##mv", &S.moveBy[1]); ImGui::SameLine(); lenInput("dz##mv", &S.moveBy[2]);
         if (ImGui::Button("Move all")) { ad::translate(m, Vec3(S.moveBy[0], S.moveBy[1], S.moveBy[2])); ch = true; }
         ImGui::SameLine();
@@ -668,7 +669,7 @@ void wiresTab() {
             ad::arrayCopy(m, all, S.arrN, Vec3(S.arrStep[0], S.arrStep[1], S.arrStep[2])); ch = true;
         }
     }
-    if (ImGui::CollapsingHeader("Feeds, loads, lines", ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (typo::collapsingHeader("Feeds, loads, lines", ImGuiTreeNodeFlags_DefaultOpen)) {
         const int nwires = (int)m.wires.size();
         for (size_t i = 0; i < m.sources.size(); ++i) {
             ad::Source& s = m.sources[i];

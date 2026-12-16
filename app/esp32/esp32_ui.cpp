@@ -5,6 +5,7 @@
 // a transmitter. Receive first: nRF24 packets, BLE advertising, WiFi networks / clients / signal / channel load (observation only). Every parameter is under
 // Advanced. The driver is core/src/esp32; the firmware is firmware/esp32. Untested on a real board (docs/ESP32-NRF24-DESIGN.md).
 #include "app.h"
+#include "../ui/typography.h"
 #include "state/receivers.h"
 #include "i18n/i18n.h"
 #include "dect2/common/time_fmt.h"
@@ -330,7 +331,7 @@ void advancedBody(const Snapshot& sn, bool connected) {
 }
 
 void advanced(const Snapshot& sn, bool connected) {
-    S.advOpen = ImGui::CollapsingHeader(trw("Advanced"));
+    S.advOpen = typo::collapsingHeader(trw("Advanced"));
     if (!S.advOpen) return;
     ImGui::BeginChild("##e32adv", ImVec2(0, 0));
     advancedBody(sn, connected);

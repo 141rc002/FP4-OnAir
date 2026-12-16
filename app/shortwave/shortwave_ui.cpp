@@ -7,6 +7,7 @@
 // text or picture, Clear / Save / Log / Stop, and an Advanced foldout. Pressing a decoder starts it on the channel being listened to; tuning
 // moves the decoders with the marker (the mode never changes and the frequency is never reset). Docs: docs/SHORTWAVE-MODE.md.
 #include "app.h"
+#include "../ui/typography.h"
 #include "sw_band_memory.h"
 #include "d40/d40_ui.h"
 #include "gfx/gfx.h"
@@ -425,7 +426,7 @@ void tab(App& a) {
         ImGui::BeginChild("##swpanes", ImVec2(0, ph), false);
         panes(a);
         ImGui::EndChild();
-        if (ImGui::CollapsingHeader("Receiver controls", ImGuiTreeNodeFlags_DefaultOpen)) generalControlsPanel(a);
+        if (typo::collapsingHeader("Receiver controls", ImGuiTreeNodeFlags_DefaultOpen)) generalControlsPanel(a);
     }
 }
 

@@ -892,7 +892,7 @@ static void followTunerMarker(App& a) {
 
 static void specFreqZoomBeforePlots(App& a) {
     followTunerMarker(a);
-    if (gFreqZoomSliderActive) applyFreqZoomSlider(a, a.specZoom);
+    if (gFreqZoomSliderActive) { applyFreqZoomSlider(a, a.specZoom); gFreqZoomSliderActive = false; }   // the slider says so again while it is held
     else syncSpecZoomFromFreqView(a);
 }
 
@@ -914,87 +914,15 @@ static void setLinkedDbRange(App& a, float lo, float hi) {
     a.wf.maxDb = hi;
 }
 
-// SDR++-style vertical Zoom / Max / Min beside the combined spectrum and waterfall.
-static void dbRangeSliders(App& a, ImVec2 colMin, float colW, float h) {
-    if (colW < 28 * gUi || h < 120 * gUi) return;
-    gFreqZoomSliderActive = false;
-    const float sw = std::min(26.f * gUi, colW - 4 * gUi);
-    // a thick grab (12 px at 1x) is easy to see and hit; the hover and drag states step up in brightness
-    ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, 12.f * gUi);
-    ImGui::PushStyleColor(ImGuiCol_SliderGrab, ImGui::GetStyleColorVec4(ImGuiCol_Text));
-    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, pal::accent());
-    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImGui::GetStyleColorVec4(ImGuiCol_Header));
-    struct Pop { ~Pop() { ImGui::PopStyleColor(3); ImGui::PopStyleVar(); } } popStyle;
-    const float labelH = ImGui::GetTextLineHeight();
-    const float gap = 4 * gUi;
-    const float trackH = std::max(32.f * gUi, (h - 3 * (labelH + gap) - 2 * gap) / 3.f);
-    const ImVec2 keep = ImGui::GetCursorScreenPos();
-    auto centerX = [&](const char* t) {
-        const float tw = ImGui::CalcTextSize(t).x;
-        return colMin.x + std::max(2 * gUi, (colW - tw) * 0.5f);
-    };
-    auto sliderX = [&] { return colMin.x + (colW - sw) * 0.5f; };
-    float y = colMin.y;
-    bool save = false;
-
-    ImGui::SetCursorScreenPos(ImVec2(centerX(tr("Zoom")), y));
-    ImGui::TextUnformatted(tr("Zoom"));
-    y += labelH + gap;
-    ImGui::SetCursorScreenPos(ImVec2(sliderX(), y));
-    ImGui::PushID("dbz");
+// The frequency zoom of the Display section: 0 the whole capture, 1 the narrowest view. The text is the span in view.
+void freqZoomSlider(App& a) {
     float zoom = a.specZoom;
-    const bool zoomChanged = ImGui::VSliderFloat("##specfreqzoom", ImVec2(sw, trackH), &zoom, 0.f, 1.f, "");
-    if (zoomChanged) a.specZoom = zoom;
-    if (ImGui::IsItemActive()) a.specZoom = zoom;
+    const std::string span = plt::formatFreqUnit(std::max(0.0, gXHi - gXLo));
+    const bool changed = ImGui::SliderFloat("##specfreqzoom", &zoom, 0.f, 1.f, span.c_str(), ImGuiSliderFlags_NoRoundToFormat | ImGuiSliderFlags_NoInput);
+    if (changed) a.specZoom = zoom;
     gFreqZoomSliderActive = ImGui::IsItemActive();
-    if (gFreqZoomSliderActive || zoomChanged) applyFreqZoomSlider(a, a.specZoom);   // a drag, or a mouse-wheel notch
-    if (zoomChanged && !ImGui::IsItemActive()) save = true;
-    if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Frequency zoom (top = narrowest view, down to about 1 kHz)"));
-    ImGui::PopID();
-    y += trackH + gap;
-
-    ImGui::SetCursorScreenPos(ImVec2(centerX(tr("Max")), y));
-    ImGui::TextUnformatted(tr("Max"));
-    y += labelH + gap;
-    float hiKnob = kDbAbsHi + kDbAbsLo - a.yMax;   // vertical slider: up = lower ceiling (SDR++-style)
-    ImGui::SetCursorScreenPos(ImVec2(sliderX(), y));
-    ImGui::PushID("dbmax");
-    const bool maxDrag = ImGui::VSliderFloat("##mx", ImVec2(sw, trackH), &hiKnob, kDbAbsLo, kDbAbsHi, "");
-    if (maxDrag || ImGui::IsItemActive()) {
-        float hi = kDbAbsHi + kDbAbsLo - hiKnob;
-        hi = std::max(hi, a.yMin + kDbMinSpan);
-        a.yMax = hi;
-        a.wf.maxDb = hi;
-        a.wf.autoTrack = a.specAutoDb = false;
-        if (!ImGui::IsItemActive()) save = true;   // a mouse-wheel notch
-    }
-    if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Top of the dB range (higher = more vertical stretch)"));
-    ImGui::PopID();
-    y += trackH + gap;
-
-    ImGui::SetCursorScreenPos(ImVec2(centerX(tr("Min")), y));
-    ImGui::TextUnformatted(tr("Min"));
-    y += labelH + gap;
-    float loKnob = kDbAbsHi + kDbAbsLo - a.yMin;   // up = lower floor
-    ImGui::SetCursorScreenPos(ImVec2(sliderX(), y));
-    ImGui::PushID("dbmin");
-    const bool minDrag = ImGui::VSliderFloat("##mn", ImVec2(sw, trackH), &loKnob, kDbAbsLo, kDbAbsHi, "");
-    if (minDrag || ImGui::IsItemActive()) {
-        float lo = kDbAbsHi + kDbAbsLo - loKnob;
-        lo = std::min(lo, a.yMax - kDbMinSpan);
-        a.yMin = lo;
-        a.wf.minDb = lo;
-        a.wf.autoTrack = a.specAutoDb = false;
-        if (!ImGui::IsItemActive()) save = true;   // a mouse-wheel notch
-    }
-    if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Bottom of the dB range (raises or lowers the trace on screen)"));
-    ImGui::PopID();
-
-    restoreCursor(keep);
-    if (save) savePrefs(a);
+    if (gFreqZoomSliderActive || changed) applyFreqZoomSlider(a, a.specZoom);
+    if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
 }
 
 // Ctrl+Up / Ctrl+Down move the dB range of the spectrum by 5 dB, Ctrl+Shift+Up / Down widen or narrow it, Ctrl+Home puts it back
@@ -2071,7 +1999,7 @@ static void spectrumPlot(App& a, ImVec2 size, int extraFlags) {
                     dl->AddText(ImVec2(lx, y - ts.y - 2 * gUi), c, lb);
                 }
             }
-            if (a.specResReadout) {   // the resolution: Hz per bin of the lines drawn (and Hz per pixel), bottom right above the frequency labels
+            if (a.specResReadout && !gSpectrumInShell) {   // (the line above the spectrum says it in the main window) the resolution: Hz per bin of the lines drawn (and Hz per pixel), bottom right above the frequency labels
                 const double binHz = useZ ? a.zd.plan.binHz : fsMhz * 1e6 / (double)nb, pxHz = (vis.X.Max - vis.X.Min) * 1e6 / std::max(1, lookPx);
                 auto hz = [](double v, char* b, size_t n) { if (v >= 1e3) snprintf(b, n, "%.3g kHz", v / 1e3); else snprintf(b, n, "%.3g Hz", v); };
                 char hb[24], pb[24], lb[96];
@@ -2206,7 +2134,7 @@ static void spectrumPlot(App& a, ImVec2 size, int extraFlags) {
 // widen or narrow them, a double click puts the automatic range back (wfScaleBarInput, after the plot).
 static struct { ImVec2 p0, p1; bool shown = false; } gScale;
 static bool mouseOnScaleBar() { return gScale.shown && ImGui::IsMouseHoveringRect(gScale.p0, gScale.p1, false); }
-static float wfButtonBottom(ImVec2 plotMin) { return plotMin.y + 4 * gUi + (ImGui::GetTextLineHeight() + 6 * gUi) + ImGui::GetFontSize(); }
+static float wfButtonBottom(ImVec2 plotMin) { return plotMin.y + 4 * gUi + (ImGui::GetTextLineHeight() + 6 * gUi) + ImGui::GetFrameHeight(); }
 static void wfScaleBar(const App& a, ImVec2 plotMin, ImVec2 plotSize) {
     const float u = gUi;
     gScale.shown = false;
@@ -2286,7 +2214,7 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
         const int dec = std::max(0, (int)std::ceil(-std::log10(step) - 1e-9));
         sc.pos.clear(); sc.lab.clear(); sc.cstr.clear();
         for (double s = 0; s <= secs + 1e-9; s += step) {
-            char b[32]; snprintf(b, sizeof b, "%.*f", dec, s > 0 ? -s : 0.0);
+            char b[32]; snprintf(b, sizeof b, "%.*f s", dec, s > 0 ? -s : 0.0);
             if (sc.clock) {
                 const time_t t = (time_t)(clockSec - (long long)std::llround(s));
                 struct tm tmv {};
@@ -2311,7 +2239,7 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
     plt::SetNextDragTune(specDragTunes(a), 0);   // no frequency labels of its own: right or middle drag pans
     if (plt::BeginPlot("##wf", size, plt::Flags_NoLegend | plt::Flags_NoTitle | plt::Flags_Overlay | plt::Flags_NoDoubleReset | (a.specSmoothZoom ? plt::Flags_SmoothZoom : 0) | extraFlags | (((isGeneralFamily(a.family) && generalDragging(1)) || bandEdgeDragging(1) || fileBoxDragging(1)) ? plt::Flags_NoPan : 0) | (a.identifyTool ? plt::Flags_NoPan : 0) | (ImGui::GetIO().KeyShift ? plt::Flags_NoDrag : 0))) {
         drawn = true;
-        plt::SetupAxes(nullptr, a.wf.clockLabels ? tr("time of day") : tr("seconds ago"), plt::AxisFlags_NoTickLabels | (a.specGrid ? 0 : plt::AxisFlags_NoGridLines), plt::AxisFlags_Inside | (a.specGrid ? 0 : plt::AxisFlags_NoGridLines));   // the spectrum above shows the frequencies
+        plt::SetupAxes(nullptr, nullptr, plt::AxisFlags_NoTickLabels | (a.specGrid ? 0 : plt::AxisFlags_NoGridLines), plt::AxisFlags_Inside | (a.specGrid ? 0 : plt::AxisFlags_NoGridLines));   // the spectrum above shows the frequencies
         double fs = (a.engine.sampleRate() > 0 ? a.engine.sampleRate() : a.tune.sampleRate) / 1e6;
         const double rc = radioCenterMhz(a);
         // the picture starts half a bin left of the band edge, so each bin's colour sits under the trace point of that bin (#270)
@@ -2408,8 +2336,7 @@ void spectrumWaterfall(App& a, float& frac, bool drag) {
     panoramaStrip(a);   // #658: only when the panorama is on
     const ImVec2 p = ImGui::GetCursorScreenPos();
     const ImVec2 avail = ImGui::GetContentRegionAvail();
-    const float sliderCol = std::min(52.f * gUi, std::max(0.f, avail.x - 60.f));
-    const float w = std::max(60.f, avail.x - sliderCol), h = avail.y;
+    const float w = std::max(60.f, avail.x), h = avail.y;
     const float stripH = bandPlanStripHeight();
     const float hs = plotsplit::spectrumHeight(h, frac, stripH);   // gfx/plot_split.h: the waterfall stays inside a short panel
     const float y = p.y + hs;
@@ -2466,7 +2393,6 @@ void spectrumWaterfall(App& a, float& frac, bool drag) {
         if (fsM > 0 && gXHi > gXLo) { a.wf.viewU0 = (gXLo - lo) / fsM; a.wf.viewU1 = (gXHi - lo) / fsM; }
     }
     ImGui::GetWindowDrawList()->AddLine(ImVec2(p.x, y), ImVec2(p.x + w, y), hot ? IM_COL32(200, 200, 200, 160) : IM_COL32(110, 110, 110, 110), hot ? 2.f : 1.f);
-    if (sliderCol > 0) dbRangeSliders(a, ImVec2(p.x + w, p.y + stripH), sliderCol, std::max(40.f, h - stripH));
     drawToast(p);
     panoramaButton(a, p, w);   // #658
     // DECT2_WHEELTEST=1 (dev): scripted wheel events over the spectrum, to check the View > Controls rules in a hidden run; prints what changed on stderr

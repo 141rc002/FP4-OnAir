@@ -6,6 +6,7 @@
 // flare), the riometer (absorption against a sidereal quiet-day curve) and pulsar folding (profile, S/N, and what antenna it takes).
 // Auto is on for every mode; the manual settings sit under the decoder options and turn Auto off when changed.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "app.h"
 #include "gfx/gfx.h"
 #include "i18n/i18n.h"
@@ -18,7 +19,6 @@
 #include "platform/platform.h"
 #include "ui/kit/kit.h"
 #include "ui/kit/mode_frame.h"
-#include "ui/kit/mode_panel.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -399,7 +399,7 @@ void evtTab(App& a, const HamsciTelemetry& t, State& s, int K) {
     if (!s.saved.empty()) ImGui::TextDisabled("%s", s.saved.c_str());
     ImGui::Spacing();
     if (K == kHsAurora) openingRows(a, s);
-    if (ImGui::CollapsingHeader(trw("Event list"), ImGuiTreeNodeFlags_DefaultOpen)) decodeList(a, t);
+    if (typo::collapsingHeader(trw("Event list"), ImGuiTreeNodeFlags_DefaultOpen)) decodeList(a, t);
 }
 
 // ---- Moon echo (EME): the Moon from this receiver, its next rise and set (local time) and the echo Doppler at the tuned frequency.
@@ -644,19 +644,12 @@ void summary(const App& a, std::string& l1, std::string& l2, int K) {
     if (live(a, K)) l2 = hamsciSummary(a.rx.hamsci);
 }
 
-void command(App& a, int K) {
-    load(K);
-    if (!live(a, K)) { kit::modeHeader({(uint16_t)hamsciFamily(K), hamsciName(K), a.engine.running() ? 2 : 0, -1000.f, a.freqMhz * 1e6}); intro(K); notRunning(a); return; }
-    modepanel::panes({{"##hsmain", nullptr, [&a, K] { tab(a, K); }, 2.2f, 300.f},
-                      {"##hsrx", tr("Receiver"), [&a, K] { receiver(a, K); }, 1.f, 220.f}}, 340.f);
-}
-
 template <int K> constexpr ModeUi makeUi() {
     return ModeUi{.sideTitle = hamsciAudioKind(K) ? "DECODES" : hamsciEvtKind(K) ? "EVENTS" : "READINGS", .tabName = hamsciAudioKind(K) ? "Messages" : hamsciEvtKind(K) ? "Events" : K == kHsSid ? "Stations" : K == kHsRiometer ? "Absorption" : "Pulsar", .tabIcon = Ic::Wave,
                   .tab = [](App& a) { tab(a, K); }, .receiver = [](App& a) { receiver(a, K); }, .list = [](App& a) { list(a, K); },
                   .status = [](App& a) { status(a, K); }, .summary = [](const App& a, std::string& x, std::string& y) { summary(a, x, y, K); },
                   .decoder = [](App& a, bool& rt) { decoder(a, rt, K); }, .synth = [](App& a, bool& ch) { synth(a, ch, K); },
-                  .tick = [](App& a) { tick(a, K); }, .command = [](App& a) { command(a, K); }};
+                  .tick = [](App& a) { tick(a, K); }};
 }
 
 }  // namespace

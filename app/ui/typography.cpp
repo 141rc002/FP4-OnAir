@@ -75,7 +75,14 @@ void applyStyle(ImGuiStyle& st) {
 
 bool collapsingHeader(const char* label, ImGuiTreeNodeFlags flags) {
     Scoped f(fonts().semibold);
-    return ImGui::CollapsingHeader(label, flags);
+    // a plain bar: the selection colour is for what is selected
+    const ImVec4 bg = ImGui::GetStyleColorVec4(ImGuiCol_TableHeaderBg);
+    ImGui::PushStyleColor(ImGuiCol_Header, bg);
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImGui::GetStyleColorVec4(ImGuiCol_FrameBgHovered));
+    ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImGui::GetStyleColorVec4(ImGuiCol_FrameBgHovered));
+    const bool open = ImGui::CollapsingHeader(label, flags);
+    ImGui::PopStyleColor(3);
+    return open;
 }
 
 void separatorText(const char* label) {

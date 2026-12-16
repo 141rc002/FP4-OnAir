@@ -7,7 +7,6 @@
 // A dish (about 1 m, or a grid) with an LNA at the feed is needed: a note says so while nothing is received.
 #include "dect2/common/incognito.h"
 #include "dect2/goes/emwin_parse.h"
-#include "ui/kit/mode_panel.h"
 #include "app.h"
 #include "ease/ease_ui.h"
 #include "panels/gallery.h"
@@ -473,12 +472,6 @@ void meters(const App& a, std::vector<ModeMeter>& out) {
 
 } // namespace
 
-// Simple view: the picture with its controls, and the signal and the products / channels beside it
-static void command(App& a) {
-    modepanel::panes({{"##goescpic", nullptr, [&a] { tab(a); }, 2.2f, 300.f},
-                      {"##goescsig", tr("Signal"), [&a] { receiver(a); ImGui::Spacing(); list(a); }, 1.f, 240.f}}, 340.f);
-}
-
 extern const ModeUi kGoesUi;
 const ModeUi kGoesUi = {
     .sideTitle = "PRODUCTS",
@@ -493,5 +486,4 @@ const ModeUi kGoesUi = {
     .tuner = tuner,
     .tick = tick,
     .meters = meters,
-    .command = command,
 };

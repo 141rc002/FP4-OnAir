@@ -3,6 +3,7 @@
 
 // The airport search of the airband panel (see airport_ui.h).
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/common/diag.h"
 #include "airband/airport_ui.h"
@@ -293,7 +294,7 @@ void airportSection(App& a, const std::function<void(const std::vector<dect2::Ai
     pollDownload();
     const dect2::AirportDb& db = airportDb();
     ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-    S.open = ImGui::CollapsingHeader(trw("Airports##airportsec"));
+    S.open = typo::collapsingHeader(trw("Airports##airportsec"));
     if (!S.open) return;
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("%s", tr("Airport"));

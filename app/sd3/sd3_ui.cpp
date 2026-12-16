@@ -1,6 +1,5 @@
 // Screens of the SatDump tier 3 links (families 290 - 299, 510 and 913, one receiver class): the satellite table, the picture (GRB, GVAR and sensor data), the frame log, and the receiver state.
 // docs/SATDUMP-TIER3-3.8.md.
-#include "ui/kit/mode_panel.h"
 #include "app.h"
 #include "gfx/gfx.h"
 #include "platform/platform.h"
@@ -298,14 +297,9 @@ template<int P> void meters(const App& a, std::vector<ModeMeter>& out) {
 }
 
 template<int P>
-void command(App& a) {
-    modepanel::panes({{"##sd3p", nullptr, [&a] { tab<P>(a); }, 2.2f, 300.f},
-                      {"##sd3s", tr("Signal"), [&a] { receiver<P>(a); ImGui::Spacing(); list<P>(a); }, 1.f, 240.f}}, 340.f);
-}
-
 template<int P> constexpr ModeUi makeUi() {
     return ModeUi{.sideTitle = "FRAMES", .tabName = "Frames", .tabIcon = Ic::Camera, .tab = tab<P>, .receiver = receiver<P>, .list = list<P>, .panels = panels<P>,
-                  .status = status<P>, .summary = summary<P>, .tuner = tuner<P>, .meters = meters<P>, .command = command<P>};
+                  .status = status<P>, .summary = summary<P>, .tuner = tuner<P>, .meters = meters<P>};
 }
 
 } // namespace

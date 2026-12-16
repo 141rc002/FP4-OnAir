@@ -3,7 +3,6 @@
 
 // Screens of the SatDump-list weather links (families 260 - 268, one receiver class): the picture of the pass growing line by line, the instrument and channel,
 // Save PNG, the one-click "follow the next pass" button, and the receiver state. docs/SATDUMP-TIER1-3.7.md.
-#include "ui/kit/mode_panel.h"
 #include "app.h"
 #include "gfx/gfx.h"
 #include "platform/platform.h"
@@ -413,14 +412,9 @@ void tuner(App& a, bool& retune) {
 }
 
 template<int P>
-void command(App& a) {
-    modepanel::panes({{"##wxp", nullptr, [&a] { tab<P>(a); }, 2.2f, 300.f},
-                      {"##wxs", tr("Signal"), [&a] { receiver<P>(a); ImGui::Spacing(); list<P>(a); }, 1.f, 240.f}}, 340.f);
-}
-
 template<int P> constexpr ModeUi makeUi() {
     return ModeUi{.sideTitle = "FRAMES", .tabName = "Picture", .tabIcon = Ic::Camera, .tab = tab<P>, .receiver = receiver<P>, .list = list<P>, .panels = panels<P>,
-                  .status = status<P>, .summary = summary<P>, .tuner = tuner<P>, .meters = meters<P>, .command = command<P>};
+                  .status = status<P>, .summary = summary<P>, .tuner = tuner<P>, .meters = meters<P>};
 }
 
 } // namespace

@@ -97,7 +97,7 @@ void card(const App& a, const ModeDef& m, const ModeFit& fit, float conf, bool d
     ImGui::BeginTooltip();
     ImGui::PushTextWrapPos(380 * gUi);
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kGroupCols[m.group]), "%s", m.name);
-    ImGui::SameLine(); ImGui::TextDisabled("%s", tr(kGroupNames[m.group]));
+    ImGui::SameLine(); ImGui::TextDisabled("%s", groupLabel(m.group));
     ImGui::TextUnformatted(m.blurb ? tr(m.blurb) : "");
     if (const dect2::ModeTuning* t = dect2::modeTuning(m.family + 2)) {
         ImGui::Spacing();
@@ -203,8 +203,9 @@ void modePicker(App& a) {
     if (!S.open && !ImGui::IsPopupOpen(kTitle)) return;
 
     const ImVec2 disp = io.DisplaySize;
+    const float railW = std::floor(188 * gUi);   // the groups, left of the list
     const bool full = a.touchUi || disp.x < 700 * gUi;
-    const ImVec2 sz = full ? disp : ImVec2(std::floor(std::min(disp.x - 16 * gUi, 820 * gUi)), std::floor(std::min(disp.y - 16 * gUi, 330 * gUi)));
+    const ImVec2 sz = full ? disp : ImVec2(std::floor(std::min(disp.x - 16 * gUi, 920 * gUi)), std::floor(std::min(disp.y - 16 * gUi, 360 * gUi)));
     bool openFlag = true;
     if (!full) {   // under the mode button (opened by its key where there is no button: at the top of the window)
         const bool at = ImGui::GetFrameCount() - S.anchorFrame < 100000 && S.anchorFrame >= 0;
@@ -369,7 +370,7 @@ void modePicker(App& a) {
     if (!full) {   // the groups: plain 24 px rows with their counts
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-        ImGui::BeginChild("##mprail", ImVec2(std::floor(158 * gUi), bodyH));
+        ImGui::BeginChild("##mprail", ImVec2(railW, bodyH));
         ImGui::PopStyleVar();
         const kit::Tokens& k = kit::tokens();
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -396,7 +397,7 @@ void modePicker(App& a) {
             char id[24]; snprintf(id, sizeof id, "##rail%d", g);
             int n = groupCount[g];
             if (!plain) { n = 0; for (const Item& it : items) n += it.groupIdx == g && !it.hidden; }
-            if (row(id, tr(kGroupNames[g]), n, plain && S.group == g)) { S.tab = base; S.group = g; S.scroll = 0; }
+            if (row(id, groupLabel(g), n, plain && S.group == g)) { S.tab = base; S.group = g; S.scroll = 0; }
         }
         ImGui::EndChild();
         ImGui::SameLine(0, 0);
@@ -413,7 +414,7 @@ void modePicker(App& a) {
         for (int g = 0; g < kNumGroups; g++) {
             if (!groupCount[g] && S.group != g) continue;
             ImGui::SameLine(0, 10 * gUi);
-            snprintf(lbl, sizeof lbl, "%s (%d)##strip%d", tr(kGroupNames[g]), groupCount[g], g);
+            snprintf(lbl, sizeof lbl, "%s (%d)##strip%d", groupLabel(g), groupCount[g], g);
             if (ImGui::Selectable(lbl, S.group == g, 0, ImVec2(ImGui::CalcTextSize(lbl).x, 0))) S.group = S.group == g ? -1 : g;
         }
         ImGui::EndChild();
@@ -445,8 +446,8 @@ void modePicker(App& a) {
     } else {
         for (int i : vis) {
             if (detected[i]) continue;
-            if (secs.empty() || secs.back().title != tr(kGroupNames[items[i].groupIdx]) || secs.back().col != kGroupCols[items[i].groupIdx])
-                secs.push_back({tr(kGroupNames[items[i].groupIdx]), kGroupCols[items[i].groupIdx], {}});
+            if (secs.empty() || secs.back().title != groupLabel(items[i].groupIdx) || secs.back().col != kGroupCols[items[i].groupIdx])
+                secs.push_back({groupLabel(items[i].groupIdx), kGroupCols[items[i].groupIdx], {}});
             secs.back().idx.push_back(i);
         }
     }
@@ -486,13 +487,13 @@ void modePicker(App& a) {
     // ---- the rows of the drop-down: the name and one line about it, in two columns ----
     if (!full) {
         const kit::Tokens& k = kit::tokens();
-        const float listW = sz.x - 3 - std::floor(158 * gUi);
+        const float listW = sz.x - 3 - railW;
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
         ImGui::BeginChild("##mpgrid", ImVec2(listW, bodyH));
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const int cols = S.lastCols = 2;
-        const float colW = std::floor((listW - ImGui::GetStyle().ScrollbarSize) / cols), nameW = std::floor(118 * gUi), pad = std::floor(9 * gUi), sr = 5 * gUi;
+        const float colW = std::floor((listW - ImGui::GetStyle().ScrollbarSize) / cols), nameW = std::floor(146 * gUi), pad = std::floor(9 * gUi), sr = 5 * gUi;
         ImFont* medium = typo::fonts().medium ? typo::fonts().medium : ImGui::GetFont();
         const float fs = ImGui::GetFontSize();
         int flatI = 0, hoveredFlat = -1;
@@ -527,7 +528,7 @@ void modePicker(App& a) {
                     dl->PushClipRect(p, ImVec2(p.x + pad + nameW - 4 * gUi, p1.y), true);
                     dl->AddText(medium, fs, ImVec2(p.x + pad, ty), kit::u32(off ? k.textDim : k.text), m.name);
                     dl->PopClipRect();
-                    const char* what = !fit.ok ? tr(fit.reason.c_str()) : m.sub && *m.sub ? tr(m.sub) : m.blurb ? tr(m.blurb) : "";
+                    const char* what = m.sub && *m.sub ? tr(m.sub) : m.blurb ? tr(m.blurb) : "";
                     float dx = p.x + pad + nameW;
                     if (detected[mi]) { dl->AddCircleFilled(ImVec2(dx + 4 * gUi, p.y + rowH24 * 0.5f), 3.5f * gUi, kit::u32(k.ok)); dx += 13 * gUi; }
                     dl->AddText(ImVec2(dx, ty), kit::u32(k.textDim), trimTo(what, p1.x - 24 * gUi - dx).c_str());

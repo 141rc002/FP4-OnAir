@@ -5,9 +5,9 @@
 // counters and burst rates, the ring alert list, the pager messages with a text panel, the Iridium time, and a burst scatter
 // (time against frequency) of the last 2 s.
 #include "app.h"
+#include "../ui/typography.h"
 #include "ui/ui_common.h"
 #include "iridium_sky.h"
-#include "ui/kit/mode_panel.h"
 #include "ui/kit/mode_frame.h"
 #include "ui/kit/session_list.h"
 #include "../adsb/adsb_map.h"
@@ -671,7 +671,7 @@ void idleTables(App& a) {
     char b[96];
     snprintf(b, sizeof b, "%llu frames, %zu tables", (unsigned long long)t.idleFrames, t.idleTables.size()); kvLine(a, "network table", b, 130);
     snprintf(b, sizeof b, "%llu bursts, unknown format", (unsigned long long)t.pagerData); kvLine(a, "pager-channel data", b, 130);
-    if (t.idleTables.empty() || !ImGui::CollapsingHeader("Network table in empty data frames")) return;
+    if (t.idleTables.empty() || !typo::collapsingHeader("Network table in empty data frames")) return;
     if (ImGui::BeginTable("##iri_idle", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_ScrollY, ImVec2(0, ImGui::GetTextLineHeightWithSpacing() * 9))) {
         ImGui::TableSetupColumn("last"); ImGui::TableSetupColumn("for"); ImGui::TableSetupColumn("frames"); ImGui::TableSetupColumn("channels");
         ImGui::TableSetupColumn("slots (A/B/C)", ImGuiTableColumnFlags_WidthStretch);
@@ -926,16 +926,6 @@ void meters(const App& a, std::vector<ModeMeter>& out) {
 
 } // namespace
 
-// Simple view: the map, the messages, the calls and the time / satellite readouts side by side
-static void command(App& a) {
-    loadState();
-    kit::modeHeader({19, "Iridium", live(a) ? 1 : a.engine.running() ? 2 : 0, -1000.f, a.freqMhz * 1e6});
-    modepanel::panes({{"##iricmap", tr("Map"), [&a] { mapView(a, ImGui::GetContentRegionAvail()); }, 1.f, 260.f},
-                      {"##iricmsg", tr("Messages"), [&a] { const ImVec2 v = ImGui::GetContentRegionAvail(); messages(a, v.x, v.y); }, 2.2f, 300.f},
-                      {"##iriccall", tr("Calls"), [&a] { callsView(a); }, 1.f, 220.f},
-                      {"##iricsat", tr("Satellites"), [&a] { timeBox(a); ImGui::Spacing(); satDetail(a); ImGui::Spacing(); counters(a); }, 0.9f, 220.f}}, 280.f);
-}
-
 extern const ModeUi kIridiumUi;
 const ModeUi kIridiumUi = {
     .sideTitle = "SATELLITES",
@@ -951,5 +941,4 @@ const ModeUi kIridiumUi = {
     .synth = synth,
     .tick = tick,
     .meters = meters,
-    .command = command,
 };

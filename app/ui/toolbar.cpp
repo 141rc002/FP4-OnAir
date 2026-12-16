@@ -30,8 +30,7 @@
 
 // the radio picker, the antenna port, rescan, the add-radio windows and the radio warnings
 static void toolbarSource(App& a, bool vertical, bool running) {
-    if (vertical) panel::subHeading(tr("Radio"));   // the side panel
-    else { ImGui::TextDisabled("%s", tr("SRC")); ImGui::SameLine(0, 5 * gUi); }
+    if (!vertical) { ImGui::TextDisabled("%s", tr("SRC")); ImGui::SameLine(0, 5 * gUi); }
     // in the side panel the box takes the width left by the refresh button; a long name is cut short with "...", whole on hover
     const float srcW = vertical ? std::max(90.f * gUi, ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() - 2 * ImGui::GetStyle().ItemSpacing.x) : 190 * gUi;
     const std::string srcName = ellipsize(tr(a.devices[a.devIdx].name.c_str()), srcW - ImGui::GetFrameHeight() - 2 * ImGui::GetStyle().FramePadding.x);
@@ -222,7 +221,6 @@ static void toolbarGain(App& a, bool vertical, bool running, bool& retune) {
     const bool isHw = curDev.isRadio();
     const bool generic = curDev.isGeneric();
     ImGui::BeginDisabled(!isHw);
-    if (vertical) panel::subHeading(tr("Level"));
     if (!vertical) { ImGui::TextDisabled("%s", tr("GAIN")); ImGui::SameLine(0, 5 * gUi); }
     // one label column in the side panel (panel::labelW); the slider fills the rest of the row and shows its value and unit
     const auto gainLabel = [&](const char* label, const char* tip, float narrowW) {
@@ -277,33 +275,6 @@ static void toolbarGain(App& a, bool vertical, bool running, bool& retune) {
         autogainMeters(a);
     }
     if (!isHw && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("Gain controls apply to radios only (not to a recording, a sound card, or the synthetic signal)"));
-    if (isHw) {   // sample clean-up for zero-IF radios; applied as the samples come in, so it works while running
-        if (!vertical) flowNext(14 * gUi);
-        if (vertical) panel::subHeading(tr("Corrections"));
-        bool iq = a.engine.iqFix().iq;
-        // the DC spike (the radio's own oscillator leaking in): left alone, removed, or kept off the channel by offset tuning
-        int dcMode = a.engine.autoOffset() ? 2 : a.engine.iqFix().dc ? 1 : 0;
-        static const char* kDcModes[] = {"DC spike: leave", "DC spike: remove", "DC spike: tune beside it"};
-        static const char* kDcShort[] = {"Leave", "Remove", "Tune beside it"};   // the side panel has the label "DC spike" in front
-        if (vertical) { const float w = panel::rowLabel(tr("DC spike"), tr("What to do about the radio's own spike in the middle of the spectrum")); ImGui::SetNextItemWidth(w); }
-        else ImGui::SetNextItemWidth(std::min(ImGui::CalcTextSize(kDcModes[2]).x + ImGui::GetFrameHeight() + 12 * gUi, std::max(80.f, ImGui::GetContentRegionAvail().x)));
-        if (ImGui::Combo("##dcmode", &dcMode, vertical ? kDcShort : kDcModes, 3)) {
-            const bool wasOffset = a.engine.autoOffset();
-            a.engine.iqFix().dc = dcMode == 1;
-            a.engine.setAutoOffset(dcMode == 2);
-            savePrefs(a);
-            if (wasOffset != (dcMode == 2) && a.engine.running()) startReceiver(a);   // offset tuning is set up when the radio opens
-        }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The spike in the middle of the spectrum is the radio's own oscillator leaking in (strong on the HackRF and RTL-SDR).\n"
-                                                      "Remove: filtered out of the samples (not in FM: a station tuned to the centre has its carrier there).\n"
-                                                      "Tune beside it: the radio is tuned just beside the channel, so the spike falls outside it, and the channel is moved\n"
-                                                      "back digitally. Needs a higher sample rate (DAB about 3.5 Msps); a radio too slow for it removes the spike instead.\n"
-                                                      "A line that stays at a round frequency (e.g. 650.000 MHz) when you retune is interference from the radio's clock, not the DC spike."));
-        if (a.engine.running() && a.engine.offsetHz() > 0) { ImGui::SameLine(); ImGui::TextDisabled(tr("%+.2f MHz"), -a.engine.offsetHz() / 1e6); }
-        if (!vertical) flowNext(10 * gUi);
-        if (ImGui::Checkbox(tr("IQ correction"), &iq)) { a.engine.iqFix().iq = iq; savePrefs(a); }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Corrects I/Q gain and phase imbalance, which puts a faint mirror image of every signal on the other side of the centre.\nMeasured from the signal itself; now %.2f dB, %.1f degrees. Not applied in DTMB and analog TV (their signals fool the measurement)."), a.engine.iqFix().gainDb(), a.engine.iqFix().phaseDeg());
-    }
     if (!curDev.hasBiasTee) a.tune.biasTee = false;   // a radio without antenna power never inherits the setting of another one
     if (const std::string bc = biasContext(a); bc != a.biasCtx) {   // another mode or radio (or the start): its own saved antenna power
         a.biasCtx = bc;
@@ -313,15 +284,40 @@ static void toolbarGain(App& a, bool vertical, bool running, bool& retune) {
     }
     if (curDev.hasBiasTee) {
         if (!vertical) flowNext(14 * gUi);
-        else panel::subHeading(tr("Antenna power"));
         if (ImGui::Checkbox(tr("Bias-tee (antenna power)"), &a.tune.biasTee)) { retune = true; saveBiasTee(a); }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("Sends DC power up the antenna cable for an active antenna or LNA (e.g. a GNSS patch antenna). Leave it off with a passive antenna, and never with a DC short in the antenna path (some antennas, splitters or filters): it can damage the radio."));
         if ((a.family == 12 || a.family == 150) && !a.tune.biasTee) helpHint(tr("GNSS antennas"), tr("Most GNSS antennas are active and need this on."));
     }
-    if (vertical) radioSettingsUi(a, true);   // radio_ui.cpp: the selected radio's own settings (frequency correction, notch filters, ...); a one-line bar has its button elsewhere
 }
 
 // the decoding backend: CPU, GPU or Auto (the DVB-T2 and ATSC 3.0 LDPC, the DVB-T and ISDB-T Viterbi)
+// Sample clean-up for zero-IF radios: applied as the samples come in, so it works while running
+static void toolbarCorrections(App& a, bool vertical) {
+    bool iq = a.engine.iqFix().iq;
+    // the DC spike (the radio's own oscillator leaking in): left alone, removed, or kept off the channel by offset tuning
+    int dcMode = a.engine.autoOffset() ? 2 : a.engine.iqFix().dc ? 1 : 0;
+    static const char* kDcModes[] = {"DC spike: leave", "DC spike: remove", "DC spike: tune beside it"};
+    static const char* kDcShort[] = {"Leave", "Remove", "Tune beside it"};   // the side panel has the label "DC spike" in front
+    if (vertical) { const float w = panel::rowLabel(tr("DC spike"), tr("What to do about the radio's own spike in the middle of the spectrum")); ImGui::SetNextItemWidth(w); }
+    else ImGui::SetNextItemWidth(std::min(ImGui::CalcTextSize(kDcModes[2]).x + ImGui::GetFrameHeight() + 12 * gUi, std::max(80.f, ImGui::GetContentRegionAvail().x)));
+    if (ImGui::Combo("##dcmode", &dcMode, vertical ? kDcShort : kDcModes, 3)) {
+        const bool wasOffset = a.engine.autoOffset();
+        a.engine.iqFix().dc = dcMode == 1;
+        a.engine.setAutoOffset(dcMode == 2);
+        savePrefs(a);
+        if (wasOffset != (dcMode == 2) && a.engine.running()) startReceiver(a);   // offset tuning is set up when the radio opens
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The spike in the middle of the spectrum is the radio's own oscillator leaking in (strong on the HackRF and RTL-SDR).\n"
+                                                  "Remove: filtered out of the samples (not in FM: a station tuned to the centre has its carrier there).\n"
+                                                  "Tune beside it: the radio is tuned just beside the channel, so the spike falls outside it, and the channel is moved\n"
+                                                  "back digitally. Needs a higher sample rate (DAB about 3.5 Msps); a radio too slow for it removes the spike instead.\n"
+                                                  "A line that stays at a round frequency (e.g. 650.000 MHz) when you retune is interference from the radio's clock, not the DC spike."));
+    if (a.engine.running() && a.engine.offsetHz() > 0) { ImGui::SameLine(); ImGui::TextDisabled(tr("%+.2f MHz"), -a.engine.offsetHz() / 1e6); }
+    if (!vertical) flowNext(10 * gUi);
+    if (ImGui::Checkbox(tr("IQ correction"), &iq)) { a.engine.iqFix().iq = iq; savePrefs(a); }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Corrects I/Q gain and phase imbalance, which puts a faint mirror image of every signal on the other side of the centre.\nMeasured from the signal itself; now %.2f dB, %.1f degrees. Not applied in DTMB and analog TV (their signals fool the measurement)."), a.engine.iqFix().gainDb(), a.engine.iqFix().phaseDeg());
+}
+
 static void toolbarCompute(App& a, bool vertical, bool running) {
     if (!vertical) vSeparator();
     {
@@ -331,8 +327,7 @@ static void toolbarCompute(App& a, bool vertical, bool running) {
         const char* tickMode = a.family == 3 ? "ATSC 3.0" : a.family == 4 ? "ISDB-T" : "DVB";
         const char* stageName = a.family == 3 ? "the LDPC (ATSC 3.0, Type B codes)" : a.family == 4 ? "the Viterbi (ISDB-T)" : a.rx.standard == 1 ? "the Viterbi (DVB-T)" : "the LDPC (DVB-T2)";
         snprintf(lbl, sizeof lbl, "%s", a.computeMode == 2 ? (gpuNow ? "Auto (GPU)" : "Auto (CPU)") : modes[a.computeMode]);
-        ImGui::TextDisabled("%s", tr("COMPUTE")); ImGui::SameLine(0, 5 * gUi);
-        ImGui::SetNextItemWidth(104 * gUi);
+        panel::gridRow(tr("Compute"));
         if (ImGui::BeginCombo("##compute", lbl)) {
             for (int i = 0; i < 3; i++) {
                 const bool dis = i == 1 && !a.rx.gpuAvailable && running;
@@ -368,8 +363,7 @@ static void toolbarStandard(App& a, bool vertical) {
         const int act = a.engine.activeStandard();
         snprintf(lbl, sizeof lbl, "%s", a.stdMode == 0 ? (a.rx.standard == 1 ? "Auto (DVB-T)" : "Auto (DVB-T2)") : names[a.stdMode]);
         (void)act;
-        ImGui::TextDisabled("%s", tr("STD")); ImGui::SameLine(0, 5 * gUi);
-        ImGui::SetNextItemWidth(112 * gUi);
+        panel::gridRow(tr("Standard"));
         if (ImGui::BeginCombo("##std", lbl)) {
             for (int i = 0; i < 3; i++) if (a.family == 0 && ImGui::Selectable(names[i], a.stdMode == i)) { a.stdMode = i; a.engine.setStandard(i); savePrefs(a); }
             ImGui::EndCombo();
@@ -457,15 +451,13 @@ void toolbarParts(App& a, int mask, bool vertical) {
     // whose full scale is the reference level: a signal far below it is the normal case, not a converter that sees nothing
     setAdcLevelCompensated(curDev.board == "airspyhf" || curDev.board == "signalhound");
 
-    if (mask & TbRate) { sampleRateControl(a); if (!vertical) flowNext(10 * gUi); }
+    if (mask & TbRate) { sampleRateControl(a, vertical); if (!vertical) flowNext(10 * gUi); }
     const ModeUi* mu = modeUi(a.family);
     if (mask & TbTuner) toolbarTuner(a, vertical, retune, mu);
 
-    if (mask & TbTuner) secondModeControl(a, vertical);
     if (mask & TbTuner) { if (!vertical) flowNext(10 * gUi); freqdbKnownCombo(a, vertical ? -1.f : 170 * gUi); }
 
     if (mask & TbGain) toolbarGain(a, vertical, running, retune);
-    if (mask & TbGain) presetsapp::toolbarButton(a);
 
     if ((mask & TbDecoder) && (a.family == 0 || a.family == 3 || a.family == 4)) toolbarCompute(a, vertical, running);   // DVB-T2 / ATSC 3.0 (LDPC), DVB-T / ISDB-T (Viterbi)
     if ((mask & TbDecoder) && a.family == 0) toolbarStandard(a, vertical);   // the other families have one standard each: nothing to choose
@@ -474,11 +466,19 @@ void toolbarParts(App& a, int mask, bool vertical) {
         if (!vertical) vSeparator();
         mu->decoder(a, retune);
     }
-    if ((mask & TbDecoder) && captureRowShown(a)) {   // 3.4: the Advanced row of every mode: custom bandwidth and custom sample rate (state/rx_width.cpp)
+    if ((mask & TbDecoder) && captureRowShown(a)) {   // how much spectrum the radio captures, in every mode (state/rx_width.cpp)
         if (!vertical) vSeparator();
-        rxWidthControl(a, retune);
+        rxWidthControl(a, vertical);
     }
-    if (mask & TbDecoder) { bbfSyncImpl(); if (const char* bk = dect2::bbf::keyForFamily(a.family); *bk) { if (!vertical) vSeparator(); bbfWidget(a, bk); } }
+    if (mask & TbDecoder) modeResetButton(a);
+    if (mask & TbAdvanced) {
+        if (curDev.isRadio()) { toolbarCorrections(a, vertical); radioSettingsUi(a, true); }   // radio_ui.cpp: frequency correction, filters and what else this radio has
+        bbfSyncImpl();
+        if (const char* bk = dect2::bbf::keyForFamily(a.family); *bk) bbfWidget(a, bk);
+        presetsapp::toolbarButton(a);
+        ImGui::SameLine();
+        secondModeControl(a, true);
+    }
     if (!vertical) flowEnd();
 
     if (running && a.devices[a.devIdx].kind == DeviceInfo::Native && a.devices[a.devIdx].board == "iqstream") iqStreamFollow(a);   // the sender's frequency moves the frequency box
@@ -580,7 +580,7 @@ void secondModeControl(App& a, bool vertical) {
     char lbl[128];
     if (a.second.modeIdx >= 0) snprintf(lbl, sizeof lbl, "Second: %s %.3f MHz###second", kModes[a.second.modeIdx].name, a.second.mhz);
     else snprintf(lbl, sizeof lbl, "Second mode###second");
-    if (ImGui::SmallButton(lbl)) ImGui::OpenPopup("##secondmode");
+    if (ImGui::Button(lbl)) ImGui::OpenPopup("##secondmode");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Decode a second mode from the same radio samples, in its own tab.\nIts frequency must lie inside the band the radio captures.");
     if (!ImGui::BeginPopup("##secondmode")) return;
     static int pick = -1;

@@ -3,6 +3,7 @@
 
 // The app side of user-installed speech codecs (see speech_codec_ui.h and docs/CODECS.md).
 #include "speech_codec_ui.h"
+#include "../ui/typography.h"
 #include "../web/codecs_web.h"
 #include "../app.h"
 #include "dect2/tv/avsplus_dec.h"
@@ -225,7 +226,7 @@ void voiceCodecLine(const char* id, const char* name, const std::string& libPath
     const bool ok = plug || !libPath.empty();
     ImGui::AlignTextToFramePadding();
     if (ok) ImGui::TextColored(ImVec4(0.5f, 0.9f, 0.6f, 1), "Voice codec loaded: %s %s (%s)", name, plug ? "plug-in" : "libmbe", plug ? p.c_str() : libPath.c_str());
-    else {   // wraps: the Simple views show it in a narrow pane
+    else {   // wraps in a narrow pane
         ImGui::PushTextWrapPos(0);
         ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.3f, 1), "Voice codec missing: %s. Install the plug-in (see ?). Calls are still found and logged.", name);
         ImGui::PopTextWrapPos();
@@ -348,7 +349,7 @@ static void codecSetupAssistant() {
     const auto items = vv::codecSetupStatus(codecSearchFolders(), pr);
     const bool done = vv::setupComplete(items);
     ImGui::SetNextItemOpen(!done, ImGuiCond_Once);
-    if (!ImGui::CollapsingHeader(("Codec setup: " + vv::setupSummary(items) + "###codecsetup").c_str())) return;
+    if (!typo::collapsingHeader(("Codec setup: " + vv::setupSummary(items) + "###codecsetup").c_str())) return;
     ImGui::PushTextWrapPos(0);
     ImGui::TextUnformatted("Voice for DMR, P25, NXDN, dPMR, D-STAR, Yaesu Fusion and TETRA is silent until the codec plug-ins are installed. The calls, IDs and data work without them. OnAir SDR does not include, download or build these codecs: a small helper script you run yourself does it, on this computer.");
     ImGui::PopTextWrapPos();
@@ -570,7 +571,7 @@ void voiceCodecsWindow(App& a) {
         codecHelpButton(CodecHelp::AvsPlus);
     }
     ImGui::Spacing();
-    if (ImGui::CollapsingHeader("Optional libraries and codecs###optlibs")) optionalLibrariesSection();
+    if (typo::collapsingHeader("Optional libraries and codecs###optlibs")) optionalLibrariesSection();
     ImGui::TextDisabled("Folders searched, in this order (the first one that has a plug-in wins)");
     for (const auto& d : codecSearchFolders()) ImGui::BulletText("%s  [%s]", d.path.c_str(), d.source.c_str());
     ImGui::TextDisabled("Also: set ONAIR_CODEC_DIR to a folder before starting OnAir SDR, or type an extra folder below.");

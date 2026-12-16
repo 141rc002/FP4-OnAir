@@ -15,7 +15,6 @@ Baud	Baud
 Browse…	Naršyti…
 Carrier tune	Nešlio derinimas
 Clear all	Išvalyti viską
-Clears all previous data: the decoded lists of every mode (aircraft, ships, messages, pictures and so on), on every open receiver. The saved copy on disk is emptied too.	Išvalo visus ankstesnius duomenis: visų režimų iššifruotus sąrašus (orlaivius, laivus, žinutes, paveikslėlius ir kt.) visuose atidarytuose imtuvuose. Diske išsaugota kopija taip pat ištuštinama.
 Comment	Komentaras
 CQ	CQ
 DATV (DVB-S/S2 file)	DATV (DVB-S/S2 failas)
@@ -141,7 +140,6 @@ Shows on your Discord profile that you are using OnAir SDR, the mode and the fre
 Discord application ID not set in this build	Šioje versijoje nenurodytas „Discord“ programos ID
 Passes	Praskridimai
 Data feeds	Duomenų srautai
-by: Kristijonas Adomaitis, made with help from the community	autorius Kristijonas Adomaitis, padedant bendruomenei
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Ačiū visiems, kurie pranešė apie klaidas, atsiuntė įrašus ir pateikė „pull request“.
 Source	Šaltinis
 Tuner	Derinimas
@@ -273,9 +271,6 @@ EGC, L-band	EGC, L juosta
 #  source, tuner, gain, sample rate
 SRC	ŠALT.
 FREQ	DAŽN.
-RATE	SPART.
-STD	STD
-COMPUTE	SKAIČ.
 DAB channel	DAB kanalas
 FM station	FM stotis
 Channel bandwidth	Kanalo plotis
@@ -288,7 +283,6 @@ Cannot connect: %s	Nepavyksta prisijungti: %s
 Added radios (listed with the others)	Pridėti radijai (rodomi kartu su kitais)
 This build has no SoapySDR, which SoapyRemote needs.	Šioje versijoje nėra SoapySDR, kurio reikia SoapyRemote.
 Antenna port%s%s	Antenos jungtis%s%s
-Sample rate of the radio for this mode	Radijo diskretizavimo dažnis šiam režimui
 Sample rate of the radio for this mode, remembered for this radio. Auto is the mode's own rate.	Radijo diskretizavimo dažnis šiam režimui, įsimenamas šiam radijui. Auto – paties režimo dažnis.
 Sample rate (Msps)	Diskretizavimo dažnis (Msps)
 The test signal is made at the mode's own rate (%s).	Bandomasis signalas kuriamas paties režimo dažniu (%s).
@@ -534,8 +528,6 @@ Ensemble	Ansamblis
 Map	Žemėlapis
 Analyzer	Analizatorius
 Record IQ	Įrašyti IQ
-Recordings of a file are not needed	Failo įrašyti nereikia
-Start the radio first	Pirmiausia paleiskite radiją
 Saves the radio's raw samples to a file, for a bug report	Išsaugo neapdorotus radijo mėginius faile klaidos ataskaitai
 Copy diagnostics	Kopijuoti diagnostiką
 Copied	Nukopijuota
@@ -695,8 +687,6 @@ Running several radios at the same time needs a lot of processing power. Perform
 SNR dB	SNR dB
 Satellites	Palydovai
 Satellites, 1.6 GHz	Palydovai, 1,6 GHz
-Save bug report	Išsaugoti klaidos ataskaitą
-Saves one zip file with the diagnostics, the log and the last crash report: attach it to a GitHub issue	Išsaugo vieną zip failą su diagnostika, žurnalu ir paskutine strigties ataskaita: pridėkite jį prie GitHub pranešimo
 Search	Ieškoti
 Seen	Matyta
 Send spots to PSK Reporter (pskreporter.info)	Siųsti spotus į PSK Reporter (pskreporter.info)
@@ -3097,7 +3087,6 @@ The picture holds the last %.0f minutes.	The picture holds the last %.0f minutes
 Average the rows	Average the rows
 Clock time on the time scale	Clock time on the time scale
 The waterfall's time scale shows the time of day of each row instead of seconds ago	The waterfall's time scale shows the time of day of each row instead of seconds ago
-time of day	time of day
 Watched only	Watched only
 Show only the capcodes of the watch list (set it in the Capcodes view)	Show only the capcodes of the watch list (set it in the Capcodes view)
 Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.	Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.
@@ -3119,9 +3108,6 @@ Previous tab	Previous tab
 The radio runs this many times faster than the mode asks, and OnAir SDR filters the samples down to the mode's rate itself.\nFor radios that are poor at low sample rates (images, a weak anti-alias filter). Costs CPU and USB bandwidth;\nthe radio's highest rate still applies. Off: the radio runs at the mode's rate.	The radio runs this many times faster than the mode asks, and OnAir SDR filters the samples down to the mode's rate itself.\nFor radios that are poor at low sample rates (images, a weak anti-alias filter). Costs CPU and USB bandwidth;\nthe radio's highest rate still applies. Off: the radio runs at the mode's rate.
 At a set speed each row is the highest level of the frames in between, so a short burst is never missed.\nAverage: the mean level instead, which calms the noise and shows steady weak signals better.	At a set speed each row is the highest level of the frames in between, so a short burst is never missed.\nAverage: the mean level instead, which calms the noise and shows steady weak signals better.
 Ground stations	Antžeminės stotys
-Band and channels	Juosta ir kanalai
-Simple: the spectrum and one view with the summary, the live data and the key controls of this mode	Paprastas: spektras ir vienas langas su santrauka, gyvais duomenimis ir pagrindiniais šio režimo valdikliais
-Advanced: every tab of this mode with all the detail	Išplėstinis: visi šio režimo skirtukai su visomis detalėmis
 Export results CSV...	Eksportuoti rezultatus į CSV...
 Nothing to export: no row matches the search.	Nėra ką eksportuoti: nė viena eilutė neatitinka paieškos.
 Saves the rows now in the table (with the search and the filters applied, built-in and yours) as a CSV file. Import and the Memory panel read it back.	Išsaugo lentelės eilutes (pritaikius paiešką ir filtrus, įtaisytas ir jūsų) kaip CSV failą. Importas ir Atminties skydelis jį perskaito.
@@ -3143,7 +3129,6 @@ TCI: a radio of the ExpertSDR family (SunSDR and others) on the network. Receive
 SDR++ server: a radio shared by another computer running SDR++.	SDR++ serveris: radijas, kurį teikia kitas kompiuteris su SDR++.
 A sound card or a web radio used as the input.	Garso plokštė arba interneto radijas kaip įvestis.
 Run setup again...	Paleisti sąranką iš naujo...
-Easy mode	Paprastas režimas
 European Union (generic)	Europos Sąjunga (bendra)
 Lithuania	Lietuva
 United Kingdom	Jungtinė Karalystė
@@ -3168,14 +3153,11 @@ Digital voice (DMR, P25, NXDN, dPMR, D-STAR, Yaesu, TETRA) is silent until you i
 Only digital voice modes need a codec. You can skip this screen and come back from Help > Voice codecs.	Kodeko reikia tik skaitmeninio balso režimams. Šį ekraną galite praleisti ir grįžti per Žinynas > Balso kodekai.
 OnAir SDR does not include or download these codecs (they are patented). You build or install them on your own computer; whether you may use them is your own responsibility. FreeDV, M17, DAB, DRM and TV need nothing.	OnAir SDR šių kodekų neįtraukia ir neparsisiunčia (jie patentuoti). Jūs patys kuriate ar diegiate juos savo kompiuteryje; ar galite juos naudoti, yra jūsų pačių atsakomybė. FreeDV, M17, DAB, DRM ir TV nieko nereikalauja.
 Antenna: %s	Antena: %s
-Easy mode (recommended)	Paprastas režimas (rekomenduojama)
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Kiekvienas režimas atsidaro Paprastu rodiniu: spektras ir vienas ekranas su Pradėti mygtuku bei pagrindiniais valdikliais. Išsamūs skirtukai yra per vieną paspaudimą (Paprastas | Išplėstinis virš jų).
 Interests	Pomėgiai
 Codecs	Kodekai
 Done	Baigta
 Region preset	Regiono šablonas
 First-run setup	Pirmoji sąranka
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. Off: the detailed tabs.	Kiekvienas režimas atsidaro Paprastu rodiniu: spektras ir vienas ekranas su Pradėti mygtuku bei pagrindiniais valdikliais. Išjungta: išsamūs skirtukai.
 One click sets the band plan, TV channels, FM band and step, default frequencies and units for a region (Lithuania, EU, ...).	Vienu paspaudimu nustato regiono dažnių planą, TV kanalus, FM juostą ir žingsnį, numatytuosius dažnius ir vienetus (Lietuva, ES, ...).
 Open the setup again: radio, region, antenna, interests, voice codecs.	Atverkite sąranką iš naujo: radijas, regionas, antena, pomėgiai, balso kodekai.
 Why	Kodėl
@@ -3187,13 +3169,11 @@ decoding, but over a third of the blocks are lost: a stronger signal or a better
 decoding well	dekoduoja gerai
 Base stations	Bazinės stotys
 Calls	Skambučiai
-Channel options	Kanalo parinktys
 Chat	Pokalbis
 Devices	Įrenginiai
 Neighbours	Kaimynės
 Nodes	Mazgai
 On air	Eteryje
-Selected	Pasirinkta
 Site	Vieta
 Table	Lentelė
 Vessels	Laivai
@@ -3365,13 +3345,8 @@ Show on map	Rodyti žemėlapyje
 # custom bandwidth chip and reset (3.6)
 custom	pasirinktinis
 default	numatytasis
-How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	Kiek spektro užfiksuoja radijas. Numatytasis yra paties režimo plotis; spustelėkite, kad nustatytumėte bet kokį plotį.
-Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	Grįžti prie šio režimo savo juostos pločio ir diskretizavimo dažnio. Jūsų pasirinktinės reikšmės lieka išsaugotos kitam kartui, kai pažymėsite Pasirinktinis.
 16-bit	16 bitų
 Identify	Atpažinti
-Start the receiver to scan.	Norėdami tikrinti, paleiskite imtuvą.
-Look for every signal in what the radio sees, find out what each one is and offer to open it. One click.	Ieško visų signalų, kuriuos mato radijas, išsiaiškina, kas jie yra, ir pasiūlo atidaryti. Vienu spustelėjimu.
-I don't know what this is: measure the strongest signal (or the region you dragged on the spectrum) and show the most likely modes with how sure OnAir SDR is.	Aš nežinau, kas tai: išmatuoja stipriausią signalą (arba spektre pažymėtą sritį) ir parodo labiausiai tikėtinus režimus bei kiek OnAir SDR tuo tikras.
 Plug-ins	Įskiepiai
 Open Plug-ins...	Atidaryti įskiepius...
 Open Automations...	Atidaryti automatizavimus...
@@ -3596,7 +3571,6 @@ Hamlib + audio	Hamlib + garsas
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib seka įrenginio dažnį ir režimą abiem kryptimis; IQ arba garsas įrašomas garso plokštės greičiu.
 radio runs at %s	radijas veikia %s
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	Radijas veikia %s; buvo prašyta %s. Tvarkyklė suapvalino greitį arba OnAir SDR tyčia paleidžia radiją greičiau (poslinkio derinimas nuo DC smailės, Decimate OnAir SDR) ir pats grąžina prašytą greitį.
-The radio's sample rate for this mode, remembered for this radio. The standard rate is the mode's own; tick Custom to choose any rate: the ones the radio lists, or a typed one that goes to the driver as it is. A rate the radio does not list, or below what the decoder needs, only gets a warning.	Šio radijo šio režimo dažnio greitis, įsimenamas šiam radijui. Standartinis greitis yra paties režimo; pažymėkite Pasirinktinis, kad pasirinktumėte bet kurį greitį: radijo siūlomus arba įvestą, kuris perduodamas tvarkyklei kaip yra. Greitis, kurio radijas nesiūlo arba kuris mažesnis nei reikia dekoderiui, tik įspėja.
 Custom##srcustom	Pasirinktinis##srcustom
 content	turinys
 built-in	įmontuotas
@@ -5689,11 +5663,6 @@ Each receiver uses CPU. The default is 3 on a computer with 8 cores or more, 2 o
 Notch (follows the tuning). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Režekcija (seka perderinimą). Spektras rodo signalą po režekcijos, todėl po ja esantis nešlys čia rodomas žemiau.
 Notch (stays at this RF frequency). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Režekcija (lieka šiame RF dažnyje). Spektras rodo signalą po režekcijos, todėl po ja esantis nešlys čia rodomas žemiau.
 Zoom	Mastelis
-Frequency zoom (top = narrowest view, down to about 1 kHz)	Dažnio mastelis (viršuje – siauriausias vaizdas, iki maždaug 1 kHz)
-Max	Maks.
-Top of the dB range (higher = more vertical stretch)	Viršutinė dB intervalo dalis (aukščiau – didesnis vertikalus tempimas)
-Min	Min.
-Bottom of the dB range (raises or lowers the trace on screen)	Apatinė dB intervalo dalis (kelia arba leidžia kreivę ekrane)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	Laikyti spektro ir vandenkritio ribas ant vaizdo triukšmo ribos (spustelėkite dar kartą, kad nustotumėte sekti; keičiant Min arba Maks. sekimas taip pat sustoja)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	Vandenkritio spalvos. Navy heat (numatytoji) ir Blue green palaiko tamsų triukšmo foną su tekstūra; automatinė riba nustato foną ten, kur kiekviena paletė atrodo geriausiai.
 Start from	Pradėti nuo
@@ -9021,3 +8990,9 @@ Waterfall dB	Krioklys dB
 Tools	Įrankiai
 The memory this program uses now	Kiek atminties programa naudoja dabar
 Back to the default interface: no workspace, no docking, no touch mode	Grįžti į numatytąją sąsają: be darbo erdvės, be prijungiamų skydelių, be lietimo režimo
+Capture width	Priėmimo plotis
+Clear all decoded data...	Išvalyti visus dekoduotus duomenis...
+Empties the decoded lists of every mode, on every open receiver. Asks first.	Išvalo visų režimų dekoduotus sąrašus visuose atidarytuose imtuvuose. Prieš tai paklausia.
+Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Dažnio mastelis (dešinėje = siauriausias vaizdas, iki maždaug 1 kHz). Pelės ratukas virš spektro taip pat keičia mastelį.
+How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Kokio pločio spektrą radijas priima aplink dažnį. Auto yra paties režimo plotis.
+Bottom and top of the level scale (drag)	Lygio skalės apačia ir viršus (vilkite)

@@ -4,6 +4,7 @@
 // Keyboard and mouse (Settings > Keyboard and mouse, and View > Controls): every action's keys, the mouse buttons and the wheel of the
 // spectrum and waterfall, rebindable, with conflict warnings, search, import and export. The tables and rules are in input_map.h.
 #include "dect2/common/incognito.h"
+#include "typography.h"
 #include "input_map.h"
 #include "../app.h"
 #include "../i18n/i18n.h"
@@ -216,7 +217,7 @@ void editor() {
     }
     if (!gMsg.empty()) ImGui::TextColored(ImVec4(1.f, 0.55f, 0.2f, 1.f), "%s", tr(gMsg.c_str()));
 
-    if (ImGui::CollapsingHeader(trw("Keys and mouse buttons"), ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (typo::collapsingHeader(trw("Keys and mouse buttons"), ImGuiTreeNodeFlags_DefaultOpen)) {
         hint(tr("Click Set, then press the key (with Ctrl, Shift or Alt if you like) or the middle / side mouse button. Esc cancels. Every action can have two keys."));
         ImGui::SetNextItemWidth(260 * gUi);
         ImGui::InputTextWithHint("##keyfind", tr("Search actions or keys"), gFind, sizeof gFind);
@@ -293,7 +294,7 @@ void editor() {
         hint(tr("Not available for rebinding: the left and right mouse buttons, Esc and Tab. A key of the TV picture or the FT8 screen wins over a global key while that screen is shown."));
     }
 
-    if (ImGui::CollapsingHeader(trw("Mouse wheel"), ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (typo::collapsingHeader(trw("Mouse wheel"), ImGuiTreeNodeFlags_DefaultOpen)) {
         hint(tr("By default the wheel zooms the frequency and the dB range together (Ctrl: frequency only, Shift: dB only). Pick Zoom the frequency only on the plain wheel to leave the dB range alone."));
         if (ImGui::BeginTable("##whl", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
             ImGui::TableSetupColumn(tr("Keys held"), ImGuiTableColumnFlags_WidthFixed, 150 * gUi);

@@ -86,7 +86,6 @@ a scope and up to two keys. The code asks `inputmap::pressed(Action)` instead of
 | Key | Setting | Kind | Default | 4.0 |
 |---|---|---|---|---|
 | `uiLang` | Language | Custom |  |  |
-| `easyMode` | Easy mode | Custom |  |  |
 | `regionPreset` | Region preset | Custom |  |  |
 | `setupRun` | First-run setup | Link |  |  |
 | `modeVisLink` | Modes shown | Link |  |  |

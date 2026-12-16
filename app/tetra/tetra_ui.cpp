@@ -10,7 +10,6 @@
 #include "app.h"
 #include "ui/voice_why_ui.h"
 #include "dect2/voice/voice_why_modes.h"
-#include "ui/kit/mode_panel.h"
 #include "ui/kit/kit.h"
 #include "ui/kit/mode_frame.h"
 #include "ui/kit/session_list.h"
@@ -789,24 +788,6 @@ void synthOptions(App& a, bool& changed) {
 
 } // namespace
 
-// Simple view: the scan bar and the voice strip, the base stations with the readout of the picked one, the neighbours and the log side by side
-static void command(App& a) {
-    scanBar(a);
-    voiceStrip(a);
-    slotPanel(a);
-    kit::modeHeader({46, "TETRA", live(a) ? 1 : a.engine.running() ? 2 : 0, -1000.f, a.freqMhz * 1e6});
-    if (!live(a)) { ImGui::TextDisabled("%s", a.engine.running() ? "starting" : "start the receiver to find the TETRA base stations around you"); return; }
-    voiceWhyRow(a, dect2::tetraWhy(a.rx.tetra));
-    modepanel::panes({{"##tecells", tr("Base stations"), [&a] {
-                           const float h = ImGui::GetContentRegionAvail().y;
-                           if (ImGui::BeginChild("##tcct", ImVec2(0, h * 0.55f))) cellTable(a);
-                           ImGui::EndChild();
-                           detail(a);
-                       }, 1.5f, 300.f},
-                      {"##tecar", tr("Neighbours"), [&a] { neighbourView(a); }, 1.f, 220.f},
-                      {"##telog", tr("Log"), [&a] { logView(a); }, 1.f, 220.f}}, 320.f);
-}
-
 extern const ModeUi kTetraUi;
 const ModeUi kTetraUi = {
     .sideTitle = "CELLS",
@@ -819,7 +800,6 @@ const ModeUi kTetraUi = {
     .summary = summary,
     .synth = synthOptions,
     .tick = tick,
-    .command = command,
 };
 
 // #800: the program's end. gVoice (the user's codec plug-in) and gVoiceOut (a sound-card thread) are globals: left to the static destructors

@@ -43,7 +43,7 @@ int main() {
     { const std::string e = readFile("core/include/dect2/engine/engine.h"); const size_t q = e.find("kPollSeqSlots = "); CHECK(q != std::string::npos && atoi(e.c_str() + q + 16) >= 309, "kPollSeqSlots"); }
     CHECK(has(eng, "hamsciKindOfActive(a) >= 0) rxHs_[hamsciKindOfActive(a)].feed(x, n)"), "feed dispatch");
     const std::string ui = readFile("app/hamsci/hamsci_ui.cpp");
-    CHECK(has(ui, "Auto") && has(ui, "ADVANCED") && has(ui, "What antenna this needs") && has(ui, ".command = [](App& a)"), "UI: Auto on top, manual under Advanced, the antenna statement, the Simple view");
+    CHECK(has(ui, "Auto") && has(ui, "ADVANCED") && has(ui, "What antenna this needs"), "UI: Auto on top, manual under Advanced, the antenna statement, the Simple view");
     const std::string doc = readFile("docs/HAM-SCIENCE-3.8.md");
     CHECK(has(doc, "simulated") && has(doc, "Opera") && has(doc, "SIM31") && has(doc, "WINMOR") && has(doc, "square metre") && has(doc, "not tested on a real"), "the doc says what is simulated, what was skipped and what the pulsar mode needs");
     std::printf(fails ? "ham science mode wiring: %d FAILED\n" : "ham science mode wiring: all passed\n", fails);

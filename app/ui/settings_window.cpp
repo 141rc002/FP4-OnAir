@@ -6,6 +6,7 @@
 // settings_table.h; here each row is bound to the field that holds its value (the same fields the old menus use, saved by
 // app/state/prefs.cpp), so a row without a field is not shown. Docs: docs/SETTINGS.md.
 #include "dect2/audio/clip_min.h"
+#include "typography.h"
 #include "dect2/common/incognito.h"
 #include "a11y_options.h"
 #include "dect2/audio/dolby_audio.h"
@@ -24,7 +25,6 @@
 #include "dect2/audio/audioout.h"
 #include "dect2/source/iq_record.h"
 #include "setup_logic.h"
-#include "kit/mode_panel.h"
 #include "../codec/speech_codec_ui.h"
 #include "ui2_internal.h"
 #include "streamer.h"
@@ -133,7 +133,7 @@ const std::map<std::string, Bind>& binds() {
         SW_PIA("adsbUnits", 0, adsbui::unitsFromPrefs()); SW_PIA("adsbSpeedUnit", 0, adsbui::unitsFromPrefs());
         NB("specFft", a.specFft);
         m["wfRate"] = Bind{[](App& a) -> double { return a.wf.rowsPerSec; }, [](App& a, double v) { a.wf.setRate((float)v); }, nullptr, nullptr};
-        NB("specHold", a.peakHold); NB("minHold", a.minHold); NB("specNfMarker", a.specNfMarker); NB("specLabels", a.specLabels); NB("wfLabels", a.wfLabels);
+        NB("specHold", a.peakHold); NB("minHold", a.minHold); NB("specNfMarker", a.specNfMarker); NB("specLabels", a.specLabels); NB("wfNames", a.wfLabels);
         NB("traceColor", a.traceColor); NB("holdColor", a.holdColor); NB("specSmoothTrace", a.specSmoothTrace); NB("specAxisLabels", a.specAxisLabels);
         NB("specLabelSize", a.specLabelSize); NB("specSmoothZoom", a.specSmoothZoom); NB("specWheelAction", a.specWheelAction); NB("wfFloorBelow", a.wf.autoBelow); NB("wfFloorSpan", a.wf.autoSpan);
         SW_PF("specDefLo", -110); SW_PF("specDefHi", -30); SW_PF("dbKeyStep", 5);
@@ -408,14 +408,6 @@ void customRow(App& a, const Info& i) {
     const std::string k = i.key;
     if (k == "uiLang") languageButton(a);
     else if (k == "setupRun") { if (ImGui::Button(tr("Run setup again..."))) setupWizardOpen(a); }
-    else if (k == "easyMode") {
-        bool on = modepanel::easyModeOn();
-        if (ImGui::Checkbox(tr("Easy mode"), &on)) modepanel::setEasyMode(on);
-    } else if (k == "regionPreset") {
-        const std::string cur = setup::presetOfCountry(plat::prefs().getS("locCountry", ""));
-        std::string picked;
-        if (regionPresetRow(cur, picked)) setupApplyPreset(a, picked, (int)plat::prefs().getI("setupUnits", 0));
-    }
     else if (k == "pluginsLink") { if (ImGui::Button(tr("Open Plug-ins..."))) a.pluginsOpen = true; }
     else if (k == "badgesLink") { if (ImGui::Button(tr("Open Badges..."))) badgesui::windowOpen() = true; }
     else if (k == "automationLink") {
@@ -713,7 +705,7 @@ void settingsWindow(App& a) {
         ImGui::PopID();
     }
     rows(a, plain, searching);
-    if (!adv.empty() && ImGui::CollapsingHeader(trw("Advanced##adv"))) rows(a, adv, false);
+    if (!adv.empty() && typo::collapsingHeader(trw("Advanced##adv"))) rows(a, adv, false);
     }
     ImGui::EndChild();
     ImGui::Separator();

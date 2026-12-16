@@ -6,6 +6,7 @@
 // shows the next passes, the carriers with what each is doing, the decoded packets with their telemetry, and the exports (SatNOGS-ready file,
 // CSV, KISS). Everything manual is under Advanced.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include <set>
 #include "app.h"
 #include "dect2/cubesat/cubesat_smart.h"
@@ -353,7 +354,7 @@ void packetsTable(App& a, const std::vector<SmartPacket>& v) {
 }
 
 void advanced(App& a) {
-    if (!ImGui::CollapsingHeader(trw("Advanced"))) return;
+    if (!typo::collapsingHeader(trw("Advanced"))) return;
     bool ch = false;
     ch |= ImGui::Checkbox(tr("Follow satellites from the table (passes and Doppler)##csm_pass"), &S.cfg.usePasses);
     ch |= ImGui::Checkbox(tr("Look for carriers the table does not explain##csm_blind"), &S.cfg.blind);

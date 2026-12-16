@@ -146,7 +146,7 @@ void tunerSheet(App& a) {
     ImGui::BeginChild("##ttuner", ImVec2(0, 0), 0);
     toolbarParts(a, TbSource | TbRate | TbTuner | TbDecoder, true);
     if (sourceOptionsOpen(a)) sourceOptions(a);
-    if (a.devices[a.devIdx].isRadio()) radioSettingsUi(a, true);
+    toolbarParts(a, TbAdvanced, true);
     ImGui::EndChild();
     endSheet();
 }

@@ -7,6 +7,7 @@
 // automatic cleanup. The logic (scan, search, cleanup rule, trim, trash) is core/src/sched/recmgr.cpp and is tested without a window; tags and
 // notes live in recindex.json in each folder, deleted files in <folder>/.trash.
 #include "../app.h"
+#include "../ui/typography.h"
 #include "../ui/window_groups.h"
 #include "i18n/i18n.h"
 #include "platform/platform.h"
@@ -393,7 +394,7 @@ void drawDetail(App& a, rm::Entry e) {
     // trim
     const bool iqKind = e.kind == rm::Kind::SigMF || (e.kind == rm::Kind::Iq && e.samples > 0);
     const bool wavKind = e.kind == rm::Kind::Audio && e.path.size() > 4 && (e.path.substr(e.path.size() - 4) == ".wav" || e.path.substr(e.path.size() - 4) == ".WAV");
-    if ((iqKind || wavKind) && ImGui::CollapsingHeader("Trim")) {
+    if ((iqKind || wavKind) && typo::collapsingHeader("Trim")) {
         ImGui::SetNextItemWidth(90 * gUi); ImGui::InputText("from (s)", S.trimStart, sizeof S.trimStart);
         ImGui::SameLine(); ImGui::SetNextItemWidth(90 * gUi); ImGui::InputText("to (s)", S.trimEnd, sizeof S.trimEnd);
         double rate = e.sampleRate;
@@ -425,7 +426,7 @@ void drawDetail(App& a, rm::Entry e) {
     }
 
     // export / convert
-    if (e.kind == rm::Kind::Iq && ImGui::CollapsingHeader("Export")) {
+    if (e.kind == rm::Kind::Iq && typo::collapsingHeader("Export")) {
         const std::string x = e.path.find_last_of('.') == std::string::npos ? "" : e.path.substr(e.path.find_last_of('.'));
         const std::string dt = x == ".cs8" ? "ci8" : x == ".cu8" ? "cu8" : x == ".cf32" || x == ".fc32" ? "cf32_le" : x == ".ci16" ? "ci16_le" : "";
         if (!dt.empty()) {

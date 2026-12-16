@@ -4,6 +4,7 @@
 // The Messages window (Decode > Messages): the unified database of decoded messages (core/src/msgdb) with search, filters, a timeline, export and the
 // retention settings. The database is fed by a tap on the automation event bus; voice and encrypted content never reaches it.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "dect2/common/time_fmt.h"
 #include "dect2/common/diag.h"
 #include "../app.h"
@@ -286,7 +287,7 @@ void windowPanel(App& a) {
     exportGeoButton(tr("Export GeoJSON"), dect2::xport::Format::GeoJson);
     ImGui::SameLine();
     ImGui::TextDisabled("%s", S.note.c_str());
-    if (ImGui::CollapsingHeader(trw("Storage"))) {
+    if (typo::collapsingHeader(trw("Storage"))) {
         bool sc = false;
         sc |= ImGui::Checkbox(tr("Record decoded messages"), &S.record);
         ImGui::SetNextItemWidth(120 * gUi); sc |= ImGui::InputInt(tr("Most rows (thousands, 0 = no limit)"), &S.maxRowsK, 0, 0);

@@ -7,6 +7,7 @@
 // storage (scheduler.json and scheduler_history.json in the data folder). The tick runs every frame from floatingWindows(), with the window shut,
 // like the pass tracking does; it is a once-a-second clock check, nothing more.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "../app.h"
 #include "../ui/window_groups.h"
 #include "i18n/i18n.h"
@@ -632,8 +633,8 @@ void schedulerWindow(App& a) {
     ImGui::TextDisabled("%s", "Jobs run while this window is shut and while the program window is hidden. They need OnAir SDR to be running.");
     drawJobs(a);
     if (S.editing) drawEditor(a);
-    if (ImGui::CollapsingHeader("Next 24 hours", ImGuiTreeNodeFlags_DefaultOpen)) drawUpcoming();
-    if (ImGui::CollapsingHeader("History", ImGuiTreeNodeFlags_DefaultOpen)) drawHistory();
-    if (ImGui::CollapsingHeader("Conflicts and disk space")) drawSettings();
+    if (typo::collapsingHeader("Next 24 hours", ImGuiTreeNodeFlags_DefaultOpen)) drawUpcoming();
+    if (typo::collapsingHeader("History", ImGuiTreeNodeFlags_DefaultOpen)) drawHistory();
+    if (typo::collapsingHeader("Conflicts and disk space")) drawSettings();
     ImGui::End();
 }

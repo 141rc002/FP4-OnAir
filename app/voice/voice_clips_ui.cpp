@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "voice_clips_ui.h"
 #include "../app.h"
 #include "../platform/platform.h"
@@ -142,7 +143,7 @@ void panel(App& a, const char* mode, const char* id, const std::string& folder, 
     if (ImGui::SmallButton(tr("Open folder")) && !folder.empty()) { std::error_code ec; fs::create_directories(folder, ec); dect2::openUrl(folder); }
     ImGui::SameLine();
     ImGui::TextDisabled("%zu %s, %.1f MB", list.size(), tr("clips"), double(h.totalBytes()) / 1048576.0);
-    if (ImGui::CollapsingHeader(trw("Advanced"))) {
+    if (typo::collapsingHeader(trw("Advanced"))) {
         bool ch = false;
         int k = S.policy.keepLast, days = S.policy.maxAgeDays, mb = S.policy.maxMB, mins = S.policy.minSec;
         ImGui::SetNextItemWidth(110 * gUi);

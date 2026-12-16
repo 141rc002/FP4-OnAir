@@ -263,7 +263,7 @@ void autoLabelsDraw(App& a, int plotId, ImVec2 plotMin, ImVec2 plotSize, double 
     const int rows = std::max(1, std::min(3, (int)((plotSize.y * 0.3f - top) / (rowH + rowGap))));
     Slot& sl = gSlot[plotId ? 1 : 0];
     autolabel::View v;
-    v.loMhz = loMhz; v.hiMhz = hiMhz; v.px0 = plotMin.x + 2 * gUi; v.px1 = plotMin.x + plotSize.x - 2 * gUi - rightKeep;
+    v.loMhz = loMhz; v.hiMhz = hiMhz; v.px0 = plotMin.x + 44 * gUi; v.px1 = plotMin.x + plotSize.x - 2 * gUi - rightKeep;
     v.ax0 = plotMin.x; v.ax1 = plotMin.x + plotSize.x;   // the frequency axis spans the whole plot rectangle, as in the other pane
     v.maxRows = rows; v.gap = 4 * gUi; v.padX = padX; v.mask = (unsigned)a.specLabelMask;
     const bool same = sl.valid && sl.rev == gStoreRev && sl.fs == fs && sl.v.loMhz == v.loMhz && sl.v.hiMhz == v.hiMhz && sl.v.px0 == v.px0 && sl.v.px1 == v.px1 && sl.v.ax0 == v.ax0 && sl.v.ax1 == v.ax1 &&
@@ -307,8 +307,8 @@ void autoLabelsDraw(App& a, int plotId, ImVec2 plotMin, ImVec2 plotSize, double 
             dl->AddTriangleFilled(ImVec2(ex, ym), ImVec2(ex + d * triH, ym - triH * 0.7f), ImVec2(ex + d * triH, ym + triH * 0.7f), srcColour(l.src, 200));
         }
         const int dim = l.src == autolabel::Band ? 175 : 235;
-        dl->AddRectFilled(ImVec2(p.x0, y), ImVec2(p.x1, y + rowH), h ? IM_COL32(40, 46, 54, 245) : IM_COL32(14, 16, 20, 190), 3 * gUi);
-        if (h) dl->AddRect(ImVec2(p.x0, y), ImVec2(p.x1, y + rowH), srcColour(l.src, 220), 3 * gUi);
+        dl->AddRectFilled(ImVec2(p.x0, y), ImVec2(p.x1, y + rowH), h ? IM_COL32(40, 46, 54, 245) : IM_COL32(14, 16, 20, 190));
+        if (h) dl->AddRect(ImVec2(p.x0, y), ImVec2(p.x1, y + rowH), srcColour(l.src, 220));
         dl->AddText(font, fs, ImVec2(p.x0 + padX + 3 * gUi, y + (rowH - fs) * 0.5f), IM_COL32(236, 238, 240, dim), shown(l, sl.r.detailed).c_str());
     }
     if (hot >= 0) {   // the name under the pointer shows its whole band, over the others

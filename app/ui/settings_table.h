@@ -37,7 +37,6 @@ inline const std::vector<Info>& table() {
     static const std::vector<Info> t = {
         // ---- General
         {"uiLang", kGeneral, N_("Language"), N_("The interface language. Same as the system follows the computer."), "translate locale", K::Custom},
-        {"easyMode", kGeneral, N_("Easy mode"), N_("Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. Off: the detailed tabs."), "simple advanced beginner one button start easy", K::Custom},
         {"regionPreset", kGeneral, N_("Region preset"), N_("One click sets the band plan, TV channels, FM band and step, default frequencies and units for a region (Lithuania, EU, ...)."), "region country lithuania eu europe units metric imperial band plan fm", K::Custom},
         {"setupRun", kGeneral, N_("First-run setup"), N_("Open the setup again: radio, region, antenna, interests, voice codecs."), "wizard first run setup codecs antenna", K::Link},
         {"modeVisLink", kGeneral, N_("Modes shown"), N_("Choose which modes the mode lists, picker and keys 1-9 show."), "hide favourites groups", K::Link},
@@ -106,7 +105,7 @@ inline const std::vector<Info>& table() {
         {"minHold", kDisplay, N_("Min-hold line"), N_("A line under the signals at the lowest level (the noise floor)."), "min hold floor", K::Bool, 0, 0, 0, nullptr, nullptr, "", true},
         {"specNfMarker", kDisplay, N_("Noise floor line"), N_("A line at the noise floor with its level."), "noise floor marker", K::Bool, 0},
         {"specLabels", kDisplay, N_("Station names on the spectrum"), N_("Names from the band plan, the frequency database, FM, DAB, DVB and the memories on the spectrum and the waterfall."), "labels names band plan", K::Bool, 1},
-        {"wfLabels", kDisplay, N_("Station names on the waterfall"), N_("Draw the station names over the waterfall too. Turn it off to keep the waterfall clear and the names on the spectrum."), "labels names waterfall", K::Bool, 1},
+        {"wfNames", kDisplay, N_("Station names on the waterfall"), N_("Draw the station names over the waterfall too. Turn it off to keep the waterfall clear and the names on the spectrum."), "labels names waterfall", K::Bool, 1},
         {"traceColor", kDisplay, N_("Spectrum line colour"), N_("The colour of the spectrum line. The colour-blind safe ones read for everybody."), "trace colour color line cb colour-blind", K::Choice, 0, 0, 0, N_("Soft white|Amber|Green|Cyan|Yellow|Orange (CB safe)|Sky blue (CB safe)|Pink|Light blue|Pale cyan|Pale steel")},
         {"holdColor", kDisplay, N_("Max-hold line colour"), N_("The usual grey, or one of the line colours."), "hold colour color", K::Choice, -1, 0, 0, N_("Grey (default)|Soft white|Amber|Green|Cyan|Yellow|Orange (CB safe)|Sky blue (CB safe)|Pink|Light blue|Pale cyan|Pale steel"), "-1,0,1,2,3,4,5,6,7,8,9,10", "", true},
         {"specSmoothTrace", kDisplay, N_("Smooth the spectrum line"), N_("Mild smoothing passes over the line; As the look keeps the look's own choice."), "smooth trace line", K::Choice, -1, 0, 0, N_("As the look|Off|1|2|3|4"), "-1,0,1,2,3,4", "", true},

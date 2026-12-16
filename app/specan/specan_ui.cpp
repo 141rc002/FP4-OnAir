@@ -5,6 +5,7 @@
 // and averaged traces or a persistence display, the band allocations in a strip above the chart (height from the font), a hover read-out, a marker and a delta marker,
 // the waterfall of the sweeps below, and CSV export of the current sweep.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "dect2/common/thread_name.h"
 #include "app.h"
 #include "dect2/specan/burst_monitor.h"
@@ -497,7 +498,7 @@ void chart(App& a, float h) {
 
 // LEO monitor (WIP, detect only): carriers in the watched slice whose frequency drifts like a satellite downlink.
 void leoMonitor(App& a) {
-    if (!ImGui::CollapsingHeader("LEO monitor (WIP, detect only)")) return;
+    if (!typo::collapsingHeader("LEO monitor (WIP, detect only)")) return;
     ImGui::TextWrapped("Detect only: lists carriers that drift like a satellite downlink. Nothing is decoded.");
     bool changed = ImGui::Checkbox("Watch##leo", &S.leoOn);
     ImGui::SameLine();
@@ -536,7 +537,7 @@ void waterfall(App& a, float h) {
 
 // Burst monitor: watch one frequency sweep by sweep; a rise of Rise dB above the running median for at least Minimum ms is logged.
 void monitor(App& a) {
-    if (!ImGui::CollapsingHeader("Burst monitor (solar and Jupiter bursts)")) return;
+    if (!typo::collapsingHeader("Burst monitor (solar and Jupiter bursts)")) return;
     bool changed = ImGui::Checkbox("Watch", &S.monOn);
     ImGui::SameLine();
     changed |= ImGui::InputDouble("MHz", &S.monMhz, 0.01, 1.0, "%.3f");
@@ -562,7 +563,7 @@ void monitor(App& a) {
 // Dish alignment (WIP): the beacon level in dB with a peak hold, a 60 s strip chart and a level bar, and a geostationary look-angle helper.
 // Pointing arc and LNB calibration are not done yet.
 void dish(App& a) {
-    if (!ImGui::CollapsingHeader("Dish alignment (WIP): beacon level and look angles")) return;
+    if (!typo::collapsingHeader("Dish alignment (WIP): beacon level and look angles")) return;
     ImGui::TextDisabled("Work in progress: no dish-pointing arc and no LNB calibration yet.");
     ImGui::SetNextItemWidth(130 * gUi);
     if (ImGui::InputDouble("Beacon IF (MHz)", &S.dishMhz, 1.0, 10.0, "%.3f")) {

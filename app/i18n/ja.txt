@@ -10,7 +10,6 @@ Baud	ボー
 Browse…	参照…
 Carrier tune	キャリア調整
 Clear all	すべて消去
-Clears all previous data: the decoded lists of every mode (aircraft, ships, messages, pictures and so on), on every open receiver. The saved copy on disk is emptied too.	すべてのモードのデコード済みリスト (航空機、船舶、メッセージ、画像など) を、開いているすべての受信機で消去します。ディスク上の保存コピーも空になります。
 Comment	コメント
 CQ	CQ
 DATV (DVB-S/S2 file)	DATV (DVB-S/S2 ファイル)
@@ -135,7 +134,6 @@ Shows on your Discord profile that you are using OnAir SDR, the mode and the fre
 Discord application ID not set in this build	このビルドでは Discord のアプリケーション ID が設定されていません
 Passes	衛星パス
 Data feeds	データフィード
-by: Kristijonas Adomaitis, made with help from the community	作者: Kristijonas Adomaitis、コミュニティの協力で制作
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	不具合の報告、録音の提供、プルリクエストをしてくださったみなさん、ありがとうございます。
 Source	ソース
 Tuner	チューナー
@@ -267,9 +265,6 @@ EGC, L-band	EGC、L バンド
 #  source, tuner, gain, sample rate
 SRC	ソース
 FREQ	周波数
-RATE	レート
-STD	規格
-COMPUTE	計算
 DAB channel	DAB チャンネル
 FM station	FM 局
 Channel bandwidth	チャンネル帯域幅
@@ -282,7 +277,6 @@ Cannot connect: %s	接続できません: %s
 Added radios (listed with the others)	追加した無線機 (他の無線機と一緒に一覧表示されます)
 This build has no SoapySDR, which SoapyRemote needs.	このビルドには SoapyRemote に必要な SoapySDR が含まれていません。
 Antenna port%s%s	アンテナ端子%s%s
-Sample rate of the radio for this mode	このモードで使う無線機のサンプルレート
 Sample rate of the radio for this mode, remembered for this radio. Auto is the mode's own rate.	このモードで使う無線機のサンプルレートで、この無線機ごとに記憶されます。自動はモード固有のレートです。
 Sample rate (Msps)	サンプルレート (Msps)
 The test signal is made at the mode's own rate (%s).	テスト信号はモード固有のレート (%s) で生成されます。
@@ -528,8 +522,6 @@ Ensemble	アンサンブル
 Map	地図
 Analyzer	アナライザー
 Record IQ	IQ 録音
-Recordings of a file are not needed	ファイルの録音は不要です
-Start the radio first	先に無線機を開始してください
 Saves the radio's raw samples to a file, for a bug report	不具合報告用に、無線機の生サンプルをファイルに保存します
 Copy diagnostics	診断情報をコピー
 Copied	コピーしました
@@ -689,8 +681,6 @@ Running several radios at the same time needs a lot of processing power. Perform
 SNR dB	SNR dB
 Satellites	衛星
 Satellites, 1.6 GHz	衛星、1.6 GHz
-Save bug report	不具合報告を保存
-Saves one zip file with the diagnostics, the log and the last crash report: attach it to a GitHub issue	診断情報、ログ、直近のクラッシュレポートを 1 つの zip ファイルに保存します。GitHub の issue に添付してください
 Search	検索
 Seen	確認日時
 Send spots to PSK Reporter (pskreporter.info)	スポットを PSK Reporter (pskreporter.info) に送信
@@ -3097,7 +3087,6 @@ The picture holds the last %.0f minutes.	The picture holds the last %.0f minutes
 Average the rows	Average the rows
 Clock time on the time scale	Clock time on the time scale
 The waterfall's time scale shows the time of day of each row instead of seconds ago	The waterfall's time scale shows the time of day of each row instead of seconds ago
-time of day	time of day
 Watched only	Watched only
 Show only the capcodes of the watch list (set it in the Capcodes view)	Show only the capcodes of the watch list (set it in the Capcodes view)
 Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.	Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.
@@ -3139,7 +3128,6 @@ TCI: a radio of the ExpertSDR family (SunSDR and others) on the network. Receive
 SDR++ server: a radio shared by another computer running SDR++.	SDR++ サーバー: SDR++ を実行する別のコンピューターが共有する無線機。
 A sound card or a web radio used as the input.	サウンドカードまたはウェブラジオを入力として使用。
 Run setup again...	セットアップをもう一度実行...
-Easy mode	かんたんモード
 European Union (generic)	欧州連合(汎用)
 Lithuania	リトアニア
 United Kingdom	英国
@@ -3164,15 +3152,12 @@ Digital voice (DMR, P25, NXDN, dPMR, D-STAR, Yaesu, TETRA) is silent until you i
 Only digital voice modes need a codec. You can skip this screen and come back from Help > Voice codecs.	コーデックが必要なのはデジタル音声モードだけです。この画面はスキップして、後でヘルプ > 音声コーデックから戻れます。
 OnAir SDR does not include or download these codecs (they are patented). You build or install them on your own computer; whether you may use them is your own responsibility. FreeDV, M17, DAB, DRM and TV need nothing.	OnAir SDR はこれらのコーデック(特許あり)を含まず、ダウンロードもしません。お使いのコンピューターでビルドまたはインストールしてください。使用してよいかは自己責任です。FreeDV、M17、DAB、DRM、TV は何も必要ありません。
 Antenna: %s	アンテナ: %s
-Easy mode (recommended)	かんたんモード(推奨)
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	各モードはシンプル表示で開きます。スペクトラムと、スタートボタンと主要な操作がある1つの画面です。詳細タブは1クリックで開けます(上の シンプル | 詳細)。
-The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.	セットアップは短い6つの画面で、どれもスキップできます。強制されるものはありません。\n\n無線機: OnAir SDR は USB とネットワークの無線機を探し、1つを選びます。無線機の横の「?」でヘルプページを開きます。無線機がなくてもテスト信号で OnAir SDR を試せます。\n\n場所: 地域プリセット(リトアニア、EU など)をクリックするか、都市・ロケーター・座標で、国、バンドプラン、TV チャンネル、FM 帯とステップ、既定の周波数、単位が設定されます。\n\nアンテナ: お持ちのアンテナで何が聞けるかのヒント。\n\n興味: 星印を付けて先頭に並べるモード、OnAir SDR の開始場所、いくつかの開始プリセットを決めます。すべて引き続き利用できます。\n\nコーデック: デジタル音声にはご自身でインストールするコーデックのプラグインが必要です。もう一度探すでフォルダーを確認します。\n\n最後の画面のかんたんモードで、すべてのモードがシンプル表示で開きます。セットアップはいつでも ヘルプ > セットアップをもう一度実行、または設定から再実行できます。
+The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nRun the setup again any time from Help > Run setup again, or from Settings.	セットアップは短い6つの画面で、どれもスキップできます。強制されるものはありません。\n\n無線機: OnAir SDR は USB とネットワークの無線機を探し、1つを選びます。無線機の横の「?」でヘルプページを開きます。無線機がなくてもテスト信号で OnAir SDR を試せます。\n\n場所: 地域プリセット(リトアニア、EU など)をクリックするか、都市・ロケーター・座標で、国、バンドプラン、TV チャンネル、FM 帯とステップ、既定の周波数、単位が設定されます。\n\nアンテナ: お持ちのアンテナで何が聞けるかのヒント。\n\n興味: 星印を付けて先頭に並べるモード、OnAir SDR の開始場所、いくつかの開始プリセットを決めます。すべて引き続き利用できます。\n\nコーデック: デジタル音声にはご自身でインストールするコーデックのプラグインが必要です。もう一度探すでフォルダーを確認します。\n\nセットアップはいつでも ヘルプ > セットアップをもう一度実行、または設定から再実行できます。
 Interests	興味
 Codecs	コーデック
 Done	完了
 Region preset	地域プリセット
 First-run setup	初回セットアップ
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. Off: the detailed tabs.	各モードはシンプル表示で開きます。スペクトラムと、スタートボタンと主要な操作がある1つの画面です。オフ: 詳細タブ。
 One click sets the band plan, TV channels, FM band and step, default frequencies and units for a region (Lithuania, EU, ...).	1クリックで地域のバンドプラン、TV チャンネル、FM 帯とステップ、既定の周波数、単位を設定します(リトアニア、EU など)。
 Open the setup again: radio, region, antenna, interests, voice codecs.	セットアップをもう一度開く: 無線機、地域、アンテナ、興味、音声コーデック。
 Why	理由
@@ -3184,14 +3169,12 @@ decoding, but over a third of the blocks are lost: a stronger signal or a better
 decoding well	良好にデコードしています
 Base stations	基地局
 Calls	通話
-Channel options	チャンネルオプション
 Chat	チャット
 Devices	デバイス
 Ground stations	地上局
 Neighbours	隣接局
 Nodes	ノード
 On air	送信中
-Selected	選択中
 Site	サイト
 Table	表
 Trunking	トランキング
@@ -3364,8 +3347,6 @@ Show on map	地図で表示
 # custom bandwidth chip and reset (3.6)
 custom	カスタム
 default	標準
-How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	ラジオが取り込むスペクトルの幅です。標準はモード固有の幅です。クリックして任意の幅を設定できます。
-Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	このモード固有の帯域幅とサンプルレートに戻します。カスタム値は、次にカスタムをオンにするときのために保存されたままです。
 16-bit	16-bit
 Copy CSV	CSVをコピー
 copied	コピーしました
@@ -3569,7 +3550,6 @@ Hamlib + audio	Hamlib + 音声
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib は周波数とモードを双方向で同期します。IQ または音声はサウンドカードのレートで取り込まれます。
 radio runs at %s	ラジオは %s で動作中
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	ラジオは %s で動作中です。要求は %s でした。ドライバーがレートを丸めたか、OnAir SDR が意図的に速く動かしています (DC スパイクから離すオフセット同調、OnAir SDR でのデシメーション) ので、要求されたレートには自動で戻します。
-The radio's sample rate for this mode, remembered for this radio. The standard rate is the mode's own; tick Custom to choose any rate: the ones the radio lists, or a typed one that goes to the driver as it is. A rate the radio does not list, or below what the decoder needs, only gets a warning.	このラジオのこのモードのサンプルレート。このラジオ用に記憶されます。標準レートはモード固有のものです。カスタムにチェックを入れると任意のレートを選べます: ラジオが一覧にあるもの、または入力した値 (そのままドライバーに渡ります)。ラジオが一覧にないレート、またはデコーダーに必要な値未満のレートは警告のみ表示されます。
 Custom##srcustom	カスタム##srcustom
 content	内容
 built-in	内蔵
@@ -5672,11 +5652,6 @@ Each receiver uses CPU. The default is 3 on a computer with 8 cores or more, 2 o
 Notch (follows the tuning). The spectrum shows the signal after the notch, so a carrier under it reads low here.	ノッチ (合わせた周波数に追従)。スペクトラムはノッチ後の信号を表示するため、その下の搬送波はここでは低く表示されます。
 Notch (stays at this RF frequency). The spectrum shows the signal after the notch, so a carrier under it reads low here.	ノッチ (この RF 周波数に固定)。スペクトラムはノッチ後の信号を表示するため、その下の搬送波はここでは低く表示されます。
 Zoom	ズーム
-Frequency zoom (top = narrowest view, down to about 1 kHz)	周波数ズーム (上 = 最も狭い表示、約 1 kHz まで)
-Max	最大
-Top of the dB range (higher = more vertical stretch)	dB 範囲の上限 (高いほど縦方向に伸びる)
-Min	最小
-Bottom of the dB range (raises or lowers the trace on screen)	dB 範囲の下限 (画面上の波形を上下させる)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	スペクトラムとウォーターフォールの範囲を表示のノイズフロアに保ちます (もう一度クリックで追従を停止。最小または最大を動かすと停止します)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	ウォーターフォールの色。ネイビーヒート (既定) と青緑は、ノイズフロアをテクスチャーとともに暗く保ちます。自動範囲は各パレットが最もよく読める位置にフロアを置きます。
 Start from	開始点
@@ -6289,7 +6264,6 @@ Remove after	以下の後に削除
 Take an aircraft off the map and the list this long after its last transmission. Never keeps every aircraft.	最後の送信からこの時間が経過すると、航空機を地図と一覧から除きます。「しない」は全機を保持します。
 Only aircraft with a position	位置が分かっている航空機のみ
 Nearby	近く
-Band and channels	バンドとチャンネル
 Automatic (needs a start-of-message pattern)	自動 (メッセージ開始パターンが必要)
 2400 bit/s coded, short	2400 bit/s 符号化、短
 1200 bit/s coded, short	1200 bit/s 符号化、短
@@ -7077,3 +7051,9 @@ Waterfall dB	ウォーターフォール dB
 Tools	ツール
 The memory this program uses now	このプログラムが現在使っているメモリ
 Back to the default interface: no workspace, no docking, no touch mode	標準の画面に戻す: ワークスペース、ドッキング、タッチモードなし
+Capture width	取り込み幅
+Clear all decoded data...	復号したデータをすべて消去...
+Empties the decoded lists of every mode, on every open receiver. Asks first.	開いているすべての受信機で、全モードの復号リストを空にします。先に確認します。
+Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	周波数ズーム (右 = 最も狭い表示、約 1 kHz まで)。スペクトラム上のホイールでもズームできます。
+How much spectrum the radio captures around the frequency. Auto is the mode's own width.	無線機が周波数の周りで取り込む範囲。自動はモード固有の幅です。
+Bottom and top of the level scale (drag)	レベル目盛の下端と上端 (ドラッグ)

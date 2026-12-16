@@ -15,7 +15,6 @@ Baud	Baud
 Browse…	Gözat…
 Carrier tune	Taşıyıcı ayarı
 Clear all	Tümünü temizle
-Clears all previous data: the decoded lists of every mode (aircraft, ships, messages, pictures and so on), on every open receiver. The saved copy on disk is emptied too.	Önceki tüm verileri siler: açık her alıcıda tüm modların çözülmüş listeleri (uçaklar, gemiler, mesajlar, resimler vb.). Diskteki kayıtlı kopya da boşaltılır.
 Comment	Yorum
 CQ	CQ
 DATV (DVB-S/S2 file)	DATV (DVB-S/S2 dosyası)
@@ -140,7 +139,6 @@ Shows on your Discord profile that you are using OnAir SDR, the mode and the fre
 Discord application ID not set in this build	Bu sürümde Discord uygulama kimliği ayarlı değil
 Passes	Geçişler
 Data feeds	Veri akışları
-by: Kristijonas Adomaitis, made with help from the community	yazan: Kristijonas Adomaitis, topluluğun yardımıyla yapıldı
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Hata bildiren, kayıt gönderen ve pull request açan herkese teşekkürler.
 Source	Kaynak
 Tuner	Alıcı ayarı
@@ -269,9 +267,6 @@ Aero, L-band	Aero, L bandı
 EGC, L-band	EGC, L bandı
 SRC	KYN
 FREQ	FREK
-RATE	HIZ
-STD	STD
-COMPUTE	İŞLEM
 DAB channel	DAB kanalı
 FM station	FM istasyonu
 Channel bandwidth	Kanal bant genişliği
@@ -284,7 +279,6 @@ Cannot connect: %s	Bağlanılamadı: %s
 Added radios (listed with the others)	Eklenen radyolar (diğerleriyle listelenir)
 This build has no SoapySDR, which SoapyRemote needs.	Bu sürümde SoapyRemote'un gerektirdiği SoapySDR yok.
 Antenna port%s%s	Anten portu%s%s
-Sample rate of the radio for this mode	Bu mod için radyonun örnekleme hızı
 Sample rate of the radio for this mode, remembered for this radio. Auto is the mode's own rate.	Bu mod için radyonun örnekleme hızı; bu radyo için hatırlanır. Otomatik, modun kendi hızıdır.
 Sample rate (Msps)	Örnekleme hızı (Msps)
 The test signal is made at the mode's own rate (%s).	Test sinyali modun kendi hızında üretilir (%s).
@@ -520,8 +514,6 @@ Ensemble	Ensemble
 Map	Harita
 Analyzer	Analizör
 Record IQ	IQ kaydet
-Recordings of a file are not needed	Dosyanın kaydını almaya gerek yok
-Start the radio first	Önce radyoyu başlatın
 Saves the radio's raw samples to a file, for a bug report	Hata bildirimi için radyonun ham örneklerini dosyaya kaydeder
 Copy diagnostics	Tanılama bilgisini kopyala
 Copied	Kopyalandı
@@ -680,8 +672,6 @@ Running several radios at the same time needs a lot of processing power. Perform
 SNR dB	SNR dB
 Satellites	Uydular
 Satellites, 1.6 GHz	Uydular, 1.6 GHz
-Save bug report	Hata raporu kaydet
-Saves one zip file with the diagnostics, the log and the last crash report: attach it to a GitHub issue	Tanılama, günlük ve son çökme raporunu tek bir zip dosyasına kaydeder: GitHub issue'suna ekleyin
 Search	Ara
 Seen	Görülme
 Send spots to PSK Reporter (pskreporter.info)	Spotları PSK Reporter'a gönder (pskreporter.info)
@@ -3026,7 +3016,6 @@ The picture holds the last %.0f minutes.	Görüntü son %.0f dakikayı tutar.
 Average the rows	Satırların ortalamasını al
 Clock time on the time scale	Zaman ölçeğinde saat
 The waterfall's time scale shows the time of day of each row instead of seconds ago	Şelalenin zaman ölçeği, kaç saniye önce yerine her satırın günün saatini gösterir
-time of day	günün saati
 Watched only	Yalnızca izlenenler
 Show only the capcodes of the watch list (set it in the Capcodes view)	Yalnızca izleme listesindeki capcode'ları göster (Capcodes görünümünde ayarlayın)
 Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.	Frekans bilinmiyor mu? Tüm aralık'ı açın (spektrumun sağ üstü): radyonun yakaladığı banttaki her çağrı cihazı taşıyıcısı çözülür ve MHz sütunu her capcode'un nerede duyulduğunu gösterir.
@@ -3102,7 +3091,6 @@ Add as	Şu olarak ekle
 Add selected region	Seçili bölgeyi ekle
 Add the signal at the tuner marker (12.5 kHz wide).	Ayarlayıcı işaretindeki sinyali ekle (12,5 kHz geniş).
 Add tuned signal	Ayarlı sinyali ekle
-Advanced: every tab of this mode with all the detail	Gelişmiş: bu modun tüm ayrıntılarıyla her sekmesi
 Airspy HF+: a very sensitive receiver for long, medium and short wave and FM, up to 260 MHz.	Airspy HF+: uzun, orta ve kısa dalga ile 260 MHz'e kadar FM için çok hassas bir alıcı.
 All voice modes	Tüm ses modları
 Allow again##wsUnban	Yeniden izin ver##wsUnban
@@ -3119,8 +3107,6 @@ Auto decode: on (click to stop)	Otomatik çözme: açık (durdurmak için tıkla
 Auto-assign devices	Cihazları otomatik ata
 Auto-save to file	Dosyaya otomatik kaydet
 BPSK	BPSK
-Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	Bu modun kendi bant genişliğine ve örnekleme hızına dön. Özel değerleriniz, Özel'i bir sonraki işaretleyişinizde kullanılmak üzere kayıtlı kalır.
-Band and channels	Bant ve kanallar
 Base stations	Baz istasyonları
 Baud rate	Baud hızı
 Baud rate (0: automatic, any value)	Baud hızı (0: otomatik, herhangi bir değer)
@@ -3136,7 +3122,6 @@ Calls are saved in the recordings folder, trunk. Sound needs the vocoder add-on.
 Canada	Kanada
 Carriers	Taşıyıcılar
 Carriers followed at once	Aynı anda izlenen taşıyıcılar
-Channel options	Kanal seçenekleri
 Channel plan	Kanal planı
 Channel width (Hz, 0: automatic, any value)	Kanal genişliği (Hz, 0: otomatik, herhangi bir değer)
 Chat	Sohbet
@@ -3167,11 +3152,7 @@ Downloading orbits from CelesTrak (the built-in set is used meanwhile).	Yörüng
 EMERG	ACİL
 EMERGENCY	ACİL DURUM
 ENC	ŞİFRELİ
-Easy mode	Kolay mod
-Easy mode (recommended)	Kolay mod (önerilir)
 European Union (generic)	Avrupa Birliği (genel)
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. Off: the detailed tabs.	Her mod Basit görünümüyle açılır: spektrum ve bir Başlat düğmesi ile ana denetimleri olan tek ekran. Kapalıyken: ayrıntılı sekmeler.
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Her mod Basit görünümüyle açılır: spektrum ve bir Başlat düğmesi ile ana denetimleri olan tek ekran. Ayrıntılı sekmeler tek tık uzaklıkta (üstlerinde Basit | Gelişmiş).
 Everything in view	Görünümdeki her şey
 Everything in view: on	Görünümdeki her şey: açık
 Export log	Günlüğü dışa aktar
@@ -3196,10 +3177,8 @@ From, to (the same number for one), action, priority	Başlangıç, bitiş (tek i
 Germany	Almanya
 Ground stations	Yer istasyonları
 Hang time (s)	Bekleme süresi (sn)
-How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	Radyonun ne kadar spektrum yakaladığı. Varsayılan modun kendi genişliğidir; istediğiniz genişliği ayarlamak için tıklayın.
 How to connect your AI	Yapay zekanızı nasıl bağlarsınız
 How to install (this computer):	Bu bilgisayara nasıl kurulur:
-I don't know what this is: measure the strongest signal (or the region you dragged on the spectrum) and show the most likely modes with how sure OnAir SDR is.	Bunun ne olduğunu bilmiyorum: en güçlü sinyali (veya spektrumda sürüklediğiniz bölgeyi) ölç ve en olası modları OnAir SDR'in ne kadar emin olduğuyla göster.
 Identifiers	Tanımlayıcılar
 Identify	Tanımla
 Identify automatically	Otomatik tanımla
@@ -3223,7 +3202,6 @@ Listeners from one address at once	Aynı adresten aynı anda dinleyiciler
 Lithuania	Litvanya
 Longest session of one listener in minutes (0 = no limit)	Bir dinleyicinin en uzun oturumu, dakika olarak (0 = sınırsız)
 Look for carriers the table does not explain	Tablonun açıklamadığı taşıyıcıları ara
-Look for every signal in what the radio sees, find out what each one is and offer to open it. One click.	Radyonun gördüğü her sinyali ara, her birinin ne olduğunu bul ve açmayı öner. Tek tık.
 Looking for signals...	Sinyaller aranıyor...
 Lowest elevation (deg)	En düşük yükselim (derece)
 Make an invite link	Davet bağlantısı oluştur
@@ -3300,14 +3278,11 @@ Scan resolution (Hz, 0: automatic)	Tarama çözünürlüğü (Hz, 0: otomatik)
 Scripts and rules	Betikler ve kurallar
 Search window around the predicted carrier (Hz)	Öngörülen taşıyıcı çevresindeki arama penceresi (Hz)
 Sec	Sn
-Selected	Seçili
 Server settings	Sunucu ayarları
 Show on map	Haritada göster
-Simple: the spectrum and one view with the summary, the live data and the key controls of this mode	Basit: spektrum ve bu modun özeti, canlı verileri ve ana denetimlerini içeren tek görünüm
 Site	Saha
 Start a P25 receiver on the control channel, then press Auto-assign devices.	Bir P25 alıcısını kontrol kanalında başlatın, sonra Cihazları otomatik ata'ya basın.
 Start the receiver to begin.	Başlamak için alıcıyı başlatın.
-Start the receiver to scan.	Taramak için alıcıyı başlatın.
 System, identifier table (iden_up) and channel numbers from a CSV file	Sistem, tanımlayıcı tablosu (iden_up) ve kanal numaraları bir CSV dosyasından
 TCI: a radio of the ExpertSDR family (SunSDR and others) on the network. Receive only.	TCI: ağdaki ExpertSDR ailesinden (SunSDR ve diğerleri) bir radyo. Yalnızca alma.
 TG	KG
@@ -3321,7 +3296,7 @@ The OnAir SDR relay refuses or cannot be reached: %s	OnAir SDR rölesi reddediyo
 The decoders' share of one processor core, against the limit. Above the limit the lowest ranked signals are paused.	Çözücülerin tek bir işlemci çekirdeğinden aldığı pay ve sınır. Sınırın üstünde en düşük sıradaki sinyaller duraklatılır.
 The radio on the control channel stays there; every other open receiver becomes a voice radio. Open more receivers with + at the bottom.	Kontrol kanalındaki radyo orada kalır; açık olan diğer her alıcı ses radyosu olur. Alttaki + ile daha fazla alıcı açın.
 The relay link dropped (%s). Trying again in %d s.	Röle bağlantısı koptu (%s). %d sn sonra yeniden denenecek.
-The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.	Kurulum kısa altı ekrandan oluşur ve her biri atlanabilir. Hiçbir şey zorlanmaz.\n\nRadyo: OnAir SDR USB'deki ve ağdaki radyoları arar ve birini seçer. Bir radyonun yanındaki "?" onun yardım sayfasını açar. Radyo yoksa test sinyaliyle OnAir SDR'i deneyebilirsiniz.\n\nKonum: bir bölge ön ayarına (Litvanya, AB, ...) tek tık veya bir şehir, bir lokatör ya da koordinatlar ülkenizi, bant planını, TV kanallarını, FM bandını ve adımını, varsayılan frekansları ve birimleri belirler.\n\nAnten: sahip olduğunuz antenle neler duyabileceğinize dair ipuçları.\n\nİlgi alanları: hangi modların yıldızlanıp başa listeleneceğine, OnAir SDR'in nerede başlayacağına ve birkaç başlangıç ön ayarına karar verin. Her şey kullanılabilir kalır.\n\nKodekler: dijital ses, kendiniz kuracağınız bir kodek eklentisi gerektirir; Yeniden bak klasörü kontrol eder.\n\nSon ekrandaki Kolay mod her modu Basit görünümüyle açar. Kurulumu istediğiniz zaman Yardım > Kurulumu yeniden çalıştır'dan veya Ayarlar'dan yeniden çalıştırabilirsiniz.
+The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nRun the setup again any time from Help > Run setup again, or from Settings.	Kurulum kısa altı ekrandan oluşur ve her biri atlanabilir. Hiçbir şey zorlanmaz.\n\nRadyo: OnAir SDR USB'deki ve ağdaki radyoları arar ve birini seçer. Bir radyonun yanındaki "?" onun yardım sayfasını açar. Radyo yoksa test sinyaliyle OnAir SDR'i deneyebilirsiniz.\n\nKonum: bir bölge ön ayarına (Litvanya, AB, ...) tek tık veya bir şehir, bir lokatör ya da koordinatlar ülkenizi, bant planını, TV kanallarını, FM bandını ve adımını, varsayılan frekansları ve birimleri belirler.\n\nAnten: sahip olduğunuz antenle neler duyabileceğinize dair ipuçları.\n\nİlgi alanları: hangi modların yıldızlanıp başa listeleneceğine, OnAir SDR'in nerede başlayacağına ve birkaç başlangıç ön ayarına karar verin. Her şey kullanılabilir kalır.\n\nKodekler: dijital ses, kendiniz kuracağınız bir kodek eklentisi gerektirir; Yeniden bak klasörü kontrol eder.\n\nKurulumu istediğiniz zaman Yardım > Kurulumu yeniden çalıştır'dan veya Ayarlar'dan yeniden çalıştırabilirsiniz.
 This computer cannot keep up: %d signals are paused to save CPU. Pin the ones you need, or raise the limit.	Bu bilgisayar yetişemiyor: işlemciden tasarruf için %d sinyal duraklatıldı. İhtiyacınız olanları sabitleyin veya sınırı yükseltin.
 Tones (Hz)	Tonlar (Hz)
 Tried on	Denenen
@@ -3951,7 +3926,6 @@ Hamlib + audio	Hamlib + ses
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib, cihazın frekansını ve kipini iki yönde izler; IQ ya da ses ses kartının hızında alınır.
 radio runs at %s	radyo %s hızında çalışıyor
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	Radyo %s hızında çalışıyor; %s istendi. Sürücü hızı yuvarladı ya da OnAir SDR radyoyu bilerek daha hızlı çalıştırıp (DC pikinden uzaklaşmak için kaydırmalı ayar, OnAir SDR'da Decimate) istenen hıza kendisi geri getiriyor.
-The radio's sample rate for this mode, remembered for this radio. The standard rate is the mode's own; tick Custom to choose any rate: the ones the radio lists, or a typed one that goes to the driver as it is. A rate the radio does not list, or below what the decoder needs, only gets a warning.	Bu cihaz için bu kipin örnekleme hızı, cihaza özel olarak hatırlanır. Standart hız kipin kendi hızıdır; istediğiniz hızı seçmek için Özel'i işaretleyin: radyonun listelediği hızlar ya da yazdığınız hız, sürücüye olduğu gibi gider. Radyonun listelemediği ya da kodçözücünün ihtiyacının altındaki bir hız yalnızca uyarı verir.
 Custom##srcustom	Özel##srcustom
 content	içerik
 built-in	yerleşik
@@ -5952,11 +5926,6 @@ Each receiver uses CPU. The default is 3 on a computer with 8 cores or more, 2 o
 Notch (follows the tuning). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Çentik (ayarlamayı izler). Spektrum çentikten sonraki sinyali gösterir, bu yüzden altındaki bir taşıyıcı burada düşük okunur.
 Notch (stays at this RF frequency). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Çentik (bu RF frekansında kalır). Spektrum çentikten sonraki sinyali gösterir, bu yüzden altındaki bir taşıyıcı burada düşük okunur.
 Zoom	Yakınlaştır
-Frequency zoom (top = narrowest view, down to about 1 kHz)	Frekans yakınlaştırma (üst = en dar görünüm, yaklaşık 1 kHz'e kadar)
-Max	En yüksek
-Top of the dB range (higher = more vertical stretch)	dB aralığının üstü (yüksek = daha fazla dikey gerilme)
-Min	En düşük
-Bottom of the dB range (raises or lowers the trace on screen)	dB aralığının altı (ekrandaki izi yükseltir ya da alçaltır)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	Spektrum ve şelale aralıklarını görünümün gürültü tabanında tutar (izlemeyi durdurmak için yeniden tıklayın; En düşük ya da En yüksek'i taşımak da onu durdurur)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	Şelalenin renkleri. Lacivert ısı (varsayılan) ve Mavi yeşil, gürültü tabanını dokusuyla koyu tutar; otomatik aralık, tabanı her paletin en iyi okunduğu yere koyar.
 Start from	Başlangıç
@@ -7799,3 +7768,9 @@ Waterfall dB	Şelale dB
 Tools	Araçlar
 The memory this program uses now	Bu programın şu anda kullandığı bellek
 Back to the default interface: no workspace, no docking, no touch mode	Varsayılan arayüze dön: çalışma alanı, yerleştirme ve dokunmatik mod yok
+Capture width	Yakalama genişliği
+Clear all decoded data...	Çözülen tüm verileri temizle...
+Empties the decoded lists of every mode, on every open receiver. Asks first.	Açık tüm alıcılarda her modun çözülen listelerini boşaltır. Önce sorar.
+Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Frekans yakınlaştırma (sağ = en dar görünüm, yaklaşık 1 kHz'e kadar). Spektrum üzerindeki tekerlek de yakınlaştırır.
+How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Radyonun frekans çevresinde yakaladığı spektrum miktarı. Otomatik, modun kendi genişliğidir.
+Bottom and top of the level scale (drag)	Seviye ölçeğinin altı ve üstü (sürükleyin)

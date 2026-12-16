@@ -131,7 +131,7 @@ void wiresharkWindow(App& a) {
         }
         ImGui::EndTable();
     }
-    if (ImGui::CollapsingHeader(trw("Advanced"))) {
+    if (typo::collapsingHeader(trw("Advanced"))) {
         char b[512];
         bool cfg = false;
         cfg |= ImGui::Checkbox(tr("Write pcapng files"), &gCfg.files);

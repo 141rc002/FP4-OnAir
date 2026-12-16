@@ -10,7 +10,6 @@ Baud	Бод
 Browse…	Обзор…
 Carrier tune	Подстройка несущей
 Clear all	Очистить всё
-Clears all previous data: the decoded lists of every mode (aircraft, ships, messages, pictures and so on), on every open receiver. The saved copy on disk is emptied too.	Удаляет все прежние данные: списки декодированного во всех режимах (самолёты, суда, сообщения, изображения и так далее) на каждом открытом приёмнике. Сохранённая копия на диске тоже очищается.
 Comment	Комментарий
 CQ	CQ
 DATV (DVB-S/S2 file)	DATV (файл DVB-S/S2)
@@ -132,7 +131,6 @@ Shows on your Discord profile that you are using OnAir SDR, the mode and the fre
 Discord application ID not set in this build	ID приложения Discord не задан в этой сборке
 Passes	Пролёты
 Data feeds	Потоки данных
-by: Kristijonas Adomaitis, made with help from the community	автор: Kristijonas Adomaitis, при участии сообщества
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Спасибо всем, кто сообщал об ошибках, присылал записи и отправлял pull request'ы.
 Source	Источник
 Tuner	Тюнер
@@ -261,9 +259,6 @@ Aero, L-band	Aero, L-диапазон
 EGC, L-band	EGC, L-диапазон
 SRC	SRC
 FREQ	ЧАСТ
-RATE	СКОР
-STD	СТД
-COMPUTE	ВЫЧИСЛ
 DAB channel	Канал DAB
 FM station	Станция FM
 Channel bandwidth	Полоса канала
@@ -276,7 +271,6 @@ Cannot connect: %s	Не удаётся подключиться: %s
 Added radios (listed with the others)	Добавленные радио (в списке вместе с остальными)
 This build has no SoapySDR, which SoapyRemote needs.	В этой сборке нет SoapySDR, который нужен для SoapyRemote.
 Antenna port%s%s	Антенный порт%s%s
-Sample rate of the radio for this mode	Частота дискретизации радио для этого режима
 Sample rate of the radio for this mode, remembered for this radio. Auto is the mode's own rate.	Частота дискретизации радио для этого режима, запоминается для этого радио. Авто - собственная частота режима.
 Sample rate (Msps)	Частота дискретизации (Msps)
 The test signal is made at the mode's own rate (%s).	Тестовый сигнал создаётся на собственной частоте режима (%s).
@@ -512,8 +506,6 @@ Ensemble	Ансамбль
 Map	Карта
 Analyzer	Анализатор
 Record IQ	Запись IQ
-Recordings of a file are not needed	Записи файла не нужны
-Start the radio first	Сначала запустите радио
 Saves the radio's raw samples to a file, for a bug report	Сохраняет необработанные отсчёты радио в файл для отчёта об ошибке
 Copy diagnostics	Копировать диагностику
 Copied	Скопировано
@@ -672,8 +664,6 @@ Running several radios at the same time needs a lot of processing power. Perform
 SNR dB	SNR dB
 Satellites	Спутники
 Satellites, 1.6 GHz	Спутники, 1.6 GHz
-Save bug report	Сохранить отчёт об ошибке
-Saves one zip file with the diagnostics, the log and the last crash report: attach it to a GitHub issue	Сохраняет один zip-файл с диагностикой, журналом и последним отчётом о сбое: приложите его к issue на GitHub
 Search	Поиск
 Seen	Замечено
 Send spots to PSK Reporter (pskreporter.info)	Отправлять споты в PSK Reporter (pskreporter.info)
@@ -3080,7 +3070,6 @@ The picture holds the last %.0f minutes.	The picture holds the last %.0f minutes
 Average the rows	Average the rows
 Clock time on the time scale	Clock time on the time scale
 The waterfall's time scale shows the time of day of each row instead of seconds ago	The waterfall's time scale shows the time of day of each row instead of seconds ago
-time of day	time of day
 Watched only	Watched only
 Show only the capcodes of the watch list (set it in the Capcodes view)	Show only the capcodes of the watch list (set it in the Capcodes view)
 Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.	Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.
@@ -3122,7 +3111,6 @@ TCI: a radio of the ExpertSDR family (SunSDR and others) on the network. Receive
 SDR++ server: a radio shared by another computer running SDR++.	Сервер SDR++: радио, которое предоставляет другой компьютер с SDR++.
 A sound card or a web radio used as the input.	Звуковая карта или веб-радио в качестве входа.
 Run setup again...	Запустить настройку заново...
-Easy mode	Простой режим
 European Union (generic)	Европейский союз (общий)
 Lithuania	Литва
 United Kingdom	Великобритания
@@ -3147,15 +3135,12 @@ Digital voice (DMR, P25, NXDN, dPMR, D-STAR, Yaesu, TETRA) is silent until you i
 Only digital voice modes need a codec. You can skip this screen and come back from Help > Voice codecs.	Кодек нужен только цифровым голосовым режимам. Этот экран можно пропустить и вернуться через Справка > Голосовые кодеки.
 OnAir SDR does not include or download these codecs (they are patented). You build or install them on your own computer; whether you may use them is your own responsibility. FreeDV, M17, DAB, DRM and TV need nothing.	OnAir SDR не включает и не скачивает эти кодеки (они запатентованы). Вы собираете или устанавливаете их на своём компьютере; можно ли их использовать, решаете вы сами. FreeDV, M17, DAB, DRM и ТВ ничего не требуют.
 Antenna: %s	Антенна: %s
-Easy mode (recommended)	Простой режим (рекомендуется)
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Каждый режим открывается в простом виде: спектр и один экран с кнопкой Старт и основными элементами управления. Подробные вкладки доступны одним щелчком (Простой | Расширенный над ними).
-The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.	В настройке шесть коротких экранов, любой можно пропустить. Ничего не навязывается.\n\nРадио: OnAir SDR ищет радио по USB и в сети и выбирает одно. Значок «?» рядом с радио открывает его страницу справки. Без радио тестовый сигнал позволяет попробовать OnAir SDR.\n\nМесто: один щелчок по пресету региона (Литва, ЕС, ...) или город, локатор или координаты задают страну, план диапазонов, каналы ТВ, диапазон и шаг FM, частоты по умолчанию и единицы.\n\nАнтенна: подсказки, что можно услышать с вашей антенной.\n\nИнтересы: определяют, какие режимы отмечены и идут первыми, где стартует OnAir SDR и несколько стартовых пресетов. Всё остаётся доступным.\n\nКодеки: цифровому голосу нужен плагин кодека, который вы устанавливаете сами; Искать снова проверяет папку.\n\nПростой режим на последнем экране открывает каждый режим в простом виде. Запустить настройку заново можно в любое время: Справка > Запустить настройку заново или из Настроек.
+The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nRun the setup again any time from Help > Run setup again, or from Settings.	В настройке шесть коротких экранов, любой можно пропустить. Ничего не навязывается.\n\nРадио: OnAir SDR ищет радио по USB и в сети и выбирает одно. Значок «?» рядом с радио открывает его страницу справки. Без радио тестовый сигнал позволяет попробовать OnAir SDR.\n\nМесто: один щелчок по пресету региона (Литва, ЕС, ...) или город, локатор или координаты задают страну, план диапазонов, каналы ТВ, диапазон и шаг FM, частоты по умолчанию и единицы.\n\nАнтенна: подсказки, что можно услышать с вашей антенной.\n\nИнтересы: определяют, какие режимы отмечены и идут первыми, где стартует OnAir SDR и несколько стартовых пресетов. Всё остаётся доступным.\n\nКодеки: цифровому голосу нужен плагин кодека, который вы устанавливаете сами; Искать снова проверяет папку.\n\nЗапустить настройку заново можно в любое время: Справка > Запустить настройку заново или из Настроек.
 Interests	Интересы
 Codecs	Кодеки
 Done	Готово
 Region preset	Пресет региона
 First-run setup	Первая настройка
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. Off: the detailed tabs.	Каждый режим открывается в простом виде: спектр и один экран с кнопкой Старт и основными элементами управления. Выключено: подробные вкладки.
 One click sets the band plan, TV channels, FM band and step, default frequencies and units for a region (Lithuania, EU, ...).	Один щелчок задаёт план диапазонов, каналы ТВ, диапазон и шаг FM, частоты по умолчанию и единицы региона (Литва, ЕС, ...).
 Open the setup again: radio, region, antenna, interests, voice codecs.	Открыть настройку заново: радио, регион, антенна, интересы, голосовые кодеки.
 Why	Почему
@@ -3167,14 +3152,12 @@ decoding, but over a third of the blocks are lost: a stronger signal or a better
 decoding well	декодирует хорошо
 Base stations	Базовые станции
 Calls	Вызовы
-Channel options	Параметры канала
 Chat	Чат
 Devices	Устройства
 Ground stations	Наземные станции
 Neighbours	Соседние
 Nodes	Узлы
 On air	В эфире
-Selected	Выбрано
 Site	Площадка
 Table	Таблица
 Trunking	Транкинг
@@ -3347,8 +3330,6 @@ Show on map	Показать на карте
 # custom bandwidth chip and reset (3.6)
 custom	своя
 default	по умолчанию
-How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	Какую часть спектра захватывает приёмник. По умолчанию это собственная ширина режима; нажмите, чтобы задать любую ширину.
-Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	Возврат к собственной полосе и частоте дискретизации этого режима. Ваши значения сохраняются до следующего включения «Своя».
 16-bit	16-bit
 Tones (Hz)	Тоны (Гц)
 Frequency (kHz)	Частота (кГц)
@@ -3559,7 +3540,6 @@ Hamlib + audio	Hamlib + звук
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib следует за частотой и режимом трансивера в обе стороны; IQ или звук записываются с частотой звуковой карты.
 radio runs at %s	радио работает на %s
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	Радио работает на %s; запрошено %s. Драйвер округлил частоту дискретизации, либо OnAir SDR сознательно работает быстрее (смещённая настройка от пика DC, децимация в OnAir SDR) и сам возвращает запрошенную скорость.
-The radio's sample rate for this mode, remembered for this radio. The standard rate is the mode's own; tick Custom to choose any rate: the ones the radio lists, or a typed one that goes to the driver as it is. A rate the radio does not list, or below what the decoder needs, only gets a warning.	Частота дискретизации радио для этого режима, запоминается для этого радио. Стандартная частота — своя у режима; отметьте «Свой», чтобы выбрать любую: из списка радио или введённую вручную, которая передаётся драйверу как есть. Частота, которой нет в списке радио, или ниже нужной декодеру, только даёт предупреждение.
 Custom##srcustom	Свой##srcustom
 content	содержимое
 built-in	встроенный
@@ -5663,11 +5643,6 @@ Each receiver uses CPU. The default is 3 on a computer with 8 cores or more, 2 o
 Notch (follows the tuning). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Режекторный фильтр (следует за настройкой). Спектр показывает сигнал после фильтра, поэтому несущая под ним здесь выглядит слабее.
 Notch (stays at this RF frequency). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Режекторный фильтр (остаётся на этой ВЧ-частоте). Спектр показывает сигнал после фильтра, поэтому несущая под ним здесь выглядит слабее.
 Zoom	Масштаб
-Frequency zoom (top = narrowest view, down to about 1 kHz)	Масштаб по частоте (вверху — самый узкий вид, до примерно 1 кГц)
-Max	Макс.
-Top of the dB range (higher = more vertical stretch)	Верхняя граница диапазона дБ (выше — больше растяжение по вертикали)
-Min	Мин.
-Bottom of the dB range (raises or lowers the trace on screen)	Нижняя граница диапазона дБ (поднимает или опускает линию на экране)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	Держать диапазоны спектра и водопада на уровне шума вида (нажмите ещё раз, чтобы перестать следовать; сдвиг «Мин» или «Макс» тоже остановит)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	Цвета водопада. «Navy heat» (по умолчанию) и «Blue green» держат уровень шума тёмным с его текстурой; автодиапазон ставит уровень там, где каждая палитра читается лучше всего.
 Start from	Начать с
@@ -6279,7 +6254,6 @@ Remove after	Убирать через
 Take an aircraft off the map and the list this long after its last transmission. Never keeps every aircraft.	Самолёт убирается с карты и из списка через столько после последней передачи. «Никогда» оставляет все самолёты.
 Only aircraft with a position	Только самолёты с позицией
 Nearby	Рядом
-Band and channels	Диапазон и каналы
 Automatic (needs a start-of-message pattern)	Автоматически (нужен шаблон начала сообщения)
 2400 bit/s coded, short	2400 бит/с, кодированный, короткий
 1200 bit/s coded, short	1200 бит/с, кодированный, короткий
@@ -7308,3 +7282,9 @@ Waterfall dB	Водопад, дБ
 Tools	Инструменты
 The memory this program uses now	Память, которую программа использует сейчас
 Back to the default interface: no workspace, no docking, no touch mode	Вернуть стандартный интерфейс: без рабочей области, без стыковки, без сенсорного режима
+Capture width	Ширина захвата
+Clear all decoded data...	Очистить все декодированные данные...
+Empties the decoded lists of every mode, on every open receiver. Asks first.	Очищает списки декодированных данных всех режимов во всех открытых приёмниках. Сначала спрашивает.
+Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Масштаб по частоте (вправо = самый узкий вид, примерно до 1 кГц). Колесо мыши над спектром тоже меняет масштаб.
+How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Какую часть спектра радио захватывает вокруг частоты. Авто: собственная ширина режима.
+Bottom and top of the level scale (drag)	Нижняя и верхняя границы шкалы уровня (перетащите)

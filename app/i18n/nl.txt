@@ -10,7 +10,6 @@ Baud	Baud
 Browse…	Bladeren…
 Carrier tune	Draaggolfafstemming
 Clear all	Alles wissen
-Clears all previous data: the decoded lists of every mode (aircraft, ships, messages, pictures and so on), on every open receiver. The saved copy on disk is emptied too.	Wist alle eerdere gegevens: de gedecodeerde lijsten van elke modus (vliegtuigen, schepen, berichten, beelden enzovoort), op elke geopende ontvanger. Ook de opgeslagen kopie op schijf wordt leeggemaakt.
 Comment	Opmerking
 CQ	CQ
 DATV (DVB-S/S2 file)	DATV (DVB-S/S2-bestand)
@@ -135,7 +134,6 @@ Shows on your Discord profile that you are using OnAir SDR, the mode and the fre
 Discord application ID not set in this build	In deze versie is geen Discord-applicatie-ID ingesteld
 Passes	Overvluchten
 Data feeds	Datafeeds
-by: Kristijonas Adomaitis, made with help from the community	door: Kristijonas Adomaitis, gemaakt met hulp van de community
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Dank aan iedereen die bugs meldde, opnames instuurde en pull requests opende.
 Source	Bron
 Tuner	Tuner
@@ -267,9 +265,6 @@ EGC, L-band	EGC, L-band
 #  source, tuner, gain, sample rate
 SRC	BRON
 FREQ	FREQ
-RATE	RATE
-STD	NORM
-COMPUTE	REKENEN
 DAB channel	DAB-kanaal
 FM station	FM-zender
 Channel bandwidth	Kanaalbandbreedte
@@ -282,7 +277,6 @@ Cannot connect: %s	Verbinden mislukt: %s
 Added radios (listed with the others)	Toegevoegde radio's (vermeld bij de andere)
 This build has no SoapySDR, which SoapyRemote needs.	Deze versie bevat geen SoapySDR, dat SoapyRemote nodig heeft.
 Antenna port%s%s	Antenne-aansluiting%s%s
-Sample rate of the radio for this mode	Samplefrequentie van de radio voor deze modus
 Sample rate of the radio for this mode, remembered for this radio. Auto is the mode's own rate.	Samplefrequentie van de radio voor deze modus, onthouden voor deze radio. Auto is de eigen frequentie van de modus.
 Sample rate (Msps)	Samplefrequentie (Msps)
 The test signal is made at the mode's own rate (%s).	Het testsignaal wordt gemaakt met de eigen frequentie van de modus (%s).
@@ -528,8 +522,6 @@ Ensemble	Ensemble
 Map	Kaart
 Analyzer	Analyzer
 Record IQ	IQ opnemen
-Recordings of a file are not needed	Opnames van een bestand zijn niet nodig
-Start the radio first	Start eerst de radio
 Saves the radio's raw samples to a file, for a bug report	Bewaart de ruwe samples van de radio in een bestand, voor een bugmelding
 Copy diagnostics	Diagnose kopiëren
 Copied	Gekopieerd
@@ -689,8 +681,6 @@ Running several radios at the same time needs a lot of processing power. Perform
 SNR dB	SNR dB
 Satellites	Satellieten
 Satellites, 1.6 GHz	Satellieten, 1.6 GHz
-Save bug report	Bugmelding opslaan
-Saves one zip file with the diagnostics, the log and the last crash report: attach it to a GitHub issue	Slaat één zipbestand op met de diagnose, het logboek en het laatste crashrapport: voeg het toe aan een GitHub-issue
 Search	Zoeken
 Seen	Gezien
 Send spots to PSK Reporter (pskreporter.info)	Spots naar PSK Reporter sturen (pskreporter.info)
@@ -3097,7 +3087,6 @@ The picture holds the last %.0f minutes.	The picture holds the last %.0f minutes
 Average the rows	Average the rows
 Clock time on the time scale	Clock time on the time scale
 The waterfall's time scale shows the time of day of each row instead of seconds ago	The waterfall's time scale shows the time of day of each row instead of seconds ago
-time of day	time of day
 Watched only	Watched only
 Show only the capcodes of the watch list (set it in the Capcodes view)	Show only the capcodes of the watch list (set it in the Capcodes view)
 Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.	Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.
@@ -3139,7 +3128,6 @@ TCI: a radio of the ExpertSDR family (SunSDR and others) on the network. Receive
 SDR++ server: a radio shared by another computer running SDR++.	SDR++-server: een radio die een andere computer met SDR++ deelt.
 A sound card or a web radio used as the input.	Een geluidskaart of webradio als ingang.
 Run setup again...	Installatie opnieuw uitvoeren...
-Easy mode	Eenvoudige modus
 European Union (generic)	Europese Unie (algemeen)
 Lithuania	Litouwen
 United Kingdom	Verenigd Koninkrijk
@@ -3164,14 +3152,11 @@ Digital voice (DMR, P25, NXDN, dPMR, D-STAR, Yaesu, TETRA) is silent until you i
 Only digital voice modes need a codec. You can skip this screen and come back from Help > Voice codecs.	Alleen digitale spraakmodi hebben een codec nodig. U kunt dit scherm overslaan en terugkomen via Help > Spraakcodecs.
 OnAir SDR does not include or download these codecs (they are patented). You build or install them on your own computer; whether you may use them is your own responsibility. FreeDV, M17, DAB, DRM and TV need nothing.	OnAir SDR bevat deze codecs niet en downloadt ze niet (ze zijn gepatenteerd). U bouwt of installeert ze op uw eigen computer; of u ze mag gebruiken is uw eigen verantwoordelijkheid. FreeDV, M17, DAB, DRM en tv hebben niets nodig.
 Antenna: %s	Antenne: %s
-Easy mode (recommended)	Eenvoudige modus (aanbevolen)
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Elke modus opent in de eenvoudige weergave: het spectrum en één scherm met een Start-knop en de belangrijkste bediening. De gedetailleerde tabs zijn één klik weg (Eenvoudig | Geavanceerd erboven).
 Interests	Interesses
 Codecs	Codecs
 Done	Klaar
 Region preset	Regiovoorinstelling
 First-run setup	Eerste installatie
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. Off: the detailed tabs.	Elke modus opent in de eenvoudige weergave: het spectrum en één scherm met een Start-knop en de belangrijkste bediening. Uit: de gedetailleerde tabs.
 One click sets the band plan, TV channels, FM band and step, default frequencies and units for a region (Lithuania, EU, ...).	Eén klik stelt het bandplan, de tv-kanalen, de FM-band en stap, de standaardfrequenties en de eenheden van een regio in (Litouwen, EU, ...).
 Open the setup again: radio, region, antenna, interests, voice codecs.	De installatie opnieuw openen: radio, regio, antenne, interesses, spraakcodecs.
 Why	Waarom
@@ -3183,13 +3168,11 @@ decoding, but over a third of the blocks are lost: a stronger signal or a better
 decoding well	decodeert goed
 Base stations	Basisstations
 Calls	Gesprekken
-Channel options	Kanaalopties
 Devices	Apparaten
 Ground stations	Grondstations
 Neighbours	Buren
 Nodes	Knooppunten
 On air	In de lucht
-Selected	Geselecteerd
 Site	Locatie
 Table	Tabel
 Vessels	Schepen
@@ -3361,8 +3344,6 @@ Show on map	Tonen op kaart
 # custom bandwidth chip and reset (3.6)
 custom	aangepast
 default	standaard
-How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	Hoeveel spectrum de radio vastlegt. Standaard is de eigen breedte van de modus; klik om elke gewenste breedte in te stellen.
-Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	Terug naar de eigen bandbreedte en samplefrequentie van deze modus. Uw aangepaste waarden blijven bewaard voor de volgende keer dat u Aangepast aanvinkt.
 16-bit	16-bit
 Tones (Hz)	Tonen (Hz)
 Frequency (kHz)	Frequentie (kHz)
@@ -3573,7 +3554,6 @@ Hamlib + audio	Hamlib + audio
 Hamlib follows the rig's frequency and mode both ways; IQ or audio is captured at the sound card's rate.	Hamlib volgt de frequentie en modus van de zender in beide richtingen; IQ of audio wordt opgenomen met de snelheid van de geluidskaart.
 radio runs at %s	radio draait op %s
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	De radio draait op %s; gevraagd was %s. Het stuurprogramma heeft de snelheid afgerond, of OnAir SDR laat de radio bewust sneller draaien (afstemmen met verschuiving weg van de DC-piek, Decimeren in OnAir SDR) en brengt hem zelf terug naar de gevraagde snelheid.
-The radio's sample rate for this mode, remembered for this radio. The standard rate is the mode's own; tick Custom to choose any rate: the ones the radio lists, or a typed one that goes to the driver as it is. A rate the radio does not list, or below what the decoder needs, only gets a warning.	De samplefrequentie van de radio voor deze modus, onthouden voor deze radio. De standaardfrequentie is die van de modus zelf; vink Aangepast aan om elke frequentie te kiezen: de frequenties die de radio opgeeft, of een getypte die ongewijzigd naar het stuurprogramma gaat. Een frequentie die de radio niet opgeeft, of lager dan de decoder nodig heeft, geeft alleen een waarschuwing.
 Custom##srcustom	Aangepast##srcustom
 content	inhoud
 built-in	ingebouwd
@@ -5677,11 +5657,6 @@ Each receiver uses CPU. The default is 3 on a computer with 8 cores or more, 2 o
 Notch (follows the tuning). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Notch (volgt de afstemming). Het spectrum toont het signaal na de notch, dus een drager eronder leest hier laag.
 Notch (stays at this RF frequency). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Notch (blijft op deze RF-frequentie). Het spectrum toont het signaal na de notch, dus een drager eronder leest hier laag.
 Zoom	Zoom
-Frequency zoom (top = narrowest view, down to about 1 kHz)	Frequentiezoom (boven = smalste beeld, tot ongeveer 1 kHz)
-Max	Max
-Top of the dB range (higher = more vertical stretch)	Bovenkant van het dB-bereik (hoger = meer verticale rek)
-Min	Min
-Bottom of the dB range (raises or lowers the trace on screen)	Onderkant van het dB-bereik (verhoogt of verlaagt het spoor op het scherm)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	Houd de bereiken van spectrum en waterval op de ruisvloer van het beeld (klik opnieuw om te stoppen met volgen; Min of Max verplaatsen stopt het ook)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	De kleuren van de waterval. Marineheet (de standaard) en Blauwgroen houden de ruisvloer donker met zijn textuur; het automatische bereik zet de vloer waar elk palet het best leest.
 Start from	Beginnen bij
@@ -6295,7 +6270,6 @@ Remove after	Verwijder na
 Take an aircraft off the map and the list this long after its last transmission. Never keeps every aircraft.	Haal een vliegtuig zo lang na zijn laatste uitzending van de kaart en de lijst. Nooit houdt elk vliegtuig vast.
 Only aircraft with a position	Alleen vliegtuigen met een positie
 Nearby	In de buurt
-Band and channels	Band en kanalen
 Automatic (needs a start-of-message pattern)	Automatisch (heeft een startpatroon voor berichten nodig)
 2400 bit/s coded, short	2400 bit/s gecodeerd, kort
 1200 bit/s coded, short	1200 bit/s gecodeerd, kort
@@ -7186,3 +7160,9 @@ Waterfall dB	Waterval dB
 Tools	Hulpmiddelen
 The memory this program uses now	Het geheugen dat dit programma nu gebruikt
 Back to the default interface: no workspace, no docking, no touch mode	Terug naar de standaardinterface: geen werkruimte, geen docking, geen aanraakmodus
+Capture width	Opnamebreedte
+Clear all decoded data...	Alle gedecodeerde gegevens wissen...
+Empties the decoded lists of every mode, on every open receiver. Asks first.	Leegt de gedecodeerde lijsten van elke modus op elke open ontvanger. Vraagt eerst om bevestiging.
+Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Frequentiezoom (rechts = smalste weergave, tot ongeveer 1 kHz). Het muiswiel boven het spectrum zoomt ook.
+How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Hoeveel spectrum de radio rond de frequentie opneemt. Auto is de eigen breedte van de modus.
+Bottom and top of the level scale (drag)	Onder- en bovenkant van de niveauschaal (slepen)

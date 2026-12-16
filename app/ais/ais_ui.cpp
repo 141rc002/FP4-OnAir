@@ -7,7 +7,6 @@
 #include "map/my_location.h"
 #include "../d40/d40_ui.h"
 #include "../panels/photo_links_ui.h"
-#include "ui/kit/mode_panel.h"
 #include "ui/kit/session_list.h"
 #include "ui/kit/mode_frame.h"
 #include "ui/kit/mode_export_ui.h"
@@ -758,15 +757,6 @@ void summary(const App& a, std::string& l1, std::string& l2) {
 
 } // namespace
 
-// Simple view: the map with the filter bar and the vessel table side by side; the readout of a picked vessel as a third pane
-static void command(App& a) {
-    loadState();
-    kit::modeHeader({14, "AIS", live(a) ? 1 : a.engine.running() ? 2 : 0, -1000.f, a.freqMhz * 1e6});
-    modepanel::panes({{"##aiscmdm", tr("Map"), [&a] { mapView(a, ImGui::GetContentRegionAvail()); }, 1.4f, 280.f},
-                      {"##aiscmdt", tr("Vessels"), [&a] { vesselTable(a, ImGui::GetContentRegionAvail().x < 560 * gUi); }, 1.f, 240.f},
-                      {"##aiscmdd", tr("Selected"), [&a] { detail(a); }, 0.8f, 200.f}}, 300.f);
-}
-
 extern const ModeUi kAisUi;
 const ModeUi kAisUi = {
     .sideTitle = "VESSELS",
@@ -779,5 +769,4 @@ const ModeUi kAisUi = {
     .tuner = tuner,
     .decoder = decoder,
     .tick = tick,
-    .command = command,
 };

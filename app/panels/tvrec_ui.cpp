@@ -5,6 +5,7 @@
 // timeshift / playback bar of the Player tab. The work is in core/src/tv (epg, recorder, timeshift, playback); this file keeps the state, feeds it from
 // the engine's packet tap and draws it.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/common/diag.h"
 #include "../app.h"
@@ -569,7 +570,7 @@ void detailsPane(App& a) {
         for (auto& c : s.rec.conflicts()) if (c.id == one->id) { ImGui::TextColored(pal::warnAmber(), "%s", tr("Not enough tuners: this overlaps a recording on another multiplex and will not be recorded.")); break; }
         if (one->state == RecJob::Failed || one->state == RecJob::Missed) ImGui::TextColored(pal::warnAmber(), "%s", one->error.c_str());
     }
-    if (ImGui::CollapsingHeader(trw("Schedule"), ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (typo::collapsingHeader(trw("Schedule"), ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::BeginChild("evsched", ImVec2(0, 160), false);
         const int64_t nowS = nowUtc();
         for (const EpgItem& x : s.epg.events(s.selKey)) {
@@ -835,7 +836,7 @@ void tvRecordingsTab(App& a) {
     tvPlaybackBar(a);
 
     // ---- scheduled
-    if (ImGui::CollapsingHeader(trw("Scheduled"), ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (typo::collapsingHeader(trw("Scheduled"), ImGuiTreeNodeFlags_DefaultOpen)) {
         const auto jobs = s.rec.schedule().list();
         const auto conf = s.rec.conflicts();
         const auto act = s.rec.active();
@@ -906,7 +907,7 @@ void tvRecordingsTab(App& a) {
     }
 
     // ---- recorded
-    if (ImGui::CollapsingHeader(trw("Recorded"), ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (typo::collapsingHeader(trw("Recorded"), ImGuiTreeNodeFlags_DefaultOpen)) {
         if (t - s.lastRecs > 5) { s.recs = listRecordings(s.cfg.dir); s.lastRecs = t; }
         if (ImGui::Button(tr("Open TS file...##tvopents"))) {
             const std::string f = plat::openFileDialog();
@@ -971,7 +972,7 @@ void tvRecordingsTab(App& a) {
     }
 
     // ---- settings
-    if (ImGui::CollapsingHeader(trw("Recorder settings"))) {
+    if (typo::collapsingHeader(trw("Recorder settings"))) {
         bool ch = false;
         ImGui::SetNextItemWidth(std::min(360 * gUi, ImGui::GetContentRegionAvail().x * 0.8f));
         if (ImGui::InputText(tr("Folder"), s.dirBuf, sizeof s.dirBuf)) { s.cfg.dir = s.dirBuf; ch = true; }

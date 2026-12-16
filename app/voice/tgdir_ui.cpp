@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "voice/tgdir_ui.h"
 #include "dect2/common/diag.h"
 #include "app.h"
@@ -71,7 +72,7 @@ void section(TgKind k) {
     Ed& e = gEd[(int)k];
     ImGui::PushID(dect2::tgKindName(k));
     if (gDevOpen) ImGui::SetNextItemOpen(true, ImGuiCond_Always);
-    if (ImGui::CollapsingHeader(trw("Talkgroup names"))) {
+    if (typo::collapsingHeader(trw("Talkgroup names"))) {
         const dect2::TgDir snap = dect2::tgSnapshot();
         ImGui::TextDisabled(tr("%d names for this system type (%d in all). They are shown beside the talkgroup numbers."), (int)snap.count(k), (int)snap.size());
         ImGui::SetNextItemWidth(70 * gUi);

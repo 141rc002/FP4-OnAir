@@ -404,7 +404,7 @@ void stepSettings(App& a, TxUi& s, const DeviceInfo* radio, int conflict, const 
     ImGui::Spacing();
     ImGui::SetNextItemOpen(s.advOpen, ImGuiCond_Appearing);
     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(1, 1, 1, 0.045f));
-    s.advOpen = ImGui::CollapsingHeader(trw("Advanced"));
+    s.advOpen = typo::collapsingHeader(trw("Advanced"));
     ImGui::PopStyleColor();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Every setting of this signal: modulation, audio, filters, output and timing. The defaults are sensible; open this only to change them."));
     if (!s.advOpen) return;

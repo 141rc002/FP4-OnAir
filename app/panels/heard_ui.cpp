@@ -4,6 +4,7 @@
 // Search everything heard (Decode > Messages > Search everything heard): one box for a call sign, ICAO address, MMSI or frequency, over the history of every mode.
 // The search and the grouping are core/src/station/heard.cpp; live positions come from the map screens' tracks.
 #include "../app.h"
+#include "../ui/typography.h"
 #include "../ui/window_groups.h"
 #include "dect2/common/time_fmt.h"
 #include "dect2/msgdb/msgdb.h"
@@ -180,7 +181,7 @@ void heardWindow(App& a) {
         }
         ImGui::EndTable();
     }
-    if (ImGui::CollapsingHeader(trw("Advanced"))) {
+    if (typo::collapsingHeader(trw("Advanced"))) {
         if (ImGui::Checkbox(tr("Rare catch alerts"), &S.rareOn)) plat::prefs().setB("rareCatchAlerts", S.rareOn);
     }
     ImGui::End();

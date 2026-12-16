@@ -15,7 +15,6 @@ Baud	Baud
 Browse…	Tallózás…
 Carrier tune	Vivő hangolása
 Clear all	Összes törlése
-Clears all previous data: the decoded lists of every mode (aircraft, ships, messages, pictures and so on), on every open receiver. The saved copy on disk is emptied too.	Törli az összes korábbi adatot: minden üzemmód dekódolt listáit (repülők, hajók, üzenetek, képek stb.), minden megnyitott vevőn. A lemezen mentett példány is kiürül.
 Comment	Megjegyzés
 CQ	CQ
 DATV (DVB-S/S2 file)	DATV (DVB-S/S2 fájl)
@@ -140,7 +139,6 @@ Shows on your Discord profile that you are using OnAir SDR, the mode and the fre
 Discord application ID not set in this build	A Discord alkalmazásazonosító nincs beállítva ebben a kiadásban
 Passes	Átvonulások
 Data feeds	Adatforrások
-by: Kristijonas Adomaitis, made with help from the community	készítette: Kristijonas Adomaitis, a közösség segítségével
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Köszönet mindenkinek, aki hibákat jelentett, felvételeket küldött és pull requesteket nyitott.
 Source	Forrás
 Tuner	Hangoló
@@ -269,9 +267,6 @@ Aero, L-band	Aero, L-sáv
 EGC, L-band	EGC, L-sáv
 SRC	SRC
 FREQ	FREKV
-RATE	MINTAV
-STD	SZABV
-COMPUTE	SZÁMÍTÁS
 DAB channel	DAB-csatorna
 FM station	FM-állomás
 Channel bandwidth	Csatornaszélesség
@@ -284,7 +279,6 @@ Cannot connect: %s	Nem lehet csatlakozni: %s
 Added radios (listed with the others)	Hozzáadott rádiók (a többi mellett listázva)
 This build has no SoapySDR, which SoapyRemote needs.	Ez a kiadás nem tartalmaz SoapySDR-t, amelyre a SoapyRemote-nak szüksége van.
 Antenna port%s%s	Antennacsatlakozó%s%s
-Sample rate of the radio for this mode	A rádió mintavételi sebessége ehhez az üzemmódhoz
 Sample rate of the radio for this mode, remembered for this radio. Auto is the mode's own rate.	A rádió mintavételi sebessége ehhez az üzemmódhoz, megjegyezve ehhez a rádióhoz. Az Auto az üzemmód saját sebessége.
 Sample rate (Msps)	Mintavételi sebesség (Msps)
 The test signal is made at the mode's own rate (%s).	A tesztjel az üzemmód saját sebességén készül (%s).
@@ -520,8 +514,6 @@ Ensemble	Együttes
 Map	Térkép
 Analyzer	Elemző
 Record IQ	IQ rögzítése
-Recordings of a file are not needed	Fájl felvételére nincs szükség
-Start the radio first	Előbb indítsd el a rádiót
 Saves the radio's raw samples to a file, for a bug report	Elmenti a rádió nyers mintáit egy fájlba, hibajelentéshez
 Copy diagnostics	Diagnosztika másolása
 Copied	Másolva
@@ -681,8 +673,6 @@ Running several radios at the same time needs a lot of processing power. Perform
 SNR dB	SNR dB
 Satellites	Műholdak
 Satellites, 1.6 GHz	Műholdak, 1,6 GHz
-Save bug report	Hibajelentés mentése
-Saves one zip file with the diagnostics, the log and the last crash report: attach it to a GitHub issue	Egy zip fájlt ment a diagnosztikával, a naplóval és az utolsó összeomlási jelentéssel: csatolja egy GitHub-hibajegyhez
 Search	Keresés
 Seen	Látva
 Send spots to PSK Reporter (pskreporter.info)	Spotok küldése a PSK Reporternek (pskreporter.info)
@@ -3083,7 +3073,6 @@ The picture holds the last %.0f minutes.	The picture holds the last %.0f minutes
 Average the rows	Average the rows
 Clock time on the time scale	Clock time on the time scale
 The waterfall's time scale shows the time of day of each row instead of seconds ago	The waterfall's time scale shows the time of day of each row instead of seconds ago
-time of day	time of day
 Watched only	Watched only
 Show only the capcodes of the watch list (set it in the Capcodes view)	Show only the capcodes of the watch list (set it in the Capcodes view)
 Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.	Unknown frequency? Turn on Whole span (top right of the spectrum): every pager carrier in the band the radio captures is decoded, and the MHz column shows where each capcode was heard.
@@ -3125,7 +3114,6 @@ TCI: a radio of the ExpertSDR family (SunSDR and others) on the network. Receive
 SDR++ server: a radio shared by another computer running SDR++.	SDR++ szerver: egy másik, SDR++-t futtató számítógép által megosztott rádió.
 A sound card or a web radio used as the input.	Hangkártya vagy webrádió bemenetként.
 Run setup again...	Beállítás újraindítása...
-Easy mode	Egyszerű mód
 European Union (generic)	Európai Unió (általános)
 Lithuania	Litvánia
 United Kingdom	Egyesült Királyság
@@ -3150,15 +3138,12 @@ Digital voice (DMR, P25, NXDN, dPMR, D-STAR, Yaesu, TETRA) is silent until you i
 Only digital voice modes need a codec. You can skip this screen and come back from Help > Voice codecs.	Csak a digitális hangmódokhoz kell kodek. Átugorhatja ezt a képernyőt, és később visszatérhet a Súgó > Hangkodekek menüből.
 OnAir SDR does not include or download these codecs (they are patented). You build or install them on your own computer; whether you may use them is your own responsibility. FreeDV, M17, DAB, DRM and TV need nothing.	Az OnAir SDR nem tartalmazza és nem tölti le ezeket a kodekeket (szabadalmazottak). Ön készíti vagy telepíti őket a saját számítógépén; hogy használhatja-e őket, az az Ön felelőssége. A FreeDV, M17, DAB, DRM és TV nem igényel semmit.
 Antenna: %s	Antenna: %s
-Easy mode (recommended)	Egyszerű mód (ajánlott)
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Minden mód az Egyszerű nézetében nyílik meg: a színkép és egy képernyő Indítás gombbal és a fő vezérlőkkel. A részletes lapok egy kattintásra vannak (Egyszerű | Haladó fölöttük).
-The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nEasy mode on the last screen opens every mode in its Simple view. Run the setup again any time from Help > Run setup again, or from Settings.	A beállításnak hat rövid képernyője van, és mindegyik átugorható. Semmi sem kötelező.\n\nRádió: az OnAir SDR USB-n és hálózaton keres rádiókat, és választ egyet. A rádió melletti „?” megnyitja a súgóoldalát. Rádió nélkül a tesztjel lehetővé teszi az OnAir SDR kipróbálását.\n\nHely: egy kattintás egy régióbeállításra (Litvánia, EU, ...) vagy egy város, lokátor vagy koordináták megadják az országot, a sávtervet, a TV-csatornákat, az FM-sávot és lépést, az alapértelmezett frekvenciákat és a mértékegységeket.\n\nAntenna: tanácsok arról, mit hallhat a meglévő antennával.\n\nÉrdeklődés: eldönti, mely módok kapnak csillagot és szerepelnek elöl, hol indul az OnAir SDR, és néhány kezdő beállítást. Minden elérhető marad.\n\nKodekek: a digitális hanghoz kodek-bővítmény kell, amelyet Ön telepít; az Újra keresés ellenőrzi a mappát.\n\nAz utolsó képernyő egyszerű módja minden módot Egyszerű nézetben nyit meg. A beállítást bármikor újraindíthatja: Súgó > Beállítás újraindítása, vagy a Beállításokból.
+The setup has six short screens and every one can be skipped. Nothing is forced.\n\nRadio: OnAir SDR looks for radios on USB and on the network and picks one. "?" beside a radio opens its help page. Without a radio, the test signal lets you try OnAir SDR.\n\nLocation: one click on a region preset (Lithuania, the EU, ...) or a city, a locator or coordinates give your country, the band plan, the TV channels, the FM band and step, the default frequencies and the units.\n\nAntenna: hints for what you can hear with the antenna you have.\n\nInterests: decide which modes are starred and listed first, where OnAir SDR starts and a few starter presets. Everything stays available.\n\nCodecs: digital voice needs a codec plug-in that you install yourself; Look again checks the folder.\n\nRun the setup again any time from Help > Run setup again, or from Settings.	A beállításnak hat rövid képernyője van, és mindegyik átugorható. Semmi sem kötelező.\n\nRádió: az OnAir SDR USB-n és hálózaton keres rádiókat, és választ egyet. A rádió melletti „?” megnyitja a súgóoldalát. Rádió nélkül a tesztjel lehetővé teszi az OnAir SDR kipróbálását.\n\nHely: egy kattintás egy régióbeállításra (Litvánia, EU, ...) vagy egy város, lokátor vagy koordináták megadják az országot, a sávtervet, a TV-csatornákat, az FM-sávot és lépést, az alapértelmezett frekvenciákat és a mértékegységeket.\n\nAntenna: tanácsok arról, mit hallhat a meglévő antennával.\n\nÉrdeklődés: eldönti, mely módok kapnak csillagot és szerepelnek elöl, hol indul az OnAir SDR, és néhány kezdő beállítást. Minden elérhető marad.\n\nKodekek: a digitális hanghoz kodek-bővítmény kell, amelyet Ön telepít; az Újra keresés ellenőrzi a mappát.\n\nA beállítást bármikor újraindíthatja: Súgó > Beállítás újraindítása, vagy a Beállításokból.
 Interests	Érdeklődés
 Codecs	Kodekek
 Done	Kész
 Region preset	Régióbeállítás
 First-run setup	Első indítás beállítása
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. Off: the detailed tabs.	Minden mód az Egyszerű nézetében nyílik meg: a színkép és egy képernyő Indítás gombbal és a fő vezérlőkkel. Kikapcsolva: a részletes lapok.
 One click sets the band plan, TV channels, FM band and step, default frequencies and units for a region (Lithuania, EU, ...).	Egy kattintás megadja egy régió sávtervét, TV-csatornáit, FM-sávját és lépését, alapértelmezett frekvenciáit és mértékegységeit (Litvánia, EU, ...).
 Open the setup again: radio, region, antenna, interests, voice codecs.	A beállítás újbóli megnyitása: rádió, régió, antenna, érdeklődés, hangkodekek.
 Why	Miért
@@ -3170,14 +3155,12 @@ decoding, but over a third of the blocks are lost: a stronger signal or a better
 decoding well	jól dekódol
 Base stations	Bázisállomások
 Calls	Hívások
-Channel options	Csatornabeállítások
 Chat	Csevegés
 Devices	Eszközök
 Ground stations	Földi állomások
 Neighbours	Szomszédok
 Nodes	Csomópontok
 On air	Adásban
-Selected	Kiválasztott
 Site	Hely
 Table	Táblázat
 Vessels	Hajók
@@ -3349,8 +3332,6 @@ Show on map	Megjelenítés a térképen
 # custom bandwidth chip and reset (3.6)
 custom	egyéni
 default	alapértelmezett
-How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	Mennyi spektrumot rögzít a rádió. Az alapértelmezett a mód saját szélessége; kattintson tetszőleges szélesség beállításához.
-Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	Vissza a mód saját sávszélességéhez és mintavételi sebességéhez. Az egyéni értékek mentve maradnak, amikor legközelebb bejelöli az Egyénit.
 16-bit	16-bit
 Copy CSV	CSV másolása
 copied	másolva
@@ -4129,7 +4110,6 @@ About this stream	Erről a folyamról
 KiwiSDR, Web-888 and UberSDR all speak the KiwiSDR protocol (UberSDR through its KiwiSDR-compatible endpoint), so they all connect here.	A KiwiSDR, a Web-888 és az UberSDR mind a KiwiSDR-protokollt beszéli (az UberSDR a KiwiSDR-kompatibilis végpontján át), így mind ide csatlakozik.
 A radio controlled over CAT (an Icom IC-R8600, an IC-7300, a rigctld on the network): OnAir SDR and the rig follow each other's frequency and mode. IQ or audio comes from a sound card. OnAir SDR never transmits through this.	CAT-on vezérelt rádió (egy Icom IC-R8600, egy IC-7300, vagy egy hálózati rigctld): az OnAir SDR és a készülék követik egymás frekvenciáját és módját. Az IQ vagy a hang hangkártyáról érkezik. Az OnAir SDR ezen keresztül soha nem ad le jelet.
 The radio is running at %s; %s was asked for. The driver rounded the rate, or OnAir SDR runs the radio faster on purpose (offset tuning away from the DC spike, Decimate in OnAir SDR) and brings it back to the asked rate itself.	A rádió %s sebességgel fut; %s volt kérve. Az illesztőprogram kerekített a sebességen, vagy az OnAir SDR szándékosan gyorsabban futtatja a rádiót (eltolt hangolás a DC-csúcstól, Decimate in OnAir SDR), és maga állítja vissza a kért sebességre.
-The radio's sample rate for this mode, remembered for this radio. The standard rate is the mode's own; tick Custom to choose any rate: the ones the radio lists, or a typed one that goes to the driver as it is. A rate the radio does not list, or below what the decoder needs, only gets a warning.	A rádió mintavételi sebessége ehhez a módhoz, ezen rádióhoz megjegyezve. A szabványos sebesség a mód sajátja; jelölje be az Egyéni opciót bármely sebesség kiválasztásához: a rádió által kínáltak, vagy egy beírt, amely változatlanul kerül az illesztőprogramnak. A rádió által nem kínált, vagy a dekóder igényénél alacsonyabb sebesség csak figyelmeztetést ad.
 Amateur voice by the IARU band plan of your region: lower sideband below 10 MHz, upper sideband above (60 m upper), FM for the 10 m, 6 m, 2 m and 70 cm segments. A click tunes the segment's calling or middle frequency and sets the demodulator and filter. The segments are the IARU plans; your country's plan can be narrower. 30 m has no voice; 11 m is CB, not amateur. The region follows your locator (Ham setup, receiver position or setup location); choose it by hand under Advanced. See docs/ham-voice.md.	Amatőr beszéd az IARU-sávterv szerint a régiójában: alsó oldalsáv 10 MHz alatt, felső oldalsáv felette (60 m felső), FM a 10 m, 6 m, 2 m és 70 cm szegmensekre. Kattintásra a szegmens hívó vagy középfrekvenciája hangolódik, és a demodulátor és a szűrő beáll. A szegmensek az IARU-tervek; az Ön országának terve szűkebb lehet. 30 m-en nincs beszéd; 11 m a CB, nem amatőr. A régiót a lokátora határozza meg (Amatőr beállítás, vevő helye vagy beállítási hely); kézzel a Speciálisban választható. Lásd docs/ham-voice.md.
 For an amplifier, transverter or sequencer behind the SDR: the rig's PTT (CAT, RTS, DTR or VOX, as set up for the rig in the Ham view) is keyed just before the RF starts and released right after it stops. If the rig does not answer, the transmission goes on and a note says so.	Erősítőhöz, transzverterhez vagy szekvenszerhez az SDR mögött: a készülék PTT-je (CAT, RTS, DTR vagy VOX, a Ham nézetben beállítva) az RF indulása előtt bekapcsol, és közvetlenül a leállása után kikapcsol. Ha a készülék nem válaszol, az adás folytatódik, és erről megjegyzés szól.
 The speed in the rig's own menu must match (Icom: CI-V baud rate). Data bits 	A sebességnek meg kell egyeznie a rig saját menüjében beállítottal (Icom: CI-V baud). Az adatbitek
@@ -5659,11 +5639,6 @@ Each receiver uses CPU. The default is 3 on a computer with 8 cores or more, 2 o
 Notch (follows the tuning). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Notch (a hangolást követi). A spektrum a notch utáni jelet mutatja, ezért az alatta lévő vivő itt alacsonyabbnak látszik.
 Notch (stays at this RF frequency). The spectrum shows the signal after the notch, so a carrier under it reads low here.	Notch (ezen az RF-frekvencián marad). A spektrum a notch utáni jelet mutatja, ezért az alatta lévő vivő itt alacsonyabbnak látszik.
 Zoom	Nagyítás
-Frequency zoom (top = narrowest view, down to about 1 kHz)	Frekvencianagyítás (felül = legszűkebb nézet, lefelé kb. 1 kHz-ig)
-Max	Max
-Top of the dB range (higher = more vertical stretch)	A dB-tartomány teteje (magasabb = nagyobb függőleges nyújtás)
-Min	Min
-Bottom of the dB range (raises or lowers the trace on screen)	A dB-tartomány alja (a képernyőn emeli vagy süllyeszti a vonalat)
 Keep the spectrum and waterfall ranges on the noise floor of the view (click again to stop following; moving Min or Max stops it too)	A spektrum- és vízesés-tartományokat a nézet zajszintjén tartja (újra kattintva leáll a követés; a Min vagy Max mozgatása is megállítja)
 The waterfall's colours. Navy heat (the default) and Blue green keep the noise floor dark with its texture; the auto range puts the floor where each palette reads best.	A vízesés színei. A Tengerészkék hő (az alapérték) és a Kékeszöld a zajpadlót sötéten tartja a textúrájával; az automatikus tartomány a padlót ott helyezi el, ahol az egyes palettákon a legjobban látszik.
 Start from	Kezdje innen
@@ -6276,7 +6251,6 @@ Remove after	Eltávolítás ennyi után
 Take an aircraft off the map and the list this long after its last transmission. Never keeps every aircraft.	Az a repülőgép, amely ennyi idő után sem ad le adást, lekerül a térképről és a listáról. A Soha minden repülőgépet megtart.
 Only aircraft with a position	Csak a pozícióval rendelkező repülőgépek
 Nearby	Közeli
-Band and channels	Sáv és csatornák
 Automatic (needs a start-of-message pattern)	Automatikus (üzenetkezdő minta szükséges)
 2400 bit/s coded, short	2400 bit/s kódolt, rövid
 1200 bit/s coded, short	1200 bit/s kódolt, rövid
@@ -7870,3 +7844,9 @@ Waterfall dB	Vízesés dB
 Tools	Eszközök
 The memory this program uses now	A program által most használt memória
 Back to the default interface: no workspace, no docking, no touch mode	Vissza az alapértelmezett felülethez: munkaterület, dokkolás és érintőmód nélkül
+Capture width	Vételi sávszélesség
+Clear all decoded data...	Minden dekódolt adat törlése...
+Empties the decoded lists of every mode, on every open receiver. Asks first.	Kiüríti minden mód dekódolt listáit minden nyitott vevőn. Előbb rákérdez.
+Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Frekvencianagyítás (jobbra = legszűkebb nézet, kb. 1 kHz-ig). A görgő a spektrum fölött is nagyít.
+How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Mennyi spektrumot vesz a rádió a frekvencia körül. Az Auto a mód saját szélessége.
+Bottom and top of the level scale (drag)	A szintskála alja és teteje (húzd)

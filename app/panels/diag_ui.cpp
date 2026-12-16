@@ -699,35 +699,11 @@ void radioMessagesUi(App& a, bool vertical) {
         ImGui::PopID();
     }
     if (a.devices.size() <= 2) {   // nothing listed: say so and say what helps
+        ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("%s", tr("No radio found"));
         ImGui::SameLine();
         fixitUi(a, fixit::byId("no_radio"), "fixnone");
     }
-    const bool copied = ImGui::GetTime() - a.diagCopiedAt < 2.0;
-    if (ImGui::SmallButton(tr(copied ? "Copied" : "Copy diagnostics"))) {
-        ImGui::SetClipboardText(diagnosticsText(a).c_str());
-        a.diagCopiedAt = ImGui::GetTime();
-    }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Copies the version, system, radios, messages and radio log lines, for a bug report"));
-    sameLineIf(ImGui::CalcTextSize(tr("Save bug report")).x + 2 * ImGui::GetStyle().FramePadding.x + 4 * gUi);   // a narrow panel: on the next row
-    if (ImGui::SmallButton(tr("Save bug report"))) {
-        const std::string path = plat::saveFileDialog("onair-bug-report.zip");
-        if (!path.empty()) {
-            const std::filesystem::path d = std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(dect2::crash::logDir().data()), dect2::crash::logDir().size()));
-            std::vector<std::pair<std::string, std::string>> f;
-            f.push_back({"diagnostics.txt", diagnosticsText(a)});
-            for (const char* n : {"onair.log", "onair-prev.log", "crash.txt"}) {
-                std::error_code ec;
-                if (!std::filesystem::exists(d / n, ec)) continue;
-                std::string body = slurp(d / n);
-                // an old crash report from another version keeps its own name, so it is not read as this version's crash
-                const std::string name = std::strcmp(n, "crash.txt") == 0 ? bugreport::crashFileName(body, ONAIR_VERSION) : std::string(n);
-                f.push_back({name, std::move(body)});
-            }
-            a.diagCopiedAt = writeZip(path, f) ? ImGui::GetTime() : -10.0;
-        }
-    }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Saves one zip file with the diagnostics, the log and the last crash report: attach it to a GitHub issue"));
 }
 
 // what the record button opens, also the Workspace layout's Recorder block (app/canvas) and a page of the touch More sheet

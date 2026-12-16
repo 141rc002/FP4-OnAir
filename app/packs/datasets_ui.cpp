@@ -6,6 +6,7 @@
 // Nothing is fetched by itself: "Check for updates" and "Install" are clicks, only from sources the user listed (shown right above the button),
 // never in offline mode, and every download is checked against the sha256 and size of the signed-off manifest entry. Logic: core/src/packs/datasets.cpp.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "../app.h"
 #include "../ui/window_groups.h"
 #include "../ui/ui_common.h"
@@ -317,7 +318,7 @@ void table(float h) {
 }
 
 void updatesPanel() {
-    if (!ImGui::CollapsingHeader(trw("Updates (off by default)"))) return;
+    if (!typo::collapsingHeader(trw("Updates (off by default)"))) return;
     ImGui::PushTextWrapPos(0);
     ImGui::TextDisabled("%s", tr("OnAir SDR never fetches datasets by itself. With this switched on, the buttons below fetch a small manifest (manifest.json) from the sources you list, and only from them. Each file is checked against the sha256 and size in the manifest before it is installed. The data you imported yourself is never replaced without your click."));
     ImGui::PopTextWrapPos();

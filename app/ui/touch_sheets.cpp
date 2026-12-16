@@ -175,7 +175,7 @@ void modePickerSheet(App& a, ImVec2 disp) {
     for (int g = 0; g < kNumGroups; g++) {
         if (!modeGroupListed(a, g, q)) continue;
         ImGui::Spacing();
-        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kGroupCols[g]), "%s", tr(kGroupNames[g]));
+        ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kGroupCols[g]), "%s", groupLabel(g));
         int i = 0;
         for (const auto& m : allModes()) {
             if (m.group != g || !modeListed(a, m, q)) continue;

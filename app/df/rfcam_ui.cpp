@@ -5,6 +5,7 @@
 // demo skyline, a picture or panorama file (reloaded when it changes, so a grabber that rewrites a still gives a live view) or a camera's
 // snapshot URL (JPEG, fetched with curl about once a second). Nothing here talks to a camera or radio: azimuth only, see docs/rf-camera.md.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "dect2/common/thread_name.h"
 #include "rfcam_ui.h"
 #include "../app.h"
@@ -195,7 +196,7 @@ static void saveSnapshot() {
 void rfCamSection(App&) {
     load();
     bool ch = false;
-    if (!ImGui::CollapsingHeader(trw("RF camera"))) return;
+    if (!typo::collapsingHeader(trw("RF camera"))) return;
     ch |= ImGui::Checkbox(tr("Enable RF camera"), &S.on);
     ImGui::SameLine(); ImGui::TextDisabled("%s", tr("azimuth only; the picture is just a backdrop"));
     if (!S.on) { if (ch) save(); return; }

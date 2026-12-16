@@ -12,7 +12,6 @@
 #include "app.h"
 #include "ui/voice_why_ui.h"
 #include "dect2/voice/voice_why_modes.h"
-#include "ui/kit/mode_panel.h"
 #include "ui/kit/mode_frame.h"
 #include "ui/kit/session_list.h"
 #include "voice/voice_monitor_ui.h"
@@ -984,16 +983,6 @@ void p25VoiceRadioOff(bool off) {
     else if (!off && T.voicePick < 0) T.voicePick = saved;
 }
 
-// Simple view: the voice strip, then what is on air, the call list and the trunking state side by side
-static void command(App& a) {
-    voiceBar(a);
-    kit::modeHeader({50, "P25", live(a) ? 1 : a.engine.running() ? 2 : 0, -1000.f, a.freqMhz * 1e6});
-    if (live(a)) voiceWhyRow(a, dect2::p25Why(a.rx.p25));
-    modepanel::panes({{"##p25cnow", tr("On air"), [&a] { nowView(a); }, 0.9f, 220.f},
-                      {"##p25ccalls", tr("Calls"), [&a] { callsView(a); }, 1.5f, 240.f},
-                      {"##p25ctrunk", tr("Trunking"), [&a] { trunkingView(a); }, 1.f, 220.f}}, 300.f);
-}
-
 extern const ModeUi kP25Ui;
 const ModeUi kP25Ui = {
     .sideTitle = "TALKGROUPS",
@@ -1005,5 +994,4 @@ const ModeUi kP25Ui = {
     .status = status,
     .summary = summary,
     .tick = tick,
-    .command = command,
 };

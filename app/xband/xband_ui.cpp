@@ -4,7 +4,6 @@
 // Screens of the X-band links (families 530 - 549, one receiver class): the channels and products of the pass, Save, and the main path: play a recording through the receiver.
 // docs/SAT-XBAND-3.8.md.
 #include "dect2/common/incognito.h"
-#include "ui/kit/mode_panel.h"
 #include "app.h"
 #include "gfx/gfx.h"
 #include "panels/gallery.h"
@@ -278,14 +277,9 @@ void tuner(App& a, bool&) {
 }
 
 template<int P>
-void command(App& a) {
-    modepanel::panes({{"##xbp", nullptr, [&a] { tab<P>(a); }, 2.2f, 300.f},
-                      {"##xbs", tr("Signal"), [&a] { receiver<P>(a); ImGui::Spacing(); list<P>(a); }, 1.f, 240.f}}, 340.f);
-}
-
 template<int P> constexpr ModeUi makeUi() {
     return ModeUi{.sideTitle = "FRAMES", .tabName = "Pictures", .tabIcon = Ic::Camera, .tab = tab<P>, .receiver = receiver<P>, .list = list<P>, .panels = panels<P>,
-                  .status = status<P>, .summary = summary<P>, .tuner = tuner<P>, .meters = meters<P>, .command = command<P>};
+                  .status = status<P>, .summary = summary<P>, .tuner = tuner<P>, .meters = meters<P>};
 }
 
 } // namespace

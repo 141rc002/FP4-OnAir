@@ -126,7 +126,7 @@ void stepSignal(App& a, TxUi& s, bool running, float listH) {
                     const ImVec2 hp = ImGui::GetCursorScreenPos();
                     ImGui::GetWindowDrawList()->AddRectFilled(hp, ImVec2(hp.x + 3 * gUi, hp.y + ImGui::GetTextLineHeight()), kGroupCols[g]);
                     ImGui::SetCursorScreenPos(ImVec2(hp.x + 8 * gUi, hp.y));
-                    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kGroupCols[g]), "%s", tr(kGroupNames[g]));
+                    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kGroupCols[g]), "%s", groupLabel(g));
                 }
                 if (signalRow(m, *t, cur == t, kGroupCols[g])) txSelectMode(a, m.family, m.subId);
                 shown++;

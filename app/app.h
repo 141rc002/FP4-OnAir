@@ -213,7 +213,6 @@ struct App {
     int setupStep = 0, setupRegion = 0;
     int setupAntenna = 0;               // learn::Antenna
     int setupUnits = 0;                 // setup wizard: 0 follow the region, 1 metric, 2 imperial
-    bool setupEasy = true;              // setup wizard: Easy mode (every mode opens its Simple view)
     char setupLoc[48] = "";             // a Maidenhead locator or coordinates
     unsigned setupInterests = 0;        // bit per setup::Interest (app/ui/setup_logic.h): the interests ticked in the setup wizard
     char setupQuery[48] = "";           // the city or country typed in the wizard's location step
@@ -454,7 +453,7 @@ struct App {
     bool peakHold = false;             // the max-hold line (off by default: one trace; the orange max-hold line is for those who switch it on)
     float holdDecay = 4.5f;             // dB a second the max-hold line falls (0: it stays until it is reset)
     float specAvgSec = 0.08f;           // time constant of the averaged trace in seconds (0: the raw frames)
-    bool specLabels = true; bool wfLabels = true; int specLabelMask = 63;   // names drawn on the spectrum and the waterfall (gfx/autolabel.cpp); the mask: which sources (band plan, frequency database, FM, DAB, DVB, memories)
+    bool specLabels = true; bool wfLabels = false; int specLabelMask = 63;   // names drawn on the spectrum and the waterfall (gfx/autolabel.cpp); the mask: which sources (band plan, frequency database, FM, DAB, DVB, memories)
     int specFft = 0;           // spectrum FFT size: 0 = automatic from the sample rate (8192..65536 bins), else 4096..1048576 (#243; 1M since 4.0)
     int traceColor = 0;        // the trace colour (cmap::kTracePresets; 0: soft white, dark grey on a light theme)
     int holdColor = -1;        // the max-hold line: -1 the usual grey, else a trace preset
@@ -837,7 +836,7 @@ void widePlacedPlot(App& a, int plotId);             // wide_all_ui.cpp: middle-
 void wideAllWindow(App& a);                          // wide_all_ui.cpp: every signal of the capture found, identified and decoded at once (wide_session.h)
 void passesDownloadTles();                          // passes_ui.cpp: fetch the TLE sets (CelesTrak) in the background
 bool wideAllWorthIt(const App& a);                   // the capture is wide enough to hold several signals (or it is on already)
-void wideAllButton(App& a);                          // the one button of it (Simple views and the window)
+void wideAllButton(App& a);                          // the one button of it (the window)
 void insightTick(App& a);                           // insight_ui.cpp: feeds the analysers behind the automation events and the mode screens, every frame
 void insightFeedFtx(double slotUtc, double dialHz, const std::string& msg, float snr);   // insight_ui.cpp: an FT8 / FT4 / JS8 decode for who hears me and the antenna pattern
 bool wmbusIsMine(const std::string& meterKey);       // insight_ui.cpp: the wM-Bus meters the user marked as their own (leak check)
@@ -979,9 +978,8 @@ double halowWantedWidthMhz();     // and the widest channel it means, for the sp
 std::string rateModeId(const App& a);
 std::string rateContext(const App& a);
 double rxWidthMhz(const App& a);              // state/rx_width.cpp: the custom bandwidth of this mode in MHz (0 = the mode's own standard width)
-void rxWidthControl(App& a, bool& retune);    // and its Advanced row (custom bandwidth + custom sample rate), shown for every mode
+void rxWidthControl(App& a, bool vertical);  // the Bandwidth row of every mode: the mode's own width, a list, or any typed width
 void rxWidthSetFromApi(App& a, double widthMhz);   // the remote API / MCP: set the custom bandwidth of this mode in MHz (0 = the mode's own), as the row does
-void rxWidthChip(App& a);                     // the compact "Bandwidth: default / custom" chip of the Simple view (state/rx_width.cpp)
 struct RxWidthSnap { int custom = -1; double widthMhz = 0; double chosenRateHz = 0; };   // the saved Custom tick, width and rate of the mode on screen (state/rx_width.cpp)
 RxWidthSnap rxWidthSnapshot(const App& a);
 bool rxWidthIsCustom(const App& a);          // a custom width or a chosen sample rate is in force for this mode
@@ -1007,13 +1005,13 @@ std::string modeAntennaNote(const ModeDef& m);
 std::string modeAntennaHint(const App& a);    // ui/mode_hints.cpp: the antenna text of the mode on screen (the (?) beside the mode name), empty when there is none
 std::string modeGeoNote(const ModeDef& m);   // ui/mode_hints.cpp: non-blocking "below your horizon" note for the mode browser
 void navaidFetchTick(App& a);                // ui/mode_hints.cpp: VOR: the public navaid list is fetched once and becomes the station list
-void modeActionBar(App& a);                  // ui/kit/mode_actions.cpp: "Reset this mode" with its undo, and Simple / Advanced, above the tabs of every mode
+void modeActionBar(App& a);                  // ui/kit/mode_actions.cpp: above the tabs: the Undo of "Reset this mode" and what the first start did, while there is something to say
+void modeResetButton(App& a);                // "Reset this mode": frequency, bandwidth and sample rate back to the mode's defaults
 bool captureRowShown(const App& a);           // the Advanced row is drawn for a radio or the test signal (not a recording or a sound card)
-bool sampleRateAdvanced(App& a);              // ui/toolbar_source.cpp: the sample-rate half of that row (true when it changed the rate)
 double savedSampleRate(const App& a);
 void saveSampleRate(App& a, double hz);
 double modeMinSampleRate(const App& a);
-void sampleRateControl(App& a);
+void sampleRateControl(App& a, bool row = false);   // row: the "Sample rate" row of the side panel
 bool lowerSampleRate(App& a, double& prevChoiceHz, double& newHz);   // toolbar_source.cpp: the next lower rate the radio offers for this mode (restarts the receiver); false when none
 void restoreSampleRate(App& a, double choiceHz);                     // and back to the earlier choice (0 = Auto)
 // meter_ui.cpp: the one signal indicator (No signal / Weak / Locked / Good) and the CPU meter's relief
@@ -1261,8 +1259,6 @@ struct ModeUi {
     void (*scan)(App&) = nullptr;                       // the Scan tab (null: a note)
     void (*tick)(App&) = nullptr;                       // every frame while the mode is selected: push volume and mute to the receiver, run scans, collect histories
     void (*meters)(const App&, std::vector<ModeMeter>& out) = nullptr;   // the meter bank of the Scope: Meters layout
-    void (*command)(App&) = nullptr;                    // Simple view (app/ui/kit/mode_panel.h): the merged body under the shared summary strip; null: the generic Command view (the mode's tab on its first view, its controls, its meters)
-    bool noSimple = false;                              // no Simple view for this mode (the Advanced tabs only)
 };
 bool modeSupportsWideHf(int family);                    // modeui.cpp: the HF families that decode the visible span inside the receiver (CW, PSK, HF digital)
 bool modeSupportsWideChannels(int family);               // modeui.cpp: VDL2, HFDL (Whole span = every channel of the capture, set on the receiver)
@@ -1336,7 +1332,7 @@ inline float specDefaultHi() { const double lo = plat::prefs().getD("specDefLo",
 void startReceiver(App& a);     // what the Start button does
 double audioViewOffsetHz(const App& a);   // a sound card in a Real mode with the audio-range view: where the spectrum's centre lies from the dial (else 0)
 void applyAudioSettings(App& a);   // the sound-card options into a.tune.radio (toolbar_source.cpp)
-enum TbPart { TbSource = 1, TbRate = 2, TbTuner = 4, TbGain = 8, TbDecoder = 16 };   // source, sample rate, the mode's tuner, gain, the mode's decoder settings
+enum TbPart { TbSource = 1, TbRate = 2, TbTuner = 4, TbGain = 8, TbDecoder = 16, TbAdvanced = 32 };   // source, sample rate, the mode's tuner, gain, the mode's decoder settings; what is set once: corrections, the radio's own settings, presets, a second mode
 void bbfSyncPrefs();   // toolbar.cpp: once, the saved baseband filters into the registry the receivers read (dsp/baseband_filter.h)
 void toolbarParts(App& a, int mask, bool vertical);   // pieces of the top bar, for the sidebar of the new interface
 void receiverGlance(App& a, float w, float h);       // analysis_tabs.cpp: a few key/value lines about the receiver
@@ -1416,7 +1412,6 @@ void specxDrawBookmarks(ImDrawList* dl, double loHz, double hiHz, float x0, floa
 void identifyStart(App& a, double sampleCentreRadioHz, double offHz, double widthHz, double rfOfCentreHz);
 void identifyAt(App& a, double clickMhz);
 void identifyRegion(App& a, double loMhz, double hiMhz);   // a dragged region (MHz)
-void scanIdentifyBar(App& a);                              // Simple view: the Scan and Identify buttons (app/specx/scan_identify_bar.cpp)
 void identifyAll(App& a);                                  // every signal in the capture, in a table
 void identifyTuned(App& a, double freqHz, double bwHz);    // tunes the radio to a signal found by the sweep and identifies it there
 bool identifyBusy();                                       // the Identify window is open (it owns the capture)
@@ -1471,7 +1466,8 @@ void updateButton(App& a);
 void supportButton();
 std::string modeCreditsLine(const char* modeName);   // "\n\nCredits: a, b" for a mode's tooltip, empty when nobody is credited for it (credits_ui.cpp)
 void creditsWindow(App& a);   // Help, Credits and licences: the projects OnAir uses (app/panels/credits_ui.cpp)
-void clearAllButton(App& a);   // top bar, next to the version: empties every decoded list, after an "are you sure"
+void clearAllAsk();              // File > Clear all decoded data: opens the question
+void clearAllDialog(App& a);     // the question, drawn every frame outside the menu
 void marineFaxClearUi();     // marine_ui.cpp: empties the weather fax picture on screen and in the saved copy (engine side: MarineReceiver::clearFax)
 bool updateOnExit(App& a);
 void constellationsTab(App& a);
@@ -1496,6 +1492,8 @@ struct DiagInput {
 };
 std::string buildDiagnostics(const DiagInput& in);   // plain text, no ImGui
 std::string diagnosticsText(App& a);
+void freqZoomSlider(App& a);   // gfx/plots.cpp: the frequency zoom as a slider of the width set by the caller
+const char* groupLabel(int g); // ui/mode_table.cpp: the heading of a mode group, translated, in normal case
 void systemInfoText(std::string& os, std::string& cpu, std::string& gpu);   // diag_ui.cpp: this computer's OS, CPU and graphics names
 void hardwareWindow(App& a);   // panels/hardware_ui.cpp: Help > Hardware
 bool writeZipFile(const std::string& path, const std::vector<std::pair<std::string, std::string>>& files);   // diag_ui.cpp: a zip, entries stored

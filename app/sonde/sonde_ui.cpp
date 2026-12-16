@@ -12,7 +12,6 @@
 #include "dect2/common/diag.h"
 #include "map/my_location.h"
 #include "ui/kit/export.h"
-#include "ui/kit/mode_panel.h"
 #include "ui/kit/session_list.h"
 #include "ui/kit/mode_frame.h"
 #include "dect2/export/mode_exports.h"
@@ -779,14 +778,6 @@ bool sondePredictedCourse(const dect2::SondeInfo& s, std::vector<dect2::sondecou
     return out.size() >= 2;
 }
 
-// Simple view: the map, the sonde table and the readout of the picked sonde side by side
-static void command(App& a) {
-    kit::modeHeader({13, "Radiosondes", live(a) ? 1 : a.engine.running() ? 2 : 0, -1000.f, a.freqMhz * 1e6});
-    modepanel::panes({{"##sdcmap", tr("Map"), [&a] { mapView(a, ImGui::GetContentRegionAvail()); }, 1.3f, 260.f},
-                      {"##sdctab", tr("Table"), [&a] { sondeTable(a, false); }, 1.f, 220.f},
-                      {"##sdcsel", tr("Selected"), [&a] { detailCard(a); }, 0.8f, 200.f}}, 300.f);
-}
-
 extern const ModeUi kSondeUi;
 const ModeUi kSondeUi = {
     .sideTitle = "SONDES",
@@ -803,5 +794,4 @@ const ModeUi kSondeUi = {
     .synth = synth,
     .tick = tick,
     .meters = meters,
-    .command = command,
 };

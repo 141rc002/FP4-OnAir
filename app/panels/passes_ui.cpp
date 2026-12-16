@@ -1121,7 +1121,7 @@ void dopplerPlot(float w, float h) {
 }
 
 void dopplerSection(App& a) {
-    if (!ImGui::CollapsingHeader(trw("Orbit from Doppler"))) return;
+    if (!typo::collapsingHeader(trw("Orbit from Doppler"))) return;
     helpHint(tr("About the Doppler fit"), tr("Follows the carrier of the tracked satellite during a pass and fits its orbit to the Doppler curve. Needs a steady frequency reference (a GPS-disciplined or well calibrated receiver); an error of the receiver's clock is fitted as a constant offset."));
     if (ImGui::Checkbox(tr("Measure the carrier during tracked passes"), &D.measure)) plat::prefs().setB("passDopMeasure", D.measure);
     ImGui::SameLine(); ImGui::SetNextItemWidth(110 * gUi); ImGui::SliderFloat("##dopgate", &D.gateKhz, 1, 10, tr("gate +-%.0f kHz"));

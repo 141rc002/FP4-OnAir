@@ -6,6 +6,7 @@
 // Shows the range-Doppler map, a Doppler-time waterfall, the tracks and a local map with the bistatic range ellipses around the illuminator
 // and the receiver. Nothing here talks to a radio: see docs/passive-radar.md for what is and is not verified.
 #include "../app.h"
+#include "../ui/typography.h"
 #include "../ui/scale.h"
 #include "dect2/common/diag.h"
 #include "dect2/radar/passive.h"
@@ -333,8 +334,8 @@ void windowPanel(App& a) {
         ImGui::EndTable();
     }
     localMap(ImGui::GetContentRegionAvail().x - 4 * gUi, 220 * gUi);
-    if (ImGui::CollapsingHeader(trw("Illuminator"), ImGuiTreeNodeFlags_DefaultOpen)) illuminatorSection();
-    if (ImGui::CollapsingHeader(trw("Processing"))) {
+    if (typo::collapsingHeader(trw("Illuminator"), ImGuiTreeNodeFlags_DefaultOpen)) illuminatorSection();
+    if (typo::collapsingHeader(trw("Processing"))) {
         bool pc = false;
         ImGui::SetNextItemWidth(80 * gUi); pc |= ImGui::InputInt(tr("Cancellation taps"), &S.taps); S.taps = std::clamp(S.taps, 4, 32);
         pc |= ImGui::Checkbox(tr("NLMS instead of ECA"), &S.nlms);
@@ -342,7 +343,7 @@ void windowPanel(App& a) {
         if (pc) { rebuild = true; save(); build(a); }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Targets closer than the tap count in range samples are hidden by the cancellation."));
     }
-    if (S.src == SrcSim && ImGui::CollapsingHeader(trw("Simulator"), ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (S.src == SrcSim && typo::collapsingHeader(trw("Simulator"), ImGuiTreeNodeFlags_DefaultOpen)) {
         bool sc = false;
         ImGui::SetNextItemWidth(160 * gUi); sc |= ImGui::SliderFloat(tr("Target range (km)"), &S.simRangeKm, 25, 65, "%.0f");
         ImGui::SetNextItemWidth(160 * gUi); sc |= ImGui::SliderFloat(tr("Range rate (m/s)"), &S.simRate, -300, 300, "%.0f");

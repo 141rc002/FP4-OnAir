@@ -110,7 +110,7 @@ void dtmfKeypadRow(bool running) {
         q.setTiming(t);
     }
     if (!running && (q.pending() > 0 || !q.sent().empty())) q.clear();   // nothing waits for the next transmission
-    if (!ImGui::CollapsingHeader(trw("DTMF keypad (EchoLink, IRLP, repeater commands)"))) return;
+    if (!typo::collapsingHeader(trw("DTMF keypad (EchoLink, IRLP, repeater commands)"))) return;
     if (!running) ImGui::TextDisabled("%s", tr("Press START TRANSMITTING first: the keys go out while you transmit."));
     ImGui::BeginDisabled(!running);
     static const char* rows[4] = {"123A", "456B", "789C", "*0#D"};
@@ -527,7 +527,7 @@ void atvSound(TxUi& s, bool running) {
 void liveRds(bool running) {
     auto& L = RdsLive::global();
     if (running) ImGui::TextDisabled("%s", tr("On the air: changes to the name, text and PI are sent with the next RDS group."));
-    if (!ImGui::CollapsingHeader(trw("Live RDS control (programme type, flags, clock, network commands)"))) return;
+    if (!typo::collapsingHeader(trw("Live RDS control (programme type, flags, clock, network commands)"))) return;
     RdsState st = L.get();
     if (ImGui::SliderInt(tr("Programme type (PTY)"), &st.pty, 0, 31)) { std::string e; L.apply("PTY", std::to_string(st.pty), e); }
     if (ImGui::Checkbox(tr("Traffic programme (TP)"), &st.tp)) { std::string e; L.apply("TP", st.tp ? "1" : "0", e); }

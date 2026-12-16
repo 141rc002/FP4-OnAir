@@ -6,6 +6,7 @@
 // mode search, the top bar and the 1-9 keys (mode_select.cpp, ui2.cpp, main.cpp).
 #include "../app.h"
 #include "mode_groups.h"
+#include "group_label.h"
 #include <algorithm>
 #include <deque>
 #include <string>
@@ -482,6 +483,15 @@ bool addCustomModeRow(int family, const std::string& name, const std::string& bl
     return true;
 }
 const char* const kGroupNames[kNumGroups] = {N_("TV"), N_("BROADCAST RADIO"), N_("AIRCRAFT DATALINKS"), N_("NAVAIDS & RADAR"), N_("RADAR"), N_("DRONES & LIGHT AVIATION"), N_("MARITIME"), N_("NAVIGATION"), N_("MOBILE & DATA SATELLITES"), N_("CUBESATS & SMALL SATS"), N_("RESCUE & TRACKING"), N_("WEATHER SATS - LOW RATE"), N_("WEATHER SATS - HIGH RATE"), N_("WEATHER & SONDES"), N_("SCIENCE & SENSING"), N_("TWO-WAY RADIO"), N_("CELLULAR & RAIL"), N_("PAGERS"), N_("SMART DEVICES & RFID"), N_("MESH & LORA"), N_("RADIO CONTROL & DRONES"), N_("WIRELESS NETWORKS"), N_("VEHICLES & ROADS"), N_("AMATEUR - WEAK SIGNAL"), N_("AMATEUR - TEXT MODES"), N_("AMATEUR - IMAGES & DATA"), N_("AMATEUR - VOICE & PACKET"), N_("HF DATA"), N_("HF TELEGRAPH & FSK"), N_("HF MONITORING"), N_("RECEIVERS & ANALYSERS"), N_("METERS"), N_("INTERFERENCE HUNTING"), N_("PLUGINS"), "Kris custom modes", N_("CUSTOM MODES")};
+const char* groupLabel(int g) {   // worked out once per language
+    static std::string text[kNumGroups], lang;
+    if (g < 0 || g >= kNumGroups) return "";
+    if (lang != i18n::current() || text[0].empty()) {
+        lang = i18n::current();
+        for (int i = 0; i < kNumGroups; i++) text[i] = grouplabel::sentence(tr(kGroupNames[i]), lang);
+    }
+    return text[g].c_str();
+}
 // a thin accent per group heading in the mode lists (UI only: nothing stores a group number). One family: every colour has the same OKLCH
 // lightness (0.77) and chroma 0.10, the hues about 26 degrees apart round the wheel so no two groups look alike (TV and Maritime, Aviation
 // and Weather, Cellular and Kris were near twins before 4.1); Plugins, General and Custom keep a low chroma. The Light theme turns them over

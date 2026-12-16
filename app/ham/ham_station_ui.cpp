@@ -3,6 +3,7 @@
 
 // The 4.0 station layer of the Ham view: see ham_station_ui.h.
 #include "dect2/net/netgate.h"
+#include "../ui/typography.h"
 #include "dect2/common/incognito.h"
 #include "ham_station_ui.h"
 #include "ham_ops_ui.h"
@@ -304,7 +305,7 @@ void hamClusterTab(App& a, const std::function<void(const std::string& call, con
     // the sources: each off until switched on
     ham::SpotFeedConfig& f = s.feedCfg;
     const bool anyOn = f.cluster || f.rbn || f.rbnDigital || f.pota || f.sota || f.pskr;
-    if (ImGui::CollapsingHeader(trw("Spot sources (off by default)"), anyOn ? 0 : ImGuiTreeNodeFlags_DefaultOpen)) {
+    if (typo::collapsingHeader(trw("Spot sources (off by default)"), anyOn ? 0 : ImGuiTreeNodeFlags_DefaultOpen)) {
         ImGui::TextWrapped("%s", tr("Privacy: a DX cluster and the Reverse Beacon Network are telnet servers that ask for your callsign; OnAir SDR sends only that. POTA and SOTA spots are read from their public pages; nothing about you is sent. PSK Reporter is asked which stations heard your callsign (the callsign is in the request). Nothing runs while it is off."));
         bool ch = false;
         ch |= ImGui::Checkbox(tr("DX cluster"), &f.cluster);
@@ -674,7 +675,7 @@ void hamLogToolsUi() {
         hamToast(s.tqslMsg);
         s.tqslState = 0;
     }
-    if (!ImGui::CollapsingHeader(trw("Logbook tools: Cabrillo, QSL confirmations, backups, LoTW"))) return;
+    if (!typo::collapsingHeader(trw("Logbook tools: Cabrillo, QSL confirmations, backups, LoTW"))) return;
     if (ImGui::Button(tr("Import Cabrillo"))) {
         const std::string p = plat::openFileDialog();
         bool ok = false;

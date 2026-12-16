@@ -51,7 +51,7 @@ void sidebarBody(App& a) {
         toolbarParts(a, TbGain, true);
         ImGui::TextDisabled("%s", tr("Tuner"));
         toolbarParts(a, TbTuner, true);
-        if (a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && a.devices[a.devIdx].isRadio()) radioSettingsUi(a, false);
+        toolbarParts(a, TbAdvanced, true);
     }
     if (sec(N_("Radio"), SecRadio)) { Ind i; generalSideRadio(a); }
     if (sec(N_("Display"), SecDisplay)) { Ind i; sideDisplayBody(a); }

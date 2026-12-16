@@ -183,7 +183,7 @@ void aircraftTable(App& a, bool compact) {
                    ac.nacp >= 0 ? std::to_string(ac.nacp) : "", ac.adsbVersion >= 0 ? std::to_string(ac.adsbVersion) : "", ac.tisb ? "1" : "", ac.ground ? "1" : "",
                    std::to_string(ac.messages), resexp::num(ac.ageSec, 0), ac.hasPos ? resexp::num(ac.posAgeSec, 0) : "", resexp::num(ac.levelDbfs, 0)});
         resexp::saveButton(x, "adsb", note, "svadsb");
-        sameLineIf(200 * gUi, -1.f);   // wraps in a narrow pane (the Simple view)
+        sameLineIf(200 * gUi, -1.f);   // wraps in a narrow pane
         unitsControls();
         sameLineIf(70 * gUi, -1.f); displayControls();
         if (!note.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", note.c_str()); }

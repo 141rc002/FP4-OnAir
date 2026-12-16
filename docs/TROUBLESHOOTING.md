@@ -7,8 +7,8 @@
 - **The picture breaks up.** Use **Auto gain**, and move the antenna while you watch the quality score, see [Quick start](../README.md#quick-start). A weak or echo-filled signal is the usual cause.
 - **macOS will not open the app.** It is not signed with a developer certificate yet: right-click it and choose *Open* on the first launch.
 - **No voice in DMR, P25, NXDN, dPMR or D-STAR.** Install mbelib yourself, see [Good to know](GOOD-TO-KNOW.md) and [docs/CODECS.md](CODECS.md). Built codecs: join the [Discord](https://on-air.dev/discord), the Dropbox link with the files is posted there.
-- **No radio at all.** Open an IQ recording through the *IQ recording file* source, or press **Tour**.
-- **Still stuck.** Press **Save bug report** (one zip with diagnostics, log and crash report) and send it on [Discord](https://on-air.dev/discord) or in [GitHub Issues](https://github.com/adswill/OnAir-SDR/issues).
+- **No radio at all.** Open an IQ recording through the *IQ recording file* source or pick the test signal.
+- **Still stuck.** Choose **Help > Report a problem** (one zip with diagnostics, log and crash report) and send it on [Discord](https://on-air.dev/discord) or in [GitHub Issues](https://github.com/adswill/OnAir-SDR/issues).
 </details>
 
 ## Reporting a bug

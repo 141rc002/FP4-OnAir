@@ -25,7 +25,7 @@ bool saveButton(const Table& t, const char* kind, std::string& note, const char*
     noSaveBegin();
     bool hit = iconFlat(Ic::Save, localize ? tr("Save results: CSV, JSON, ADIF logbook (ham modes), KML, GPX or GeoJSON (anything with positions)") : "Save results: CSV, JSON, ADIF logbook (ham modes), KML, GPX or GeoJSON (anything with positions)");
     const char* saveLabel = localize ? tr("Save results...") : "Save results...";
-    sameLineIf(ImGui::CalcTextSize(saveLabel).x + 12 * gUi, -1.f);   // wraps in a narrow pane (the Simple views)
+    sameLineIf(ImGui::CalcTextSize(saveLabel).x + 12 * gUi, -1.f);   // wraps in a narrow pane 
     if (ImGui::SmallButton(saveLabel)) hit = true;
     noSaveEnd();
     sameLineIf(90 * gUi, -1.f);

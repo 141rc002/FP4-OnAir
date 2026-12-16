@@ -16,6 +16,7 @@
 // user); nothing is uploaded. Not tested on the air against a MeshCore radio yet: interoperability was checked against the firmware's own
 // code on a computer (tests/mesh/test_mesh_meshcore_node.cpp).
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "mesh_internal.h"
 #include "dect2/common/diag.h"
 #include "dect2/common/time_fmt.h"
@@ -375,7 +376,7 @@ void topRows(App& a) {
 // ---------------------------------------------------------------- Advanced
 
 void advanced(App& a) {
-    if (!ImGui::CollapsingHeader(trw("Advanced##mcadv"))) return;
+    if (!typo::collapsingHeader(trw("Advanced##mcadv"))) return;
     ImGui::Indent(8 * gUi);
     State::Custom& c = customOf(a);
     bool ch = false;

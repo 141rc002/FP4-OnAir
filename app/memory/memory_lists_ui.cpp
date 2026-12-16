@@ -5,6 +5,7 @@
 // (enable / order / rename lists, add a built-in list of common services) and the quick-tune bar of starred memories. The models are in core
 // (dect2/channels/memory_formats.h); memory_ui.cpp draws the panel these pieces sit in.
 #include "dect2/common/incognito.h"
+#include "../ui/typography.h"
 #include "memory_ui.h"
 #include "../ui/ui_common.h"
 #include "dect2/channels/memory_formats.h"
@@ -188,7 +189,7 @@ void importPopup(MemoryBank& b) {
 void listsSection(MemoryBank& b) {
     ensure();
     s.lists.sync(b);
-    if (!ImGui::CollapsingHeader(trw("My lists"))) return;
+    if (!typo::collapsingHeader(trw("My lists"))) return;
     ImGui::TextDisabled("%s", tr("A list is a group of memories. Switched-off lists are hidden from the panel and the quick-tune bar."));
     int moveFrom = -1, moveTo = -1;
     const auto& L = s.lists.lists();
