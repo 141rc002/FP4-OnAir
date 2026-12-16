@@ -26,13 +26,14 @@ static R run(double neighbourDb, double offset, bool on, bool stereoN, double ra
     static std::vector<cf32> a0, ns, b;
     static double aRate = 0, bRate = 0, bOff = 0; static bool bSt = false;
     if (aRate != rate) {
+        a0.clear();   // generate() appends
         FmGenerator(w).generate((size_t)(secs * rate), a0);
         std::mt19937 r(4); std::normal_distribution<float> gs(0, 0.7071f * (float)std::pow(10.0, -60.0 / 20));
         ns.resize(a0.size());
         for (auto& v : ns) v = cf32(gs(r), gs(r));
         aRate = rate;
     }
-    if (bRate != rate || bOff != offset || bSt != stereoN) { FmGenerator(n).generate((size_t)(secs * rate), b); bRate = rate; bOff = offset; bSt = stereoN; }
+    if (bRate != rate || bOff != offset || bSt != stereoN) { b.clear(); FmGenerator(n).generate((size_t)(secs * rate), b); bRate = rate; bOff = offset; bSt = stereoN; }
     std::vector<cf32> a(a0.size());
     for (size_t i = 0; i < a.size(); i++) a[i] = a0[i] + (b[i] * g + ns[i]);
     FmReceiver rx; rx.setSilent(true); rx.setStereoMode(1); rx.configure(rate); rx.setStationFinder(false); rx.setNeighbourCancel(on);
