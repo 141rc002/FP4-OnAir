@@ -144,6 +144,7 @@ public:
     int activateStream(SoapySDR::Stream* st, const int, const long long, const size_t) override {
         auto* s = reinterpret_cast<TestStream*>(st);
         if (s->tx) { s->active = true; note("TXACTIVE", "1"); return 0; }
+        if (!getenv("ONAIR_TEST_REOPEN_GAP_MS") && gLastEndMs.load() > 0) note("REOPEN_GAP_MS", std::to_string(nowMs() - gLastEndMs.load()));   // the first time a stream follows another
         if (const char* dead = getenv("ONAIR_TEST_DEAD_REOPEN_MS"); dead && nowMs() - gLastEndMs.load() < atol(dead)) {
             note("DEAD_STREAMS", std::to_string(atoi(getenv("ONAIR_TEST_DEAD_STREAMS") ? getenv("ONAIR_TEST_DEAD_STREAMS") : "0") + 1));
             s->active = true;   // "started", and silent
