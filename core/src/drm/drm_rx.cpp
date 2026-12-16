@@ -1450,7 +1450,7 @@ struct DrmReceiver::Impl {
         kcbsService = adecShort = service;
         if (!kcbsWorker.send(root, f.data, f.lenB)) {
             audioStateNow = 1;
-            audioInfoText = "KCBS helper unavailable";
+            audioInfoText = netgate::active() ? netgate::kNoProgram : "KCBS helper unavailable";
         } else if (!audioStateNow) {
             audioStateNow = 1;
             audioInfoText = "KCBS: checking data packets";

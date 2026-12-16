@@ -12,7 +12,8 @@ Use a trusted local directory containing the files below. Set ONAIR_KCBS_DIR
 to its absolute path in the environment of the OnAir process before starting
 it. Leave it unset to keep the normal data-only behavior. To disable the
 helper, remove the variable and restart OnAir. This is a Windows-only
-experiment. The helper and its dependencies run with the user's privileges.
+experiment. Incognito mode blocks the helper even when configured.
+The helper and its dependencies run with the user's privileges.
 
 * Copy worker.py here. Put the absolute path of a Python 3.11+ interpreter
   with NumPy installed in python.txt (one line, UTF-8 without BOM, no quotes).

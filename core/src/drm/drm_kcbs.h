@@ -22,6 +22,7 @@ inline bool matches(const std::string& label, int stream, int bytes) {
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include "dect2/net/netgate.h"
 #include <windows.h>
 #include <filesystem>
 #include <fstream>
@@ -38,7 +39,7 @@ class Bridge {
         h = nullptr;
     }
     bool start(const std::filesystem::path& root) {
-        if (!root.is_absolute()) return false;
+        if (!root.is_absolute() || !netgate::programAllowed()) return false;
         std::ifstream config(root / L"python.txt");
         std::string line;
         if (!std::getline(config, line)) return false;

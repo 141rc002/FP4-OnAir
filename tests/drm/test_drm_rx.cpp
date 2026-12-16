@@ -138,6 +138,20 @@ int main() {
     CHECK(!matches("조선중앙제2라지오방송", 0, 727), "short logical frame");
     CHECK(!matches("조선중앙제X라지오방송", 0, 728), "unrelated label");
     CHECK(!matches("조선중앙제2라지오방송 FM", 0, 728), "label suffix");
+#ifdef _WIN32
+    {
+        const bool previous = dect2::netgate::active();
+        const auto refused = dect2::netgate::refusedPrograms();
+        dect2::netgate::set(true);
+        dect2::kcbs::Bridge bridge;
+        const uint8_t packet[728] = {};
+        const auto root = std::filesystem::current_path();
+        CHECK(!bridge.send(root, packet, sizeof(packet)) && !bridge.active(), "KCBS helper denied in incognito");
+        CHECK(!bridge.send(root, packet, sizeof(packet)), "KCBS stays disabled until reset");
+        CHECK(dect2::netgate::refusedPrograms() == refused + 1, "KCBS reports the denied launch once");
+        dect2::netgate::set(previous);
+    }
+#endif
     testRoundTrip();
     testModes();
     testRates();
