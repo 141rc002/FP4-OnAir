@@ -5,6 +5,7 @@
 // receiver in core/src/modebuilder runs it on a recording, on a test signal made from the same description, or live as a mode of the
 // mode list (group CUSTOM MODES, receiver 1). This file is the window, the custom modes' main tab and the live plumbing; the
 // receiver, generator and the JSON are in the library dect2_modebuilder.
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/thread_name.h"
 #include "../ui/typography.h"
 #include "../app.h"
@@ -205,6 +206,7 @@ struct State {
     ~State() { if (worker.joinable()) worker.join(); }
 };
 State S;
+const dect2::exitstop::AtExit gStop([] { if (S.worker.joinable()) S.worker.join(); });   // before the tables it works with are gone
 
 void setText(const std::string& t) { S.text = t; S.lastParsed.clear(); }
 

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // The airport search of the airband panel (see airport_ui.h).
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/incognito.h"
 #include "../ui/typography.h"
 #include "dect2/common/thread_name.h"
@@ -55,7 +56,7 @@ struct State {
     bool open = false;
 };
 State S;
-struct Joiner { ~Joiner() { if (S.th.joinable()) S.th.join(); } } gJoiner;   // a download running at exit is waited for (it gives up after seconds)
+const dect2::exitstop::AtExit gStop([] { if (S.th.joinable()) S.th.join(); });   // a download running at exit is waited for (it gives up after seconds)
 
 std::string dirPath() { return plat::dataDir() + "/airports"; }
 

@@ -8,6 +8,7 @@
 #include "../app.h"
 #include "i18n/i18n.h"
 #include "platform/platform.h"
+#include "dect2/common/exit_stop.h"
 #include "dect2/audio/voice_inversion.h"
 #include "ui/icons.h"
 #include <algorithm>
@@ -43,6 +44,7 @@ struct State {
     char msg[160] = "";
 };
 State S;
+const dect2::exitstop::AtExit gStop([] { S.sr.cancel = true; if (S.sr.th.joinable()) S.sr.th.join(); });   // before the tables it works with are gone
 
 std::string key(int fam, const char* f) { return "vi." + std::to_string(fam) + "." + f; }
 

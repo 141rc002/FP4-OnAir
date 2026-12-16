@@ -9,6 +9,7 @@
 #include "../state/receivers.h"
 #include "../ui/scale.h"
 #include "../ui/theme.h"
+#include "dect2/common/exit_stop.h"
 #include "dect2/badges/badges_client.h"
 #include "dect2/engine/updater.h"
 #include "dect2/pstore/market.h"
@@ -44,6 +45,7 @@ struct State {
     ~State() { cancel = true; if (th.joinable()) th.join(); }   // a sign-in wait ends within 0.1 s; an HTTP call within its timeout
 };
 State S;
+const dect2::exitstop::AtExit gStop([] { S.cancel = true; if (S.th.joinable()) S.th.join(); });
 bd::ToastQueue& toasts() { static bd::ToastQueue q(plat::dataDir() + "/badges-shown.txt"); return q; }
 
 int64_t nowSec() { return (int64_t)std::time(nullptr); }

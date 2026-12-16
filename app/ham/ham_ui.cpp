@@ -13,6 +13,7 @@
 #include "ham_ops_ui.h"
 #include "ham_station_ui.h"
 #include "../platform/platform.h"
+#include "dect2/common/exit_stop.h"
 #include "dect2/ham/ham.h"
 #include "dect2/ham/ham_upload.h"
 #include "dect2/audio/audioout.h"
@@ -125,7 +126,11 @@ struct HamUi {
     long long lastLogId = 0;
     ~HamUi() { tx.abort(); if (worker.joinable()) worker.join(); }
 };
-HamUi& H() { static HamUi h; return h; }
+HamUi& H() {
+    static HamUi h;
+    static const dect2::exitstop::AtExit stop([] { HamUi& u = H(); u.tx.abort(); if (u.worker.joinable()) u.worker.join(); });
+    return h;
+}
 
 struct HamMode { int num; const char* name; const char* subId; };
 const HamMode kHam[] = {{0, "FT8", "ft8"}, {1, "FT4", "ft4"}, {2, "FT2", "ft2"}, {6, "Q65", "q65"}, {7, "FST4", "fst4"}, {8, "MSK144", "msk144"},

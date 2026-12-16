@@ -5,6 +5,7 @@
 // lab tries demodulators, finds the baud rate, slices bits, tries the line codings, looks for a preamble / sync word and a CRC, and shows
 // which bytes are constant, counters, checksums or data. The result exports as a protocol description. The stages are in
 // core/src/protolab; this file is the window only. Nothing here decrypts anything.
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/incognito.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/common/diag.h"
@@ -58,6 +59,7 @@ struct State {
     ~State() { if (worker.joinable()) worker.join(); }
 };
 State S;
+const dect2::exitstop::AtExit gStop([] { if (S.worker.joinable()) S.worker.join(); });   // before the tables it works with are gone
 
 pl::Demod demodOf(int i) {
     static const pl::Demod d[] = {pl::Demod::Auto, pl::Demod::OOK, pl::Demod::FSK2, pl::Demod::FSK4, pl::Demod::PSK2, pl::Demod::PSK4, pl::Demod::FM};

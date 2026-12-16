@@ -6,6 +6,7 @@
 // stages (core/src/signallab) run on a worker thread; this file is the window: the stage results, the constellation, the bit viewer
 // (frames in a grid with a per-column heat map, field boundaries, interpretations, a diff of two frames), notes, and the exports
 // (the Mode Builder description of docs/SIGNAL-LAB.md, CSV, hex dump, the saved analysis). Nothing here decrypts anything.
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/incognito.h"
 #include "dect2/common/thread_name.h"
 #include "../app.h"
@@ -90,6 +91,7 @@ struct State {
     ~State() { if (worker.joinable()) worker.join(); }
 };
 State S;
+const dect2::exitstop::AtExit gStop([] { if (S.worker.joinable()) S.worker.join(); });   // before the tables it works with are gone
 
 const sl::Mod kMods[] = {sl::Mod::Unknown, sl::Mod::OOK, sl::Mod::ASK, sl::Mod::FSK, sl::Mod::MSK, sl::Mod::GMSK, sl::Mod::PSK, sl::Mod::QAM};
 

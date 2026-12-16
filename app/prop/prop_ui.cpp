@@ -8,6 +8,7 @@
 //          an elevation file you already have.
 // The model is core/include/dect2/prop/ (docs/propagation.md). The map, ranges and sweeps are computed on a worker thread.
 #include "prop_internal.h"
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/u8file.h"
 #include "dect2/geo/maidenhead.h"
 #include <algorithm>
@@ -19,7 +20,11 @@
 
 namespace propui {
 
-State& st() { static State s; return s; }
+State& st() {
+    static State s;
+    static const dect2::exitstop::AtExit stop([] { State& u = st(); u.cancel = true; if (u.th.joinable()) u.th.join(); if (u.dlTh.joinable()) u.dlTh.join(); });
+    return s;
+}
 pr::Scenario& cur() { State& S = st(); return S.sc[S.advanced && S.compare ? S.editing : 0]; }
 
 std::shared_ptr<const Result> snapshot() {

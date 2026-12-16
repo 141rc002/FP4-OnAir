@@ -8,6 +8,7 @@
 #include "antd_ui.h"
 #include "../ui/typography.h"
 #include "../gfx/colormap.h"
+#include "dect2/common/exit_stop.h"
 #include "dect2/common/u8file.h"
 #include <algorithm>
 #include <atomic>
@@ -98,6 +99,11 @@ struct State {
     ~State() { cancel = true; if (th.joinable()) th.join(); }
 };
 State S;
+const dect2::exitstop::AtExit gStop([] {   // before the tables it works with are gone
+    S.cancel = true; S.opt.stop = true;
+    if (S.th.joinable()) S.th.join();
+    if (S.opt.th.joinable()) S.opt.th.join();
+});
 
 double now() { return ImGui::GetTime(); }
 void touch(bool sweepToo = true) { S.dirty = true; if (sweepToo) S.sweepDirty = true; S.lastEdit = now(); if (S.busy) S.cancel = true; }
