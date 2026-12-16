@@ -185,6 +185,10 @@ struct PagerReceiver::Impl {
     double afcHz = 0, afcEst = 0, afcPhase = 0, afcLast = 0;
     cf32 afcPrev = cf32(0, 0);
     double afcPow = 0, afcPow2 = 0, afcDisc = 0; int afcN = 0;
+    // the smoothed frequency's extremes in this block and the one before: half way between them is the centre whatever the data (kAfcSmooth samples)
+    static constexpr int kAfcSmooth = 24;
+    double afcRun[kAfcSmooth] = {}, afcSum = 0, afcHi = -1e9, afcLo = 1e9, afcHiLast = -1e9, afcLoLast = 1e9;
+    int afcAt = 0;
     std::deque<double> afcBlocks;
     std::vector<cf32> afcBuf;
 
@@ -296,6 +300,7 @@ struct PagerReceiver::Impl {
         stages.clear();
         offPhase = 0;
         afcHz = afcEst = afcPhase = afcLast = 0; afcPrev = cf32(0, 0); afcPow = afcPow2 = afcDisc = 0; afcN = 0; afcBlocks.clear();
+        std::fill(std::begin(afcRun), std::end(afcRun), 0.0); afcSum = 0; afcAt = 0; afcHi = afcHiLast = -1e9; afcLo = afcLoLast = 1e9;
         if (r >= pagerTuning().minSampleRate - 1 || (r >= kMinWideRate - 1 && wideIn)) {
             const int d = pickDecimation(r);
             double rr = r;
@@ -687,13 +692,20 @@ struct PagerReceiver::Impl {
             afcPrev = y;
             afcPow += (double)std::norm(y);
             afcPow2 += (double)std::norm(y) * (double)std::norm(y);
-            if (z != cf32(0, 0)) afcDisc += std::atan2(z.imag(), z.real());
+            const double step1 = z != cf32(0, 0) ? std::atan2(z.imag(), z.real()) : 0.0;
+            afcDisc += step1;
+            afcSum += step1 - afcRun[afcAt];
+            afcRun[afcAt] = step1;
+            if (++afcAt == kAfcSmooth) afcAt = 0;
+            afcHi = std::max(afcHi, afcSum); afcLo = std::min(afcLo, afcSum);
             if (++afcN < 960) continue;
             const double p = afcPow / afcN, f = afcDisc / afcN * kMidRate / (2 * kPi);
             // a carrier: well above the noise floor, or (before a floor is known: a recording that starts in a transmission) an almost
             // constant envelope, which FM has and noise has not (power spread 1 for noise, near 0 for a strong carrier)
             const double spread = p > 0 ? afcPow2 / afcN / (p * p) - 1 : 1;
             afcPow = afcPow2 = afcDisc = 0; afcN = 0;
+            const double mid = 0.5 * (std::max(afcHi, afcHiLast) + std::min(afcLo, afcLoLast)) / kAfcSmooth * kMidRate / (2 * kPi);
+            afcHiLast = afcHi; afcLoLast = afcLo; afcHi = -1e9; afcLo = 1e9;
             afcBlocks.push_back(p);
             if (afcBlocks.size() > 300) afcBlocks.pop_front();
             bool carrier = spread < 0.15;
@@ -705,7 +717,9 @@ struct PagerReceiver::Impl {
             if (locked || !carrier) { afcLast = 0; continue; }
             // fast while far off (two blocks in a row agree), slowly once close; an error below 1 kHz is left to the searchers. FLEX's four-level
             // frames need the carrier inside the channel filter's flat part: at +-3 kHz the filter edge already distorts the outer tone (kAfcOn)
-            const bool farBy = std::fabs(f) > 1500 && std::fabs(afcLast) > 1500 && f * afcLast > 0;
+            // The mean follows the data as well: a block is five symbols at 512 baud, and the sync word's run of ones alone reads as kilohertz.
+            // So the centre between the two tones must be off too, or the correction jumps in the middle of the sync word.
+            const bool farBy = std::fabs(f) > 1500 && std::fabs(afcLast) > 1500 && f * afcLast > 0 && std::fabs(mid) > 1500 && mid * f > 0;
             afcEst = std::max(-30000.0, std::min(30000.0, afcEst + (farBy ? 0.7 : 0.05) * (afcHz + f - afcEst)));
             afcLast = f;
             if (std::fabs(afcEst) > kAfcOn) afcHz = afcEst; else if (std::fabs(afcEst) < kAfcOff) afcHz = 0;
