@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// Tools > TX studio: a bench for making and checking a transmit signal WITHOUT a radio. Pick a mode, edit its parameters and payload, see the signal
+// Advanced > Signal generators > TX studio: a bench for making and checking a transmit signal WITHOUT a radio. Pick a mode, edit its parameters and payload, see the signal
 // (spectrum, waterfall, constellation, time view), read the measurements (occupied bandwidth, PAPR, ACPR / mask), run the app's own decoder on it with
 // an optional noise / offset / fading impairment, and save it as an IQ file with a metadata file (or sweep a parameter into many files).
 // The signal comes from the same generators and output stage as the Transmit panel (makeTxGenerator), but nothing here opens a radio or transmits,
 // and none of the Arm / licence / band-plan code is touched. The engine is core/src/tx/tx_studio.cpp, the measurements core/src/tx/tx_measure.cpp.
 #include "../ui/view_switch.h"
+#include "../ui/window_groups.h"
 #include "tx_state.h"
 #include "../ui/typography.h"
 #include "../ui/icons.h"
@@ -639,8 +640,7 @@ void txStudioWindow(App& a) {
         if (const TxModeSpec* rm = rxMode(a)) chooseStudioMode(s, *rm);
         else if (!dect2::txModes().empty()) chooseStudioMode(s, dect2::txModes().front());
     }
-    firstWindowSize(1180 * gUi, 780 * gUi);
-    if (!ImGui::Begin(trw("TX studio"), &a.txStudioOpen)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::txStudioOpen)) { ImGui::End(); return; }
 
     // a finished job
     if (s.jobRunning && s.job.valid() && s.job.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {

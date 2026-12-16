@@ -3,9 +3,10 @@
 
 #include "station/station_loc.h"
 #include "ease/ease_ui.h"
-// View > Data feeds: send what the decoders find to other programs (tar1090 / readsb / VRS, OpenCPN, APRS-IS, acarshub).
+// Server > Data feeds: send what the decoders find to other programs (tar1090 / readsb / VRS, OpenCPN, APRS-IS, acarshub).
 // Every feed is off until the user turns it on; the network work is in core (feeds.cpp).
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "../webshare/webshare.h"
 #include "dect2/net/netradio.h"
 #include "dect2/net/felinet.h"
@@ -272,7 +273,7 @@ void sondeUploadRows(dect2::FeedConfig& c, bool& changed) {
         }
         ImGui::EndCombo();
     }
-    ImGui::TextDisabled("%s", tr("Privacy: the sites publish your station position and callsign. Set your location in View > Map first. Your passcode stays in your settings only. "
+    ImGui::TextDisabled("%s", tr("Privacy: the sites publish your station position and callsign. Set your location in Decode > Map first. Your passcode stays in your settings only. "
                                  "M10 and M20 sondes are not sent (no agreed APRS name for them)."));
     ImGui::PopID();
 }
@@ -670,10 +671,7 @@ void feedsWindow(App& a) {
         if (env && !done) { done = true; feedsOpenTab(a, atoi(env)); }
     }
     if (!a.feedsOpen) return;
-    const ImVec2 vp = ImGui::GetMainViewport()->WorkSize;
-    ImGui::SetNextWindowSize(ImVec2(std::min(740 * gUi, vp.x * 0.92f), std::min(600 * gUi, vp.y * 0.9f)), ImGuiCond_Appearing);
-    ImGui::SetNextWindowSizeConstraints(ImVec2(280 * gUi, 240 * gUi), ImVec2(FLT_MAX, FLT_MAX));
-    if (!ImGui::Begin(trw("Data feeds"), &a.feedsOpen, ImGuiWindowFlags_NoCollapse)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::feedsOpen)) { ImGui::End(); return; }
     dect2::FeedConfig& c = a.feeds;
     bool changed = false;
     const bool narrow = ImGui::GetContentRegionAvail().x < 540 * gUi;

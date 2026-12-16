@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// The sweep scanner (View > Sweep scanner): a fast wideband sweep of a frequency range with a noise-floor measurement, a trace with the floor
+// The band survey (the Survey tab of the Scan view): a fast wideband sweep of a frequency range with a noise-floor measurement, a trace with the floor
 // and the detection threshold, a waterfall of the sweeps, and a log of the signals found. Click a signal to tune it. The sweep itself is in
 // core/src/sweep (docs/scanner.md); this file is the window and the worker thread.
 #include "../d40/d40_ui.h"
@@ -21,6 +21,7 @@ namespace {
 using namespace dect2::sweep;
 
 struct State {
+    int shown = -1000;   // the frame the tab was last drawn in
     // settings
     float fromMHz = 87.5f, toMHz = 108.f, binKHz = 25.f, dwellMs = 10.f, settleMs = 3.f, floorPct = 50.f, thrDb = 8.f, everySec = 0.f, gainDb = 30.f;
     bool autoSettle = true;
@@ -250,9 +251,10 @@ void surveyPanel(App& a) {
     }
 }
 
-void windowPanel(App& a) {
-    firstWindowSize(900 * gUi, 760 * gUi);
-    if (!ImGui::Begin(trw("Sweep scanner"), &a.sweepOpen)) { ImGui::End(); return; }
+} // namespace
+
+void surveyTab(App& a) {
+    S.shown = ImGui::GetFrameCount();
     const bool run = S.running.load();
     if (S.th.joinable() && !run) S.th.join();
     ImGui::BeginDisabled(run);
@@ -382,11 +384,8 @@ void windowPanel(App& a) {
         }
         ImGui::EndTable();
     }
-    ImGui::End();
 }
-} // namespace
 
-void sweepWindow(App& a) {
-    if (a.sweepOpen) windowPanel(a);
-    else if (S.running.load()) stopSweep();   // closing the window gives the radio back
+void sweepFrame(App&) {
+    if (S.running.load() && ImGui::GetFrameCount() > S.shown + 1) stopSweep();   // leaving the tab gives the radio back
 }

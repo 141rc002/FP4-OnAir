@@ -220,7 +220,7 @@ void repeaterPicker(App& a, const char* mode) {
         ImGui::BeginDisabled(busy || !have || !gKey[0]);
         if (ImGui::SmallButton(busy ? tr("Downloading...") : tr("Download from Open Repeater"))) { orStart(la, lo, gKey); }
         ImGui::EndDisabled();
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("Downloads the repeaters within 300 km of your position from openrepeater.org (CC0 data) with your own API key (free account, 30 requests a day), and keeps a copy on this computer. Needs your position (View > Map) and the key below."));
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("Downloads the repeaters within 300 km of your position from openrepeater.org (CC0 data) with your own API key (free account, 30 requests a day), and keeps a copy on this computer. Needs your position (Decode > Map) and the key below."));
         ImGui::SetNextItemWidth(260 * gUi);
         if (ImGui::InputTextWithHint("##orkey", tr("Open Repeater API key"), gKey, sizeof gKey, ImGuiInputTextFlags_Password)) writeAll(orKeyPath(), gKey);
         ImGui::TextDisabled("%s", tr("Repeater data: Open Repeater (openrepeater.org), CC0. Your key and the list stay on this computer; nothing is bundled."));
@@ -231,7 +231,7 @@ void repeaterPicker(App& a, const char* mode) {
         ImGui::TextDisabled("%s", tr("OnAir SDR ships no repeater list. Download one from Open Repeater with your own free API key, or export a CSV from a repeater directory you use (columns for the output frequency and the position) and import it here. It stays on this computer."));
         ImGui::PopTextWrapPos();
     } else if (!receiverLocationSet()) {
-        ImGui::TextDisabled("%s", tr("Set your position (View > Map) to see the ones near you."));
+        ImGui::TextDisabled("%s", tr("Set your position (Decode > Map) to see the ones near you."));
     } else {
         double la, lo; receiverLocation(la, lo);
         const auto nearRep = dect2::ease::nearestRepeaters(gRep.rows, mode, la, lo);

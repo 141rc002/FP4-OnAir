@@ -6,7 +6,7 @@ uploader and three things on the radiosonde map.
 
 ## 1. SondeHub uploader
 
-View > Data feeds > Radiosonde upload has a fixed first entry, **SondeHub (tracker.sondehub.org)**. It is off by default, like the
+Server > Data feeds > Radiosonde upload has a fixed first entry, **SondeHub (tracker.sondehub.org)**. It is off by default, like the
 APRS-IS targets. Its fields are the uploader callsign, an optional antenna text, "Send my station position", "Chase car", and, under
 Advanced, the upload interval, an optional contact e-mail and the server. It has the same status line as the APRS-IS targets: frames
 uploaded, station uploads, dropped, retries, the last error in red and the last upload line. Below that are the frames that were held
@@ -116,8 +116,8 @@ view, but OnAir had no list of real launch sites, so every site started as "Site
 ### b. My station and the chase car
 
 The map draws the receiver as a small house labelled with the callsign: the SondeHub uploader callsign, or else the APRS-IS one. The
-position is the location set in View > Map. The "me / prediction" button on the map sets the position source:
-- Location set in View > Map (default),
+position is the location set in Decode > Map. The "me / prediction" button on the map sets the position source:
+- Location set in Decode > Map (default),
 - GPS (NMEA): a serial GPS (raw 9600 baud on macOS and Linux; Windows `\\.\COM3`) or an NMEA log file, read through the RFI
   mapper's GGA/RMC parser. GGA also gives the altitude,
 - gpsd: TCP, port 2947 by default, `?WATCH={"enable":true,"json":true}`, TPV reports (mode 2/3, `altMSL`).

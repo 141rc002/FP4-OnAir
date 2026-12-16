@@ -25,7 +25,7 @@ The cipher code is validated against public known-answer vectors (RC4, DES) and,
 
 ## The Keys window
 
-Open **Tools > Voice keys** (or press **Add key...** next to "encrypted: add your key" in a voice panel). The first time, a notice asks you to confirm you only use channels you are authorised to listen to; nothing works before that. The window shows *keys locked / unlocked*, asks for the passphrase when the passphrase fallback is in use, shows keys masked (press Reveal to see one), imports from CSV with a preview, exports (plain CSV with a warning, or locked with a passphrase) and has a Clear all button with confirmation. Use it to add, edit, delete, enable/disable, import and export keys. Each key has:
+Open **Decode > Voice keys** (or press **Add key...** next to "encrypted: add your key" in a voice panel). The first time, a notice asks you to confirm you only use channels you are authorised to listen to; nothing works before that. The window shows *keys locked / unlocked*, asks for the passphrase when the passphrase fallback is in use, shows keys masked (press Reveal to see one), imports from CSV with a preview, exports (plain CSV with a warning, or locked with a passphrase) and has a Clear all button with confirmation. Use it to add, edit, delete, enable/disable, import and export keys. Each key has:
 
 - a **name** (shown in the status line, e.g. *decrypted with key "club net"*),
 - a **protocol** (DMR / P25 / NXDN / dPMR, or *any*),

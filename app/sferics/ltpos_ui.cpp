@@ -332,7 +332,7 @@ void decoder(App& a, bool&) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The same key on every station: packets are signed with it and anything else is dropped. Nothing is sent anywhere but to the server you name."));
         ImGui::SetNextItemWidth(std::min(190 * gUi, ImGui::GetContentRegionAvail().x));
         ch |= ImGui::InputTextWithHint("##ltname", tr("station name"), S.name, sizeof S.name);
-        if (!receiverLocationSet()) { ImGui::PushTextWrapPos(0); ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.35f, 1), "%s", tr("Set this station's position in View > Map: nothing is sent without it.")); ImGui::PopTextWrapPos(); }
+        if (!receiverLocationSet()) { ImGui::PushTextWrapPos(0); ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.35f, 1), "%s", tr("Set this station's position in Decode > Map: nothing is sent without it.")); ImGui::PopTextWrapPos(); }
     }
     ImGui::TextDisabled("%s", tr("THRESHOLD")); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(std::min(100 * gUi, ImGui::GetContentRegionAvail().x));

@@ -1051,7 +1051,7 @@ void mapSendServerMenu(App& a) {
     ImGui::Separator();
     webshare::drawItems(a, true);
     ImGui::Separator();
-    serverToolItems(a);   // the Feeds and network submenu (4.9: moved here from the Tools menu)
+    serverToolItems(a);   // Data feeds, EchoLink, LAN swarm
     ImGui::EndMenu();
     mapPopups(a);
     webshare::drawPopups(a);
@@ -1169,7 +1169,7 @@ void mapSendTick(App& a) {
     std::vector<Track> tracks;
     std::unordered_set<std::string> seen;
     for (App* r : receiversAll()) if (r) collectFrom(*r, tracks, seen);
-    {   // the direction finder's bearing, only when the user chose to share it (View > Direction finder > Sharing)
+    {   // the direction finder's bearing, only when the user chose to share it (Analyse > Direction finder > Sharing)
         DfMapLine dl;
         if (dfMapLine(s, dl) && tracks.size() < kMaxTracks) {
             Track t; t.kind = "doa"; t.src = "df"; t.id = "df"; t.label = "DF"; t.lat = dl.lat; t.lon = dl.lon; t.age = dl.ageSec;

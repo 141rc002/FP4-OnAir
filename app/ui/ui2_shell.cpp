@@ -5,6 +5,7 @@
 // mode list and side bar, the status line and the log console).
 // Split from ui2.cpp; the shared declarations are in ui2_internal.h.
 #include "dect2/common/incognito.h"
+#include "window_groups.h"
 #include "view_switch.h"
 #include "streamer.h"
 #include "transcribe/transcribe_app.h"
@@ -310,66 +311,6 @@ void sideDisplayBody(App& a) {
 
 bool sideDecoderShown(const App& a) { return a.family == 0 || a.family == 3 || captureRowShown(a) || ((modeUi(a.family) && modeUi(a.family)->decoder) || *dect2::bbf::keyForFamily(a.family)); }
 
-void sideToolsBody(App& a) {
-    auto tool = [&](const char* label, bool& on, const char* tipText) {
-        if (ImGui::Checkbox(tr(label), &on)) savePrefs(a);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(tipText));
-    };
-    tool("Passes", a.passesOpen, "Satellite passes and automatic tuning");
-    tool("Scheduler...", a.schedulerOpen, "Timed jobs and satellite passes: tune, record, then put everything back");
-    tool("Recordings...", a.recmgrOpen, "Every recording in one list: search, play, trim, convert, tag, delete with undo");
-    tool("Direction finder", a.dfOpen, N_("Bearing and position of a transmitter from an antenna array such as the KrakenSDR"));
-    tool("Interference hunter", a.rfiOpen, N_("Watch a band for new interference, tell what kind it is, and walk to find it with a loud / quiet meter"));
-    tool("Passive radar", a.passiveRadarOpen, N_("Aircraft from the echoes of a broadcast transmitter, with two coherent channels"));
-    tool("Images", a.galleryOpen, "The pictures the receivers have decoded");
-    tool("Data feeds...", a.feedsOpen, "Send decoded data to other programs and services");
-    tool("EchoLink...", a.echolinkOpen, N_("Talk to EchoLink stations, links, repeaters and conferences over the Internet"));
-    tool("Wireshark...", a.wiresharkOpen, N_("Packets of a mode in Wireshark: capture interface, pcapng files and GSMTAP"));
-    tool("LAN swarm...", a.swarmOpen, "See and cooperate with other OnAir SDR programs on this network (opt-in)");
-    tool("Messages...", a.msgdbOpen, N_("Every decoded message in one searchable database, with filters and export"));
-    tool("Protocol lab...", a.protolabOpen, N_("Work out an unknown digital signal: modulation, baud rate, sync word, CRC and fields, with an export"));
-    tool("nRF24 / ESP32 radio...", a.esp32Open, N_("An ESP32 board (with an nRF24L01+ module) on USB: receive nRF24 packets, Bluetooth LE and WiFi networks; transmit behind the Arm switch"));
-    tool("Signal Lab...", a.signallabOpen, N_("Blind analysis of an unknown digital signal from the spectrum or a recording, stage by stage with confidences, a bit viewer and a Mode Builder export"));
-    tool("Mode Builder...", a.modeBuilderOpen, N_("Build a decoder without code: describe the modulation, sync word, frame, FEC, CRC and fields, test it on a recording, add it to the mode list"));
-    tool("TX studio...", a.txStudioOpen, N_("Make a transmit signal as a file: spectrum, waterfall, measurements and a decoder check. No radio, nothing is transmitted"));
-    tool("Digital video generator...", a.videoGenOpen, N_("Encode a camera, a still picture or a video file with an overlay into an MPEG transport stream: a .ts file or a UDP / RTP stream (port 5000)"));
-    tool("Integrations...", a.integrationsOpen, N_("Send decoded events (aircraft, ships, APRS, pagers, sondes ...) to an MQTT broker, Home Assistant, a webhook or a JSON-lines file. Off until you set it up"));
-    tool("Conversations...", a.ssbConvOpen, N_("Finds SSB voice on the span and organises it into conversations you can just listen to: auto-listen, record, timeline"));
-    tool("Watchlists...", a.watchlistOpen, N_("Alerts when listed aircraft, ships, call signs, frequencies or words are heard: notification, sound, ntfy, Telegram or webhook"));
-    tool("Automations...", a.automationOpen, N_("Rules and scripts: when something is decoded, notify, record, tune or call a webhook"));
-    tool("Plugins...", a.pluginsOpen, N_("Add decoders and actions without rebuilding OnAir SDR: install, enable and set up plugins"));
-    tool("Memory...", a.memoryOpen, "The frequencies you keep, with mode and settings (Ctrl+M)");
-    tool("Datasets...", a.datasetsOpen, N_("Reference data (frequency lists, airports, band plans): source, licence, your own files over the bundled ones, opt-in updates"));
-    tool("Data packs...", a.packsOpen, N_("Download map tiles, satellite elements and airports once, to work without internet"));
-    tool("Frequencies...", a.freqOpen, "Known frequencies of every mode (Ctrl+Shift+F)");
-    tool("Transmit...", txViewFlag(), N_("Send this mode's own signal through a radio that can transmit. Off until you start it; needs a licence or permission."));
-    tool("Map", a.mapOpen, "A world map: find a position by coordinates or Maidenhead locator, distance and bearing from your location");
-    tool("Propagation...", a.propOpen, "Where a transmitter can be received: Simple (a preset, power, a plain answer and a coverage map) or Advanced (link budget, receiver and SDR, sweeps, compare, terrain from your own elevation file)");
-    tool("Antenna designer...", a.antdOpen, N_("Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators"));
-    tool("Antenna rotator...", a.rotatorOpen, "Connect a GS-232-compatible rotator (serial or TCP), set azimuth and elevation");
-    tool("Sweep scanner", a.sweepOpen, N_("Fast wideband sweep with a noise-floor measurement, signal log and waterfall"));
-    tool("Search everything heard", a.heardOpen, N_("One box for a call sign, ICAO address, MMSI or frequency, across the history of every mode"));
-    tool("My station", a.stationOpen, N_("Your radios and antennas, entered once: modes pick the right ones and the mode list shows what can be received"));
-    ImGui::Separator();
-    themeChoice(a, false);
-    accentMenu();
-    typographyChoice(false, &a);
-    dataFolderChoice();
-    timeDisplayChoice(false);
-    int pct = (int)std::lround(a.uiTextScale * 100);
-    ImGui::SetNextItemWidth(-1);
-    if (ImGui::SliderInt("##sidetxt", &pct, 80, 200, tr("Text size %d%%"))) a.uiTextScale = std::max(0.8f, std::min(2.f, pct / 100.f));
-    if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
-    if (ImGui::Checkbox(tr("Touch interface"), &a.touchUi)) { a.touchNarrow = false; savePrefs(a); }   // big targets, a bottom dock, full-screen pickers (ui/touch.h)
-    if (ImGui::IsItemHovered()) wrapTooltip(280 * gUi, tr("For tablets and touch screens: big buttons, an on-screen keypad for the frequency, a full-screen mode picker."));
-    {   // 5.2: a narrow window gets the touch interface on its own (main.cpp)
-        bool narrowAuto = plat::prefs().getB("touchNarrowAuto", true);
-        if (ImGui::Checkbox(tr("Touch layout in a narrow window"), &narrowAuto)) plat::prefs().setB("touchNarrowAuto", narrowAuto);
-        if (ImGui::IsItemHovered()) wrapTooltip(280 * gUi, tr("When the window is made narrow (a phone, or a window beside another), it shows the touch layout, and the desktop layout again when it is wide."));
-    }
-    uiprev::item(a, uiprev::Opt::Touch, a.touchUi ? 0 : 1);
-}
-
 void sideLogBody(App& a) {
     if (ImGui::Checkbox(tr("Verbose"), &a.verboseLog)) savePrefs(a);   // 3.5: the same switch as View > Verbose logging
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Adds USB transfer counts, bytes per second, stall restarts and frame times to the log."));
@@ -420,12 +361,6 @@ void sidebar(App& a) {
         ImGui::Indent(6 * gUi);
         toolbarParts(a, TbDecoder, true);
         ImGui::Unindent(6 * gUi);
-    }
-    if (section(N_("Tools"), false)) {   // what used to be only in the View menu; folded until it is wanted
-        ImGui::Indent(6 * gUi);
-        sideToolsBody(a);
-        ImGui::Unindent(6 * gUi);
-        ImGui::Spacing();
     }
     if (section(N_("Log"))) {
         sideLogBody(a);
@@ -615,92 +550,71 @@ void statusLine(App& a) {
 
 const char* kVariantNames[8] = {N_("Sidebar"), N_("Scope"), N_("Tiles"), N_("Faceplate"), N_("Scope: Cinema"), N_("Scope: Meters"), N_("Scope: Dock"), N_("Panel")};
 
-// one Tools menu item (the label, tooltip, shortcut text and checked state it always had)
+// one item of the Receive ... Advanced menus
 static void toolMenuItem(App& a, const menugroups::ToolItem& it) {
     using T = menugroups::Tool;
     const char* lab = tr(it.label);
     auto tip = [](const char* t) { if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", t); };   // t is already tr()-ed at the call
+    auto group = [&](WinGroup g, const char* key = nullptr) { const bool on = windowGroupOpen(a, g); if (ImGui::MenuItem(lab, key, on)) windowGroupShow(a, g, !on); };
     switch (it.id) {
-        case T::Transcripts: if (ImGui::MenuItem(lab, nullptr, tx::windowOpen())) tx::windowOpen() = !tx::windowOpen();
-            tip(tr("What is said on the airband and other voice channels, as text: live captions, search, export. Off until you turn it on.")); break;
+        case T::Frequencies: group(WinGroup::Frequencies, inputmap::shortcut(inputmap::Action::FreqDbWin).c_str());
+            tip(tr("The frequencies you keep, the known frequencies of every mode, and the satellite transmitters")); break;
+        case T::Memory: memoryMenu(a, false); break;   // the quick list of the memories, and Store current
+        case T::SharedChannels: if (ImGui::MenuItem(lab, nullptr, false, sharedChannelsAvailable(a))) openSharedChannels(a); break;   // the crowd-sourced OnAir-channels data
         case T::Passes: ImGui::MenuItem(lab, nullptr, &a.passesOpen); break;
-        case T::Scheduler: ImGui::MenuItem(lab, nullptr, &a.schedulerOpen);
-            tip(tr("Timed jobs and satellite passes: tune the radio, record audio, IQ or the log, then put everything back")); break;
-        case T::Recordings: ImGui::MenuItem(lab, nullptr, &a.recmgrOpen);
-            tip(tr("Every recording in one list: search, play, trim, convert, tag, delete with undo, and a size budget per folder")); break;
-        case T::SatNogs: ImGui::MenuItem(lab, nullptr, &a.satnogsOpen); break;
-        case T::Df: ImGui::MenuItem(lab, nullptr, &a.dfOpen); break;
-        case T::Rfi: ImGui::MenuItem(lab, nullptr, &a.rfiOpen); break;
-        case T::PassiveRadar: ImGui::MenuItem(lab, nullptr, &a.passiveRadarOpen); break;
-        case T::Images: ImGui::MenuItem(lab, nullptr, &a.galleryOpen); break;
-        case T::Feeds: ImGui::MenuItem(lab, nullptr, &a.feedsOpen); break;
-        case T::EchoLink: ImGui::MenuItem(lab, nullptr, &a.echolinkOpen); break;
-        case T::Wireshark: ImGui::MenuItem(lab, nullptr, &a.wiresharkOpen); break;
-        case T::Swarm: ImGui::MenuItem(lab, nullptr, &a.swarmOpen); break;
-        case T::Messages: ImGui::MenuItem(lab, nullptr, &a.msgdbOpen); break;
-        case T::ProtoLab: ImGui::MenuItem(lab, nullptr, &a.protolabOpen); break;
-        case T::Esp32: ImGui::MenuItem(lab, nullptr, &a.esp32Open); break;
-        case T::SignalLab: ImGui::MenuItem(lab, nullptr, &a.signallabOpen);
-            tip(tr("Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording")); break;
-        case T::ModeBuilder: ImGui::MenuItem(lab, nullptr, &a.modeBuilderOpen); break;
-        case T::TxStudio: ImGui::MenuItem(lab, nullptr, &a.txStudioOpen);
-            tip(tr("Make a transmit signal as a file, with spectrum, waterfall, measurements and a decoder check. No radio, nothing is transmitted.")); break;
-        case T::VideoGen: if (ImGui::MenuItem(lab, nullptr, &a.videoGenOpen)) savePrefs(a);
-            tip(tr("Encode a camera, a still picture or a video file with an overlay into an MPEG transport stream: a .ts file or a UDP / RTP stream (port 5000)")); break;
-        case T::Integrations: ImGui::MenuItem(lab, nullptr, &a.integrationsOpen); break;
-        case T::Conversations: ImGui::MenuItem(lab, nullptr, &a.ssbConvOpen); break;
-        case T::Watchlists: ImGui::MenuItem(lab, nullptr, &a.watchlistOpen); break;
-        case T::Automations: ImGui::MenuItem(lab, nullptr, &a.automationOpen); break;
-        case T::RecordOnDecode: ImGui::MenuItem(lab, nullptr, &a.triggerOpen); break;
-        case T::Plugins: ImGui::MenuItem(lab, nullptr, &a.pluginsOpen); break;
-        case T::PluginStore: if (ImGui::MenuItem(lab)) pluginStoreOpen(a);   // the plugin window on its Store tab (the marketplace)
-            tip(tr("Browse, install and update plugins from the signed plugin registry. Nothing is fetched until you ask.")); break;
-        case T::Backup: ImGui::MenuItem(lab, nullptr, &a.backupOpen); break;
-        case T::Memory: ImGui::MenuItem(lab, inputmap::shortcut(inputmap::Action::MemoryWin).c_str(), &a.memoryOpen); break;
-        case T::Datasets: ImGui::MenuItem(lab, nullptr, &a.datasetsOpen); break;
-        case T::Packs: ImGui::MenuItem(lab, nullptr, &a.packsOpen); break;
-        case T::Frequencies: ImGui::MenuItem(lab, inputmap::shortcut(inputmap::Action::FreqDbWin).c_str(), &a.freqOpen); break;
-        case T::FreqTab: if (ImGui::MenuItem(lab, nullptr, a.freqTab)) freqdbTabToggle(a); break;
-        case T::Transmit: ImGui::MenuItem(lab, nullptr, &txViewFlag()); break;
+        case T::Trunking: ImGui::MenuItem(lab, nullptr, &a.trunkPoolOpen); break;
         case T::Map: ImGui::MenuItem(lab, nullptr, &a.mapOpen);
             tip(tr("A world map: find a position by coordinates or Maidenhead locator, distance and bearing from your location")); break;
-        case T::Sweep: ImGui::MenuItem(lab, nullptr, &a.sweepOpen); break;
-        case T::Heard: ImGui::MenuItem(lab, nullptr, &a.heardOpen); break;
-        case T::MyStation: ImGui::MenuItem(lab, nullptr, &a.stationOpen); break;
-        case T::WideAll: ImGui::MenuItem(lab, nullptr, &a.wideAllOpen); break;
-        case T::Trunking: ImGui::MenuItem(lab, nullptr, &a.trunkPoolOpen); break;
+        case T::Messages: group(WinGroup::History);
+            tip(tr("Every decoded message, and one search for a call sign, ICAO address, MMSI or frequency")); break;
+        case T::Transcripts: if (ImGui::MenuItem(lab, nullptr, tx::windowOpen())) tx::windowOpen() = !tx::windowOpen();
+            tip(tr("What is said on the airband and other voice channels, as text: live captions, search, export. Off until you turn it on.")); break;
+        case T::InView: group(WinGroup::InView);
+            tip(tr("Every signal of the capture found and decoded at once, and SSB voice organised into conversations")); break;
+        case T::Recordings: group(WinGroup::Recordings);
+            tip(tr("Every recording in one list, the timed jobs that make them, and the decoded pictures")); break;
+        case T::Alerts: group(WinGroup::Alerts);
+            tip(tr("Watchlists, rules and scripts, recording when a decode matches, and what a scan hit does")); break;
+        case T::VoiceKeys: ImGui::MenuItem(lab, nullptr, &a.voiceKeysOpen);
+            tip(tr("Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.")); break;
+        case T::Data: group(WinGroup::Data);
+            tip(tr("Reference data, maps and airports to use without internet, and a backup of everything you set up")); break;
+        case T::SignalLab: group(WinGroup::SignalLab);
+            tip(tr("Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording")); break;
+        case T::ModeBuilder: ImGui::MenuItem(lab, nullptr, &a.modeBuilderOpen); break;
+        case T::Df: ImGui::MenuItem(lab, nullptr, &a.dfOpen); break;
+        case T::PassiveRadar: ImGui::MenuItem(lab, nullptr, &a.passiveRadarOpen); break;
+        case T::Rfi: ImGui::MenuItem(lab, nullptr, &a.rfiOpen); break;
         case T::Propagation: ImGui::MenuItem(lab, nullptr, &a.propOpen);
             tip(tr("Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.")); break;
         case T::AntDesigner: ImGui::MenuItem(lab, nullptr, &a.antdOpen);
             tip(tr("Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators")); break;
         case T::Rotator: ImGui::MenuItem(lab, nullptr, &a.rotatorOpen); break;
-        case T::VoiceKeys: ImGui::MenuItem(lab, nullptr, &a.voiceKeysOpen);
-            tip(tr("Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.")); break;
-        case T::SharedChannels: if (ImGui::MenuItem(lab, nullptr, false, sharedChannelsAvailable(a))) openSharedChannels(a); break;   // the crowd-sourced OnAir-channels data
         case T::Calibrate: if (ImGui::MenuItem(lab)) calibrateFrequencyOpen(a);
             tip(tr("Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see")); break;
+        case T::Feeds: group(WinGroup::Sharing);
+            tip(tr("Send what is decoded to websites and other programs, MQTT, a webhook or Wireshark")); break;
+        case T::EchoLink: ImGui::MenuItem(lab, nullptr, &a.echolinkOpen); break;
+        case T::Swarm: ImGui::MenuItem(lab, nullptr, &a.swarmOpen); break;
+        case T::Transmit: ImGui::MenuItem(lab, nullptr, &txViewFlag()); break;
+        case T::Generators: group(WinGroup::Generators);
+            tip(tr("Make a transmit signal as a file, or an MPEG transport stream from a camera, picture or video. No radio, nothing is transmitted.")); break;
+        case T::Esp32: ImGui::MenuItem(lab, nullptr, &a.esp32Open); break;
+        case T::Plugins: ImGui::MenuItem(lab, nullptr, &a.pluginsOpen); break;
+        case T::Count: break;
     }
 }
 
-// The Receive, Decode, Analyse and Advanced menus (app/ui/menu_groups.h holds the table; docs/MENUS-4.9.md). The Server menu's feed items are
-// drawn by mapSendServerMenu() through toolsOfMenu() (map_send.cpp).
-static void toolsOfMenu(App& a, menugroups::Menu m, bool memorySubmenu) {
+// The Receive, Decode, Analyse and Advanced menus (app/ui/menu_groups.h holds the table; docs/MENUS-5.3.md). The Server menu's items are drawn by
+// mapSendServerMenu() through serverToolItems() (map_send.cpp).
+static void toolsOfMenu(App& a, menugroups::Menu m) {
     int n = 0;
     const menugroups::ToolItem* items = menugroups::toolItems(n);
-    for (int i = 0; i < n; i++) if (items[i].menu == m && items[i].sub == menugroups::kTopLevel) {
-        if (items[i].id == menugroups::Tool::Memory && memorySubmenu) memoryMenu(a, false);   // the Memory submenu: panel, store, show as a tab, the quick list
-        else toolMenuItem(a, items[i]);
-    }
-    for (int s = 0; s < menugroups::kNumSubMenus; s++) {
-        if (menugroups::subMenu(s).menu != m) continue;
-        if (!ImGui::BeginMenu(tr(menugroups::subMenu(s).title))) continue;
-        for (int i = 0; i < n; i++) if (items[i].menu == m && items[i].sub == s) toolMenuItem(a, items[i]);
-        ImGui::EndMenu();
-    }
+    for (int i = 0; i < n; i++) if (items[i].menu == m) toolMenuItem(a, items[i]);
 }
 static void toolMenu(App& a, menugroups::Menu m, menugroups::TopMenu accel) {
     menuAccelOpen((int)accel, tr(menugroups::menuTitle(m)));
-    if (ImGui::BeginMenu(tr(menugroups::menuTitle(m)))) { toolsOfMenu(a, m, true); ImGui::EndMenu(); }
+    if (ImGui::BeginMenu(tr(menugroups::menuTitle(m)))) { toolsOfMenu(a, m); ImGui::EndMenu(); }
 }
 
 // the View menu: interface variants, text size, light / high contrast, language, accent, the classic interface
@@ -710,7 +624,7 @@ static void viewMenu(App& a) {
     gViewMenuCentre = ImVec2(ImGui::GetCursorScreenPos().x + ImGui::CalcTextSize(tr("View")).x * 0.5f + 6 * gUi, ImGui::GetCursorScreenPos().y + ImGui::GetFrameHeight() * 0.5f);
     menuAccelOpen((int)menugroups::TopMenu::View, tr("View"));
     if (ImGui::BeginMenu(tr("View"))) {
-        // 4.0: a short top level of submenus (docs/MENUS-4.0.md). hover previews (app/ui/ui_preview.h) follow the items of Layout, Theme and Text.
+        // 4.0: a short top level of submenus (docs/MENUS-5.3.md). hover previews (app/ui/ui_preview.h) follow the items of Layout, Theme and Text.
         if (ImGui::BeginMenu(tr("Layout"))) {
             ImGui::TextDisabled("%s", tr("Screen arrangement"));
             for (int v = 0; v < 8; v++) {
@@ -1029,7 +943,6 @@ static void simpleMenuBar(App& a) {
         toolById(a, T::Messages);
         toolById(a, T::Transcripts);
         toolById(a, T::Map);
-        toolById(a, T::Heard);
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu(tr("Record"))) {
@@ -1037,8 +950,7 @@ static void simpleMenuBar(App& a) {
         if (ImGui::MenuItem(tr("Record the radio signal (IQ)"))) toggleIqRecording(a);
         noSaveEnd();
         toolById(a, T::Recordings);
-        toolById(a, T::Scheduler);
-        toolById(a, T::Backup);
+        toolById(a, T::Data);
         ImGui::EndMenu();
     }
     if (ImGui::MenuItem(tr("Settings"), inputmap::shortcut(inputmap::Action::OpenSettings).c_str())) settingsOpen() = !settingsOpen();
@@ -1265,7 +1177,7 @@ void displayControls(App& a, bool wide) {
 
 }  // namespace ui2
 
-void serverToolItems(App& a) { ui2::toolsOfMenu(a, menugroups::Menu::Server, false); }   // the feeds submenu of the Server menu (map_send.cpp)
+void serverToolItems(App& a) { ui2::toolsOfMenu(a, menugroups::Menu::Server); }   // the tools at the end of the Server menu (map_send.cpp)
 
 void menuAccelOpen(int menu, const char* popupId) {   // #596: the popup id is the same string BeginMenu gets, in the same ID stack
     if (menu <= 0 || (int)ui2::gAltMenu != menu) return;

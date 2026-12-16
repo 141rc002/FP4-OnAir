@@ -283,10 +283,10 @@ void sensorsView(App& a) {
                 ImGui::RadioButton(tr("above"), &S.alertAbove, 1); ImGui::SameLine(); ImGui::RadioButton(tr("below"), &S.alertAbove, 0); ImGui::SameLine();
                 ImGui::SetNextItemWidth(90 * gUi);
                 ImGui::InputDouble("##sensalv", &S.alertValue, 0, 0, "%.2f");
-                ImGui::TextDisabled("%s", tr("A notification and a sound, at most every 30 minutes while it holds. Edit or switch it off in View > Automations."));
+                ImGui::TextDisabled("%s", tr("A notification and a sound, at most every 30 minutes while it holds. Edit or switch it off in Decode > Alerts > Automations."));
                 if (ImGui::Button(tr("Add the alert##sensal"))) {
                     std::string err;
-                    if (automationAddRule(dect2::sensorAlertRule(ad->key, label, S.alertField, S.alertAbove != 0, S.alertValue), err)) { S.note = tr("Alert added (View > Automations)."); ImGui::CloseCurrentPopup(); }
+                    if (automationAddRule(dect2::sensorAlertRule(ad->key, label, S.alertField, S.alertAbove != 0, S.alertValue), err)) { S.note = tr("Alert added (Decode > Alerts > Automations)."); ImGui::CloseCurrentPopup(); }
                     else S.alertNote = err;
                 }
                 if (!S.alertNote.empty()) ImGui::TextColored(ImVec4(0.95f, 0.5f, 0.4f, 1), "%s", S.alertNote.c_str());

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// "Everything in view" window (View > Everything in view; the one button of the Simple views): ONE wide capture, every signal in it found, identified and
+// "Everything in view" window (Decode > Signals in view; the one button of the Simple views): ONE wide capture, every signal in it found, identified and
 // decoded at once (core/include/dect2/engine/wide_session.h). The list shows each signal with what it is, the decoder's state and its CPU share; a signal
 // can be switched off, pinned (never paused), listened to, given a mode by hand, removed, and signals can be added from the spectrum (the Identify
 // tool's dragged region, or the tuned signal). The CPU limit pauses the lowest ranked signals when the computer cannot keep up and says so here.
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "dect2/engine/rate_choice.h"
 #include "dect2/engine/wide_placed.h"
 #include "dect2/engine/wide_session.h"
@@ -243,8 +244,7 @@ void wideAllWindow(App& a) {
     placedTick(a);
     midClickPopup(a);
     if (!a.wideAllOpen) return;
-    firstWindowSize(900 * gUi, 520 * gUi);
-    if (!ImGui::Begin(trw("Everything in view"), &a.wideAllOpen)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::wideAllOpen)) { ImGui::End(); return; }
     WideSession& ws = a.engine.wideAllSession();
     const bool on = a.engine.wideAll();
     ImGui::TextWrapped("%s", tr("One capture, every signal in it. OnAir SDR finds the signals, says what each one is and starts the right decoder for it. Switch one off, pin the ones that must never be paused, or give an unknown signal its mode by hand."));

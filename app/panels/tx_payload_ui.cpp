@@ -275,7 +275,7 @@ void fileRow(TxUi& s, const char* label, const char* btnId) {
     if (ImGui::Button(btnId)) browseFile(s, btnId);
 }
 
-// Tools > Digital video generator, as the video source: its running stream (Output: Transmitter) is read by the name generator:N
+// Advanced > Signal generators > Digital video generator, as the video source: its running stream (Output: Transmitter) is read by the name generator:N
 void generatorPick(TxUi& s) {
     ImGui::TextDisabled("%s", tr("Video generator:"));
     for (int i = 1; i <= 4; i++) {
@@ -285,7 +285,7 @@ void generatorPick(TxUi& s) {
         char lb[40]; snprintf(lb, sizeof lb, "%d%s##tvgen%d", i, dect2::vgen::generatorQueued(i) > 0 ? " *" : "", i);
         if (ImGui::SmallButton(lb)) snprintf(s.file, sizeof s.file, "%s", on ? "" : spec.c_str());
     }
-    { ImGui::SameLine(); ImGui::TextDisabled("(?)"); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Uses the stream of a generator of Tools > Digital video generator whose output is \"Transmitter\" (* = it is sending now). Start it there; click again to clear.")); }
+    { ImGui::SameLine(); ImGui::TextDisabled("(?)"); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Uses the stream of a generator of Advanced > Signal generators > Digital video generator whose output is \"Transmitter\" (* = it is sending now). Start it there; click again to clear.")); }
 }
 
 // A live transport stream sent to this computer (OBS, ffmpeg, VLC): the same "video file" field takes udp://@:1234 (core: tv/ts_udp_in.h)
@@ -351,7 +351,7 @@ void muxIdentity(TxUi& s) {
     if (ImGui::SliderInt(tr("Services"), &s.nsvc, 1, 4)) s.nsvc = std::max(1, std::min(4, s.nsvc));
     ImGui::TextDisabled("%s", tr("Each service is its own programme (own video and audio PIDs in the PAT / PMT / SDT). The whole-mux MPEG-TS above, if set, replaces this."));
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));   // wrapped: it is long
-    helpHint(tr("Video generator source"), tr("Source \"Video generator\": the live stream of Tools > Digital video generator N (Output: Transmitter), e.g. the same picture in H.264 and in H.265. Then only the generator services are sent."));
+    helpHint(tr("Video generator source"), tr("Source \"Video generator\": the live stream of Advanced > Signal generators > Digital video generator N (Output: Transmitter), e.g. the same picture in H.264 and in H.265. Then only the generator services are sent."));
     ImGui::PopStyleColor();
     const auto cams = listVideoInputs();
     for (int i = 0; i < s.nsvc; i++) {
@@ -380,7 +380,7 @@ void muxIdentity(TxUi& s) {
             }
             ImGui::SameLine();
             ImGui::TextDisabled("(?)");
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("* = it is sending to the transmitter now. Start it in Tools > Digital video generator with Output \"Transmitter\" and the same number. An empty service name takes the generator's own. Its mux rate is its share of the channel."));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("* = it is sending to the transmitter now. Start it in Advanced > Signal generators > Digital video generator with Output \"Transmitter\" and the same number. An empty service name takes the generator's own. Its mux rate is its share of the channel."));
         }
         if (s.svcSrc[i] != 3) {   // the encoder of this programme (#458); a generator programme is encoded by its generator
             const std::string src = svcSourceKey(s, i);

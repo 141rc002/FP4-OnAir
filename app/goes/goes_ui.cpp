@@ -229,7 +229,7 @@ void showProduct(App& a, const Product& p) {
                   complete ? "" : ", receiving", errors ? ", with errors" : "");
     ImGui::TextDisabled("%s", info);
     ImGui::PopTextWrapPos();
-    if (p.kind == goes::KFullDisk && p.w > 0 && wxoverlay::wanted(a, 10.0)) {   // the full disk on the map (View > Map), rows not received yet clear
+    if (p.kind == goes::KFullDisk && p.w > 0 && wxoverlay::wanted(a, 10.0)) {   // the full disk on the map (Decode > Map), rows not received yet clear
         std::vector<uint32_t> px; int w = 0, hh = 0; uint64_t ver = 0;
         {
             std::lock_guard<std::mutex> lk(p.mu);
@@ -414,7 +414,7 @@ void summary(const App& a, std::string& l1, std::string& l2) {
     if (live(a)) l2 = dect2::goesSummary(a.rx.goes);
 }
 
-// finished pictures go to the gallery (View > Images): images as grey, JPEG / GIF as they came
+// finished pictures go to the gallery (Decode > Recordings > Images): images as grey, JPEG / GIF as they came
 void galleryPublish(const GoesTelemetry& t) {
     static std::set<uint64_t> done;
     for (const auto& p : t.products) {

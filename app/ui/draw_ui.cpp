@@ -8,6 +8,8 @@
 #include <unistd.h>
 #endif
 #include "app.h"
+#include "window_groups.h"
+#include "../scan/alerts_ui.h"
 #include "ui/input_guard.h"
 #include "ui/ui2_internal.h"
 #include "adsb/adsb_map.h"
@@ -233,6 +235,7 @@ static void classicShell(App& a, ImVec2 disp) {
 
 // the windows over the interface (passes, images, scanner, tours, feeds, map, rotator) and the per-frame ticks of the shared services
 static void floatingWindows(App& a, ImVec2 disp) {
+    windowGroupsTick(a);
     ui::closeStrayModals();   // #590: a modal drawn at a few pixels would swallow every click behind it (the wizard "reacts to hover, ignores clicks")
     passesWindow(a);
     soundCuesTick(a);
@@ -243,9 +246,8 @@ static void floatingWindows(App& a, ImVec2 disp) {
     passiveRadarWindow(a);
     rfiWindow(a);
     galleryWindow(a);
-    scannerWindow(a);
-    sweepWindow(a);
-    stationWindow(a);
+    scannerFrame(a);
+    sweepFrame(a);
     heardWindow(a);
     insightTick(a);
     wideAllWindow(a);
@@ -287,6 +289,7 @@ static void floatingWindows(App& a, ImVec2 disp) {
     msgdbWindow(a);
     watchlistWindow(a);
     triggerWindow(a);
+    scanAlertsWindow(a);
     ssbConvWindow(a);
     integrationsWindow(a);
     txTick(a);

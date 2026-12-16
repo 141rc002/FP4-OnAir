@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// Plugins in the program: the plugin manager (View > Plugins, and the "Plugins" mode), the generic screen every plugin mode gets (status lamps, tables,
+// Plugins in the program: the plugin manager (Advanced > Plugins, and the "Plugins" mode), the generic screen every plugin mode gets (status lamps, tables,
 // plots, images, map points, log and the settings the plugin declared), and the glue to the host (core/src/plugin): discovery at start, a numbered row in
 // the mode list for every plugin mode, the IQ from the engine to the running plugin, and the automation events. docs/plugins.md explains the model.
 #include <cstdlib>
@@ -502,7 +502,7 @@ void managerPanel(App& a) {
 }
 
 // the manager with its two tabs: what is installed, and the Store (docs/PLUGIN-MARKETPLACE-3.9.md)
-static bool gWantStoreTab = false;   // Tools > Plugin store: open the window on the Store tab (once)
+static bool gWantStoreTab = false;   // Advanced > Plugins: open the window on the Store tab (once)
 
 void managerTabs(App& a) {
     if (!P.inited) { managerPanel(a); return; }

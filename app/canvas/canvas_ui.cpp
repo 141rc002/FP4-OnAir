@@ -8,6 +8,7 @@
 // canvas as they are. A block is drawn with the receiver of the Source block it is linked to (several radios: one Source block per
 // receiver, the RX 1 / + receivers of receivers.h). The model, its file form and the templates are canvas_model.h.
 #include "dect2/common/incognito.h"
+#include "../ui/window_groups.h"
 #include "canvas.h"
 #include "canvas_model.h"
 #include "../state/receivers.h"
@@ -257,15 +258,22 @@ void syncModes(Workspace& w) {
 
 // ---- hosted tool windows
 
-bool* hostedFlag(App& a, Kind k) {
+bool hostedOpen(const App& a, Kind k) {
     switch (k) {
-    case Kind::Map: return &a.mapOpen;
-    case Kind::Tracker: return &a.passesOpen;
-    case Kind::Rotator: return &a.rotatorOpen;
-    case Kind::Scanner: return &a.scannerOpen;
-    case Kind::Frequencies: return &a.freqOpen;
-    case Kind::Bookmarks: return &a.memoryOpen;
-    default: return nullptr;
+    case Kind::Map: return a.mapOpen;
+    case Kind::Tracker: return a.passesOpen;
+    case Kind::Rotator: return a.rotatorOpen;
+    case Kind::Frequencies: return windowGroupOpen(a, WinGroup::Frequencies);
+    default: return false;
+    }
+}
+void hostedShow(App& a, Kind k, bool open) {
+    switch (k) {
+    case Kind::Map: a.mapOpen = open; break;
+    case Kind::Tracker: a.passesOpen = open; break;
+    case Kind::Rotator: a.rotatorOpen = open; break;
+    case Kind::Frequencies: windowGroupShow(a, WinGroup::Frequencies, open); break;
+    default: break;
     }
 }
 const char* hostedName(Kind k) {   // the tool window's ImGui name (its "###id": the same in every language)
@@ -273,9 +281,7 @@ const char* hostedName(Kind k) {   // the tool window's ImGui name (its "###id":
     case Kind::Map: return "Map";
     case Kind::Tracker: return "###Passes";
     case Kind::Rotator: return "###Antenna rotator";
-    case Kind::Scanner: return "###Scanner (highly experimental)";
     case Kind::Frequencies: return "###Frequencies";
-    case Kind::Bookmarks: return "###Memory";
     default: return "";
     }
 }
@@ -636,10 +642,8 @@ void groupWindow(App& drawn, Workspace& w, int group) {
 
 // a tool window that draws itself: its flag is set on the receiver drawn now, and it is placed from the model
 void hostedBlock(App& drawn, Workspace& w, Block& b) {
-    bool* flag = hostedFlag(drawn, b.kind);
-    if (!flag) return;
-    if (S.hostedApp == &drawn && S.hostedSet.count(b.id) && !*flag) { S.removeQ.push_back(b.id); return; }   // closed by its own close button
-    *flag = true;
+    if (S.hostedApp == &drawn && S.hostedSet.count(b.id) && !hostedOpen(drawn, b.kind)) { S.removeQ.push_back(b.id); return; }   // closed by its own close button
+    hostedShow(drawn, b.kind, true);
     S.hostedSet.insert(b.id);
     const char* name = hostedName(b.kind);
     ImGuiWindow* win = windowNamed(name);
@@ -659,7 +663,7 @@ void hostedBlock(App& drawn, Workspace& w, Block& b) {
 void removeBlock(App& drawn, Workspace& w, int id) {
     Block* b = w.find(id);
     if (!b) return;
-    if (info(b->kind).hosted) { if (bool* f = hostedFlag(drawn, b->kind)) *f = false; S.hostedSet.erase(id); S.hostedSeen.erase(id); }
+    if (info(b->kind).hosted) { hostedShow(drawn, b->kind, false); S.hostedSet.erase(id); S.hostedSeen.erase(id); }
     if (b->kind == Kind::Demod) if (App* r = rxOf(w, b->source)) {   // its channel goes with it
         const int v = b->getI("vfo");
         r->vfoRows.erase(std::remove_if(r->vfoRows.begin(), r->vfoRows.end(), [v](const VfoRow& x) { return x.id == v; }), r->vfoRows.end());
@@ -697,7 +701,7 @@ void addMenuItems(Workspace& w, ImVec2 at) {
 }
 
 void closeHosted() {
-    if (S.hostedApp) for (const Block& b : cur().blocks) if (bool* f = hostedFlag(*S.hostedApp, b.kind)) *f = false;
+    if (S.hostedApp) for (const Block& b : cur().blocks) hostedShow(*S.hostedApp, b.kind, false);
 }
 
 void switchTo(int i) {

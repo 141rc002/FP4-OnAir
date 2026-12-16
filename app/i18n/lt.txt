@@ -154,14 +154,10 @@ Show the frequency	Rodyti dažnį
 Shows on your Discord profile that you are using OnAir SDR, the mode and the frequency. Needs the Discord desktop app running.	Jūsų „Discord“ profilyje rodo, kad naudojate OnAir SDR, režimą ir dažnį. Turi veikti „Discord“ darbalaukio programa.
 Discord application ID not set in this build	Šioje versijoje nenurodytas „Discord“ programos ID
 Passes	Praskridimai
-Data feeds...	Duomenų srautai...
 Data feeds	Duomenų srautai
-Scanner (highly experimental)	Skeneris (labai eksperimentinis)
-HIGHLY EXPERIMENTAL	LABAI EKSPERIMENTINIS
 Classic interface	Klasikinė sąsaja
 New interface	Nauja sąsaja
 Try the new interface. You can switch back at any time.	Išbandykite naują sąsają. Grįžti galima bet kada.
-Guided tour	Apžvalga su gidu
 Tour	Apžvalga
 by: Kristijonas Adomaitis, made with help from the community	autorius Kristijonas Adomaitis, padedant bendruomenei
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Ačiū visiems, kurie pranešė apie klaidas, atsiuntė įrašus ir pateikė „pull request“.
@@ -489,7 +485,6 @@ Server	Serveris
 Station ID	Stoties ID
 %s, %llu sent, %llu dropped	%s, išsiųsta %llu, atmesta %llu
 #  scanner
-Steps through the list or a band, stops on activity. A mode change restarts the receiver.	Pereina sąrašą arba juostą ir sustoja aptikęs aktyvumą. Pakeitus režimą imtuvas paleidžiamas iš naujo.
 Start scan	Pradėti skenavimą
 Stop scan	Stabdyti skenavimą
 List	Sąrašas
@@ -500,20 +495,10 @@ Dwell s	Laukti s
 dwell s	laukti s
 Priority	Prioritetas
 Lockout	Išskirti
-Add current	Pridėti dabartinį
-Adds the frequency and mode the receiver is on now	Prideda dabartinį imtuvo dažnį ir režimą
-Clear lockouts	Išvalyti išskyrimus
-Import CSV...	Importuoti CSV...
 Export CSV...	Eksportuoti CSV...
-Columns: frequency_mhz, mode, name, dwell_s, lockout, priority.\nmode is a mode id: fm, dab, airband, dmr, pocsag, ft8 ...	Stulpeliai: frequency_mhz, mode, name, dwell_s, lockout, priority.\nmode – režimo ID: fm, dab, airband, dmr, pocsag, ft8 ...
-imported %d entries%s	importuota įrašų: %d%s
- (some with a mode OnAir SDR does not know)	 (kai kurie su OnAir SDR nežinomu režimu)
 exported	eksportuota
 could not write	nepavyko įrašyti
-start MHz	pradžia MHz
-stop MHz	pabaiga MHz
 step kHz	žingsnis kHz
-%d steps, %d locked out	žingsnių: %d, išskirta: %d
 Time	Laikas
 For	Trukmė
 Decoded	Dekoduota
@@ -533,7 +518,6 @@ hang	laikoma
   (priority)	  (prioritetas)
 signal only	tik signalas
 nothing left to scan	nebėra ką skenuoti
-the band has no steps (check start, stop and step)	juosta neturi žingsnių (patikrinkite pradžią, pabaigą ir žingsnį)
 the list has nothing to scan (empty, or every entry locked out)	sąraše nėra ką skenuoti (tuščias arba visi įrašai išskirti)
 #  identify
 Identify signal	Atpažinti signalą
@@ -682,7 +666,6 @@ IoT, sub-GHz	IoT, sub-GHz
 It is streaming to another program: stop it there first.	Jis perduoda srautą kitai programai: pirmiausia sustabdykite ten.
 Japan	Japonija
 Journaline	Journaline
-Just explore	Tiesiog naršyti
 LO (MHz)	LO (MHz)
 LO correction (ppm)	LO korekcija (ppm)
 Let other computers connect (LAN)	Leisti prisijungti kitiems kompiuteriams (LAN)
@@ -777,7 +760,6 @@ Speed (rows a second)	Greitis (eilučių per sekundę)
 Spots are public. A valid amateur radio callsign is required; the dial frequency is the tuned frequency.	Spotai yra vieši. Reikalingas galiojantis radijo mėgėjo šaukinys; ciferblato dažnis yra sureguliuotas dažnis.
 Stop adding rows: the picture stays, and drag or the wheel on the waterfall scroll and zoom back through it	Nebepridėti eilučių: vaizdas lieka, o tempimas ar ratukas ant krioklio leidžia slinkti ir keisti mastelį
 Text size	Teksto dydis
-Text size %d%%	Teksto dydis %d%%
 The FreeDV / M17 voice codec (codec2) was not found	FreeDV / M17 balso kodekas (codec2) nerastas
 The HackRF firmware does not match	HackRF programinė įranga nesutampa
 The HackRF is not found	HackRF nerastas
@@ -814,7 +796,6 @@ This is a Linux problem. On this system, unplug the radio, plug it in again and 
 This frequency is outside what this radio is specified for	Šis dažnis yra už ribų, kurioms šis radijas yra skirtas
 This user may not open the radio	Šis naudotojas negali atidaryti radijo
 Time constant of the averaged line: longer is calmer	Vidurkintos linijos laiko pastovioji: ilgesnė – ramesnė
-Tools	Įrankiai
 Trace	Kreivė
 Try another USB port and a short cable.	Išbandykite kitą USB prievadą ir trumpą laidą.
 Try another USB port, directly on the computer (not a hub), and a short cable.	Išbandykite kitą USB prievadą tiesiai kompiuteryje (ne šakotuve) ir trumpą laidą.
@@ -936,8 +917,6 @@ Programs on this computer need no token; any other address must send it as 'Auth
 Undo gain	Atšaukti stiprinimą
 
 #  transmit (View > Transmit)
-Transmit...	Siųsti...
-Send this mode's own signal through a radio that can transmit. Off until you start it; needs a licence or permission.	Siunčia šio režimo savo signalą per radiją, kuris gali siųsti. Išjungta, kol jos nepaleisite; reikia licencijos ar leidimo.
 TRANSMITTING	SIUNČIA
 Channel width	Kanalo plotis
 Frequency (MHz)	Dažnis (MHz)
@@ -1172,7 +1151,6 @@ Drop the lock and search for the CDR signal again without stopping the radio.\nU
 (nothing stored or used yet)	(dar nieko neišsaugota ar naudota)
 0 keeps the mode's own rate (Auto)	0 palieka paties režimo dažnį (Auto)
 Add another	Pridėti dar vieną
-Back to my list	Atgal į mano sąrašą
 Bandwidth	Juostos plotis
 Bandwidth (kHz)	Juostos plotis (kHz)
 Click a heading of the table to sort by it too	Spustelėkite lentelės antraštę, kad rikiuotumėte pagal ją
@@ -1210,13 +1188,10 @@ Sample rate (kHz)	Diskretizavimo dažnis (kHz)
 Save	Išsaugoti
 Scan memories	Skenuoti atmintinę
 Search name, tag, mode, frequency (162.4)	Ieškoti pagal pavadinimą, žymą, režimą, dažnį (162.4)
-Show Memory as a tab	Rodyti atmintinę kaip skirtuką
 Stars only	Tik žvaigždės
-Steps through the memories marked 'Include in the memory scan' with the Scanner: it tunes each one, switches the mode, listens for its dwell time and stops while the receiver reports a signal or a lock. Memories without a mode are left out.	Skeneriu pereina per atmintinės įrašus, pažymėtus „Įtraukti į atmintinės skenavimą“: suderina kiekvieną, perjungia režimą, klauso jo trukmę ir sustoja, kol imtuvas praneša apie signalą ar sinchronizaciją. Įrašai be režimo praleidžiami.
 Store current	Išsaugoti dabartinį
 Store current...	Išsaugoti dabartinį...
 Tags	Žymos
-The list is the memories flagged for scan (Memory panel).	Sąrašas yra atmintinės įrašai, pažymėti skenavimui (Atmintinės skydelis).
 The memory bank is full.	Atmintinė pilna.
 The mode's settings, one key=value per line (demodulator, de-emphasis, widths ...).	Režimo nustatymai, po vieną key=value eilutėje (demoduliatorius, de-emphasis, pločiai ...).
 The receiver Store current and Recall work on	Imtuvo Išsaugoti dabartinį ir Prisiminti veikia su
@@ -1371,7 +1346,6 @@ rtl_power compatible CSV: opens in Heatmap.py, rtl_power_fftw tools and spreadsh
 Load as baseline...	Įkelti kaip bazę...
 Keep this scan as baseline	Šį nuskaitymą laikyti baze
 Save signal log...	Išsaugoti signalų žurnalą...
-Sweep scanner	Nuskaitymo skeneris
 from MHz	nuo MHz
 to MHz	iki MHz
 bin %.0f kHz	dėžutė %.0f kHz
@@ -1400,7 +1374,6 @@ Best SNR dB	Geriausias SNR dB
 Sweep	Nuskaityti
 every %.0f s	kas %.0f s
 back to back	iš eilės
-Fast wideband sweep with a noise-floor measurement, signal log and waterfall	Greitas plačiajuostis nuskaitymas su triukšmo lygio matavimu, signalų žurnalu ir krioklio vaizdu
 Record audio	Įrašyti garsą
 Split	Skaidyti
 Show recording	Rodyti įrašą
@@ -1435,7 +1408,6 @@ Only the entries you added or imported	Tik jūsų pridėti arba importuoti įra�
 Open the Frequencies panel...	Atidaryti dažnių skydelį...
 Reads a CSV or JSON file written by Export (or by the Memory panel), or a plain list of 'frequency,name' lines (MHz). Entries on a frequency and mode that exist already are skipped.	Nuskaito CSV arba JSON failą, parašytą Eksportu (arba Memory skydeliu), arba paprastą eilučių 'dažnis,pavadinimas' sąrašą (MHz). Įrašai su jau esančiu dažniu ir režimu praleidžiami.
 Search name, notes, mode, frequency (162.4)	Ieškoti: pavadinimas, pastabos, režimas, dažnis (162.4)
-Show Frequencies as a tab	Rodyti dažnius kaip skirtuką
 Source...	Šaltinis...
 Switches to the entry's mode, applies the mode's tuning and tunes to the frequency. A double-click on a row does the same. A running receiver restarts when the mode changes.	Perjungia į įrašo režimą, pritaiko jo derinimą ir suderina dažnį. Dukart spustelėjus eilutę atsitinka tas pats. Veikiantis imtuvas paleidžiamas iš naujo pasikeitus režimui.
 Tuned: %s  %s MHz	Suderinta: %s  %s MHz
@@ -1457,25 +1429,10 @@ Europe, most of Asia, Africa, Australia: the common DECT band	Europa, didžioji 
 Your radio cannot tune %.3f - %.3f MHz (the %s band); its range is %.6g - %.6g MHz. Use a radio that reaches it (HackRF, PlutoSDR, LimeSDR, BladeRF) or a converter set under the radio's settings.	Jūsų radijas negali derintis į %.3f - %.3f MHz (%s juosta); jo diapazonas %.6g - %.6g MHz. Naudokite radiją, kuris pasiekia šį diapazoną (HackRF, PlutoSDR, LimeSDR, BladeRF) arba keitiklį, nustatytą radijo nustatymuose.
 The nRSP-ST is reached through SDRconnect: run SDRconnect (or its headless build) on a computer with the WebSocket server on (port 5454) and its nRSP-ST selected, and type that computer's address. No password is needed or stored.	nRSP-ST pasiekiamas per SDRconnect: paleiskite SDRconnect (arba jo headless versiją) kompiuteryje su įjungtu WebSocket serveriu (prievadas 5454) ir pasirinktu nRSP-ST, tada įveskite to kompiuterio adresą. Slaptažodžio nereikia ir jis nesaugomas.
 #  the guided tour
-Tuning and gain	Derinimas ir stiprinimas
 Modes	Režimai
 Spectrum and waterfall	Spektras ir krioklys
-Mode panel	Režimo skydelis
-Memory and frequencies	Atmintis ir dažniai
 Receivers	Imtuvai
 Audio	Garsas
-Server and support	Serveris ir parama
-Take the guided tour	Pradėti gidą
-Choose the radio or recording that supplies samples. Record IQ saves the raw signal for later playback.	Pasirinkite radiją arba įrašą, kuris teikia atskaitas. Record IQ išsaugo neapdorotą signalą vėlesniam atkūrimui.
-Set the frequency, band and sample rate here. Gain and AGC set the input level; Second mode decodes another mode from the same capture.	Čia nustatomas dažnis, juosta ir atskaitų dažnis. Stiprinimas ir AGC nustato įėjimo lygį; Antras režimas iš to paties įrašo dekoduoja kitą režimą.
-%d modes, grouped by family. Use the search box to find one by name.	%d režimų, sugrupuotų pagal šeimas. Paieškos laukelyje galite rasti režimą pagal pavadinimą.
-Click to tune and scroll to zoom. Peak hold keeps the strongest level seen on each frequency.	Spustelėkite norėdami derinti, ratuku keiskite mastelį. Peak hold išlaiko stipriausią kiekviename dažnyje matytą lygį.
-Each mode has its own tabs for decoded output, settings and tools. They change with the selected mode.	Kiekvienas režimas turi savo korteles dekoduotai išvesčiai, nustatymams ir įrankiams. Jos keičiasi pagal pasirinktą režimą.
-Memory stores frequencies with their mode and settings. Frequencies and band plans list what is on air, per mode.	Atmintis saugo dažnius su jų režimu ir nustatymais. Dažniai ir juostų planai parodo, kas transliuojama, pagal režimą.
-Each receiver pairs a radio with a mode. This strip switches between them and chooses which one plays sound.	Kiekvienas imtuvas sieja radiją su režimu. Ši juosta perjungia juos ir parenka, kuris groja garsą.
-Listen plays the demodulated signal. Volume and mute are here; Record audio saves it to a file.	Listen groja demoduliuotą signalą. Garsumas ir nutildymas čia; Record audio įrašo garsą į failą.
-Server sends decoded positions to the public map. Support helps fund development.	Serveris siunčia dekoduotas pozicijas į viešą žemėlapį. Parama padeda finansuoti kūrimą.
-Documentation, troubleshooting, credits and licences are here. Guided tour starts this tour again.	Čia rasite dokumentaciją, trikčių šalinimą, padėkas ir licencijas. Gidas paleidžia šį gidą iš naujo.
 Auto: USB below 30 MHz, narrow FM above	Auto: USB žemiau 30 MHz, siaura FM aukščiau
 Volume of the monitor	Stebėjimo garsas
 Fine tuning from the tuned frequency, in Hz (an SSB signal is heard 1 to 2 kHz above or below its carrier)	Tikslus derinimas nuo suderinto dažnio, Hz (SSB signalas girdimas 1–2 kHz virš ar žemiau nešlio)
@@ -1638,7 +1595,6 @@ Position fix	Vietos nustatymas
 Sharing	Dalijimasis
 Share my bearing on the map server	Dalytis mano kryptimi žemėlapio serveryje
 Needs Server > Send data to map server. Only the bearing, its uncertainty, the frequency and your station position go up; the map shows where bearings from several stations cross.	Reikia Serveris > Siųsti duomenis į žemėlapio serverį. Siunčiama tik kryptis, jos neapibrėžtis, dažnis ir jūsų stoties vieta; žemėlapyje matoma, kur susikerta kelių stočių kryptys.
-Bearing and position of a transmitter from an antenna array such as the KrakenSDR	Siųstuvo kryptis ir vieta naudojant antenų gardelę, pavyzdžiui, KrakenSDR
 Decoded only	Tik iššifruoti
 Hides tone-only pages and pages whose text could not be decoded.	Paslepia vien tono iškvietimus ir pranešimus, kurių teksto nepavyko iššifruoti.
 %zu tone-only or undecoded pages hidden (Decoded only)	Paslėpta %zu vien tono arba neiššifruotų pranešimų (Tik iššifruoti)
@@ -1717,7 +1673,7 @@ Could not download the list. Check the internet connection.	Nepavyko atsisiųsti
 # live transcripts (docs/TRANSCRIBE.md)
 Voice (radio calls)	Kalba (radijo skambučiai)
 No radio call with this aircraft's callsign heard yet	Su šio orlaivio šaukiniu skambučių dar negirdėta
-Live transcription is off (View > Transcripts). Airband calls would be listed here by callsign.	Tiesioginė transkripcija išjungta (Rodymas > Transkripcijos). Aviacijos juostos skambučiai čia būtų išvardyti pagal šaukinį.
+Live transcription is off (Decode > Transcripts). Airband calls would be listed here by callsign.	Tiesioginė transkripcija išjungta (Rodymas > Transkripcijos). Aviacijos juostos skambučiai čia būtų išvardyti pagal šaukinį.
 Live captions: off.	Tiesioginiai subtitrai: išjungti.
 Set up transcripts	Nustatyti transkripcijas
 Turns what is said on the airband channels into text as it is heard. It needs a speech model that you download or put in the models folder.	Aviacijos juostos kanalais pasakytus žodžius paverčia tekstu, kai tik jie girdimi. Reikia kalbos modelio, kurį atsisiunčiate arba įdedate į modelių aplanką.
@@ -1758,7 +1714,6 @@ Click to copy this line	Spustelėkite, kad nukopijuotumėte šią eilutę
 Aircraft on the screen	Orlaivis ekrane
 Also share transcripts of aircraft radio calls (text becomes public on the map)	Taip pat dalytis orlaivių radijo skambučių transkripcijomis (tekstas taps viešas žemėlapyje)
 The text of airband radio calls that a speech engine on this computer made from what you receive (Transcripts window), linked to the aircraft by the callsign spoken in it, shown on that aircraft's card on the public map for 48 hours. It can contain mistakes. Phone numbers are removed first. Only airband is shared, never marine, amateur or other channels. Off until you choose it, and you can turn it off at any time.	Aviacijos juostos radijo skambučių tekstas, kurį šio kompiuterio kalbos variklis sudarė iš to, ką priimate (langas Transkripcijos), susiejamas su orlaiviu pagal jame pasakytą šaukinį ir 48 valandas viešai rodomas to orlaivio kortelėje žemėlapyje. Gali būti klaidų. Telefono numeriai prieš tai pašalinami. Dalijamasi tik aviacijos juosta, niekada jūrų, mėgėjų ar kitais kanalais. Išjungta, kol nepasirinksite, ir bet kada galite išjungti.
-Transcripts ...	Transkripcijos ...
 What is said on the airband and other voice channels, as text: live captions, search, export. Off until you turn it on.	Kas sakoma aviacijos juostoje ir kituose kalbos kanaluose, kaip tekstas: tiesioginiai subtitrai, paieška, eksportas. Išjungta, kol neįjungsite.
 # Automations window
 %d firings. Dropped events: %llu	%d suveikimų. Atmesti įvykiai: %llu
@@ -1775,7 +1730,6 @@ Arguments, one per line	Argumentai, po vieną eilutėje
 Arguments:	Argumentai:
 At most per hour (0: no limit)	Daugiausia per valandą (0: be ribos)
 Automations	Automatizavimas
-Automations...	Automatizavimas...
 Bot token	Roboto žetonas
 Cannot write the file.	Nepavyksta įrašyti failo.
 Chat id	Pokalbio ID
@@ -1834,7 +1788,6 @@ Recall a memory	Iškviesti atmintį
 Receives these events	Gauna šiuos įvykius
 Recipes	Receptai
 Recipes...	Receptai...
-Rules and scripts: when something is decoded, notify, record, tune or call a webhook	Taisyklės ir skriptai: kai kas nors iškoduojama, pranešti, įrašyti, derinti ar iškviesti webhook
 Rules: when something is decoded (an aircraft squawks 7700, a pager message says fire, a vessel enters an area ...), do something (notify, record, tune, log, call a webhook). Scripts do the same in Lua.	Taisyklės: kai kas nors iškoduojama (orlaivis siunčia 7700, pranešimas pageriu mini gaisrą, laivas įplaukia į sritį ...), atlikite veiksmą (pranešti, įrašyti, derinti, žurnalas, iškviesti webhook). Skriptai tą patį daro Lua kalba.
 Run a program (advanced)	Paleisti programą (pažengusiems)
 Run a program?	Paleisti programą?
@@ -1896,8 +1849,6 @@ DRA+ audio needs a decoder add-on that is not included (the codec's patent and l
 The DRA+ decoder add-on cannot be used: %s. How to install:	DRA+ dekoderio priedo naudoti negalima: %s. Kaip įdiegti:
 How to install	Kaip įdiegti
 The services, signal information and data work without it.	Paslaugos, signalo informacija ir duomenys veikia ir be jo.
-Interface and windows	Sąsaja ir langai
-View switches the layout (Sidebar, Scope, Tiles, Faceplate, Panel), the classic interface, text size and palette; Touch interface is under Tools. Windows such as Frequencies, Sweep scanner, Direction finder and Automations open from here.	Rodinys perjungia išdėstymą (Sidebar, Scope, Tiles, Faceplate, Panel), klasikinę sąsają, teksto dydį ir paletę; lietimui skirta sąsaja yra skiltyje Įrankiai. Tokie langai kaip Dažniai, Skenavimo skeneris, Krypties ieškiklis ir Automatizavimas atidaromi iš čia.
 # programme guide (SPI)
 Guide	Gidas
 until	iki
@@ -1941,8 +1892,6 @@ Every frame Reed-Solomon passes, as 1024 byte CADUs into <data folder>/goes/fram
 Open CADU	Atverti CADU
 Decode a .cadu file (1024 byte frames, from this program or SatDump) through Reed-Solomon, the packets and the files; GOES HRIT must be running	Dekoduoja .cadu failą (1024 baitų kadrai iš šios programos ar SatDump) per Reed-Solomon, paketus ir failus; GOES HRIT turi veikti
 Messages	Pranešimai
-Messages...	Pranešimai...
-Every decoded message in one searchable database, with filters and export	Visi iškoduoti pranešimai vienoje ieškomoje duomenų bazėje, su filtrais ir eksportu
 The message database could not be opened:	Nepavyko atidaryti pranešimų duomenų bazės:
 Search text (words, prefix*)	Ieškomas tekstas (žodžiai, priešdėlis*)
 Identity	Tapatybė
@@ -2054,10 +2003,9 @@ Forget the history	Išvalyti istoriją
 What this receiver has heard, by band: beacons (NCDXF/IARU, Long Dashes, single letters, carriers) and the FT8 / FT4 / FT2 / WSPR stations decoded in the HF digital screen. A band is open when at least 3 stations were heard in the last 30 minutes. Own receiver only: nothing is downloaded, so no solar flux or K index.	Ką šis imtuvas girdėjo pagal diapazoną: švyturiai (NCDXF/IARU, Long Dashes, pavienės raidės, nešlys) ir HF skaitmeniniame ekrane dekoduotos FT8 / FT4 / FT2 / WSPR stotys. Diapazonas atidarytas, kai per paskutines 30 minučių išgirstos bent 3 stotys. Tik savo imtuvas: nieko neatsisiunčiama, todėl nėra saulės srauto ir K indekso.
 Nothing heard in the last 30 minutes: start the HF beacons or the HF digital screen and leave it running.	Per paskutines 30 minučių nieko negirdėta: paleiskite HF švyturius arba HF skaitmeninį ekraną ir palikite veikti.
 Last 24 hours (UTC), 15 minute cells, darker: fewer stations	Paskutinės 24 valandos (UTC), 15 minučių langeliai, tamsiau: mažiau stočių
-# plugins (plugin/plugin_app.cpp, the PLUGINS group, View > Plugins)
+# plugins (plugin/plugin_app.cpp, the PLUGINS group, Advanced > Plugins)
 %s asks for these permissions:	%s prašo šių leidimų:
 A crash or a hang of the plugin then only ends its helper process. Takes effect the next time the plugin starts.	Įskiepio strigimas ar luzimas tada nutraukia tik jo pagalbinį procesą. Įsigalioja kitą kartą paleidus įskiepį.
-Add decoders and actions without rebuilding OnAir SDR: install, enable and set up plugins	Pridėkite dekoderių ir veiksmų neperkompiliuodami OnAir SDR: įdiekite, įjunkite ir sukonfigūruokite įskiepius
 Add-ons	Papildiniai
 Allow	Leisti
 Asks for	Prašo
@@ -2083,7 +2031,6 @@ Plugin modes run on receiver 1.	Įskiepių režimai veikia 1 imtuve.
 Plugin running	Įskiepis veikia
 Plugins	Įskiepiai
 Plugins are not available on this receiver.	Šiame imtuve įskiepiai nepasiekiami.
-Plugins...	Įskiepiai...
 Programs: start other programs	Programos: paleisti kitas programas
 Recording: save audio or IQ	Įrašymas: išsaugoti garsą ar IQ
 Refresh	Atnaujinti
@@ -2132,7 +2079,7 @@ Save CSV	Įrašyti CSV
 Save FITS	Įrašyti FITS
 Save SigMF text	Įrašyti SigMF tekstą
 Save session	Įrašyti seansą
-Site is the receiver location (View > Map). Time is the computer clock, UTC.	Vieta yra imtuvo vieta (Rodymas > Žemėlapis). Laikas – kompiuterio laikrodis, UTC.
+Site is the receiver location (Decode > Map). Time is the computer clock, UTC.	Vieta yra imtuvo vieta (Rodymas > Žemėlapis). Laikas – kompiuterio laikrodis, UTC.
 Sun	Saulė
 The rotation curve needs spectra at several longitudes between 0 and 90 (or 270 and 360).	Sukimosi kreivei reikia spektrų keliose ilgumose tarp 0 ir 90 (arba 270 ir 360).
 Towards the target: Earth rotation %+.2f, orbit %+.2f, Sun %+.2f; total %+.2f km/s (add to the topocentric velocity)	Link tikslo: Žemės sukimasis %+.2f, orbita %+.2f, Saulė %+.2f; iš viso %+.2f km/s (pridėti prie toposcentrinio greičio)
@@ -2252,8 +2199,6 @@ Bytes	Baitai
 Fields	Laukai
 Compare	Palyginti
 Protocol lab	Protokolų laboratorija
-Protocol lab...	Protokolų laboratorija...
-Work out an unknown digital signal: modulation, baud rate, sync word, CRC and fields, with an export	Išsiaiškinti nežinomo skaitmeninio signalo sandarą: moduliaciją, spartą, sinchronizavimo žodį, CRC ir laukus, su eksportu
 Orbit from Doppler	Orbita pagal Doplerį
 Follows the carrier of the tracked satellite during a pass and fits its orbit to the Doppler curve. Needs a steady frequency reference (a GPS-disciplined or well calibrated receiver); an error of the receiver's clock is fitted as a constant offset.	Praskridimo metu seka sekamo palydovo nešlį ir pritaiko jo orbitą prie Doplerio kreivės. Reikia stabilaus dažnio etalono (GPS sinchronizuotas arba gerai sukalibruotas imtuvas); imtuvo laikrodžio paklaida pritaikoma kaip pastovus poslinkis.
 Measure the carrier during tracked passes	Matuoti nešlį sekamų praskridimų metu
@@ -2344,7 +2289,6 @@ skipped: SDR reserved	praleista: SDR rezervuotas
 skipped: too short	praleista: per trumpas
 skipped: higher priority	praleista: aukštesnis prioritetas
 # passive radar
-Aircraft from the echoes of a broadcast transmitter, with two coherent channels	Orlaivai iš transliuojančio siųstuvo aidų, naudojant du koherentinius kanalus
 Baseline %.1f km, transmitter bearing %.0f degrees	Bazinė linija %.1f km, siųstuvo azimutas %.0f laipsnių
 Cancellation taps	Slopinimo koeficientai
 Cannot open the recording.	Nepavyksta atidaryti įrašo.
@@ -2392,8 +2336,6 @@ In the General receiver mode; for other events use an automation rule with the a
 Save now	Išsaugoti dabar
 Save the rewind	Išsaugoti atsukimą atgal
 Seconds to keep after the event	Sekundės, kurias laikyti po įvykio
-FM broadcast	FM radijas
-Airband	Aviacijos juosta
 Pick a radio first (the test signal and files cannot be measured)	Pirmiausia pasirinkite radiją (bandomojo signalo ir failų išmatuoti negalima)
 A carrier whose frequency you trust (an ATSC pilot, a cell tower's beacon, a time signal). The report gives the radio's clock error in ppm from it. Leave at 0 to skip.	Nešlys, kurio dažniu pasitikite (ATSC pilotas, mobiliojo ryšio bokšto švyturys, laiko signalas). Ataskaita pagal jį parodo radijo laikrodžio paklaidą ppm. Palikite 0, jei nereikia.
 none found	nerasta
@@ -2470,7 +2412,6 @@ Strongest spur MHz	Stipriausia spura MHz
 Interference hunter	Trukdžių medžiotojas
 Monitor	Stebėjimas
 Walk	Ėjimas
-Watch a band for new interference, tell what kind it is, and walk to find it with a loud / quiet meter	Stebėkite juostą dėl naujų trukdžių, nustatykite jų rūšį ir eidami suraskite šaltinį pagal stiprus / tylus matuoklį
 The watchlist file could not be read:	Stebėjimo sąrašų failo nepavyko perskaityti:
 APRS call signs	APRS šaukiniai
 Words in messages	Žodžiai pranešimuose
@@ -2506,8 +2447,6 @@ held back: rate limit	sulaikyta: pasiekta riba
 Watchlists	Stebėjimo sąrašai
 Watch for these	Stebėti šiuos
 Lists	Sąrašai
-Watchlists...	Stebėjimo sąrašai...
-Alerts when listed aircraft, ships, call signs, frequencies or words are heard: notification, sound, ntfy, Telegram or webhook	Pranešimai, kai išgirstami sąraše esantys orlaiviai, laivai, šaukiniai, dažniai ar žodžiai: pranešimas, garsas, ntfy, Telegram arba webhook
 # FPV video
 Scan done. Strongest: %s	Paieška baigta. Stipriausias: %s
 Scan done. No transmitter found.	Paieška baigta. Siųstuvo nerasta.
@@ -2719,8 +2658,6 @@ Keep this projected pass to stitch with others in the Mosaic view	Palikti šį s
 Stitch several projected passes into one map	Sujungti kelis suprojektuotus praskridimus į vieną žemėlapį
 The mosaic is empty. Open a pass with a map, switch Map projection on and press Add to mosaic. Several passes are stitched into one map.	Mozaika tuščia. Atidarykite praskridimą su žemėlapiu, įjunkite žemėlapio projekciją ir spauskite Pridėti prie mozaikos. Keli praskridimai sujungiami į vieną žemėlapį.
 Data packs	Duomenų paketai
-Data packs...	Duomenų paketai...
-Download map tiles, satellite elements and airports once, to work without internet	Vieną kartą atsisiųskite žemėlapio plyteles, palydovų elementus ir oro uostus, kad galėtumėte dirbti be interneto
 Map tiles	Žemėlapio plytelės
 Transmitters	Siųstuvai
 Downloaded: 	Atsisiųsta: 
@@ -3010,7 +2947,7 @@ behind real time (%.1f x): the oldest speech is skipped	atsilieka nuo realaus la
 speed %.2f x real time	greitis %.2f x realaus laiko
 music skipped %llu	praleista muzikos: %llu
 auto captions	automatiniai subtitrai
-Captions made on your computer from the speech you hear, with the offline speech model (View > Transcripts > Settings). Nothing is sent anywhere.	Subtitrai, sukurti jūsų kompiuteryje iš girdimos kalbos naudojant neprisijungusį kalbos modelį (Rodinys > Transkripcijos > Nustatymai). Niekas nesiunčiama.
+Captions made on your computer from the speech you hear, with the offline speech model (Decode > Transcripts > Settings). Nothing is sent anywhere.	Subtitrai, sukurti jūsų kompiuteryje iš girdimos kalbos naudojant neprisijungusį kalbos modelį (Rodinys > Transkripcijos > Nustatymai). Niekas nesiunčiama.
 Station's own subtitles	Stoties savi subtitrai
 Generated from speech	Sukurti iš kalbos
 Both	Abu
@@ -3495,8 +3432,6 @@ default	numatytasis
 How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	Kiek spektro užfiksuoja radijas. Numatytasis yra paties režimo plotis; spustelėkite, kad nustatytumėte bet kokį plotį.
 Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	Grįžti prie šio režimo savo juostos pločio ir diskretizavimo dažnio. Jūsų pasirinktinės reikšmės lieka išsaugotos kitam kartui, kai pažymėsite Pasirinktinis.
 16-bit	16 bitų
-Share##rec	Dalintis##rec
-Opens the folder with this recording and copies its path. Send the file (for SigMF the .sigmf-meta and the .sigmf-data together): it replays with its own frequency, rate and mode.	Atidaro aplanką su šiuo įrašu ir nukopijuoja kelią. Siųskite failą (SigMF atveju kartu .sigmf-meta ir .sigmf-data): jis atkuriamas su savo dažniu, sparta ir režimu.
 Identify	Atpažinti
 Start the receiver to scan.	Norėdami tikrinti, paleiskite imtuvą.
 Look for every signal in what the radio sees, find out what each one is and offer to open it. One click.	Ieško visų signalų, kuriuos mato radijas, išsiaiškina, kas jie yra, ir pasiūlo atidaryti. Vienu spustelėjimu.
@@ -3623,12 +3558,6 @@ Constellation	Konsteliacija
 QPSK	QPSK
 T2-Lite carries at most	T2-Lite perduoda ne daugiau kaip
 The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	Bendra transporto srauto sparta: vaizdas, garsas, lentelės ir tušti paketai, papildantys jį iki pastovios spartos. Ji neturi viršyti DVB ryšio grynosios bitų spartos, pvz., DVB-T 8 MHz, 64-QAM, kodo sparta 2/3, apsauginis intervalas 1/4 perduoda apie 19.9 Mbit/s; QPSK 1/2 – apie 5 Mbit/s. DVB-T2-Lite atveju neviršykite 4 Mbit/s – tiek daugiausia gali perduoti T2-Lite programa (siųstuvas tada nurodo tikslią spartą). Auto naudoja dešinėje pateiktą įvertį su nedidele atsarga.
-Enjoying OnAir SDR? A star on GitHub helps others find it. Thank you!	Patinka OnAir SDR? Žvaigždutė GitHub padeda kitiems jį rasti. Ačiū!
-Star on GitHub	Žvaigždutė GitHub
-Maybe later	Gal vėliau
-Don't ask again	Daugiau neklausti
-Star reminder	Žvaigždutės priminimas
-Now and then a small card asks if you would star OnAir SDR on GitHub. Off: it never shows. Nothing is sent anywhere.	Kartkartėmis maža kortelė paklausia, ar norėtumėte skirti OnAir SDR žvaigždutę GitHub. Išjungta: niekada nerodoma. Niekas nesiunčiama.
 Export this session	Eksportuoti šią sesiją
 Export this session...	Eksportuoti šią sesiją…
 One zip with the decoded log (CSV, KML, GPX), a list of your recordings, settings, the radio and a text summary. Good for forum posts and bug reports. Credentials and folders are never included.	Vienas zip su iškoduotu žurnalu (CSV, KML, GPX), įrašų sąrašu, nustatymais, radiju ir tekstine santrauka. Tinka forumams ir klaidų pranešimams. Prisijungimo duomenų ir aplankų niekada nėra.
@@ -3760,20 +3689,7 @@ Dev B	Dev B
 Studio	Studio
 Mono Pro	Mono Pro
 Daylight	Daylight
-Talk to EchoLink stations, links, repeaters and conferences over the Internet	Kalbėkitės su EchoLink stotimis, ryšiais, retransliatoriais ir konferencijomis internetu
-Packets of a mode in Wireshark: capture interface, pcapng files and GSMTAP	Režimo paketai Wireshark: fiksavimo sąsaja, pcapng failai ir GSMTAP
-An ESP32 board (with an nRF24L01+ module) on USB: receive nRF24 packets, Bluetooth LE and WiFi networks; transmit behind the Arm switch	ESP32 plokštė (su nRF24L01+ moduliu) per USB: priima nRF24 paketus, Bluetooth LE ir WiFi tinklus; perduoda už Arm jungiklio
-Blind analysis of an unknown digital signal from the spectrum or a recording, stage by stage with confidences, a bit viewer and a Mode Builder export	Nežinomo skaitmeninio signalo analizė be išankstinės informacijos iš spektro ar įrašo, etapai su patikimumu, bitų rodyklė ir Mode Builder eksportas
-Build a decoder without code: describe the modulation, sync word, frame, FEC, CRC and fields, test it on a recording, add it to the mode list	Sukurkite dekoderį be kodo: aprašykite moduliaciją, sinchronizacijos žodį, kadrą, FEC, CRC ir laukus, išbandykite įrašu, pridėkite į režimų sąrašą
-Make a transmit signal as a file: spectrum, waterfall, measurements and a decoder check. No radio, nothing is transmitted	Sukurkite siunčiamą signalą kaip failą: spektras, vandenkritis, matavimai ir dekoderio patikrinimas. Be radijo, nieko neperduodama
-Encode a camera, a still picture or a video file with an overlay into an MPEG transport stream: a .ts file or a UDP / RTP stream (port 5000)	Užkoduokite kamerą, nejudantį paveikslėlį ar vaizdo failą su perdanga į MPEG transporto srautą: .ts failą arba UDP / RTP srautą (prievadas 5000)
-Send decoded events (aircraft, ships, APRS, pagers, sondes ...) to an MQTT broker, Home Assistant, a webhook or a JSON-lines file. Off until you set it up	Siųskite dekoduotus įvykius (orlaiviai, laivai, APRS, pranešimų imtuvai, zondai ...) į MQTT brokerį, Home Assistant, webhook arba JSON-lines failą. Išjungta, kol nenustatysite
-Finds SSB voice on the span and organises it into conversations you can just listen to: auto-listen, record, timeline	Ieško SSB balso juostoje ir surikiuoja į pokalbius, kuriuos galite tiesiog klausyti: automatinis klausymas, įrašymas, laiko juosta
-Reference data (frequency lists, airports, band plans): source, licence, your own files over the bundled ones, opt-in updates	Nuorodų duomenys (dažnių sąrašai, oro uostai, dažnių juostų planai): šaltinis, licencija, jūsų failai vietoj pateiktųjų, atnaujinimai pagal pasirinkimą
 Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators	Projektuokite ir modeliuokite laidines antenas: šablonai, varža ir SWR juostoje, spinduliuotės diagrama, optimizatorius, skaičiuokliai
-One box for a call sign, ICAO address, MMSI or frequency, across the history of every mode	Vienas langelis šaukinio, ICAO adreso, MMSI ar dažnio paieškai visoje kiekvieno režimo istorijoje
-What your decodes show: who hears you, antenna pattern, APRS health, talkgroup busy hours, trunk load, automatic pages, overdue broadcasts	Ką rodo jūsų dekodavimai: kas jus girdi, antenos diagrama, APRS būklė, pokalbių grupių užimtumo valandos, magistralės apkrova, automatiniai puslapiai, pavėluotos transliacijos
-Your radios and antennas, entered once: modes pick the right ones and the mode list shows what can be received	Jūsų radijai ir antenos, įvesti vieną kartą: režimai parenka tinkamus, o režimų sąrašas rodo, ką galima priimti
 Verbose	Išsamus
 Adds USB transfer counts, bytes per second, stall restarts and frame times to the log.	Į žurnalą įtraukia USB perdavimų skaičių, baitus per sekundę, sustojimų perkrovimus ir kadrų trukmes.
 Save log...	Įrašyti žurnalą...
@@ -3784,11 +3700,7 @@ A channel scan has the radio	Radiją naudoja kanalų skenavimas
 The receiver is stopped: press Start (Space)	Imtuvas sustabdytas: paspauskite Pradėti (tarpo klavišas)
 The listening frequency, to the hertz	Klausymo dažnis, iki hercų
 The time, as set in Settings > Time display	Laikas, nustatytas Nustatymai > Laiko rodymas
-Timed jobs and satellite passes: tune the radio, record audio, IQ or the log, then put everything back	Laiku suplanuotos užduotys ir palydovų praskridimai: sureguliuoti radiją, įrašyti garsą, IQ ar žurnalą, tada viską grąžinti
-Every recording in one list: search, play, trim, convert, tag, delete with undo, and a size budget per folder	Visi įrašai viename sąraše: paieška, atkūrimas, apkarpymas, konvertavimas, žymėjimas, trynimas su atšaukimu ir dydžio biudžetas kiekvienam aplankui
 Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording	Nežinomo skaitmeninio signalo analizė: pažymėkite jį spektre (Identify arba Shift+vilkimas) arba įkelkite įrašą
-Make a transmit signal as a file, with spectrum, waterfall, measurements and a decoder check. No radio, nothing is transmitted.	Sukurkite siunčiamą signalą kaip failą su spektru, vandenkrityje, matavimais ir dekoderio patikrinimu. Be radijo, nieko neperduodama.
-Browse, install and update plugins from the signed plugin registry. Nothing is fetched until you ask.	Naršykite, diegkite ir atnaujinkite papildinius iš pasirašyto papildinių registro. Nieko neatsisiunčiama, kol nepaprašysite.
 Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.	Kur galima priimti siųstuvą: numatomas SNR žemėlapyje pagal galią, dažnį, laiką ir jums reikalingą SNR. Reljefas neįskaitomas.
 Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.	Jūsų skaitmeninio balso (P25, NXDN) dešifravimo raktai. Nieko nedešifruojama be jūsų pridėto rakto.
 Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see	Išmatuokite šio radijo dažnio paklaidą (ppm) pagal FM stotį, ATSC pilotą, laiko signalo nešlį arba įvesdami matomą reikšmę
@@ -3822,10 +3734,6 @@ Exit program	Išeiti iš programos
 Browse all modes...	Naršyti visus režimus...
 Modes shown...	Rodomi režimai...
 Run setup again	Paleisti sąranką iš naujo
-Continue the lessons	Tęsti pamokas
-Moved: use Signal check (was Checkup)	Perkelta: naudokite Signalo patikrą (buvo Patikra)
-Moved: use the (?) tips (was Concepts glossary)	Perkelta: naudokite (?) patarimus (buvo Sąvokų žodynas)
-Guided tours	Vadovaujamos ekskursijos
 This computer, the minimum requirements and which video and audio formats work here	Šis kompiuteris, minimalūs reikalavimai ir kokie vaizdo bei garso formatai čia veikia
 Voice codecs	Balso kodekai
 Voice monitor	Balso stebėjimas
@@ -4227,7 +4135,7 @@ The UDP output host, the update mirror and the map tile server are not shown in 
 Hide file paths	Slėpti failų kelius
 The data folder path is not shown in Settings.	Duomenų aplanko kelias Nustatymuose nerodomas.
 What leaves this computer	Kas palieka šį kompiuterį
-The update check (when on) sends one HTTPS request to api.github.com, or to your mirror, with the header User-Agent: OnAir/<version>. GitHub therefore sees your IP address and the app version, nothing else. The plug-in Store (View > Plugins > Store) contacts its registry only when you press Refresh, open a plug-in's page or install one: HTTPS requests to the registry address with the header User-Agent: OnAir-Store/<version>; that server sees your IP address and the app version, nothing else. Sending your station to the map server and the Discord status are opt-in and off until you turn them on. The HFDL live ground-station list (below) is off until you turn it on.	Atnaujinimų patikrinimas (kai įjungtas) siunčia vieną HTTPS užklausą į api.github.com arba į jūsų veidrodį su antrašte User-Agent: OnAir/<version>. Todėl GitHub mato jūsų IP adresą ir programos versiją, nieko daugiau. Papildinių parduotuvė (Rodinys > Papildiniai > Parduotuvė) kreipiasi į savo registrą tik kai paspaudžiate Atnaujinti, atidarote papildinio puslapį ar jį įdiegiate: HTTPS užklausos į registro adresą su antrašte User-Agent: OnAir-Store/<version>; tas serveris mato jūsų IP adresą ir programos versiją, nieko daugiau. Stoties siuntimas į žemėlapio serverį ir Discord būsena yra pasirinktiniai ir išjungti, kol jų neįjungsite. HFDL gyvųjų antžeminių stočių sąrašas (žemiau) išjungtas, kol jo neįjungsite.
+The update check (when on) sends one HTTPS request to api.github.com, or to your mirror, with the header User-Agent: OnAir/<version>. GitHub therefore sees your IP address and the app version, nothing else. The plug-in Store (Advanced > Plugins > Store) contacts its registry only when you press Refresh, open a plug-in's page or install one: HTTPS requests to the registry address with the header User-Agent: OnAir-Store/<version>; that server sees your IP address and the app version, nothing else. Sending your station to the map server and the Discord status are opt-in and off until you turn them on. The HFDL live ground-station list (below) is off until you turn it on.	Atnaujinimų patikrinimas (kai įjungtas) siunčia vieną HTTPS užklausą į api.github.com arba į jūsų veidrodį su antrašte User-Agent: OnAir/<version>. Todėl GitHub mato jūsų IP adresą ir programos versiją, nieko daugiau. Papildinių parduotuvė (Rodinys > Papildiniai > Parduotuvė) kreipiasi į savo registrą tik kai paspaudžiate Atnaujinti, atidarote papildinio puslapį ar jį įdiegiate: HTTPS užklausos į registro adresą su antrašte User-Agent: OnAir-Store/<version>; tas serveris mato jūsų IP adresą ir programos versiją, nieko daugiau. Stoties siuntimas į žemėlapio serverį ir Discord būsena yra pasirinktiniai ir išjungti, kol jų neįjungsite. HFDL gyvųjų antžeminių stočių sąrašas (žemiau) išjungtas, kol jo neįjungsite.
 Casting to a TV or speaker	Transliavimas į TV ar garsiakalbį
 OnAir SDR looks for TVs, speakers and Chromecasts on your network only when you press Find devices in the Cast list: one search packet (SSDP or mDNS) goes to your local network, never to the Internet. Casting sends the playing service from this computer to that device on your own network, using an address with a secret key; nothing is uploaded.	OnAir SDR ieško TV, garsiakalbių ir Chromecast įrenginių jūsų tinkle tik paspaudus Ieškoti įrenginių Transliavimo sąraše: vienas paieškos paketas (SSDP arba mDNS) siunčiamas į jūsų vietinį tinklą, niekada į internetą. Transliavimas siunčia grojamą paslaugą iš šio kompiuterio į tą įrenginį jūsų tinkle, naudodamas adresą su slaptu raktu; nieko neįkeliama.
 Fetch online map tiles	Atsisiųsti internetinius žemėlapio plyteles
@@ -4377,7 +4285,7 @@ needs the ICAO address	reikia ICAO adreso
 Flight	Skrydis
 Altitude	Aukštis
 From me	Nuo manęs
-set my location (View > Map)	nustatyti mano vietą (Rodinys > Žemėlapis)
+set my location (Decode > Map)	nustatyti mano vietą (Rodinys > Žemėlapis)
 nearest	artimiausias
 ICAO or IATA code, Enter. Empty: the nearest large or medium airport to the receiver.	ICAO arba IATA kodas, Enter. Tuščia: artimiausias didelis ar vidutinis oro uostas nuo imtuvo.
 Landed: came down near the field and reported the ground, or was lost low on the approach. Took off: from the ground (or first heard low) climbing out. Within 8 km, below 2000 ft above the field.	Nusileido: nusileido netoli aikštės ir pranešė apie žemę arba prarastas žemai prieigoje. Pakilo: nuo žemės (arba pirmą kartą girdėtas žemai) kylant. Per 8 km, žemiau 2000 ft virš aikštės.
@@ -4710,7 +4618,7 @@ no A2 platform decoded yet	dar nedekoduota nė viena A2 platforma
 Last data	Paskutiniai duomenys
 Burst frequencies of	Impulsų dažniai
 a PTT on the ground drifts slowly; one on a moving vehicle or aircraft shows its Doppler	Žemėje esantis PTT lėtai dreifuoja; judančioje transporto priemonėje ar orlaivyje – rodo savo Doplerį
-The receiver is on the uplink. Tune to 465.9875 MHz (or pick Downlink above) during a MetOp pass; the pass planner (Tools > Satellite passes) lists MetOp-B / -C with the Argos downlink.	Imtuvas yra aukštyn kryptimi. Derinkite į 465.9875 MHz (arba pasirinkite Žemyn aukščiau) MetOp praskridimo metu; praskridimų planuoklis (Įrankiai > Palydovų praskridimai) rodo MetOp-B / -C su Argos žemyn kryptimi.
+The receiver is on the uplink. Tune to 465.9875 MHz (or pick Downlink above) during a MetOp pass; the pass planner (Receive > Passes) lists MetOp-B / -C with the Argos downlink.	Imtuvas yra aukštyn kryptimi. Derinkite į 465.9875 MHz (arba pasirinkite Žemyn aukščiau) MetOp praskridimo metu; praskridimų planuoklis (Įrankiai > Palydovų praskridimai) rodo MetOp-B / -C su Argos žemyn kryptimi.
 followed	sekama
 line over noise	linija virš triukšmo
 Bits	Bitai
@@ -5531,11 +5439,11 @@ Repeaters near me	Retransliatoriai netoli manęs
 Lists the repeaters closest to your position from a list you import. Clicking one tunes to it.	Išvardija retransliatorius, artimiausius jūsų vietai, iš importuoto sąrašo. Spustelėjus vieną, derinama į jį.
 Import list...	Importuoti sąrašą...
 Download from Open Repeater	Atsisiųsti iš Open Repeater
-Downloads the repeaters within 300 km of your position from openrepeater.org (CC0 data) with your own API key (free account, 30 requests a day), and keeps a copy on this computer. Needs your position (View > Map) and the key below.	Atsisiunčia retransliatorius per 300 km nuo jūsų vietos iš openrepeater.org (CC0 duomenys) su jūsų pačių API raktu (nemokama paskyra, 30 užklausų per dieną) ir išsaugo kopiją šiame kompiuteryje. Reikia jūsų vietos (Rodinys > Žemėlapis) ir žemiau esančio rakto.
+Downloads the repeaters within 300 km of your position from openrepeater.org (CC0 data) with your own API key (free account, 30 requests a day), and keeps a copy on this computer. Needs your position (Decode > Map) and the key below.	Atsisiunčia retransliatorius per 300 km nuo jūsų vietos iš openrepeater.org (CC0 duomenys) su jūsų pačių API raktu (nemokama paskyra, 30 užklausų per dieną) ir išsaugo kopiją šiame kompiuteryje. Reikia jūsų vietos (Rodinys > Žemėlapis) ir žemiau esančio rakto.
 Open Repeater API key	Open Repeater API raktas
 Repeater data: Open Repeater (openrepeater.org), CC0. Your key and the list stay on this computer; nothing is bundled.	Retransliatorių duomenys: Open Repeater (openrepeater.org), CC0. Jūsų raktas ir sąrašas lieka šiame kompiuteryje; nieko nepridedama.
 OnAir SDR ships no repeater list. Download one from Open Repeater with your own free API key, or export a CSV from a repeater directory you use (columns for the output frequency and the position) and import it here. It stays on this computer.	OnAir SDR retransliatorių sąrašo nepateikia. Atsisiųskite iš Open Repeater su savo nemokamu API raktu arba eksportuokite CSV iš naudojamo retransliatorių katalogo (stulpeliai išvesties dažniui ir padėčiai) ir importuokite čia. Jis lieka šiame kompiuteryje.
-Set your position (View > Map) to see the ones near you.	Nustatykite savo vietą (Rodinys > Žemėlapis), kad pamatytumėte artimiausius.
+Set your position (Decode > Map) to see the ones near you.	Nustatykite savo vietą (Rodinys > Žemėlapis), kad pamatytumėte artimiausius.
 None within 300 km in this list.	Šiame sąraše per 300 km nėra nieko.
 Call	Šaukinys
 Transponders this network announces	Šio tinklo skelbiami transponderiai
@@ -5843,7 +5751,6 @@ GPS	GPS
 GPS bytes after the fields	GPS baitai po laukų
 Hex	Hex
 New picture	Naujas vaizdas
-Steps through the memories marked 'Include in the memory scan' in this demodulator and stops while the squelch is open. A memory that needs another mode hands the scan to the Scanner window.	Peržiūri atmintis, pažymėtas „Įtraukti į atminties skenavimą“, šiame demoduliatoriuje ir sustoja, kol atidarytas triukšmo slopintuvas. Atmintis, kuriai reikia kito režimo, perduoda skenavimą Skenerio langui.
 Scan this band	Skenuoti šią juostą
 Steps through the band the VFO is in, from the band plan, at its channel spacing.	Eina per VFO esančią juostą pagal juostų planą, pagal kanalų žingsnį.
 The VFO is not inside a band of the active band plan.	VFO nėra aktyvaus juostų plano juostoje.
@@ -6663,7 +6570,7 @@ Pick a channel in the list on the right, or add a playlist or a stream address a
 Press the ? button for what is supported and where to find free public channels.	Spauskite mygtuką ?, kad sužinotumėte, kas palaikoma ir kur rasti nemokamų viešųjų kanalų.
 No channels yet. Add a playlist on the left.	Kanalų dar nėra. Kairėje pridėkite grojaraštį.
 Set the receiver position (Settings) to see the satellites above you.	Nustatykite imtuvo padėtį (Nustatymai), kad matytumėte virš jūsų esančius palydovus.
-No Iridium elements in the TLE files: download them in View > Passes (the Iridium group), or paste them there.	TLE failuose nėra Iridium elementų: atsisiųskite juos Rodinys > Perėjimai (Iridium grupė) arba įklijuokite čia.
+No Iridium elements in the TLE files: download them in Receive > Passes (the Iridium group), or paste them there.	TLE failuose nėra Iridium elementų: atsisiųskite juos Rodinys > Perėjimai (Iridium grupė) arba įklijuokite čia.
 Iridium satellites above the horizon (grey: not heard, green: identified)	Iridium palydovai virš horizonto (pilka: negirdėta, žalia: atpažinta)
 Receiver frequency error from the satellites:	Imtuvo dažnio paklaida pagal palydovus:
 The common offset between the measured and the predicted Doppler of the identified satellites: a free frequency calibration at 1.6 GHz.	Bendras nuokrypis tarp išmatuoto ir prognozuoto Doplerio atpažintiems palydovams: laisva dažnio kalibracija 1,6 GHz.
@@ -6820,7 +6727,7 @@ Timeline	Laiko juosta
 about to start	netrukus prasidės
 in %d min	po %d min
 in %d h %d min	po %d val. %d min
-Each station sends for ten minutes every four hours. Set your position (View > Map) to see the nearest ones and when they send.	Kiekviena stotis siunčia dešimt minučių kas keturias valandas. Nustatykite savo poziciją (Rodinys > Žemėlapis), kad matytumėte artimiausias ir kada jos siunčia.
+Each station sends for ten minutes every four hours. Set your position (Decode > Map) to see the nearest ones and when they send.	Kiekviena stotis siunčia dešimt minučių kas keturias valandas. Nustatykite savo poziciją (Rodinys > Žemėlapis), kad matytumėte artimiausias ir kada jos siunčia.
 No station on this frequency in the list.	Sąraše šiame dažnyje stoties nėra.
 Next from your nearest stations: %s (%c), %s.	Kitos iš artimiausių stočių: %s (%c), %s.
 Stations and times come from a community list and may be out of date. Range is usually about 400 nautical miles.	Stotys ir laikai imami iš bendruomenės sąrašo ir gali būti pasenę. Nuotolis paprastai apie 400 jūrmylių.
@@ -6989,7 +6896,7 @@ Input %.0f Hz, centre %.4f MHz. Traffic channels inside the capture are followed
 Analysis bandwidth around the centre. A narrower one lowers the noise, a wider one finds the beacon further from the centre. Restarts the detector.	Analizės juosta aplink centrą. Siauresnė mažina triukšmą, platesnė randa signalinį šviesulį toliau nuo centro. Iš naujo paleidžia detektorių.
 echoes	aidai
 named	pavadinti
-No orbital elements yet: open View > Passes once to download them.	Orbitos elementų dar nėra: atidarykite Rodinys > Perėjimai, kad juos vieną kartą atsisiųstumėte.
+No orbital elements yet: open Receive > Passes once to download them.	Orbitos elementų dar nėra: atidarykite Rodinys > Perėjimai, kad juos vieną kartą atsisiųstumėte.
 or a neighbour	arba kaimynas
 NavIC L5, 1176.45 MHz. Needs an L5 antenna, and the satellites are receivable around India only. Checked on simulated signals only.	NavIC L5, 1176,45 MHz. Reikia L5 antenos, o palydovai priimami tik aplink Indiją. Patikrinta tik su modeliuotais signalais.
 Subframes	Subkadrai
@@ -7096,7 +7003,7 @@ Version	Versija
 Status / updated	Būsena / atnaujinta
 Actions	Veiksmai
 Credit	Padėka
-View > Data packs	Rodinys > Duomenų paketai
+Decode > Data and backup > Data packs	Rodinys > Duomenų paketai
 Folder...	Aplankas...
 Really reset	Tikrai atstatyti
 Back to the bundled data: 	Grąžinti įtrauktus duomenis: 
@@ -7155,7 +7062,6 @@ Show only pages whose address, name or text contains this.	Rodyti tik puslapius,
 POCSAG + FLEX (both)	POCSAG + FLEX (abu)
 Selective call tones (CCIR / ZVEI / EEA / EIA / DZVEI...)	Selektyvaus kvietimo tonai (CCIR / ZVEI / EEA / EIA / DZVEI...)
 Hide automatic pages	Slėpti automatinius puslapius
-Hides the capcodes that send the same text at a steady pace (test and keep-alive pages), as found in View > Insights > Pagers.	Slepia capcode, siunčiančius tą patį tekstą pastoviu tempu (bandymo ir palaikymo puslapiai), kaip rasta Rodinys > Įžvalgos > Pagers.
 Combine repeats	Sujungti kartojimus
 Repair text	Taisyti tekstą
 Read positions and fields	Skaityti pozicijas ir laukus
@@ -7661,79 +7567,9 @@ First heard (UTC)	Pirmą kartą girdėta (UTC)
 Last heard (UTC)	Paskutinį kartą girdėta (UTC)
 (no identity)	(tapatybės nėra)
 Rare catch alerts	Retų laimikių įspėjimai
-Nothing yet. Findings appear here as the decoders hear things.	Dar nieko. Radiniai čia rodomi, kai dekoderiai ką nors girdi.
-Area	Sritis
-Finding	Radinys
-Set your call sign and locator in the Ham radio mode to see who hears you.	Radijo mėgėjų režime nustatykite savo šaukinį ir lokatorių, kad matytumėte, kas jus girdi.
-Who hears me (FT8, FT4, JS8)	Kas mane girdi (FT8, FT4, JS8)
-No station has called or answered you yet.	Dar nė viena stotis jūsų nesišaukė ir neatsakė.
-Their report	Jų ataskaita
-Your SNR	Jūsų SNR
-Balance	Balansas
-Their report of you minus your SNR of them: above 0 they hear you better than you hear them	Jų ataskaita apie jus minus jūsų SNR apie juos: daugiau nei 0 reiškia, kad jie jus girdi geriau, nei jūs juos
-Antenna pattern from decodes	Antenos diagrama pagal iššifravimus
-%zu located decodes; the distance is taken out, what is left per direction:	Iššifravimų su vieta: %zu; atstumas pašalintas, kas lieka pagal kryptį:
-APRS network health	APRS tinklo būklė
-%d stations beacon too often, %d use an obsolete or long path	%d stotys siunčia signalus per dažnai, %d naudoja pasenusį ar ilgą kelią
 every	kas
-Talkgroups: busiest hours (local time)	Pokalbių grupės: įkyriausios valandos (vietos laiku)
-No talkgroup calls yet (DMR, P25, NXDN, TETRA, trunked systems).	Pokalbių grupių skambučių dar nėra (DMR, P25, NXDN, TETRA, trunkinės sistemos).
-Busiest	Įkyriausia
-Next busy	Kita įkyri
-Trunk load (Erlang B)	Trunkinė apkrova (Erlang B)
-%s: %d channels seen, the first hour is not over yet	%s: matyta kanalų %d, pirmoji valanda dar nesibaigė
-%s, hour from %s UTC: %d calls, %.2f Erlang carried, %.2f offered, %d channels, blocking %.1f %%, peak %d at once	%s, valanda nuo %s UTC: skambučių %d, perduota %.2f Erl, pasiūlyta %.2f Erl, kanalų %d, blokavimas %.1f %%, smailė %d vienu metu
-Automatic and test pages	Automatiniai ir bandomieji puslapiai
-None found yet: a capcode needs seven pages of the same text at a steady pace.	Dar nerasta: capcode reikia septynių to paties teksto puslapių pastoviu tempu.
-%s every %s	%s kas %s
-Learned broadcast schedules (UTC)	Išmoktos transliacijų tvarkaraščiai (UTC)
-None yet: a slot is learned after decodes at the same time on three days.	Dar nėra: laikas išmokstamas, kai tuo pačiu metu iššifravimai kartojasi tris dienas.
-Thermals (FLARM, OGN): last 30 minutes	Terminiai kylimai (FLARM, OGN): paskutinės 30 minučių
-None yet: a thermal is a glider circling and climbing. They also show on the FLARM map.	Dar nėra: terminis kylimas – planeris, sukantis ir kylantis. Jie rodomi ir FLARM žemėlapyje.
-Altitude band	Aukščio juosta
-Gliders	Planeriai
 Where	Kur
-Last used (UTC)	Paskutinį kartą naudota (UTC)
-HFDL propagation: share of squitters heard per UTC hour	HFDL sklidimas: girdimų skleidimų dalis per UTC valandą
-No HFDL ground station heard yet. Learned over days; kept between runs.	HFDL antžeminės stoties dar negirdėta. Mokomasi per kelias dienas; išsaugoma tarp paleidimų.
-Best frequency this hour: %d kHz (%.1f stations' worth of squitters)	Geriausias dažnis šią valandą: %d kHz (skleidimų verta %.1f stočių)
-00 - 23 UTC	00 – 23 UTC
-Manoeuvre alerts (emergency squawks, steep descents and climbs, sharp turns, go-arounds) appear under Findings.	Manevrų įspėjimai (avarinės kodų siuntos, stati nusileidimai ir kilimai, aštrūs posūkiai, nusileidimo atmetimai) rodomi skyrelyje Radiniai.
-AIS ducting	AIS kanalizavimas
-Set the receiver position (Settings) to measure AIS ranges.	Nustatykite imtuvo poziciją (Nustatymai), kad išmatuotumėte AIS nuotolius.
-Normal range %.0f km (%zu samples), ducting beyond %.0f km, farthest ever %.0f km	Įprastas nuotolis %.0f km (matavimų: %zu), kanalizavimas už %.0f km, toliausias kada nors %.0f km
-Ducting now, since %s UTC	Dabar kanalizavimas, nuo %s UTC
-No ducting now.	Dabar kanalizavimo nėra.
-NAVTEX warnings in force	Galiojantys NAVTEX įspėjimai
-None: warnings are kept from the NAVTEX messages decoded, until cancelled or expired.	Nėra: įspėjimai išsaugomi iš iššifruotų NAVTEX pranešimų, kol atšaukiami ar pasibaigia.
-until %s UTC	iki %s UTC
-Mesh census (Meshtastic, MeshCore, LoRa APRS, MeshCom)	Tinklo mazgų apskaita (Meshtastic, MeshCore, LoRa APRS, MeshCom)
-No mesh packet yet.	Tinklo paketų dar nėra.
-%zu nodes (%zu in the last hour), %llu packets, channel use %.1f %% in the last hour	Mazgų: %zu (per paskutinę valandą: %zu), paketų: %llu, kanalo naudojimas per paskutinę valandą %.1f %%
-Roles: %s	Vaidmenys: %s
-Hops (packets): %s	Šuoliai (paketai): %s
-Busiest hours (UTC): %s	Įkyriausios valandos (UTC): %s
-Fewest hops	Mažiausiai šuolių
-Airtime	Eterio laikas
-LoRaWAN health	LoRaWAN būklė
-No LoRaWAN frame yet (LoRaWAN mode, or the mesh mode's LoRaWAN channels).	LoRaWAN kadrų dar nėra (LoRaWAN režimas arba tinklo režimo LoRaWAN kanalai).
-This hour: %u join requests, %u join accepts, %u uplinks, %u downlinks	Šią valandą: prisijungimo užklausų %u, patvirtinimų %u, aukštyn einančių %u, žemyn einančių %u
-Spreading factors, last 24 h: %s	Sklaidos faktoriai, paskutinės 24 val.: %s
-%s: %.0f %% lost (%u of %u), %u repeats, %u restarts	%s: prarasta %.0f %% (%u iš %u), kartojimų %u, perkrovimų %u
-My water meters (wireless M-Bus)	Mano vandens skaitikliai (belaidis M-Bus)
-Mark your own meter in the Wireless M-Bus mode (Meters, select it) to check it for leaks.	Pažymėkite savo skaitiklį belaidžio M-Bus režime (Skaitikliai, pasirinkite jį), kad patikrintumėte nuotėkius.
-%s: %.0f L on the register; last night %s, usual %s; %.0f h since the water last stood still	%s: registre %.0f L; praėjusią naktį %s, įprastai %s; nuo paskutinio vandens nejudėjimo praėjo %.0f val.
-Insights	Įžvalgos
-Findings	Radiniai
 Ham	Radijo mėgėjai
-HF utility	HF naudingieji
-Aviation	Aviacija
-Marine	Jūrų
-IoT	IoT
-Broadcast and TV	Transliacija ir TV
-Satellites and science	Palydovai ir mokslas
-Analyse decodes	Analizuoti iššifravimus
-Clear findings	Išvalyti radinius
 Decoding ...	Iššifruojama ...
 %zu frames from %.1f s of recording (%llu sync words, %llu symbols)	Kadrų: %zu iš %.1f s įrašo (sinchronizavimo žodžių %llu, simbolių %llu)
 Wrote	Įrašyta
@@ -7764,7 +7600,7 @@ A frame that fails its check is tried again with one wrong bit (or two in a row)
 Several demodulators run side by side. When none of them gets a frame right, their copies are voted bit by bit and the few bits they disagree on are tried until the check fits. More frames at the edge of reception; frames made this way are marked [repaired by vote]. On by default.	Veikia keli demoduliatoriai šalia vienas kito. Kai nė vienas negauna teisingo kadro, jų kopijos balsuojamos bit po bit, o keli bitai, dėl kurių jie nesutaria, bandomi, kol patikra sutampa. Daugiau kadrų ryšio ribose; tokiu būdu gauti kadrai pažymimi [ištaisyta balsavimu]. Įjungta pagal numatymą.
 Radio IQ: an SDR (or a sound card carrying IQ). FM audio: a sound card on a radio's discriminator (9600 baud too) or speaker output (1200 baud), with the sound card chosen as the radio.	Radijo IQ: SDR (arba garso plokštė, perduodanti IQ). FM garsas: garso plokštė prie radijo diskriminatoriaus (taip pat 9600 bodų) arba garsiakalbio išvesties (1200 bodų), kai garso plokštė pasirinkta kaip radijas.
 OnAir SDR never fetches datasets by itself. With this switched on, the buttons below fetch a small manifest (manifest.json) from the sources you list, and only from them. Each file is checked against the sha256 and size in the manifest before it is installed. The data you imported yourself is never replaced without your click.	OnAir SDR duomenų rinkinių pats niekada neatsisiunčia. Įjungus šią funkciją, žemiau esantys mygtukai atsisiunčia nedidelį manifest.json failą tik iš jūsų nurodytų šaltinių. Kiekvienas failas prieš įdiegimą tikrinamas pagal manifeste nurodytą sha256 ir dydį. Jūsų pačių importuotų duomenų niekada nepakeičia be jūsų paspaudimo.
-The reference data OnAir SDR uses. Your own file layered over a dataset wins over the bundled one (by key for lists), and Reset to bundled removes it again. Map tiles, satellite elements and station lists that you download are in View > Data packs.	OnAir SDR naudojami nuorodiniai duomenys. Jūsų failas, uždėtas ant duomenų rinkinio, laimi prieš įdėtąjį (sąrašams – pagal raktą), o Atstatyti į įdėtuosius jį pašalina. Atsisiųsti žemėlapio plytelės, palydovų elementai ir stočių sąrašai yra Rodinys > Duomenų paketai.
+The reference data OnAir SDR uses. Your own file layered over a dataset wins over the bundled one (by key for lists), and Reset to bundled removes it again. Map tiles, satellite elements and station lists that you download are in Decode > Data and backup > Data packs.	OnAir SDR naudojami nuorodiniai duomenys. Jūsų failas, uždėtas ant duomenų rinkinio, laimi prieš įdėtąjį (sąrašams – pagal raktą), o Atstatyti į įdėtuosius jį pašalina. Atsisiųsti žemėlapio plytelės, palydovų elementai ir stočių sąrašai yra Rodinys > Duomenų paketai.
 PACTOR-I is decoded from its public description only; no real recording was available. PACTOR-II, -III and -IV have their own modes (physical layer only: their coding is proprietary and not decoded).	PACTOR-I iškoduojamas tik pagal viešą aprašymą; tikro įrašo nebuvo. PACTOR-II, -III ir -IV turi savo rėžimus (tik fizinis sluoksnis: jų kodavimas yra nuosavybinis ir neiškoduojamas).
 Detected from the signal only. The data cannot be decoded: PACTOR-II, -III and -IV are proprietary (SCS) and their coding is not public. The PACTOR-II / -III / -IV modes show the symbols.	Aptinkama tik pagal signalą. Duomenų iškoduoti negalima: PACTOR-II, -III ir -IV yra nuosavybiniai (SCS), o jų kodavimas nėra viešas. PACTOR-II / -III / -IV rėžimuose rodomi simboliai.
 Decode POCSAG and FLEX at the same time on this channel, whichever mode entry is selected. They share one demodulator; only the channel you are tuned to is heard, so use it when a network or neighbouring channels carry both.	Iškoduoti POCSAG ir FLEX tuo pačiu metu šiame kanale, nepriklausomai nuo pasirinkto rėžimo. Jie naudoja vieną demoduliatorių; girdimas tik jūsų sureguliuotas kanalas, todėl naudokite, kai tinklas ar kaimyniniai kanalai perduoda abu.
@@ -7800,7 +7636,6 @@ OnAir SDR loaded the RX888 firmware, and the radio then reconnects as USB ID 04B
 Install the WinUSB driver once with Zadig (zadig.akeo.ie): Options, List All Devices, choose the device whose USB ID is 04B4:00F1, choose the driver WinUSB, then Install.	Įdiekite WinUSB tvarkyklę vieną kartą su Zadig (zadig.akeo.ie): Options, List All Devices, pasirinkite įrenginį, kurio USB ID 04B4:00F1, pasirinkite tvarkyklę WinUSB, tada Install.
 Starting the RX888 loads a program into its USB chip. The radio disconnects (that is the USB sound) and connects again as a new device. OnAir SDR looked for that new device and it did not show up in time.	RX888 paleidimas įkelia programą į jo USB lustą. Radijas atsijungia (tai USB garsas) ir vėl prisijungia kaip naujas įrenginys. OnAir SDR ieškojo to naujo įrenginio, bet jis laiku nepasirodė.
 In Zadig (zadig.akeo.ie), List All Devices and install the WinUSB driver for USB ID 04B4:00F1. The USB package from the official RX-888 setup hides this device from OnAir SDR, and OnAir SDR does not ship a driver.	Zadig (zadig.akeo.ie) programoje pasirinkite List All Devices ir įdiekite WinUSB tvarkyklę USB ID 04B4:00F1. Oficialaus RX-888 diegimo USB paketas paslepia šį įrenginį nuo OnAir SDR, o OnAir SDR tvarkyklės nepateikia.
-Who hears me, antenna pattern, APRS health, talkgroup activity, trunk load, automatic pages, overdue broadcasts, aircraft manoeuvres, thermals, HFDL propagation, AIS ducting, NAVTEX warnings, mesh census, LoRaWAN health, my water meter. All of it stays on this computer.	Kas mane girdi, antenos diagrama, APRS būklė, pokalbių grupių aktyvumas, magistralės apkrova, automatiniai puslapiai, pavėluotos transliacijos, orlaivių manevrai, šiluminiai srautai, HFDL sklidimas, AIS sklidimas, NAVTEX įspėjimai, tinklo apklausa, LoRaWAN būklė, mano vandens skaitiklis. Visa tai lieka šiame kompiuteryje.
 FEC fixed	FEC ištaisyta
 FEC	FEC
 bad	blogas
@@ -8042,7 +7877,7 @@ following #%d	seka #%d
 Follow the satellite	Sekti palydovą
 Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead.	Kiekvienas šio palydovo praėjimas, kol ši parinktis pažymėta. Vienam praėjimui priimti jį geriau įjunkite atskirai.
 Point the antenna mount	Nukreipti antenos laikiklį
-Drives the rotator or telescope mount set up in View > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS	Valdo rotatorių arba teleskopo laikiklį, nustatytą Rodinys > Antenos rotatorius: laukia pakilimo taško, seka palydovą ir LOS metu parkuojasi
+Drives the rotator or telescope mount set up in Analyse > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS	Valdo rotatorių arba teleskopo laikiklį, nustatytą Rodinys > Antenos rotatorius: laukia pakilimo taško, seka palydovą ir LOS metu parkuojasi
 horizon %.0f deg	horizontas %.0f laipsnių
 Raise it for hills or buildings: AOS and LOS are worked out for this elevation	Pakelkite kalvoms ar pastatams: AOS ir LOS apskaičiuojami šiam kampui
 Show retired satellites	Rodyti išjungtus palydovus
@@ -8054,11 +7889,6 @@ Finished passes	Baigti praėjimai
 Update orbits	Atnaujinti orbitas
 The world map with the chosen satellites' orbits, footprints and day and night	Pasaulio žemėlapis su pasirinktų palydovų orbitomis, zonomis ir diena bei naktimi
 working out the passes: the next one will be armed	skaičiuojami praėjimai: kitas bus įjungtas
-Getting the satellite orbits from celestrak.org...	Gaunamos palydovų orbitos iš celestrak.org...
-No orbits for this satellite yet: update them in View > Passes.	Šio palydovo orbitų dar nėra: atnaujinkite jas Rodinys > Praėjimai.
-Working out the next pass...	Skaičiuojamas kitas praėjimas...
-No pass of this satellite in the next two days.	Per artimiausias dvi dienas šio palydovo praėjimų nėra.
-(updating the orbits from celestrak.org)	(atnaujinamos orbitos iš celestrak.org)
 Save pictures to	Įrašyti vaizdus į
 Pictures you save go to a folder per mode inside this one, named by date, time and mode.	Įrašyti vaizdai keliauja į kiekvieno režimo aplanką, pavadintą pagal datą, laiką ir režimą, šio aplanko viduje.
 Open folder##picsave	Atidaryti aplanką##picsave
@@ -8101,15 +7931,6 @@ What OnAir SDR does	Ką daro OnAir SDR
 Windows, Linux	Windows, Linux
 Driver written from the work of Topol (in collaboration with AI, MIT) and Pieter Ibelings (ic-r8600-usb-iq, MIT).	Tvarkyklė parašyta remiantis Topol (bendradarbiaujant su AI, MIT) ir Pieter Ibelings (ic-r8600-usb-iq, MIT) darbu.
 Loading driver settings...	Įkeliami tvarkyklės nustatymai...
-Search name, tag or note (#tag = exact tag)	Ieškoti pavadinimo, žymos ar pastabos (#žyma = tiksli žyma)
-Advanced##libadv	Išplėstinė##libadv
-No tags yet: use Edit on a recording to add tags and a note.	Žymų dar nėra: įrašo redagavime pridėkite žymų ir pastabą.
-Clear filter	Išvalyti filtrą
-Edit##rectag	Redaguoti##rectag
-Tags and a note for this recording	Šio įrašo žymos ir pastaba
-Tags, separated by commas	Žymos, atskirtos kableliais
-Save##rectag	Išsaugoti##rectag
-Cancel##rectag	Atšaukti##rectag
 Does the radio show in the Source list?	Ar imtuvas rodomas šaltinių sąraše?
 Unplug the radio and plug it into another USB port with a data cable. On Linux, check the radio's udev rules (Help > Troubleshooting). Then pick the radio again in the Source list.	Atjunkite imtuvą ir prijunkite prie kito USB prievado duomenų kabeliu. Linux sistemoje patikrinkite imtuvo udev taisykles (Žinynas > Trikčių šalinimas). Tada vėl pasirinkite imtuvą šaltinių sąraše.
 Is the antenna connected to the radio's receive port?	Ar antena prijungta prie imtuvo priėmimo prievado?
@@ -8151,7 +7972,7 @@ Park azimuth	Parkavimo azimutas
 Park elevation	Parkavimo aukštis
 Calibrate with a geostationary satellite	Kalibruoti pagal geostacionarų palydovą
 Peak the dish on a DVB-S signal from the satellite (signal meter or OnAir SDR lock). Leave the rotator as it is — even if it reads 0° when you are not on north. OnAir SDR compares the true sky direction to the mechanical reading and stores the offset.	Nukreipkite anteną į DVB-S signalą iš palydovo (signalo matuoklis arba OnAir SDR užrakinimas). Rotatorių palikite kaip yra – net jei rodo 0°, kai nesate šiaurėje. OnAir SDR palygina tikrąją dangaus kryptį su mechaniniu rodmeniu ir išsaugo poslinkį.
-Set the receiver position in ADS-B or View > Map first.	Pirmiausia nustatykite imtuvo vietą ADS-B arba Rodinys > Žemėlapis.
+Set the receiver position in ADS-B or Decode > Map first.	Pirmiausia nustatykite imtuvo vietą ADS-B arba Rodinys > Žemėlapis.
 No catalogued GEO slots above 5° elevation from here.	Iš čia nėra įrašytų GEO pozicijų aukščiau 5° kampo.
 Calibrate azimuth from peaked satellite	Kalibruoti azimutą pagal nukreiptą palydovą
 Calibrate elevation from peaked satellite	Kalibruoti aukštį pagal nukreiptą palydovą
@@ -8170,7 +7991,7 @@ Set azimuth offset from aim	Nustatyti azimuto poslinkį pagal kryptį
 Set elevation offset from aim	Nustatyti aukščio poslinkį pagal kryptį
 Use a known tilt (e.g. 0° horizontal) with the antenna at that angle.	Naudokite žinomą pokrypį (pvz., 0° horizontaliai), kai antena tuo kampu.
 Point the mount at the tracked satellite	Nukreipti laikiklį į sekamą palydovą
-Turn on Track in View > Satellite passes. The mount waits at the rise point before AOS, follows the satellite through the pass (with axis speeds on mounts that take them) and parks or stops at LOS.	Įjunkite Sekti Rodinys > Palydovų praėjimai. Laikiklis prieš AOS laukia pakilimo taško, seka palydovą per praėjimą (ten, kur priima, su ašių greičiais) ir LOS metu parkuojasi arba sustoja.
+Turn on Track in Receive > Passes. The mount waits at the rise point before AOS, follows the satellite through the pass (with axis speeds on mounts that take them) and parks or stops at LOS.	Įjunkite Sekti Rodinys > Palydovų praėjimai. Laikiklis prieš AOS laukia pakilimo taško, seka palydovą per praėjimą (ten, kur priima, su ašių greičiais) ir LOS metu parkuojasi arba sustoja.
 Park after the pass (otherwise stop)	Parkuoti po praėjimo (kitu atveju sustoti)
 Choose a connection above first.	Pirmiausia pasirinkite ryšį aukščiau.
 This mount takes axis speeds: smooth tracking.	Šis laikiklis priima ašių greičius: sklandus sekimas.
@@ -8185,9 +8006,8 @@ Park	Parkuoti
 Read position	Nuskaityti padėtį
 Point at a bearing from the receiver (ADS-B / Map position):	Nukreipti į kryptį nuo imtuvo (ADS-B / Žemėlapio padėtis):
 Point rotator	Nukreipti rotatorių
-Set the receiver position in ADS-B or View > Map to use bearings.	Nustatykite imtuvo vietą ADS-B arba Rodinys > Žemėlapis, kad galėtumėte naudoti kryptis.
+Set the receiver position in ADS-B or Decode > Map to use bearings.	Nustatykite imtuvo vietą ADS-B arba Rodinys > Žemėlapis, kad galėtumėte naudoti kryptis.
 Download failed	Atsisiųsti nepavyko
-SatNOGS transmitters	SatNOGS siųstuvai
 Downloads the public SatNOGS DB lists (db.satnogs.org, read only, nothing is sent). Cached for 24 hours.	Atsisiunčiami vieši SatNOGS DB sąrašai (db.satnogs.org, tik skaitymui, nieko nesiunčiama). Saugoma talpykloje 24 valandas.
 list age	sąrašo amžius
 no list yet: press Refresh	sąrašo dar nėra: spauskite Atnaujinti
@@ -8324,25 +8144,6 @@ Evaluation	Vertinimas
 no radio here reaches this frequency	čia nei vienas imtuvas nepasiekia šio dažnio
 needs a radio with a higher sample rate	reikia imtuvo su didesniu mėginių dažniu
 no free radio connected	nėra prijungto laisvo imtuvo
-no antenna for this band	šiai juostai antenos nėra
-needs an active antenna	reikia aktyvios antenos
-needs a dish	reikia antenos lėkštės
-needs a cable feed	reikia kabelinio maitinimo
-the active antenna needs power (this radio has no bias tee)	aktyvi antena reikalauja maitinimo (šis imtuvas neturi bias tee)
-%d receivers moved to a better radio.	%d imtuvai perkelti į geresnį imtuvą.
-Add antenna	Pridėti anteną
-Enter your antennas once. Modes then use the right radio and antenna by themselves, and the mode list shows what can be received here and what is missing.	Įveskite antenas vieną kartą. Tada režimai patys naudoja tinkamą imtuvą ir anteną, o režimų sąraše matyti, kas čia priimama ir ko trūksta.
-No radio found yet. Connect one and it appears here.	Imtuvo dar nerasta. Prijunkite jį, ir jis čia atsiras.
-Surprise me	Nustebink mane
-Tries a mode this station can receive, ones you have not heard yet more often.	Išbando režimą, kurį ši stotis gali priimti, dažniau tokius, kurių dar negirdėjote.
-Choose the radio automatically	Imtuvą pasirinkti automatiškai
-Selecting a mode moves to another free radio only when the selected one cannot do it. A radio that works is left alone.	Pasirinkus režimą, perjungiama į kitą laisvą imtuvą tik tada, kai pasirinktasis negali jo priimti. Veikiantis imtuvas paliekamas ramybėje.
-Give every stopped receiver its best free radio	Kiekvienam sustojusiam imtuvui suteikti geriausią laisvą imtuvą
-Active (has an amplifier)	Aktyvi (turi stiprintuvą)
-Dish	Antenos lėkštė
-Cable feed	Kabelinis maitinimas
-Any radio	Bet kuris imtuvas
-Connected to	Prijungta prie
 Closed captions (CC)	Uždaryti subtitrai (CC)
 LAN swarm	LAN rinkinys
 Finds other OnAir SDR programs on this local network and lists what they are doing. Off until you switch it on. Stays on this network (nothing goes to the internet) and sends no IQ and no audio. Controlling another node needs a one-time pairing; transmit and the voice keys can never be reached.	Randa kitas OnAir SDR programas šiame vietiniame tinkle ir rodo, ką jos daro. Išjungta, kol neįjungsite. Lieka šiame tinkle (niekas neiškeliauja į internetą) ir nesiunčia IQ nei garso. Valdyti kitą mazgą reikia vienkartinio susiejimo; siuntimo ir balso klavišų pasiekti niekada negalima.
@@ -8572,7 +8373,7 @@ Use this font	Naudoti šį šriftą
 Built-in glyphs only	Tik įmontuoti glifai
 Font:	Šriftas:
 Video generator:	Vaizdo generatorius:
-Uses the stream of a generator of Tools > Digital video generator whose output is "Transmitter" (* = it is sending now). Start it there; click again to clear.	Naudoja generatoriaus, kurio išvestis yra „Siųstuvas“, srautą iš Įrankiai > Skaitmeninis vaizdo generatorius (* = dabar siunčia). Paleiskite jį ten; dar kartą spustelėkite, kad išvalytumėte.
+Uses the stream of a generator of Advanced > Signal generators > Digital video generator whose output is "Transmitter" (* = it is sending now). Start it there; click again to clear.	Naudoja generatoriaus, kurio išvestis yra „Siųstuvas“, srautą iš Įrankiai > Skaitmeninis vaizdo generatorius (* = dabar siunčia). Paleiskite jį ten; dar kartą spustelėkite, kad išvalytumėte.
 Live UDP stream:	Tiesioginis UDP srautas:
 Clear##tvudp	Išvalyti##tvudp
 Listen on udp://@:1234##tvudp	Klausyti udp://@:1234##tvudp
@@ -8585,7 +8386,7 @@ Provider	Teikėjas
 First service ID	Pirmosios paslaugos ID
 Each service is its own programme (own video and audio PIDs in the PAT / PMT / SDT). The whole-mux MPEG-TS above, if set, replaces this.	Kiekviena paslauga – atskira programa (savi vaizdo ir garso PID PAT / PMT / SDT lentelėse). Aukščiau nustatytas visam multipleksui skirtas MPEG-TS, jei nustatytas, pakeičia tai.
 Video generator source	Vaizdo generatoriaus šaltinis
-Source "Video generator": the live stream of Tools > Digital video generator N (Output: Transmitter), e.g. the same picture in H.264 and in H.265. Then only the generator services are sent.	Šaltinis „Vaizdo generatorius“: tiesioginis Įrankiai > Skaitmeninis vaizdo generatorius N srautas (išvestis: Siųstuvas), pavyzdžiui tas pats vaizdas H.264 ir H.265. Tada siunčiamos tik generatoriaus paslaugos.
+Source "Video generator": the live stream of Advanced > Signal generators > Digital video generator N (Output: Transmitter), e.g. the same picture in H.264 and in H.265. Then only the generator services are sent.	Šaltinis „Vaizdo generatorius“: tiesioginis Įrankiai > Skaitmeninis vaizdo generatorius N srautas (išvestis: Siųstuvas), pavyzdžiui tas pats vaizdas H.264 ir H.265. Tada siunčiamos tik generatoriaus paslaugos.
 Service name	Paslaugos pavadinimas
 Test card	Bandymo kortelė
 Video file	Vaizdo failas
@@ -8593,7 +8394,7 @@ Camera / capture card	Kamera / vaizdo fiksavimo kortelė
 Video generator	Vaizdo generatorius
 Programme source	Programos šaltinis
 Generator	Generatorius
-* = it is sending to the transmitter now. Start it in Tools > Digital video generator with Output "Transmitter" and the same number. An empty service name takes the generator's own. Its mux rate is its share of the channel.	* = dabar siunčia į siųstuvą. Paleiskite jį Įrankiai > Skaitmeninis vaizdo generatorius su išvestimi „Siųstuvas“ ir tuo pačiu numeriu. Tuščias paslaugos pavadinimas paima generatoriaus. Jo multipleksavimo sparta – jo kanalo dalis.
+* = it is sending to the transmitter now. Start it in Advanced > Signal generators > Digital video generator with Output "Transmitter" and the same number. An empty service name takes the generator's own. Its mux rate is its share of the channel.	* = dabar siunčia į siųstuvą. Paleiskite jį Įrankiai > Skaitmeninis vaizdo generatorius su išvestimi „Siųstuvas“ ir tuo pačiu numeriu. Tuščias paslaugos pavadinimas paima generatoriaus. Jo multipleksavimo sparta – jo kanalo dalis.
 Resolution	Skiriamoji geba
 Video codec	Vaizdo kodekas
 This build has no encoder for it. Patented codecs are not shipped with OnAir SDR; a system FFmpeg that has one is used.	Šioje versijoje jam nėra koduotuvo. OnAir SDR patentuotų kodekų nepateikia; naudojamas sistemos FFmpeg, jei jį turi.
@@ -8979,7 +8780,7 @@ CAT port	CAT prievadas
 COM8, /dev/ttyUSB0 or a pty. Pair it with a virtual COM port (com0com, VSPE) and set OmniRig's rig type to Kenwood TS-2000 on the other end.	COM8, /dev/ttyUSB0 arba pty. Susiekite su virtualiu COM prievadu (com0com, VSPE) ir kitame gale OmniRig įrenginio tipą nustatykite Kenwood TS-2000.
 CAT baud	CAT greitis (baud)
 CAT port open	CAT prievadas atidarytas
-Send decoded messages as UDP JSON lines (network only, no file; use View > Integrations > Save messages for files)	Siųsti dekoduotas žinutes kaip UDP JSON eilutes (tik tinklu, be failo; failams naudokite Rodyti > Integracijos > Įrašyti žinutes)
+Send decoded messages as UDP JSON lines (network only, no file; use Server > Data feeds > Integrations > Save messages for files)	Siųsti dekoduotas žinutes kaip UDP JSON eilutes (tik tinklu, be failo; failams naudokite Rodyti > Integracijos > Įrašyti žinutes)
 UDP address	UDP adresas
 UDP port	UDP prievadas
 Port##mcp	Prievadas##mcp
@@ -9327,3 +9128,12 @@ Transverter offset	Transverterio poslinkis
 The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.	Radijas siunčia rodomu dažniu atėmus šį poslinkį: transverteriui ar aukštinančiam keitikliui po radijo. 0: niekas nekeičiama.
 radio transmits at %.6f MHz	radijas siunčia %.6f MHz
 The radio would have to transmit at %.6f MHz, which it cannot do. Check the frequency and the transverter offset.	Radijas turėtų siųsti %.6f MHz dažniu, o tai neįmanoma. Patikrinkite dažnį ir transverterio poslinkį.
+Known frequencies	Žinomi dažniai
+Scan hits	Paieškos radiniai
+Signals in view	Matomi signalai
+Data and backup	Duomenys ir atsarginė kopija
+Signal generators	Signalų generatoriai
+Open in another mode	Atverti kitu režimu
+Record on decode	Įrašyti iškodavus
+Survey	Apžvalga
+Uses	Naudoja

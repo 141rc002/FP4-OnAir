@@ -137,7 +137,7 @@ void setSwath(uint64_t imageId, const std::string& label, int width, int lines, 
         S.kind = State::Swath; S.id = imageId; S.label = label;
         S.spec = SwathSpec(); S.spec.width = width; S.spec.linesPerSec = lps;
         S.spec.startUnix = nowSec() - lines / lps;
-        if (!pickMeteor(S.spec.startUnix + lines / lps / 2, S.sat, S.satName)) { S.kind = State::None; S.status = "no Meteor-M orbit: update the TLEs in View > Passes"; S.ras = GeoRaster(); return; }
+        if (!pickMeteor(S.spec.startUnix + lines / lps / 2, S.sat, S.satName)) { S.kind = State::None; S.status = "no Meteor-M orbit: update the TLEs in Receive > Passes"; S.ras = GeoRaster(); return; }
         S.status = "orbit of " + S.satName;
     }
     S.src = px; S.srcW = width; S.srcH = lines; S.dirty = true;

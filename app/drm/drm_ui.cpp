@@ -140,7 +140,7 @@ void tick(App& a) {
     }
     if (run && (!S.wasRunning || S.sel != S.pushedSel)) { a.engine.drm().selectService(S.sel); S.pushedSel = S.sel; }
     S.wasRunning = run;
-    if (run && a.rx.standard == kStd) {   // slide show pictures go to the gallery (View > Images), every one that completes
+    if (run && a.rx.standard == kStd) {   // slide show pictures go to the gallery (Decode > Recordings > Images), every one that completes
         int sid = 0;
         dect2::DrmSlide sl;
         while (a.engine.drm().takeSlide(sid, sl)) {
@@ -257,7 +257,7 @@ void dataPanel(App& a, float w, float h, const DrmService& s) {
             if (!v.slide.trigger.empty()) kvRow(a, "trigger time", v.slide.trigger);
             if (!v.slide.clickUrl.empty()) kvRow(a, "link", v.slide.clickUrl + "  (shown only, never opened)");
             if (!v.slide.altUrl.empty()) kvRow(a, "alternative", v.slide.altUrl);
-            snprintf(b, sizeof b, "%llu picture%s received; every picture is saved to View > Images", (unsigned long long)v.slide.seq, v.slide.seq == 1 ? "" : "s");
+            snprintf(b, sizeof b, "%llu picture%s received; every picture is saved to Decode > Recordings > Images", (unsigned long long)v.slide.seq, v.slide.seq == 1 ? "" : "s");
             ImGui::TextDisabled("%s", b);
         }
     } else if (v.userApp == 0x004) {

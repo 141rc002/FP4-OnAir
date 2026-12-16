@@ -144,14 +144,10 @@ Show the frequency	Mostrar a frequência
 Shows on your Discord profile that you are using OnAir SDR, the mode and the frequency. Needs the Discord desktop app running.	Mostra no seu perfil do Discord que você está usando o OnAir SDR, o modo e a frequência. Requer o aplicativo do Discord para computador em execução.
 Discord application ID not set in this build	Esta versão não tem ID de aplicativo do Discord
 Passes	Passagens
-Data feeds...	Feeds de dados...
 Data feeds	Feeds de dados
-Scanner (highly experimental)	Scanner (muito experimental)
-HIGHLY EXPERIMENTAL	MUITO EXPERIMENTAL
 Classic interface	Interface clássica
 New interface	Nova interface
 Try the new interface. You can switch back at any time.	Experimente a nova interface. Você pode voltar quando quiser.
-Guided tour	Tour guiado
 Tour	Tour
 by: Kristijonas Adomaitis, made with help from the community	por Kristijonas Adomaitis, feito com a ajuda da comunidade
 Thank you to everyone who reported bugs, sent recordings and opened pull requests.	Obrigado a todos que relataram bugs, enviaram gravações e abriram pull requests.
@@ -469,7 +465,6 @@ Passcode	Código de acesso
 Server	Servidor
 Station ID	ID da estação
 %s, %llu sent, %llu dropped	%s, %llu enviados, %llu descartados
-Steps through the list or a band, stops on activity. A mode change restarts the receiver.	Percorre a lista ou uma faixa e para ao detectar atividade. Uma troca de modo reinicia o receptor.
 Start scan	Iniciar varredura
 Stop scan	Parar varredura
 List	Lista
@@ -480,20 +475,10 @@ Dwell s	Perman. s
 dwell s	perman. s
 Priority	Prioridade
 Lockout	Bloquear
-Add current	Adicionar atual
-Adds the frequency and mode the receiver is on now	Adiciona a frequência e o modo em que o receptor está agora
-Clear lockouts	Limpar bloqueios
-Import CSV...	Importar CSV...
 Export CSV...	Exportar CSV...
-Columns: frequency_mhz, mode, name, dwell_s, lockout, priority.\nmode is a mode id: fm, dab, airband, dmr, pocsag, ft8 ...	Colunas: frequency_mhz, mode, name, dwell_s, lockout, priority.\nmode é um id de modo: fm, dab, airband, dmr, pocsag, ft8 ...
-imported %d entries%s	%d entradas importadas%s
- (some with a mode OnAir SDR does not know)	 (algumas com um modo que o OnAir SDR não conhece)
 exported	exportado
 could not write	não foi possível gravar
-start MHz	início MHz
-stop MHz	fim MHz
 step kHz	passo kHz
-%d steps, %d locked out	%d passos, %d bloqueados
 Time	Hora
 For	Duração
 Decoded	Decodificado
@@ -513,7 +498,6 @@ hang	retenção
   (priority)	  (prioridade)
 signal only	somente sinal
 nothing left to scan	nada mais para varrer
-the band has no steps (check start, stop and step)	a faixa não tem passos (verifique início, fim e passo)
 the list has nothing to scan (empty, or every entry locked out)	a lista não tem nada para varrer (vazia, ou todas as entradas bloqueadas)
 Identify signal	Identificar sinal
 Start the receiver to identify a signal.	Inicie o receptor para identificar um sinal.
@@ -658,7 +642,6 @@ IoT, sub-GHz	IoT, sub-GHz
 It is streaming to another program: stop it there first.	Está a transmitir para outro programa: pare-o primeiro lá.
 Japan	Japão
 Journaline	Journaline
-Just explore	Só explorar
 LO (MHz)	LO (MHz)
 LO correction (ppm)	Correção do LO (ppm)
 Let other computers connect (LAN)	Permitir que outros computadores se liguem (LAN)
@@ -754,7 +737,6 @@ Speed (rows a second)	Velocidade (linhas por segundo)
 Spots are public. A valid amateur radio callsign is required; the dial frequency is the tuned frequency.	Os spots são públicos. É necessário um indicativo de radioamador válido; a frequência de dial é a frequência sintonizada.
 Stop adding rows: the picture stays, and drag or the wheel on the waterfall scroll and zoom back through it	Pára de adicionar linhas: a imagem fica, e arrastar ou a roda sobre a cascata desloca e faz zoom por ela
 Text size	Tamanho do texto
-Text size %d%%	Tamanho do texto %d%%
 The FreeDV / M17 voice codec (codec2) was not found	O codec de voz FreeDV / M17 (codec2) não foi encontrado
 The HackRF firmware does not match	O firmware do HackRF não corresponde
 The HackRF is not found	O HackRF não foi encontrado
@@ -789,7 +771,6 @@ This frequency is not reachable through the converter.	Esta frequência não é 
 This is a Linux problem. On this system, unplug the radio, plug it in again and press the refresh button.	Isto é um problema do Linux. Neste sistema, desligue o rádio, volte a ligá-lo e prima o botão de atualizar.
 This user may not open the radio	Este utilizador não pode abrir o rádio
 Time constant of the averaged line: longer is calmer	Constante de tempo da linha média: mais longa é mais calma
-Tools	Ferramentas
 Trace	Traço
 Try another USB port and a short cable.	Experimente outra porta USB e um cabo curto.
 Try another USB port, directly on the computer (not a hub), and a short cable.	Experimente outra porta USB, diretamente no computador (não num hub), e um cabo curto.
@@ -919,8 +900,6 @@ This frequency is outside what this radio is specified for	Esta frequência est�
 Undo gain	Anular ganho
 
 #  transmit (RX / TX switch, Transmit panel)
-Transmit...	Transmitir...
-Send this mode's own signal through a radio that can transmit. Off until you start it; needs a licence or permission.	Envia o sinal próprio deste modo através de um rádio que possa transmitir. Desligado até o iniciar; requer licença ou autorização.
 TRANSMITTING	A TRANSMITIR
 Channel width	Largura do canal
 Frequency (MHz)	Frequência (MHz)
@@ -1155,7 +1134,6 @@ Drop the lock and search for the CDR signal again without stopping the radio.\nU
 (nothing stored or used yet)	(nothing stored or used yet)
 0 keeps the mode's own rate (Auto)	0 keeps the mode's own rate (Auto)
 Add another	Add another
-Back to my list	Back to my list
 Bandwidth	Bandwidth
 Bandwidth (kHz)	Bandwidth (kHz)
 Click a heading of the table to sort by it too	Click a heading of the table to sort by it too
@@ -1193,13 +1171,10 @@ Sample rate (kHz)	Sample rate (kHz)
 Save	Save
 Scan memories	Scan memories
 Search name, tag, mode, frequency (162.4)	Search name, tag, mode, frequency (162.4)
-Show Memory as a tab	Show Memory as a tab
 Stars only	Stars only
-Steps through the memories marked 'Include in the memory scan' with the Scanner: it tunes each one, switches the mode, listens for its dwell time and stops while the receiver reports a signal or a lock. Memories without a mode are left out.	Steps through the memories marked 'Include in the memory scan' with the Scanner: it tunes each one, switches the mode, listens for its dwell time and stops while the receiver reports a signal or a lock. Memories without a mode are left out.
 Store current	Store current
 Store current...	Store current...
 Tags	Tags
-The list is the memories flagged for scan (Memory panel).	The list is the memories flagged for scan (Memory panel).
 The memory bank is full.	The memory bank is full.
 The mode's settings, one key=value per line (demodulator, de-emphasis, widths ...).	The mode's settings, one key=value per line (demodulator, de-emphasis, widths ...).
 The receiver Store current and Recall work on	The receiver Store current and Recall work on
@@ -1354,7 +1329,6 @@ rtl_power compatible CSV: opens in Heatmap.py, rtl_power_fftw tools and spreadsh
 Load as baseline...	Carregar como referência...
 Keep this scan as baseline	Usar esta varredura como referência
 Save signal log...	Guardar registo de sinais...
-Sweep scanner	Scanner de varredura
 from MHz	de MHz
 to MHz	até MHz
 bin %.0f kHz	bin %.0f kHz
@@ -1383,7 +1357,6 @@ Best SNR dB	Melhor SNR dB
 Sweep	Varrer
 every %.0f s	a cada %.0f s
 back to back	seguidas
-Fast wideband sweep with a noise-floor measurement, signal log and waterfall	Varredura rápida de banda larga com medição do piso de ruído, registo de sinais e cascata
 Record audio	Gravar áudio
 Split	Dividir
 Show recording	Mostrar gravação
@@ -1418,7 +1391,6 @@ Only the entries you added or imported	Só as entradas que adicionou ou importou
 Open the Frequencies panel...	Abrir o painel de frequências...
 Reads a CSV or JSON file written by Export (or by the Memory panel), or a plain list of 'frequency,name' lines (MHz). Entries on a frequency and mode that exist already are skipped.	Lê um ficheiro CSV ou JSON escrito por Exportar (ou pelo painel Memory), ou uma lista simples de linhas 'frequência,nome' (MHz). As entradas com frequência e modo já existentes são ignoradas.
 Search name, notes, mode, frequency (162.4)	Pesquisar nome, notas, modo, frequência (162.4)
-Show Frequencies as a tab	Mostrar Frequências como separador
 Source...	Fonte...
 Switches to the entry's mode, applies the mode's tuning and tunes to the frequency. A double-click on a row does the same. A running receiver restarts when the mode changes.	Muda para o modo da entrada, aplica a sua sintonia e sintoniza a frequência. Um duplo clique numa linha faz o mesmo. Um recetor em funcionamento reinicia quando o modo muda.
 Tuned: %s  %s MHz	Sintonizado: %s  %s MHz
@@ -1440,25 +1412,10 @@ Europe, most of Asia, Africa, Australia: the common DECT band	Europe, most of As
 Your radio cannot tune %.3f - %.3f MHz (the %s band); its range is %.6g - %.6g MHz. Use a radio that reaches it (HackRF, PlutoSDR, LimeSDR, BladeRF) or a converter set under the radio's settings.	Your radio cannot tune %.3f - %.3f MHz (the %s band); its range is %.6g - %.6g MHz. Use a radio that reaches it (HackRF, PlutoSDR, LimeSDR, BladeRF) or a converter set under the radio's settings.
 The nRSP-ST is reached through SDRconnect: run SDRconnect (or its headless build) on a computer with the WebSocket server on (port 5454) and its nRSP-ST selected, and type that computer's address. No password is needed or stored.	O nRSP-ST é acedido através do SDRconnect: execute o SDRconnect (ou a versão headless) num computador com o servidor WebSocket ligado (porta 5454) e o nRSP-ST selecionado, e escreva o endereço desse computador. Não é necessária nem guardada nenhuma palavra-passe.
 #  the guided tour
-Tuning and gain	Sintonia e ganho
 Modes	Modos
 Spectrum and waterfall	Espectro e cascata
-Mode panel	Painel do modo
-Memory and frequencies	Memória e frequências
 Receivers	Recetores
 Audio	Áudio
-Server and support	Servidor e apoio
-Take the guided tour	Iniciar a visita guiada
-Choose the radio or recording that supplies samples. Record IQ saves the raw signal for later playback.	Escolha o rádio ou a gravação que fornece as amostras. Record IQ guarda o sinal bruto para reprodução posterior.
-Set the frequency, band and sample rate here. Gain and AGC set the input level; Second mode decodes another mode from the same capture.	Defina aqui a frequência, a banda e a taxa de amostragem. O ganho e o AGC definem o nível de entrada; Segundo modo descodifica outro modo a partir da mesma captura.
-%d modes, grouped by family. Use the search box to find one by name.	%d modos, agrupados por família. Use a caixa de pesquisa para encontrar um pelo nome.
-Click to tune and scroll to zoom. Peak hold keeps the strongest level seen on each frequency.	Clique para sintonizar e use a roda para ampliar. Peak hold mantém o nível mais forte visto em cada frequência.
-Each mode has its own tabs for decoded output, settings and tools. They change with the selected mode.	Cada modo tem separadores próprios para a saída descodificada, as definições e as ferramentas. Mudam com o modo escolhido.
-Memory stores frequencies with their mode and settings. Frequencies and band plans list what is on air, per mode.	Memória guarda frequências com o respetivo modo e definições. Frequências e planos de banda mostram o que está no ar, por modo.
-Each receiver pairs a radio with a mode. This strip switches between them and chooses which one plays sound.	Cada recetor associa um rádio a um modo. Esta barra alterna entre eles e escolhe qual reproduz o som.
-Listen plays the demodulated signal. Volume and mute are here; Record audio saves it to a file.	Listen reproduz o sinal desmodulado. O volume e o silêncio estão aqui; Record audio guarda-o num ficheiro.
-Server sends decoded positions to the public map. Support helps fund development.	Servidor envia as posições descodificadas para o mapa público. Apoio ajuda a financiar o desenvolvimento.
-Documentation, troubleshooting, credits and licences are here. Guided tour starts this tour again.	Aqui encontra a documentação, a resolução de problemas, os créditos e as licenças. Visita guiada inicia esta visita novamente.
 Auto: USB below 30 MHz, narrow FM above	Auto: USB abaixo de 30 MHz, FM estreita acima
 Volume of the monitor	Volume do monitor
 Fine tuning from the tuned frequency, in Hz (an SSB signal is heard 1 to 2 kHz above or below its carrier)	Ajuste fino em relação à frequência sintonizada, em Hz (um sinal SSB ouve-se 1 a 2 kHz acima ou abaixo da portadora)
@@ -1621,7 +1578,6 @@ Position fix	Determinação da posição
 Sharing	Partilha
 Share my bearing on the map server	Partilhar o meu rumo no servidor do mapa
 Needs Server > Send data to map server. Only the bearing, its uncertainty, the frequency and your station position go up; the map shows where bearings from several stations cross.	Requer Servidor > Enviar dados para o servidor do mapa. Só sobem o rumo, a sua incerteza, a frequência e a posição da sua estação; o mapa mostra onde se cruzam os rumos de várias estações.
-Bearing and position of a transmitter from an antenna array such as the KrakenSDR	Rumo e posição de um transmissor com um arranjo de antenas como o KrakenSDR
 Decoded only	Só decodificadas
 Hides tone-only pages and pages whose text could not be decoded.	Oculta as chamadas só de tom e as mensagens cujo texto não pôde ser decodificado.
 %zu tone-only or undecoded pages hidden (Decoded only)	%zu chamadas só de tom ou mensagens não decodificadas ocultas (Só decodificadas)
@@ -1700,7 +1656,7 @@ Could not download the list. Check the internet connection.	Não foi possível t
 # live transcripts (docs/TRANSCRIBE.md)
 Voice (radio calls)	Voz (chamadas de rádio)
 No radio call with this aircraft's callsign heard yet	Ainda não se ouviu nenhuma chamada com o indicativo desta aeronave
-Live transcription is off (View > Transcripts). Airband calls would be listed here by callsign.	A transcrição em direto está desligada (Ver > Transcrições). As chamadas da banda aeronáutica seriam listadas aqui por indicativo.
+Live transcription is off (Decode > Transcripts). Airband calls would be listed here by callsign.	A transcrição em direto está desligada (Ver > Transcrições). As chamadas da banda aeronáutica seriam listadas aqui por indicativo.
 Live captions: off.	Legendas em direto: desligadas.
 Set up transcripts	Configurar transcrições
 Turns what is said on the airband channels into text as it is heard. It needs a speech model that you download or put in the models folder.	Converte em texto o que é dito nos canais da banda aeronáutica à medida que é ouvido. Precisa de um modelo de voz que descarregue ou ponha na pasta de modelos.
@@ -1741,7 +1697,6 @@ Click to copy this line	Clique para copiar esta linha
 Aircraft on the screen	Aeronave no ecrã
 Also share transcripts of aircraft radio calls (text becomes public on the map)	Partilhar também transcrições de chamadas de rádio de aeronaves (o texto fica público no mapa)
 The text of airband radio calls that a speech engine on this computer made from what you receive (Transcripts window), linked to the aircraft by the callsign spoken in it, shown on that aircraft's card on the public map for 48 hours. It can contain mistakes. Phone numbers are removed first. Only airband is shared, never marine, amateur or other channels. Off until you choose it, and you can turn it off at any time.	O texto das chamadas de rádio da banda aeronáutica que um motor de voz neste computador criou a partir do que recebe (janela Transcrições), associado à aeronave pelo indicativo dito e mostrado durante 48 horas no cartão público dessa aeronave no mapa. Pode conter erros. Os números de telefone são removidos antes. Só a banda aeronáutica é partilhada, nunca marítimo, radioamador ou outros canais. Desligado até o escolher, e pode desligá-lo a qualquer momento.
-Transcripts ...	Transcrições ...
 What is said on the airband and other voice channels, as text: live captions, search, export. Off until you turn it on.	O que é dito na banda aeronáutica e noutros canais de voz, em texto: legendas em direto, pesquisa, exportação. Desligado até o ativar.
 # Automations window
 %d firings. Dropped events: %llu	%d disparos. Eventos descartados: %llu
@@ -1758,7 +1713,6 @@ Arguments, one per line	Argumentos, um por linha
 Arguments:	Argumentos:
 At most per hour (0: no limit)	No máximo por hora (0: sem limite)
 Automations	Automações
-Automations...	Automações...
 Bot token	Token do bot
 Cannot write the file.	Não foi possível gravar o arquivo.
 Chat id	ID do chat
@@ -1817,7 +1771,6 @@ Recall a memory	Recuperar uma memória
 Receives these events	Recebe estes eventos
 Recipes	Receitas
 Recipes...	Receitas...
-Rules and scripts: when something is decoded, notify, record, tune or call a webhook	Regras e scripts: quando algo é decodificado, notificar, gravar, sintonizar ou chamar um webhook
 Rules: when something is decoded (an aircraft squawks 7700, a pager message says fire, a vessel enters an area ...), do something (notify, record, tune, log, call a webhook). Scripts do the same in Lua.	Regras: quando algo é decodificado (uma aeronave emite 7700, uma mensagem de pager diz fogo, uma embarcação entra numa área ...), faça algo (notificar, gravar, sintonizar, registrar, chamar um webhook). Os scripts fazem o mesmo em Lua.
 Run a program (advanced)	Executar um programa (avançado)
 Run a program?	Executar um programa?
@@ -1879,8 +1832,6 @@ DRA+ audio needs a decoder add-on that is not included (the codec's patent and l
 The DRA+ decoder add-on cannot be used: %s. How to install:	O complemento decodificador DRA+ não pode ser usado: %s. Como instalar:
 How to install	Como instalar
 The services, signal information and data work without it.	Os serviços, as informações do sinal e os dados funcionam sem ele.
-Interface and windows	Interface e janelas
-View switches the layout (Sidebar, Scope, Tiles, Faceplate, Panel), the classic interface, text size and palette; Touch interface is under Tools. Windows such as Frequencies, Sweep scanner, Direction finder and Automations open from here.	Ver altera a disposição (Sidebar, Scope, Tiles, Faceplate, Panel), a interface clássica, o tamanho do texto e a paleta; a interface tátil está em Ferramentas. Janelas como Frequências, Scanner de varrimento, Radiogoniómetro e Automatizações abrem-se a partir daqui.
 # programme guide (SPI)
 Guide	Guia
 until	até
@@ -1924,8 +1875,6 @@ Every frame Reed-Solomon passes, as 1024 byte CADUs into <data folder>/goes/fram
 Open CADU	Abrir CADU
 Decode a .cadu file (1024 byte frames, from this program or SatDump) through Reed-Solomon, the packets and the files; GOES HRIT must be running	Descodifica um ficheiro .cadu (tramas de 1024 bytes, deste programa ou do SatDump) por Reed-Solomon, pacotes e ficheiros; o GOES HRIT tem de estar ativo
 Messages	Mensagens
-Messages...	Mensagens...
-Every decoded message in one searchable database, with filters and export	Todas as mensagens decodificadas numa base de dados pesquisável, com filtros e exportação
 The message database could not be opened:	Não foi possível abrir a base de dados de mensagens:
 Search text (words, prefix*)	Texto a procurar (palavras, prefixo*)
 Identity	Identidade
@@ -2037,10 +1986,9 @@ Forget the history	Apagar o histórico
 What this receiver has heard, by band: beacons (NCDXF/IARU, Long Dashes, single letters, carriers) and the FT8 / FT4 / FT2 / WSPR stations decoded in the HF digital screen. A band is open when at least 3 stations were heard in the last 30 minutes. Own receiver only: nothing is downloaded, so no solar flux or K index.	O que este recetor ouviu, por banda: balizas (NCDXF/IARU, Long Dashes, letras soltas, portadoras) e as estações FT8 / FT4 / FT2 / WSPR descodificadas no ecrã HF digital. Uma banda está aberta quando foram ouvidas pelo menos 3 estações nos últimos 30 minutos. Só o recetor próprio: nada é descarregado, por isso não há fluxo solar nem índice K.
 Nothing heard in the last 30 minutes: start the HF beacons or the HF digital screen and leave it running.	Nada ouvido nos últimos 30 minutos: inicie as balizas HF ou o ecrã HF digital e deixe-o a funcionar.
 Last 24 hours (UTC), 15 minute cells, darker: fewer stations	Últimas 24 horas (UTC), células de 15 minutos, mais escuro: menos estações
-# plugins (plugin/plugin_app.cpp, the PLUGINS group, View > Plugins)
+# plugins (plugin/plugin_app.cpp, the PLUGINS group, Advanced > Plugins)
 %s asks for these permissions:	%s pede estas permissões:
 A crash or a hang of the plugin then only ends its helper process. Takes effect the next time the plugin starts.	Uma falha ou bloqueio do plugin termina apenas o seu processo auxiliar. Aplica-se na próxima vez que o plugin iniciar.
-Add decoders and actions without rebuilding OnAir SDR: install, enable and set up plugins	Adicione decodificadores e ações sem recompilar o OnAir SDR: instale, ative e configure plugins
 Add-ons	Extensões
 Allow	Permitir
 Asks for	Pede
@@ -2066,7 +2014,6 @@ Plugin modes run on receiver 1.	Os modos de plugin funcionam no receptor 1.
 Plugin running	Plugin em execução
 Plugins	Plugins
 Plugins are not available on this receiver.	Os plugins não estão disponíveis neste receptor.
-Plugins...	Plugins...
 Programs: start other programs	Programas: iniciar outros programas
 Recording: save audio or IQ	Gravação: guardar áudio ou IQ
 Refresh	Atualizar
@@ -2115,7 +2062,7 @@ Save CSV	Guardar CSV
 Save FITS	Guardar FITS
 Save SigMF text	Guardar texto SigMF
 Save session	Guardar sessão
-Site is the receiver location (View > Map). Time is the computer clock, UTC.	O local é a posição do recetor (Ver > Mapa). A hora é o relógio do computador, UTC.
+Site is the receiver location (Decode > Map). Time is the computer clock, UTC.	O local é a posição do recetor (Ver > Mapa). A hora é o relógio do computador, UTC.
 Sun	Sol
 The rotation curve needs spectra at several longitudes between 0 and 90 (or 270 and 360).	A curva de rotação precisa de espectros em várias longitudes entre 0 e 90 (ou 270 e 360).
 Towards the target: Earth rotation %+.2f, orbit %+.2f, Sun %+.2f; total %+.2f km/s (add to the topocentric velocity)	Para o alvo: rotação da Terra %+.2f, órbita %+.2f, Sol %+.2f; total %+.2f km/s (somar à velocidade topocêntrica)
@@ -2235,8 +2182,6 @@ Bytes	Bytes
 Fields	Campos
 Compare	Comparar
 Protocol lab	Laboratório de protocolos
-Protocol lab...	Laboratório de protocolos...
-Work out an unknown digital signal: modulation, baud rate, sync word, CRC and fields, with an export	Descobrir a estrutura de um sinal digital desconhecido: modulação, baud, palavra de sincronização, CRC e campos, com exportação
 Orbit from Doppler	Órbita a partir do Doppler
 Follows the carrier of the tracked satellite during a pass and fits its orbit to the Doppler curve. Needs a steady frequency reference (a GPS-disciplined or well calibrated receiver); an error of the receiver's clock is fitted as a constant offset.	Segue a portadora do satélite seguido durante uma passagem e ajusta a sua órbita à curva Doppler. Precisa de uma referência de frequência estável (um recetor sincronizado por GPS ou bem calibrado); o erro do relógio do recetor é ajustado como um desvio constante.
 Measure the carrier during tracked passes	Medir a portadora nas passagens seguidas
@@ -2327,7 +2272,6 @@ skipped: SDR reserved	ignorada: SDR reservado
 skipped: too short	ignorada: curta demais
 skipped: higher priority	ignorada: prioridade maior
 # passive radar
-Aircraft from the echoes of a broadcast transmitter, with two coherent channels	Aviões a partir dos ecos de um emissor de radiodifusão, com dois canais coerentes
 Baseline %.1f km, transmitter bearing %.0f degrees	Linha de base %.1f km, rumo do emissor %.0f graus
 Cancellation taps	Coeficientes de cancelamento
 Cannot open the recording.	Não é possível abrir a gravação.
@@ -2375,8 +2319,6 @@ In the General receiver mode; for other events use an automation rule with the a
 Save now	Guardar agora
 Save the rewind	Guardar o retrocesso
 Seconds to keep after the event	Segundos a manter após o evento
-FM broadcast	Rádio FM
-Airband	Banda aeronáutica
 Pick a radio first (the test signal and files cannot be measured)	Escolha primeiro um rádio (o sinal de teste e os ficheiros não podem ser medidos)
 A carrier whose frequency you trust (an ATSC pilot, a cell tower's beacon, a time signal). The report gives the radio's clock error in ppm from it. Leave at 0 to skip.	Uma portadora cuja frequência conhece bem (um piloto ATSC, o farol de uma torre móvel, um sinal horário). O relatório dá daí o erro do relógio do rádio em ppm. Deixe em 0 para saltar.
 none found	nenhuma encontrada
@@ -2453,7 +2395,6 @@ Strongest spur MHz	Espúrio mais forte MHz
 Interference hunter	Caçador de interferências
 Monitor	Monitor
 Walk	Caminhada
-Watch a band for new interference, tell what kind it is, and walk to find it with a loud / quiet meter	Vigie uma banda em busca de novas interferências, descubra o tipo e encontre-as caminhando com um medidor forte / silencioso
 The watchlist file could not be read:	Não foi possível ler o arquivo das listas de vigilância:
 APRS call signs	Indicativos APRS
 Words in messages	Palavras em mensagens
@@ -2489,8 +2430,6 @@ held back: rate limit	retido: limite atingido
 Watchlists	Listas de vigilância
 Watch for these	Vigiar estes
 Lists	Listas
-Watchlists...	Listas de vigilância...
-Alerts when listed aircraft, ships, call signs, frequencies or words are heard: notification, sound, ntfy, Telegram or webhook	Alertas quando aeronaves, navios, indicativos, frequências ou palavras da lista são ouvidos: notificação, som, ntfy, Telegram ou webhook
 # FPV video
 Scan done. Strongest: %s	Varredura concluída. Mais forte: %s
 Scan done. No transmitter found.	Varredura concluída. Nenhum transmissor encontrado.
@@ -2702,8 +2641,6 @@ Keep this projected pass to stitch with others in the Mosaic view	Manter esta pa
 Stitch several projected passes into one map	Juntar várias passagens projetadas num só mapa
 The mosaic is empty. Open a pass with a map, switch Map projection on and press Add to mosaic. Several passes are stitched into one map.	O mosaico está vazio. Abra uma passagem com mapa, ative a projeção do mapa e prima Adicionar ao mosaico. Várias passagens são juntas num só mapa.
 Data packs	Pacotes de dados
-Data packs...	Pacotes de dados...
-Download map tiles, satellite elements and airports once, to work without internet	Baixe uma vez blocos de mapa, elementos de satélites e aeroportos para trabalhar sem internet
 Map tiles	Blocos de mapa
 Transmitters	Transmissores
 Downloaded: 	Baixado: 
@@ -2993,7 +2930,7 @@ behind real time (%.1f x): the oldest speech is skipped	atrás do tempo real (%.
 speed %.2f x real time	velocidade %.2f x tempo real
 music skipped %llu	música ignorada: %llu
 auto captions	legendas automáticas
-Captions made on your computer from the speech you hear, with the offline speech model (View > Transcripts > Settings). Nothing is sent anywhere.	Legendas criadas no seu computador a partir da fala que ouve, com o modelo de voz offline (Ver > Transcrições > Definições). Nada é enviado.
+Captions made on your computer from the speech you hear, with the offline speech model (Decode > Transcripts > Settings). Nothing is sent anywhere.	Legendas criadas no seu computador a partir da fala que ouve, com o modelo de voz offline (Ver > Transcrições > Definições). Nada é enviado.
 Station's own subtitles	Legendas próprias da emissora
 Generated from speech	Geradas a partir da fala
 Both	Ambas
@@ -3477,8 +3414,6 @@ default	predefinida
 How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	Quanto espetro o rádio capta. A predefinida é a largura própria do modo; clique para definir qualquer largura.
 Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	Volta à largura de banda e à taxa de amostragem próprias deste modo. Os seus valores personalizados continuam guardados para a próxima vez que assinalar Personalizado.
 16-bit	16-bit
-Share##rec	Share##rec
-Opens the folder with this recording and copies its path. Send the file (for SigMF the .sigmf-meta and the .sigmf-data together): it replays with its own frequency, rate and mode.	Opens the folder with this recording and copies its path. Send the file (for SigMF the .sigmf-meta and the .sigmf-data together): it replays with its own frequency, rate and mode.
 Copy CSV	Copiar CSV
 copied	copiadas
 rows	linhas
@@ -3579,12 +3514,6 @@ Constellation	Constelação
 QPSK	QPSK
 T2-Lite carries at most	O T2-Lite transporta no máximo
 The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.	O débito total do fluxo de transporte: vídeo, áudio, tabelas e pacotes nulos que o preenchem até um débito constante. Mantenha-o igual ou inferior ao débito líquido da ligação DVB; p. ex., DVB-T 8 MHz, 64-QAM, taxa de código 2/3, intervalo de guarda 1/4 transporta cerca de 19.9 Mbit/s; QPSK 1/2 cerca de 5 Mbit/s. Para DVB-T2-Lite, mantenha-o em 4 Mbit/s ou menos, o máximo de um programa T2-Lite (o emissor indica então o débito exato). Auto usa a estimativa à direita mais uma pequena margem.
-Enjoying OnAir SDR? A star on GitHub helps others find it. Thank you!	Está a gostar do OnAir SDR? Uma estrela no GitHub ajuda outros a encontrá-lo. Obrigado!
-Star on GitHub	Dar estrela no GitHub
-Maybe later	Talvez mais tarde
-Don't ask again	Não perguntar de novo
-Star reminder	Lembrete da estrela
-Now and then a small card asks if you would star OnAir SDR on GitHub. Off: it never shows. Nothing is sent anywhere.	De vez em quando um pequeno cartão pergunta se quer dar uma estrela ao OnAir SDR no GitHub. Desligado: nunca aparece. Nada é enviado.
 Export this session	Exportar esta sessão
 Export this session...	Exportar esta sessão…
 One zip with the decoded log (CSV, KML, GPX), a list of your recordings, settings, the radio and a text summary. Good for forum posts and bug reports. Credentials and folders are never included.	Um zip com o registo descodificado (CSV, KML, GPX), a lista de gravações, as definições, o rádio e um resumo em texto. Bom para fóruns e relatórios de erros. Credenciais e pastas nunca são incluídas.
@@ -3716,20 +3645,7 @@ Dev B	Dev B
 Studio	Studio
 Mono Pro	Mono Pro
 Daylight	Daylight
-Talk to EchoLink stations, links, repeaters and conferences over the Internet	Falar com estações EchoLink, ligações, repetidores e conferências pela Internet
-Packets of a mode in Wireshark: capture interface, pcapng files and GSMTAP	Pacotes de um modo no Wireshark: interface de captura, ficheiros pcapng e GSMTAP
-An ESP32 board (with an nRF24L01+ module) on USB: receive nRF24 packets, Bluetooth LE and WiFi networks; transmit behind the Arm switch	Uma placa ESP32 (com um módulo nRF24L01+) por USB: receber pacotes nRF24, Bluetooth LE e redes WiFi; transmitir por trás do interruptor Armar
-Blind analysis of an unknown digital signal from the spectrum or a recording, stage by stage with confidences, a bit viewer and a Mode Builder export	Análise cega de um sinal digital desconhecido a partir do espetro ou de uma gravação, etapa a etapa com confiança, um visualizador de bits e uma exportação do Mode Builder
-Build a decoder without code: describe the modulation, sync word, frame, FEC, CRC and fields, test it on a recording, add it to the mode list	Criar um descodificador sem código: descrever a modulação, a palavra de sincronismo, a trama, FEC, CRC e campos, testá-lo numa gravação, adicioná-lo à lista de modos
-Make a transmit signal as a file: spectrum, waterfall, measurements and a decoder check. No radio, nothing is transmitted	Criar um sinal de transmissão como ficheiro: espetro, cascata, medições e verificação do descodificador. Sem rádio, nada é transmitido
-Encode a camera, a still picture or a video file with an overlay into an MPEG transport stream: a .ts file or a UDP / RTP stream (port 5000)	Codificar uma câmara, uma imagem fixa ou um vídeo com sobreposição num fluxo de transporte MPEG: um ficheiro .ts ou um fluxo UDP / RTP (porta 5000)
-Send decoded events (aircraft, ships, APRS, pagers, sondes ...) to an MQTT broker, Home Assistant, a webhook or a JSON-lines file. Off until you set it up	Enviar eventos descodificados (aeronaves, navios, APRS, pagers, sondas ...) para um corretor MQTT, Home Assistant, um webhook ou um ficheiro JSON-lines. Desligado até configurar
-Finds SSB voice on the span and organises it into conversations you can just listen to: auto-listen, record, timeline	Encontra voz SSB no espetro e organiza-a em conversas que basta ouvir: escuta automática, gravação, linha temporal
-Reference data (frequency lists, airports, band plans): source, licence, your own files over the bundled ones, opt-in updates	Dados de referência (listas de frequências, aeroportos, planos de bandas): origem, licença, os seus próprios ficheiros em vez dos incluídos, atualizações opcionais
 Design and model wire antennas: templates, impedance and SWR across a band, radiation pattern, optimiser, calculators	Desenhar e modelar antenas de fio: modelos, impedância e ROE ao longo de uma banda, diagrama de radiação, otimizador, calculadoras
-One box for a call sign, ICAO address, MMSI or frequency, across the history of every mode	Uma única caixa para um indicativo, endereço ICAO, MMSI ou frequência, em todo o histórico de cada modo
-What your decodes show: who hears you, antenna pattern, APRS health, talkgroup busy hours, trunk load, automatic pages, overdue broadcasts	O que mostram as suas descodificações: quem o ouve, diagrama da antena, estado do APRS, horas de ocupação dos grupos, carga do tronco, chamadas automáticas, transmissões em atraso
-Your radios and antennas, entered once: modes pick the right ones and the mode list shows what can be received	Os seus rádios e antenas, introduzidos uma vez: os modos escolhem os certos e a lista de modos mostra o que pode ser recebido
 Verbose	Detalhado
 Adds USB transfer counts, bytes per second, stall restarts and frame times to the log.	Acrescenta ao registo as contagens de transferências USB, bytes por segundo, reinícios por bloqueio e tempos de trama.
 Save log...	Guardar registo...
@@ -3740,11 +3656,7 @@ A channel scan has the radio	Uma pesquisa de canais está a usar o rádio
 The receiver is stopped: press Start (Space)	O recetor está parado: carregue em Iniciar (Espaço)
 The listening frequency, to the hertz	A frequência de escuta, até ao hertz
 The time, as set in Settings > Time display	A hora, conforme definida em Definições > Visualização da hora
-Timed jobs and satellite passes: tune the radio, record audio, IQ or the log, then put everything back	Tarefas agendadas e passagens de satélites: sintonizar o rádio, gravar áudio, IQ ou o registo, e depois repor tudo
-Every recording in one list: search, play, trim, convert, tag, delete with undo, and a size budget per folder	Todas as gravações numa lista: pesquisar, reproduzir, cortar, converter, etiquetar, apagar com anulação, e um limite de tamanho por pasta
 Blind analysis of an unknown digital signal: select it on the spectrum (Identify or Shift+drag) or load a recording	Análise cega de um sinal digital desconhecido: selecione-o no espetro (Identificar ou Shift+arrastar) ou carregue uma gravação
-Make a transmit signal as a file, with spectrum, waterfall, measurements and a decoder check. No radio, nothing is transmitted.	Criar um sinal de transmissão como ficheiro, com espetro, cascata, medições e verificação do descodificador. Sem rádio, nada é transmitido.
-Browse, install and update plugins from the signed plugin registry. Nothing is fetched until you ask.	Explorar, instalar e atualizar extensões do registo assinado. Nada é descarregado até pedir.
 Where a transmitter can be received: predicted SNR on the map from power, frequency, time and the SNR you need. No terrain.	Onde um transmissor pode ser recebido: SNR previsto no mapa a partir da potência, frequência, hora e do SNR de que precisa. Sem relevo.
 Your own decryption keys for digital voice (P25, NXDN). Nothing is decrypted without a key you add.	As suas próprias chaves de desencriptação para voz digital (P25, NXDN). Nada é desencriptado sem uma chave que acrescente.
 Measure this radio's frequency error (ppm) against an FM station, an ATSC pilot, a time-signal carrier, or by typing what you see	Medir o erro de frequência deste rádio (ppm) contra uma estação FM, um piloto ATSC, uma portadora de sinal horário, ou escrevendo o que vê
@@ -3778,10 +3690,6 @@ Exit program	Sair do programa
 Browse all modes...	Explorar todos os modos...
 Modes shown...	Modos apresentados...
 Run setup again	Executar a configuração de novo
-Continue the lessons	Continuar as lições
-Moved: use Signal check (was Checkup)	Movido: use Verificação do sinal (antes Diagnóstico)
-Moved: use the (?) tips (was Concepts glossary)	Movido: use as dicas (?) (antes glossário de Conceitos)
-Guided tours	Visitas guiadas
 This computer, the minimum requirements and which video and audio formats work here	Este computador, os requisitos mínimos e que formatos de vídeo e áudio funcionam aqui
 Voice codecs	Codificadores de voz
 Voice monitor	Monitor de voz
@@ -4187,7 +4095,7 @@ The UDP output host, the update mirror and the map tile server are not shown in 
 Hide file paths	Ocultar caminhos de ficheiros
 The data folder path is not shown in Settings.	O caminho da pasta de dados não é mostrado nas Definições.
 What leaves this computer	O que sai deste computador
-The update check (when on) sends one HTTPS request to api.github.com, or to your mirror, with the header User-Agent: OnAir/<version>. GitHub therefore sees your IP address and the app version, nothing else. The plug-in Store (View > Plugins > Store) contacts its registry only when you press Refresh, open a plug-in's page or install one: HTTPS requests to the registry address with the header User-Agent: OnAir-Store/<version>; that server sees your IP address and the app version, nothing else. Sending your station to the map server and the Discord status are opt-in and off until you turn them on. The HFDL live ground-station list (below) is off until you turn it on.	A verificação de atualizações (quando ativa) envia um pedido HTTPS para api.github.com, ou para o seu espelho, com o cabeçalho User-Agent: OnAir/<versão>. O GitHub vê portanto o seu endereço IP e a versão da aplicação, mais nada. A Loja de extensões (Ver > Extensões > Loja) só contacta o seu registo quando carrega em Atualizar, abre a página de uma extensão ou instala uma: pedidos HTTPS para o endereço do registo com o cabeçalho User-Agent: OnAir-Store/<versão>; esse servidor vê o seu endereço IP e a versão da aplicação, mais nada. Enviar a sua estação ao servidor do mapa e o estado do Discord são opcionais e desligados até os ativar. A lista em direto de estações terrestres HFDL (abaixo) está desligada até a ativar.
+The update check (when on) sends one HTTPS request to api.github.com, or to your mirror, with the header User-Agent: OnAir/<version>. GitHub therefore sees your IP address and the app version, nothing else. The plug-in Store (Advanced > Plugins > Store) contacts its registry only when you press Refresh, open a plug-in's page or install one: HTTPS requests to the registry address with the header User-Agent: OnAir-Store/<version>; that server sees your IP address and the app version, nothing else. Sending your station to the map server and the Discord status are opt-in and off until you turn them on. The HFDL live ground-station list (below) is off until you turn it on.	A verificação de atualizações (quando ativa) envia um pedido HTTPS para api.github.com, ou para o seu espelho, com o cabeçalho User-Agent: OnAir/<versão>. O GitHub vê portanto o seu endereço IP e a versão da aplicação, mais nada. A Loja de extensões (Ver > Extensões > Loja) só contacta o seu registo quando carrega em Atualizar, abre a página de uma extensão ou instala uma: pedidos HTTPS para o endereço do registo com o cabeçalho User-Agent: OnAir-Store/<versão>; esse servidor vê o seu endereço IP e a versão da aplicação, mais nada. Enviar a sua estação ao servidor do mapa e o estado do Discord são opcionais e desligados até os ativar. A lista em direto de estações terrestres HFDL (abaixo) está desligada até a ativar.
 Casting to a TV or speaker	Transmitir para uma TV ou altifalante
 OnAir SDR looks for TVs, speakers and Chromecasts on your network only when you press Find devices in the Cast list: one search packet (SSDP or mDNS) goes to your local network, never to the Internet. Casting sends the playing service from this computer to that device on your own network, using an address with a secret key; nothing is uploaded.	O OnAir SDR procura TVs, altifalantes e Chromecasts na sua rede só quando carrega em Procurar dispositivos na lista de Transmitir: um pacote de pesquisa (SSDP ou mDNS) vai para a sua rede local, nunca para a Internet. Transmitir envia o serviço em reprodução deste computador para esse dispositivo na sua própria rede, com um endereço com chave secreta; nada é enviado para a nuvem.
 Fetch online map tiles	Obter mosaicos de mapa online
@@ -4343,7 +4251,7 @@ needs the ICAO address	precisa do endereço ICAO
 Flight	Voo
 Altitude	Altitude
 From me	A partir de mim
-set my location (View > Map)	definir a minha localização (Ver > Mapa)
+set my location (Decode > Map)	definir a minha localização (Ver > Mapa)
 nearest	mais próximo
 ICAO or IATA code, Enter. Empty: the nearest large or medium airport to the receiver.	Código ICAO ou IATA, Enter. Vazio: o aeroporto grande ou médio mais próximo do recetor.
 Landed: came down near the field and reported the ground, or was lost low on the approach. Took off: from the ground (or first heard low) climbing out. Within 8 km, below 2000 ft above the field.	Aterrou: desceu perto do campo e reportou o solo, ou perdeu-se baixo na aproximação. Descolou: do solo (ou ouvido baixo pela primeira vez) a subir. Dentro de 8 km, abaixo de 2000 pés acima do campo.
@@ -4675,7 +4583,7 @@ no A2 platform decoded yet	nenhuma plataforma A2 descodificada ainda
 Last data	Últimos dados
 Burst frequencies of	Frequências das rajadas de
 a PTT on the ground drifts slowly; one on a moving vehicle or aircraft shows its Doppler	Um PTT no solo desvia-se devagar; um num veículo em movimento ou numa aeronave mostra o seu Doppler
-The receiver is on the uplink. Tune to 465.9875 MHz (or pick Downlink above) during a MetOp pass; the pass planner (Tools > Satellite passes) lists MetOp-B / -C with the Argos downlink.	O recetor está na ligação ascendente. Sintonize 465,9875 MHz (ou escolha Descendente acima) durante uma passagem do MetOp; o planeador de passagens (Ferramentas > Passagens de satélites) lista o MetOp-B / -C com a descendente do Argos.
+The receiver is on the uplink. Tune to 465.9875 MHz (or pick Downlink above) during a MetOp pass; the pass planner (Receive > Passes) lists MetOp-B / -C with the Argos downlink.	O recetor está na ligação ascendente. Sintonize 465,9875 MHz (ou escolha Descendente acima) durante uma passagem do MetOp; o planeador de passagens (Ferramentas > Passagens de satélites) lista o MetOp-B / -C com a descendente do Argos.
 followed	seguido
 line over noise	linha sobre o ruído
 Bits	Bits
@@ -5492,11 +5400,11 @@ Repeaters near me	Repetidores perto de mim
 Lists the repeaters closest to your position from a list you import. Clicking one tunes to it.	Lista os repetidores mais próximos da sua posição a partir de uma lista que importa. Clicar num sintoniza-o.
 Import list...	Importar lista...
 Download from Open Repeater	Transferir do Open Repeater
-Downloads the repeaters within 300 km of your position from openrepeater.org (CC0 data) with your own API key (free account, 30 requests a day), and keeps a copy on this computer. Needs your position (View > Map) and the key below.	Transfere os repetidores a menos de 300 km da sua posição do openrepeater.org (dados CC0) com a sua própria chave de API (conta gratuita, 30 pedidos por dia), e guarda uma cópia neste computador. Precisa da sua posição (Ver > Mapa) e da chave abaixo.
+Downloads the repeaters within 300 km of your position from openrepeater.org (CC0 data) with your own API key (free account, 30 requests a day), and keeps a copy on this computer. Needs your position (Decode > Map) and the key below.	Transfere os repetidores a menos de 300 km da sua posição do openrepeater.org (dados CC0) com a sua própria chave de API (conta gratuita, 30 pedidos por dia), e guarda uma cópia neste computador. Precisa da sua posição (Ver > Mapa) e da chave abaixo.
 Open Repeater API key	Chave de API do Open Repeater
 Repeater data: Open Repeater (openrepeater.org), CC0. Your key and the list stay on this computer; nothing is bundled.	Dados de repetidores: Open Repeater (openrepeater.org), CC0. A sua chave e a lista ficam neste computador; nada vem incluído.
 OnAir SDR ships no repeater list. Download one from Open Repeater with your own free API key, or export a CSV from a repeater directory you use (columns for the output frequency and the position) and import it here. It stays on this computer.	O OnAir SDR não traz nenhuma lista de repetidores. Transfira uma do Open Repeater com a sua própria chave gratuita, ou exporte um CSV de um diretório de repetidores que use (colunas da frequência de saída e da posição) e importe-o aqui. Fica neste computador.
-Set your position (View > Map) to see the ones near you.	Defina a sua posição (Ver > Mapa) para ver os que estão perto.
+Set your position (Decode > Map) to see the ones near you.	Defina a sua posição (Ver > Mapa) para ver os que estão perto.
 None within 300 km in this list.	Nenhum a menos de 300 km nesta lista.
 Call	Indicativo
 Transponders this network announces	Transponders que esta rede anuncia
@@ -5801,7 +5709,6 @@ GPS	GPS
 GPS bytes after the fields	bytes GPS após os campos
 Hex	Hex
 New picture	Nova imagem
-Steps through the memories marked 'Include in the memory scan' in this demodulator and stops while the squelch is open. A memory that needs another mode hands the scan to the Scanner window.	Percorre as memórias marcadas como "Incluir na pesquisa de memórias" neste desmodulador e para enquanto o silenciador estiver aberto. Uma memória que precise de outro modo passa a pesquisa para a janela do Scanner.
 Scan this band	Pesquisar esta banda
 Steps through the band the VFO is in, from the band plan, at its channel spacing.	Percorre a banda em que está o VFO, segundo o plano de bandas, com o espaçamento de canais.
 The VFO is not inside a band of the active band plan.	O VFO não está dentro de uma banda do plano de bandas ativo.
@@ -6607,7 +6514,7 @@ Pick a channel in the list on the right, or add a playlist or a stream address a
 Press the ? button for what is supported and where to find free public channels.	Prima o botão ? para ver o que é suportado e onde encontrar canais públicos gratuitos.
 No channels yet. Add a playlist on the left.	Ainda sem canais. Adicione uma lista de reprodução à esquerda.
 Set the receiver position (Settings) to see the satellites above you.	Defina a posição do recetor (Definições) para ver os satélites acima de si.
-No Iridium elements in the TLE files: download them in View > Passes (the Iridium group), or paste them there.	Sem elementos Iridium nos ficheiros TLE: transfira-os em Ver > Passagens (o grupo Iridium), ou cole-os lá.
+No Iridium elements in the TLE files: download them in Receive > Passes (the Iridium group), or paste them there.	Sem elementos Iridium nos ficheiros TLE: transfira-os em Ver > Passagens (o grupo Iridium), ou cole-os lá.
 Iridium satellites above the horizon (grey: not heard, green: identified)	Satélites Iridium acima do horizonte (cinzento: não ouvido, verde: identificado)
 Receiver frequency error from the satellites:	Erro de frequência do recetor a partir dos satélites:
 The common offset between the measured and the predicted Doppler of the identified satellites: a free frequency calibration at 1.6 GHz.	O desvio comum entre o Doppler medido e o previsto dos satélites identificados: uma calibração de frequência gratuita a 1,6 GHz.
@@ -6766,7 +6673,7 @@ Timeline	Cronologia
 about to start	prestes a começar
 in %d min	em %d min
 in %d h %d min	em %d h %d min
-Each station sends for ten minutes every four hours. Set your position (View > Map) to see the nearest ones and when they send.	Cada estação emite durante dez minutos a cada quatro horas. Defina a sua posição (Ver > Mapa) para ver as mais próximas e quando emitem.
+Each station sends for ten minutes every four hours. Set your position (Decode > Map) to see the nearest ones and when they send.	Cada estação emite durante dez minutos a cada quatro horas. Defina a sua posição (Ver > Mapa) para ver as mais próximas e quando emitem.
 No station on this frequency in the list.	Nenhuma estação nesta frequência na lista.
 Next from your nearest stations: %s (%c), %s.	Próximas das estações mais próximas: %s (%c), %s.
 Stations and times come from a community list and may be out of date. Range is usually about 400 nautical miles.	As estações e horas vêm de uma lista da comunidade e podem estar desatualizadas. O alcance é normalmente cerca de 400 milhas náuticas.
@@ -6935,7 +6842,7 @@ Analysis bandwidth around the centre. A narrower one lowers the noise, a wider o
 Satellites seen in the GRAVES radar's reflection: lines that last longer than a meteor and sweep in Doppler, named from the bistatic Doppler curve of every satellite with known elements (Dijon to your location).	Satélites vistos na reflexão do radar GRAVES: linhas que duram mais do que um meteoro e varrem em Doppler, nomeados a partir da curva Doppler biestática de cada satélite com elementos conhecidos (de Dijon até à sua localização).
 echoes	ecos
 named	nomeados
-No orbital elements yet: open View > Passes once to download them.	Ainda sem elementos orbitais: abra Ver > Passagens uma vez para os transferir.
+No orbital elements yet: open Receive > Passes once to download them.	Ainda sem elementos orbitais: abra Ver > Passagens uma vez para os transferir.
 or a neighbour	ou um vizinho
 NavIC L5, 1176.45 MHz. Needs an L5 antenna, and the satellites are receivable around India only. Checked on simulated signals only.	NavIC L5, 1176,45 MHz. Precisa de uma antena L5, e os satélites só são recebíveis em torno da Índia. Verificado apenas com sinais simulados.
 Subframes	Subtramas
@@ -7046,7 +6953,7 @@ Version	Versão
 Status / updated	Estado / atualizado
 Actions	Ações
 Credit	Crédito
-View > Data packs	Ver > Pacotes de dados
+Decode > Data and backup > Data packs	Ver > Pacotes de dados
 Folder...	Pasta...
 Really reset	Repor mesmo
 Reset to bundled	Repor o incluído
@@ -7063,7 +6970,7 @@ switch on 'Allow update checks' first	ligue primeiro 'Permitir verificação de 
 offline mode is on	o modo offline está ligado
 Install	Instalar
 Ignored (address outside your sources):	Ignorado (endereço fora das suas fontes):
-The reference data OnAir SDR uses. Your own file layered over a dataset wins over the bundled one (by key for lists), and Reset to bundled removes it again. Map tiles, satellite elements and station lists that you download are in View > Data packs.	Os dados de referência que o OnAir SDR usa. O seu próprio ficheiro sobreposto a um conjunto de dados prevalece sobre o incluído (por chave para listas), e Repor o incluído remove-o de novo. Os mosaicos de mapa, elementos de satélites e listas de estações que transferir estão em Ver > Pacotes de dados.
+The reference data OnAir SDR uses. Your own file layered over a dataset wins over the bundled one (by key for lists), and Reset to bundled removes it again. Map tiles, satellite elements and station lists that you download are in Decode > Data and backup > Data packs.	Os dados de referência que o OnAir SDR usa. O seu próprio ficheiro sobreposto a um conjunto de dados prevalece sobre o incluído (por chave para listas), e Repor o incluído remove-o de novo. Os mosaicos de mapa, elementos de satélites e listas de estações que transferir estão em Ver > Pacotes de dados.
 Credits and licences of every dataset: Help > Credits (THIRD_PARTY.md). Data you import stays on your computer.	Créditos e licenças de cada conjunto de dados: Ajuda > Créditos (THIRD_PARTY.md). Os dados que importar ficam no seu computador.
 Datasets	Conjuntos de dados
 Huffman table loaded	Tabela de Huffman carregada
@@ -7105,7 +7012,6 @@ POCSAG is the ITU-R M.584 / CCIR Radiopaging Code No. 1 (RPC1): the same signal,
 Selective call tones (CCIR / ZVEI / EEA / EIA / DZVEI...)	Tons de chamada seletiva (CCIR / ZVEI / EEA / EIA / DZVEI...)
 Also decode five-tone sequential calls (CCIR, ZVEI1/2, EEA, EIA, DZVEI) on the same channel audio, alongside POCSAG and FLEX. They appear in the table with the standard in the Protocol column and the digits as the message.	Descodifica também chamadas sequenciais de cinco tons (CCIR, ZVEI1/2, EEA, EIA, DZVEI) no mesmo áudio do canal, juntamente com POCSAG e FLEX. Aparecem na tabela com a norma na coluna Protocolo e os dígitos como mensagem.
 Hide automatic pages	Ocultar páginas automáticas
-Hides the capcodes that send the same text at a steady pace (test and keep-alive pages), as found in View > Insights > Pagers.	Oculta os capcodes que enviam o mesmo texto a um ritmo constante (páginas de teste e de keep-alive), como se encontram em Ver > Análise > Pagers.
 Combine repeats	Combinar repetições
 Networks send a page more than once. When a copy has code words the error correction cannot repair, the same words from an earlier copy of the same page are used, so the message comes out complete. Pages made this way are marked.	As redes enviam uma página mais de uma vez. Quando uma cópia tem palavras-código que a correção de erros não consegue reparar, usam-se as mesmas palavras de uma cópia anterior da mesma página, para que a mensagem saia completa. As páginas feitas assim ficam marcadas.
 Repair text	Reparar texto
@@ -7688,80 +7594,9 @@ First heard (UTC)	Primeiro ouvido (UTC)
 Last heard (UTC)	Último ouvido (UTC)
 (no identity)	(sem identificação)
 Rare catch alerts	Alertas de captura rara
-Nothing yet. Findings appear here as the decoders hear things.	Nada ainda. Os achados aparecem aqui conforme os decodificadores ouvem.
-Area	Área
-Finding	Achado
-Set your call sign and locator in the Ham radio mode to see who hears you.	Defina seu indicativo e localizador no modo Rádio amador para ver quem ouve você.
-Who hears me (FT8, FT4, JS8)	Quem me ouve (FT8, FT4, JS8)
-No station has called or answered you yet.	Nenhuma estação chamou ou respondeu você ainda.
-Their report	O relatório deles
-Your SNR	Sua SNR
-Balance	Saldo
-Their report of you minus your SNR of them: above 0 they hear you better than you hear them	O relatório deles sobre você menos a SNR sua sobre eles: acima de 0, eles ouvem você melhor do que você os ouve
-Antenna pattern from decodes	Padrão de antena a partir das decodificações
-%zu located decodes; the distance is taken out, what is left per direction:	%zu decodificações localizadas; a distância é descontada, o que sobra por direção:
-APRS network health	Saúde da rede APRS
-%d stations beacon too often, %d use an obsolete or long path	%d estações transmitem beacon com frequência demais, %d usam um caminho obsoleto ou longo
 every	a cada
-Talkgroups: busiest hours (local time)	Talkgroups: horas de maior movimento (hora local)
-No talkgroup calls yet (DMR, P25, NXDN, TETRA, trunked systems).	Nenhuma chamada de talkgroup ainda (DMR, P25, NXDN, TETRA, sistemas trunked).
-Busiest	Mais movimentado
-Next busy	Próximo movimento
-Trunk load (Erlang B)	Carga do tronco (Erlang B)
-%s: %d channels seen, the first hour is not over yet	%s: %d canais vistos, a primeira hora ainda não terminou
-%s, hour from %s UTC: %d calls, %.2f Erlang carried, %.2f offered, %d channels, blocking %.1f %%, peak %d at once	%s, hora de %s UTC: %d chamadas, %.2f Erlang transportados, %.2f oferecidos, %d canais, bloqueio %.1f %%, pico de %d simultâneos
-Automatic and test pages	Páginas automáticas e de teste
-None found yet: a capcode needs seven pages of the same text at a steady pace.	Nenhuma encontrada ainda: um capcode precisa de sete páginas do mesmo texto em ritmo constante.
-%s every %s	%s a cada %s
-Learned broadcast schedules (UTC)	Horários de transmissão aprendidos (UTC)
-None yet: a slot is learned after decodes at the same time on three days.	Nenhum ainda: um horário é aprendido depois de decodificações no mesmo horário em três dias.
-Thermals (FLARM, OGN): last 30 minutes	Térmicas (FLARM, OGN): últimos 30 minutos
-None yet: a thermal is a glider circling and climbing. They also show on the FLARM map.	Nenhuma ainda: uma térmica é um planador fazendo círculos e subindo. Elas também aparecem no mapa FLARM.
-Altitude band	Faixa de altitude
-Gliders	Planadores
 Where	Onde
-Last used (UTC)	Último uso (UTC)
-HFDL propagation: share of squitters heard per UTC hour	Propagação HFDL: parcela dos squitters ouvidos por hora UTC
-No HFDL ground station heard yet. Learned over days; kept between runs.	Nenhuma estação de solo HFDL ouvida ainda. Aprendido ao longo de dias; mantido entre as execuções.
-Best frequency this hour: %d kHz (%.1f stations' worth of squitters)	Melhor frequência nesta hora: %d kHz (%.1f estações de squitters)
-00 - 23 UTC	00 - 23 UTC
-Manoeuvre alerts (emergency squawks, steep descents and climbs, sharp turns, go-arounds) appear under Findings.	Alertas de manobra (códigos de emergência, descidas e subidas íngremes, curvas fechadas, arremetidas) aparecem em Achados.
-AIS ducting	Propagação por dutos (AIS)
-Set the receiver position (Settings) to measure AIS ranges.	Defina a posição do receptor (Definições) para medir os alcances do AIS.
-Normal range %.0f km (%zu samples), ducting beyond %.0f km, farthest ever %.0f km	Alcance normal %.0f km (%zu amostras), propagação por dutos além de %.0f km, o mais distante já registrado %.0f km
-Ducting now, since %s UTC	Propagação por dutos agora, desde %s UTC
-No ducting now.	Nenhuma propagação por dutos agora.
-NAVTEX warnings in force	Avisos NAVTEX em vigor
-None: warnings are kept from the NAVTEX messages decoded, until cancelled or expired.	Nenhum: os avisos são mantidos a partir das mensagens NAVTEX decodificadas, até serem cancelados ou expirarem.
-until %s UTC	até %s UTC
-Mesh census (Meshtastic, MeshCore, LoRa APRS, MeshCom)	Censo de malhas (Meshtastic, MeshCore, LoRa APRS, MeshCom)
-No mesh packet yet.	Nenhum pacote de malha ainda.
-%zu nodes (%zu in the last hour), %llu packets, channel use %.1f %% in the last hour	%zu nós (%zu na última hora), %llu pacotes, uso do canal %.1f %% na última hora
-Roles: %s	Funções: %s
-Hops (packets): %s	Saltos (pacotes): %s
-Busiest hours (UTC): %s	Horas de maior movimento (UTC): %s
-Fewest hops	Menos saltos
-Airtime	Tempo no ar
-LoRaWAN health	Saúde do LoRaWAN
-No LoRaWAN frame yet (LoRaWAN mode, or the mesh mode's LoRaWAN channels).	Nenhum quadro LoRaWAN ainda (modo LoRaWAN, ou os canais LoRaWAN do modo de malha).
-This hour: %u join requests, %u join accepts, %u uplinks, %u downlinks	Nesta hora: %u pedidos de entrada, %u entradas aceitas, %u uplinks, %u downlinks
-Spreading factors, last 24 h: %s	Fatores de espalhamento, últimas 24 h: %s
-%s: %.0f %% lost (%u of %u), %u repeats, %u restarts	%s: %.0f %% perdidos (%u de %u), %u repetições, %u reinícios
-My water meters (wireless M-Bus)	Meus medidores de água (M-Bus sem fio)
-Mark your own meter in the Wireless M-Bus mode (Meters, select it) to check it for leaks.	Marque o seu próprio medidor no modo M-Bus sem fio (Medidores, selecione-o) para verificar vazamentos.
-%s: %.0f L on the register; last night %s, usual %s; %.0f h since the water last stood still	%s: %.0f L no registrador; ontem à noite %s, o habitual %s; %.0f h desde que a água parou pela última vez
-Insights	Percepções
-Findings	Achados
 Ham	Rádio amador
-HF utility	Utilitários em HF
-Aviation	Aviação
-Marine	Marítimo
-IoT	IoT
-Broadcast and TV	Radiodifusão e TV
-Satellites and science	Satélites e ciência
-Analyse decodes	Analisar decodificações
-Who hears me, antenna pattern, APRS health, talkgroup activity, trunk load, automatic pages, overdue broadcasts, aircraft manoeuvres, thermals, HFDL propagation, AIS ducting, NAVTEX warnings, mesh census, LoRaWAN health, my water meter. All of it stays on this computer.	Quem me ouve, padrão de antena, saúde do APRS, atividade de talkgroups, carga do tronco, páginas automáticas, transmissões atrasadas, manobras de aeronaves, térmicas, propagação HFDL, propagação por dutos do AIS, avisos NAVTEX, censo de malhas, saúde do LoRaWAN, meu medidor de água. Tudo isso fica neste computador.
-Clear findings	Limpar achados
 Decoding ...	Decodificando ...
 %zu frames from %.1f s of recording (%llu sync words, %llu symbols)	%zu quadros de %.1f s de gravação (%llu palavras de sincronismo, %llu símbolos)
 Wrote	Gravado
@@ -8010,7 +7845,7 @@ following #%d	acompanhando #%d
 Follow the satellite	Acompanhar o satélite
 Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead.	Cada passagem deste satélite, enquanto estiver marcado. Para receber uma passagem, arme-a.
 Point the antenna mount	Apontar a montagem da antena
-Drives the rotator or telescope mount set up in View > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS	Controla o rotor ou a montagem de telescópio configurados em Exibir > Rotor de antena: aguarda no ponto de nascer, acompanha o satélite, estaciona no LOS
+Drives the rotator or telescope mount set up in Analyse > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS	Controla o rotor ou a montagem de telescópio configurados em Exibir > Rotor de antena: aguarda no ponto de nascer, acompanha o satélite, estaciona no LOS
 horizon %.0f deg	horizonte %.0f graus
 Raise it for hills or buildings: AOS and LOS are worked out for this elevation	Aumente para colinas ou prédios: o AOS e o LOS são calculados para esta elevação
 Show retired satellites	Mostrar satélites aposentados
@@ -8022,11 +7857,6 @@ Finished passes	Passagens concluídas
 Update orbits	Atualizar órbitas
 The world map with the chosen satellites' orbits, footprints and day and night	O mapa-múndi com as órbitas, as áreas de cobertura e o dia e a noite dos satélites escolhidos
 working out the passes: the next one will be armed	calculando as passagens: a próxima será armada
-Getting the satellite orbits from celestrak.org...	Obtendo as órbitas dos satélites de celestrak.org...
-No orbits for this satellite yet: update them in View > Passes.	Ainda não há órbitas para este satélite: atualize-as em Exibir > Passagens.
-Working out the next pass...	Calculando a próxima passagem...
-No pass of this satellite in the next two days.	Nenhuma passagem deste satélite nos próximos dois dias.
-(updating the orbits from celestrak.org)	(atualizando as órbitas de celestrak.org)
 Save pictures to	Guardar imagens em
 Pictures you save go to a folder per mode inside this one, named by date, time and mode.	As imagens que você guardar vão para uma pasta por modo dentro desta, nomeada pela data, hora e modo.
 Open folder##picsave	Abrir pasta##picsave
@@ -8069,15 +7899,6 @@ What OnAir SDR does	O que o OnAir SDR faz
 Windows, Linux	Windows, Linux
 Driver written from the work of Topol (in collaboration with AI, MIT) and Pieter Ibelings (ic-r8600-usb-iq, MIT).	Driver escrito a partir do trabalho de Topol (em colaboração com AI, MIT) e de Pieter Ibelings (ic-r8600-usb-iq, MIT).
 Loading driver settings...	A carregar as definições do driver...
-Search name, tag or note (#tag = exact tag)	Pesquisar nome, etiqueta ou nota (#etiqueta = etiqueta exata)
-Advanced##libadv	Avançado##libadv
-No tags yet: use Edit on a recording to add tags and a note.	Nenhuma etiqueta ainda: use Editar numa gravação para adicionar etiquetas e uma nota.
-Clear filter	Limpar filtro
-Edit##rectag	Editar##rectag
-Tags and a note for this recording	Etiquetas e uma nota para esta gravação
-Tags, separated by commas	Etiquetas, separadas por vírgulas
-Save##rectag	Guardar##rectag
-Cancel##rectag	Cancelar##rectag
 Does the radio show in the Source list?	O rádio aparece na lista de Fontes?
 Unplug the radio and plug it into another USB port with a data cable. On Linux, check the radio's udev rules (Help > Troubleshooting). Then pick the radio again in the Source list.	Desligue o rádio e ligue-o em outra porta USB com um cabo de dados. No Linux, verifique as regras udev do rádio (Ajuda > Solução de problemas). Depois escolha o rádio de novo na lista de Fontes.
 Is the antenna connected to the radio's receive port?	A antena está ligada à porta de recepção do rádio?
@@ -8119,7 +7940,7 @@ Park azimuth	Azimute de repouso
 Park elevation	Elevação de repouso
 Calibrate with a geostationary satellite	Calibrar com um satélite geoestacionário
 Peak the dish on a DVB-S signal from the satellite (signal meter or OnAir SDR lock). Leave the rotator as it is — even if it reads 0° when you are not on north. OnAir SDR compares the true sky direction to the mechanical reading and stores the offset.	Aponte a parabólica para o pico de um sinal DVB-S do satélite (medidor de sinal ou travamento do OnAir SDR). Deixe o rotor como está — mesmo que ele marque 0° quando você não estiver no norte. O OnAir SDR compara a direção verdadeira do céu com a leitura mecânica e guarda o deslocamento.
-Set the receiver position in ADS-B or View > Map first.	Defina antes a posição do receptor no ADS-B ou em Exibir > Mapa.
+Set the receiver position in ADS-B or Decode > Map first.	Defina antes a posição do receptor no ADS-B ou em Exibir > Mapa.
 No catalogued GEO slots above 5° elevation from here.	Nenhuma posição GEO catalogada acima de 5° de elevação daqui.
 Calibrate azimuth from peaked satellite	Calibrar o azimute pelo satélite no pico
 Calibrate elevation from peaked satellite	Calibrar a elevação pelo satélite no pico
@@ -8138,7 +7959,7 @@ Set azimuth offset from aim	Definir deslocamento de azimute pela mira
 Set elevation offset from aim	Definir deslocamento de elevação pela mira
 Use a known tilt (e.g. 0° horizontal) with the antenna at that angle.	Use uma inclinação conhecida (ex.: 0° horizontal) com a antena nesse ângulo.
 Point the mount at the tracked satellite	Apontar a montagem para o satélite rastreado
-Turn on Track in View > Satellite passes. The mount waits at the rise point before AOS, follows the satellite through the pass (with axis speeds on mounts that take them) and parks or stops at LOS.	Ligue Rastrear em Exibir > Passagens de satélites. A montagem aguarda no ponto de nascer antes do AOS, acompanha o satélite durante a passagem (com velocidades dos eixos nas montagens que as aceitam) e estaciona ou para no LOS.
+Turn on Track in Receive > Passes. The mount waits at the rise point before AOS, follows the satellite through the pass (with axis speeds on mounts that take them) and parks or stops at LOS.	Ligue Rastrear em Exibir > Passagens de satélites. A montagem aguarda no ponto de nascer antes do AOS, acompanha o satélite durante a passagem (com velocidades dos eixos nas montagens que as aceitam) e estaciona ou para no LOS.
 Park after the pass (otherwise stop)	Estacionar após a passagem (senão parar)
 Choose a connection above first.	Escolha primeiro uma ligação acima.
 This mount takes axis speeds: smooth tracking.	Esta montagem aceita velocidades dos eixos: rastreamento suave.
@@ -8153,9 +7974,8 @@ Park	Estacionar
 Read position	Ler posição
 Point at a bearing from the receiver (ADS-B / Map position):	Apontar para um rumo a partir do receptor (posição do ADS-B / Mapa):
 Point rotator	Apontar o rotor
-Set the receiver position in ADS-B or View > Map to use bearings.	Defina a posição do receptor no ADS-B ou em Exibir > Mapa para usar os rumos.
+Set the receiver position in ADS-B or Decode > Map to use bearings.	Defina a posição do receptor no ADS-B ou em Exibir > Mapa para usar os rumos.
 Download failed	Falha no transferência
-SatNOGS transmitters	Transmissores SatNOGS
 Downloads the public SatNOGS DB lists (db.satnogs.org, read only, nothing is sent). Cached for 24 hours.	Transfere as listas públicas do banco SatNOGS (db.satnogs.org, somente leitura, nada é enviado). Guardadas em cache por 24 horas.
 list age	idade da lista
 no list yet: press Refresh	nenhuma lista ainda: prima Atualizar
@@ -8292,25 +8112,6 @@ Evaluation	Avaliação
 no radio here reaches this frequency	nenhum rádio aqui alcança esta frequência
 needs a radio with a higher sample rate	precisa de um rádio com taxa de amostragem mais alta
 no free radio connected	nenhum rádio livre ligado
-no antenna for this band	nenhuma antena para esta faixa
-needs an active antenna	precisa de uma antena ativa
-needs a dish	precisa de uma parabólica
-needs a cable feed	precisa de uma alimentação por cabo
-the active antenna needs power (this radio has no bias tee)	a antena ativa precisa de alimentação (este rádio não tem bias tee)
-%d receivers moved to a better radio.	%d receptores passados para um rádio melhor.
-Add antenna	Adicionar antena
-Enter your antennas once. Modes then use the right radio and antenna by themselves, and the mode list shows what can be received here and what is missing.	Informe suas antenas uma vez. Os modos então usam sozinhos o rádio e a antena certos, e a lista de modos mostra o que pode ser recebido aqui e o que falta.
-No radio found yet. Connect one and it appears here.	Nenhum rádio encontrado ainda. Ligue um e ele aparece aqui.
-Surprise me	Surpreenda-me
-Tries a mode this station can receive, ones you have not heard yet more often.	Tenta um modo que esta estação pode receber, dando preferência aos que você ainda não ouviu.
-Choose the radio automatically	Escolher o rádio automaticamente
-Selecting a mode moves to another free radio only when the selected one cannot do it. A radio that works is left alone.	Ao selecionar um modo, ele só muda para outro rádio livre quando o escolhido não consegue fazê-lo. Um rádio que funciona é deixado em paz.
-Give every stopped receiver its best free radio	Dar a cada receptor parado o seu melhor rádio livre
-Active (has an amplifier)	Ativa (tem amplificador)
-Dish	Parabólica
-Cable feed	Alimentação por cabo
-Any radio	Qualquer rádio
-Connected to	Ligado a
 Closed captions (CC)	Legendas ocultas (CC)
 LAN swarm	Enxame LAN
 Finds other OnAir SDR programs on this local network and lists what they are doing. Off until you switch it on. Stays on this network (nothing goes to the internet) and sends no IQ and no audio. Controlling another node needs a one-time pairing; transmit and the voice keys can never be reached.	Encontra outros programas OnAir SDR nesta rede local e lista o que estão a fazer. Desligado até o ativar. Fica nesta rede (nada vai para a Internet) e não envia IQ nem áudio. Controlar outro nó exige um emparelhamento único; a transmissão e as teclas de voz nunca podem ser alcançadas.
@@ -8534,3 +8335,12 @@ Transverter offset	Desvio do transverter
 The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.	O rádio transmite na frequência apresentada menos este desvio, para um transverter ou conversor elevador a seguir ao rádio. 0: sem alteração.
 radio transmits at %.6f MHz	o rádio transmite em %.6f MHz
 The radio would have to transmit at %.6f MHz, which it cannot do. Check the frequency and the transverter offset.	O rádio teria de transmitir em %.6f MHz, o que não é possível. Verifique a frequência e o desvio do transverter.
+Known frequencies	Frequências conhecidas
+Scan hits	Resultados da pesquisa
+Signals in view	Sinais visíveis
+Data and backup	Dados e cópia de segurança
+Signal generators	Geradores de sinal
+Open in another mode	Abrir noutro modo
+Record on decode	Gravar ao descodificar
+Survey	Levantamento
+Uses	Usa

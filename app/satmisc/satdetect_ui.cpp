@@ -248,7 +248,7 @@ void tab(App& a) {
         ImGui::Checkbox(tr("Change band by itself when nothing is heard"), &S.hop);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Goes between the VHF downlinks (145.800 and 145.825 in one view) and the UHF repeater every 20 seconds until a carrier is found."));
     }
-    if (s->tleMatch && S.tles.empty()) ImGui::TextColored(pal::warnAmber(), "%s", tr("No orbital elements yet: open View > Passes once to download them."));
+    if (s->tleMatch && S.tles.empty()) ImGui::TextColored(pal::warnAmber(), "%s", tr("No orbital elements yet: open Receive > Passes once to download them."));
     if (!live(a)) { ImGui::TextDisabled("%s", a.engine.running() ? tr("starting") : tr("start the receiver")); return; }
     const dect2::SatDetectTelemetry& t = a.rx.satdetect;
     if (!t.spectrum.empty()) ImGui::PlotLines("##sdspec", t.spectrum.data(), (int)t.spectrum.size(), 0, nullptr, -3.f, 40.f, ImVec2(ImGui::GetContentRegionAvail().x, 60 * gUi));

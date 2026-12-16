@@ -108,7 +108,6 @@ void sidebarBody(App& a) {
         a.tgMax[TgSwitch] = ImVec2(x1, ImGui::GetCursorScreenPos().y);
         if (sideDecoderShown(a)) { ImGui::TextDisabled("%s", tr("Decoder")); toolbarParts(a, TbDecoder, true); }
     }
-    if (sec(N_("Tools"), SecTools)) { Ind i; sideToolsBody(a); }
     if (sec(N_("Log"), SecLog)) sideLogBody(a);
     ImGui::PopStyleVar();
 }
@@ -117,7 +116,7 @@ void sidebarBody(App& a) {
 void drawerTabs(App& a) {
     modeActionBar(a);
     static bool memFirst = false;   // the drawer opens on its Memory tab when there are memories (once per run)
-    if (!memFirst && !memoryBank().empty()) { memFirst = true; a.memoryTab = true; gForceTab = "Memory"; }
+    if (!memFirst && !memoryBank().empty()) { memFirst = true; gForceTab = "Memory"; }
     gTabOwner = &a;
     gMainTabBar = nullptr;
     if (pal::dev() ? kit::beginTabs("##gdrawer") : ImGui::BeginTabBar("##gdrawer")) {
@@ -126,8 +125,6 @@ void drawerTabs(App& a) {
         if (mu && mu->receiver && tabItem(N_("Receiver"), Ic::Antenna)) { mu->receiver(a); ImGui::EndTabItem(); }
         if (tabItem(N_("History"), Ic::Chart)) { historyLogTab(a); ImGui::EndTabItem(); }
         memoryTabItem(a);
-        freqdbTabItem(a);
-        if (tabItem(N_("Recordings"), Ic::Record)) { recordingLibraryBody(a); ImGui::EndTabItem(); }
         secondModeTabs(a);
         ImGui::EndTabBar();
     }

@@ -503,7 +503,7 @@ void mapSide(App& a) {
             if (!L.note.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", L.note.c_str()); ImGui::PopTextWrapPos(); }
         }
     }
-    if (c->hasPos) kv("range", "%s%s", rangeText(*c).c_str(), receiverLocationSet() ? "" : " (set my location in View > Map)");
+    if (c->hasPos) kv("range", "%s%s", rangeText(*c).c_str(), receiverLocationSet() ? "" : " (set my location in Decode > Map)");
     if (!c->posKind.empty()) kv("source", "%s, %s ago", c->posKind.c_str(), ago(t.nowSec, c->posTime).c_str());
     kv("station", "%s%s", gsLabel(c->gsId).c_str(), c->loggedOn ? ", logged on" : "");
     kv("messages", "%u, last %s ago on %.0f kHz", c->messages, ago(t.nowSec, c->lastHeardSec).c_str(), c->freqHz / 1e3);

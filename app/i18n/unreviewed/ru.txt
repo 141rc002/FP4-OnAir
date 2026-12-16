@@ -20,7 +20,6 @@ Audio file
 Audio input
 Author
 Auto (RBDS on odd tenths)
-Back to my list
 Bandwidth
 Bandwidth (kHz)
 Baud
@@ -153,14 +152,12 @@ Send analog NFM of the microphone or a file instead of the test scene
 Serial / ID
 Several Latin American countries
 Shift
-Show Memory as a tab
 Sideband
 Silence
 Stars only
 Start the UDP stream first, then run the command. Whether the player shows the picture depends on its own build (docs/AVSPLUS.md).
 Station name (PS)
 Steps through the carriers of the band, 1.5 s each, and stays on one while bursts are heard.
-Steps through the memories marked 'Include in the memory scan' with the Scanner: it tunes each one, switches the mode, listens for its dwell time and stops while the receiver reports a signal or a lock. Memories without a mode are left out.
 Stop scan##dsc
 Store current
 Store current...
@@ -175,7 +172,6 @@ The computer clock when each time packet began, minus the stamp in the packet an
 The file bytes go out as a HamDRM object with this callsign. Empty file: the test picture.
 The file is a recording of a receiver's audio (SSB / CW) tuned a little off 225 kHz, so the carrier is a tone (a WAV with the audio on the left channel and silence on the right; a mono WAV: eczastool rx reads it directly). Not for IQ files or radios.
 The last two seconds of the carrier's phase, one point per 8 ms, newest brightest. The service keys the phase between two states 36 degrees apart (50 bit/s); a clean signal shows two tight clusters.
-The list is the memories flagged for scan (Memory panel).
 The memory bank is full.
 The microphone starts only when you press START TRANSMITTING.
 The mode's settings, one key=value per line (demodulator, de-emphasis, widths ...).
@@ -554,11 +550,6 @@ A code rate of T2-Lite only (EN 302 755 annex I, table I.1): set the profile to 
 T2-Lite carries at most
 The total rate of the transport stream: video, audio, tables and null packets that pad it to a constant rate. Keep it at or below the net bitrate of the DVB link, e.g. DVB-T 8 MHz, 64-QAM, code rate 2/3, guard interval 1/4 carries about 19.9 Mbit/s; QPSK 1/2 about 5 Mbit/s. For DVB-T2-Lite keep it at or below 4 Mbit/s, the most a T2-Lite programme may carry (the transmitter then says the exact rate). Auto uses the estimate on the right plus a small margin.
 Enjoying OnAir? A star on GitHub helps others find it. Thank you!
-Star on GitHub
-Maybe later
-Don't ask again
-Star reminder
-Now and then a small card asks if you would star OnAir on GitHub. Off: it never shows. Nothing is sent anywhere.
 AIRCRAFT DATALINKS
 NAVAIDS & RADAR
 RADAR
@@ -597,3 +588,13 @@ Transverter offset
 The radio transmits at the frequency shown minus this offset, for a transverter or up-converter after the radio. 0: no change.
 radio transmits at %.6f MHz
 The radio would have to transmit at %.6f MHz, which it cannot do. Check the frequency and the transverter offset.
+Known frequencies
+Scan hits
+Signals in view
+Data and backup
+Signal generators
+Open in another mode
+Record on decode
+Survey
+Schedule
+Uses

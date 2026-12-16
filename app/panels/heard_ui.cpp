@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// Search everything heard (View > Search everything heard): one box for a call sign, ICAO address, MMSI or frequency, over the history of every mode.
+// Search everything heard (Decode > Messages > Search everything heard): one box for a call sign, ICAO address, MMSI or frequency, over the history of every mode.
 // The search and the grouping are core/src/station/heard.cpp; live positions come from the map screens' tracks.
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "dect2/common/time_fmt.h"
 #include "dect2/msgdb/msgdb.h"
 #include "dect2/station/fun.h"
@@ -142,8 +143,7 @@ void heardWindow(App& a) {
     rareBanner();
     dossierWindow(a);
     if (!a.heardOpen) return;
-    firstWindowSize(820 * gUi, 480 * gUi);
-    if (!ImGui::Begin(trw("Search everything heard"), &a.heardOpen)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::heardOpen)) { ImGui::End(); return; }
     ImGui::SetNextItemWidth(-1);
     if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
     ImGui::InputTextWithHint("##heardq", tr("Call sign, ICAO address, MMSI, frequency (162.025) or a word"), S.q, sizeof S.q);

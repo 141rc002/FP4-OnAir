@@ -67,7 +67,6 @@ void modeList(App& a);
 void sidebar(App& a);
 void sideDisplayBody(App& a);        // the bodies of sidebar()'s sections, also in the General screen's sidebar (general_screen.cpp)
 bool sideDecoderShown(const App& a);
-void sideToolsBody(App& a);
 void sideLogBody(App& a);
 float menuBar(App& a);
 bool simpleMenus();   // Settings > Appearance > Simple layout (#592): five task menus and one More; ui2_shell.cpp

@@ -21,9 +21,9 @@ struct PanelFlag { const char* name; bool App::*flag; };
 const PanelFlag kPanels[] = {
     {"gallery", &App::galleryOpen}, {"direction-finder", &App::dfOpen}, {"interference", &App::rfiOpen},
     {"passive-radar", &App::passiveRadarOpen}, {"passes", &App::passesOpen}, {"everything-in-view", &App::wideAllOpen}, {"multi-radio-trunking", &App::trunkPoolOpen},
-    {"sweep", &App::sweepOpen}, {"scanner", &App::scannerOpen}, {"memory", &App::memoryOpen}, {"packs", &App::packsOpen}, {"datasets", &App::datasetsOpen},
+    {"memory", &App::memoryOpen}, {"packs", &App::packsOpen}, {"datasets", &App::datasetsOpen},
     {"frequencies", &App::freqOpen}, {"map", &App::mapOpen}, {"propagation", &App::propOpen}, {"rotator", &App::rotatorOpen}, {"feeds", &App::feedsOpen}, {"echolink", &App::echolinkOpen},
-    {"conversations", &App::ssbConvOpen}, {"watchlist", &App::watchlistOpen}, {"triggered-recordings", &App::triggerOpen}, {"integrations", &App::integrationsOpen}, {"messages", &App::msgdbOpen}, {"protocol-lab", &App::protolabOpen}, {"mode-builder", &App::modeBuilderOpen}, {"signal-lab", &App::signallabOpen},
+    {"conversations", &App::ssbConvOpen}, {"watchlist", &App::watchlistOpen}, {"triggered-recordings", &App::triggerOpen}, {"scan-alerts", &App::scanAlertsOpen}, {"integrations", &App::integrationsOpen}, {"messages", &App::msgdbOpen}, {"protocol-lab", &App::protolabOpen}, {"mode-builder", &App::modeBuilderOpen}, {"signal-lab", &App::signallabOpen},
     {"automation", &App::automationOpen},
     {"antenna-designer", &App::antdOpen},
 };

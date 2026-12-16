@@ -261,7 +261,7 @@ void panel(App& a) {
         double la, lo;
         if (!gPosBuf[0] || parsePos(gPosBuf, la, lo)) plat::prefs().setS("hfdlMyPos", gPosBuf);
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Where to measure the distances from: a locator (KL55) or coordinates (25.2, 55.3).\nEmpty: the station location (View > Map).");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Where to measure the distances from: a locator (KL55) or coordinates (25.2, 55.3).\nEmpty: the station location (Decode > Map).");
     if (gPosBuf[0]) { double la, lo; if (!parsePos(gPosBuf, la, lo)) { ImGui::SameLine(); ImGui::TextColored(ImVec4(1, 0.6f, 0.3f, 1), "not a position"); } }
 
     const auto n = nearby(a);

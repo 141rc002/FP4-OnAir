@@ -204,7 +204,7 @@ int navKhz(const App& a) { const int k = (int)std::lround(a.freqMhz * 1000.0); r
 void navStationList(const App& a) {
     if (!receiverLocationSet()) {
         ImGui::PushTextWrapPos(0);
-        ImGui::TextDisabled("%s", tr("Each station sends for ten minutes every four hours. Set your position (View > Map) to see the nearest ones and when they send."));
+        ImGui::TextDisabled("%s", tr("Each station sends for ten minutes every four hours. Set your position (Decode > Map) to see the nearest ones and when they send."));
         ImGui::PopTextWrapPos();
         return;
     }

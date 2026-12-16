@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// View > Automations: rules ("when this happens, do that") and Lua scripts that act on what the receivers decode. The rules are built from
+// Decode > Alerts > Automations: rules ("when this happens, do that") and Lua scripts that act on what the receivers decode. The rules are built from
 // drop-down lists; an expression and a script editor are there for the rest. Recipes are single JSON files in <data folder>/automations.
 // The engine itself (events, rules, limits, the sandbox) is in core/src/automation; the actions are in automation_sink.cpp.
 #include "dect2/common/incognito.h"
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "../ui/ui_common.h"
 #include "dect2/common/diag.h"
 #include "automation_internal.h"
@@ -672,8 +673,7 @@ void deleteSelected() {
 }
 
 void windowPanel(App& a) {
-    firstWindowSize(980 * gUi, 640 * gUi);
-    if (!ImGui::Begin(trw("Automations"), &a.automationOpen)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::automationOpen)) { ImGui::End(); return; }
     if (ImGui::Button(tr("New rule"))) addItem(newRule());
     ImGui::SameLine();
     if (ImGui::Button(tr("New script"))) addItem(newScript());

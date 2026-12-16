@@ -16,13 +16,13 @@ Status: built and tested with the synthetic test signal and with fake MCP client
 | Cannot | read or write files, run programs, change settings, read keys or credentials, install codecs, decrypt anything (there is no tool for it; encrypted voice is never decoded, and voice keys are only ever the ones **you** imported yourself), expose your file system (a recording is reported by file name, never by path) |
 | Transmit | **No transmit tool exists** unless you tick **Allow the AI to transmit** (app) or start the server with `--mcp-tx`. It is off by default, and in the app it is forgotten at every restart. With it on, OnAir blocks no band or mode (the usual rule: warnings only, the decision is yours) |
 | Limits | at most 120 tool calls a minute, one tool call at a time, results cut at 48 KB, request bodies at most 4 KB, 10 requests a second per address on the HTTP transport |
-| Transparency | every call is written to an **activity log** (in the app: View > Data feeds > AI assistant (MCP) > What the AI did; in the server: stderr / the console). You can stop the assistant at any time by switching the feature off |
+| Transparency | every call is written to an **activity log** (in the app: Server > Data feeds > AI assistant (MCP) > What the AI did; in the server: stderr / the console). You can stop the assistant at any time by switching the feature off |
 
 ## Turning it on
 
 ### In the app
 
-View > Data feeds > **AI assistant (MCP)**:
+Server > Data feeds > **AI assistant (MCP)**:
 
 1. Tick **Let an AI assistant control this receiver (MCP)**. It listens on `127.0.0.1:8766` (this computer only) at `/mcp`.
 2. Open **How to connect your AI**, pick your client, press **Copy**, paste where the text below says.

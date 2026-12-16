@@ -84,7 +84,7 @@ bool sondeChasePosition(double& lat, double& lon, double& altM) {
     return true;
 }
 
-// the station mark of the map: the chase GPS while it has a fix, else the location set in View > Map; labelled with the callsign
+// the station mark of the map: the chase GPS while it has a fix, else the location set in Decode > Map; labelled with the callsign
 bool sondeStationMark(App& a, dect2::SondeMapStation& st) {
     load();
     st = dect2::SondeMapStation();
@@ -105,7 +105,7 @@ void sondeChaseControls(App& a) {
     if (ImGui::Checkbox(tr("Show my station on the map##sondeme"), &c.showMe)) save();
     ImGui::TextDisabled("%s", tr("My position:"));
     bool ch = false;
-    ch |= ImGui::RadioButton(tr("Location set in View > Map##chs0"), &c.src, 0); ImGui::SameLine();
+    ch |= ImGui::RadioButton(tr("Location set in Decode > Map##chs0"), &c.src, 0); ImGui::SameLine();
     ch |= ImGui::RadioButton(tr("GPS (NMEA)##chs1"), &c.src, 1); ImGui::SameLine();
     ch |= ImGui::RadioButton(tr("gpsd##chs2"), &c.src, 2);
     if (c.src == 1) {
@@ -124,7 +124,7 @@ void sondeChaseControls(App& a) {
         if (c.gps.fix(f)) ImGui::TextColored(pal::okGreen(), "%s: %.5f, %.5f%s", c.gps.status().c_str(), f.lat, f.lon, f.hasAlt ? (", " + std::to_string((int)f.altM) + " m").c_str() : "");
         else ImGui::TextDisabled("%s", c.gps.status().c_str());
         ImGui::TextDisabled("%s", tr("With a GPS fix the map shows a chase car, and SondeHub's Chase car option sends this position."));
-    } else if (!receiverLocationSet()) ImGui::TextDisabled("%s", tr("No location set yet: View > Map, Use as my location."));
+    } else if (!receiverLocationSet()) ImGui::TextDisabled("%s", tr("No location set yet: Decode > Map, Use as my location."));
     // the antenna height and the NMEA output left this popup: one place for everything that sends or shares station data
     ImGui::PushTextWrapPos(420 * gUi);
     ImGui::TextDisabled("%s", tr("Own height (m) and the NMEA / serial output moved to Data feeds."));

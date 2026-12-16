@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // The remote-control API inside the app (core/src/net/remote_api.cpp is the server): the host that carries the commands out on the main thread, the
-// published telemetry, the preferences and the settings panel (in View > Data feeds). Off by default; RX 1 only.
+// published telemetry, the preferences and the settings panel (in Server > Data feeds). Off by default; RX 1 only.
 #include "../app.h"
 #include "../panels/tx_state.h"
 #include "dect2/ham/ham.h"
@@ -688,7 +688,7 @@ void remoteApiSection(App& a) {
     }
     if (s.catCfg.on && !s.catSrv.error().empty()) ImGui::TextColored(pal::badRed(), "%s", s.catSrv.error().c_str());
     else if (s.catCfg.on && s.catSrv.open()) ImGui::TextColored(pal::okGreen(), "%s", tr("CAT port open"));
-    ch2 |= ImGui::Checkbox(tr("Send decoded messages as UDP JSON lines (network only, no file; use View > Integrations > Save messages for files)"), &s.udpCfg.on);
+    ch2 |= ImGui::Checkbox(tr("Send decoded messages as UDP JSON lines (network only, no file; use Server > Data feeds > Integrations > Save messages for files)"), &s.udpCfg.on);
     char hb[32];
     snprintf(hb, sizeof hb, "%s", s.udpCfg.host.c_str());
     ImGui::SetNextItemWidth(130 * gUi);

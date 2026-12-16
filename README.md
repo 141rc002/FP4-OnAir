@@ -685,7 +685,7 @@ Every receiver is built from published specifications. The same list as one page
 - Spectrum and waterfall, constellations, quality score and echo detector.
 - One-click automatic setup, auto gain and a channel scanner; manual controls under Advanced.
 - Maps for aircraft, ships, APRS and mesh nodes; radiosonde, satellite and pass tools.
-- Signal workbench, protocol lab and recording library for taking signals apart.
+- Signal workbench, Signal Lab and protocol lab for taking signals apart.
 - Remote-control API, headless server and OnAir Web for use from a browser.
 - Plugins, translations, light, dark and touch interfaces.
 

@@ -181,7 +181,7 @@ void smart5GnssCard(App& a) {
         if (N.clock.ready()) {
             ImGui::TextDisabled(tr("Crystal %+.3f ppm +/- %.3f, trend %+.4f ppm a minute"), N.clock.ppm(), N.clock.sigmaPpm(), N.clock.trendPpmPerMin());
             if (N.clock.settled() && ImGui::SmallButton(tr("Use as the radio's frequency correction"))) {
-                // the error measured is what is left on top of the radio's present setting (as in Tools > Calibrate frequency)
+                // the error measured is what is left on top of the radio's present setting (as in Analyse > Calibrate frequency)
                 auto it = a.tune.radio.find("ppm");
                 const double base = it != a.tune.radio.end() ? atof(it->second.c_str()) : 0;
                 dect2::selfcal::applyPpm(a.tune.radio, base + N.clock.ppm());

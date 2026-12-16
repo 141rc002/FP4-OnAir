@@ -180,7 +180,7 @@ void tab(App& a) {
     const MeteorTelemetry& t = a.rx.meteor;
     const bool on = live(a);
     if (on) update(t);
-    if (on && t.image && t.image->rows >= 2 && wxoverlay::wanted(a)) {   // the picture of the pass on the map (View > Map)
+    if (on && t.image && t.image->rows >= 2 && wxoverlay::wanted(a)) {   // the picture of the pass on the map (Decode > Map)
         const MeteorImage& im = *t.image;
         const std::array<int, 3> ch = channelsFor(&im, S.view);
         const int h = im.rows * 8;
@@ -226,7 +226,7 @@ void tab(App& a) {
             ImGui::TextDisabled("%s", tr("Start the receiver during a pass."));
             ImGui::SameLine(0, 4);
             if (ImGui::SmallButton("?##metpass")) ImGui::OpenPopup("metpasshelp");
-            if (ImGui::BeginPopup("metpasshelp")) { ImGui::TextUnformatted(tr("View > Passes can start it at AOS and follow the Doppler.")); ImGui::EndPopup(); }
+            if (ImGui::BeginPopup("metpasshelp")) { ImGui::TextUnformatted(tr("Receive > Passes can start it at AOS and follow the Doppler.")); ImGui::EndPopup(); }
         } else ImGui::TextDisabled("%s", on ? dect2::meteorSummary(t).c_str() : "starting");
         ImGui::PopTextWrapPos();
         return;

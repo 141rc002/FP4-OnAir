@@ -716,11 +716,11 @@ void radioMessagesUi(App& a, bool vertical) {
 void recordGroupUi(App& a) {
     recordUi(a, 1);              // [dot] Record IQ     [8-bit]
     flowEnd();
-    recordUi(a, 2);              // SigMF  Rewind  Library
+    recordUi(a, 2);              // SigMF  Rewind  Recordings
     flowNext(6 * gUi);
     timeMachineUi(a);
     flowNext(6 * gUi);
-    recordingLibraryUi(a);
+    if (ImGui::SmallButton(tr("Recordings..."))) a.recmgrOpen = true;
     flowEnd();
     audioRecordUi(a, 1);         // [dot] Record audio  [WAV]
     flowNext(6 * gUi);

@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // The Frequencies panel: the built-in frequency database (core/include/dect2/channels/freq_db.h, data/frequencies) and the user's own entries.
-// A window (View > Frequencies, Ctrl+Shift+F), an optional tab of the main screen, and the "Known frequencies" drop-down of the Tuner panel.
+// A window (Receive > Frequencies, Ctrl+Shift+F), an optional tab of the main screen, and the "Known frequencies" drop-down of the Tuner panel.
 // Tuning goes through the Memory panel's recall (memory_options.h), so the mode is switched and its tuning applied exactly as a recalled memory does.
 #include "dect2/common/incognito.h"
+#include "../ui/window_groups.h"
 #include "airband/airport_ui.h"
 #include "dect2/common/diag.h"
 #include "../memory/memory_options.h"
@@ -29,7 +30,7 @@ using dect2::FreqQuery;
 struct U {
     char query[64] = "";
     std::string mode, region, category;
-    bool favOnly = false, userOnly = false, loaded = false, tabLoaded = false;
+    bool favOnly = false, userOnly = false, loaded = false;
     std::vector<FreqEntry> all;          // built in, then the user's
     size_t nBuiltin = 0;
     std::vector<FreqEntry> user;
@@ -422,30 +423,13 @@ void freqdbWindow(App& a) {
     ImGuiIO& io = ImGui::GetIO();
     if (inputmap::pressed(inputmap::Action::FreqDbWin)) a.freqOpen = !a.freqOpen;   // Ctrl+Shift+F by default
     (void)io;
-    if (!u.tabLoaded) { u.tabLoaded = true; a.freqTab = a.freqTab || plat::prefs().getB("freqTab", false); }
-    if (!a.freqOpen || freqdbInOwnWindow()) return;   // (in its own OS window: ui/own_window.cpp draws it)
-    firstWindowSize(820 * gUi, 480 * gUi);
-    if (!ImGui::Begin(trw("Frequencies"), &a.freqOpen)) { ImGui::End(); return; }
-    if (!gNoOsWindows) {
-        if (ImGui::SmallButton(tr("Pop out"))) freqdbSetOwnWindow(true);
-        if (ImGui::IsItemHovered()) wrapTooltip(380 * gUi, tr("Pop out into a window of its own"));
-        ImGui::Separator();
-    }
+    if (!a.freqOpen || frequenciesInOwnWindow()) return;   // (in its own OS window: ui/own_window.cpp draws it)
+    if (!toolTabBegin(a, &App::freqOpen)) { ImGui::End(); return; }
     panelBody(a);
     ImGui::End();
 }
 
 void freqdbPanelBody(App& a) { panelBody(a); }
-
-void freqdbTabItem(App& a) {
-    if (!a.freqTab) return;
-    if (tabItem(N_("Frequencies"), Ic::Doc)) { panelBody(a); ImGui::EndTabItem(); }
-}
-
-void freqdbTabToggle(App& a) {
-    a.freqTab = !a.freqTab;
-    plat::prefs().setB("freqTab", a.freqTab);
-}
 
 // The transmitter's band presets: the known frequencies of one mode (the list row `m`), favourites first. Returns true and sets mhz when one is picked.
 bool freqdbPickMhz(const ModeDef& m, float width, double& mhz) {

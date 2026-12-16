@@ -279,7 +279,7 @@ void messageView(App& a) {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Hides tone-only pages and pages whose text could not be decoded."));
     flowNext(12 * gUi);
     if (ImGui::Checkbox(tr("Hide automatic pages"), &S.hideAuto)) { plat::prefs().setI("pagerHideAuto", S.hideAuto ? 1 : 0); savePrefs(a); }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Hides the capcodes that send the same text at a steady pace (test and keep-alive pages), as found in View > Insights > Pagers."));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Hides the capcodes that send the same text at a steady pace (test and keep-alive pages)."));
     flowNext(12 * gUi);
     if (ImGui::Checkbox(tr("Combine repeats"), &S.combine)) { plat::prefs().setI("pagerCombine", S.combine ? 1 : 0); savePrefs(a); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Networks send a page more than once. When a copy has code words the error correction cannot repair, the same words from an earlier copy of the same page are used, so the message comes out complete. Pages made this way are marked."));

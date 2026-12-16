@@ -1,7 +1,7 @@
 # Remote control API
 
 A small HTTP/1.1 + WebSocket server so scripts and other programs can control OnAir SDR. Version 1, all paths under `/api/v1/`.
-Settings: View > Data feeds > Remote control API. It is off until you turn it on.
+Settings: Server > Data feeds > Remote control API. It is off until you turn it on.
 
 ## Safety rules
 
@@ -91,7 +91,7 @@ frequency, `m`/`M` mode (General receiver: FM WFM AM USB LSB CW), `t`/`T` (alway
 `docs/examples/remote-api/` has curl scripts and a Python client. Quick check:
 
 ```
-TOKEN=...   # View > Data feeds > Remote control API > Copy token
+TOKEN=...   # Server > Data feeds > Remote control API > Copy token
 curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8765/api/v1/status
 curl -s -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"mhz":162.55}' http://127.0.0.1:8765/api/v1/frequency
 echo "f" | nc 127.0.0.1 4532

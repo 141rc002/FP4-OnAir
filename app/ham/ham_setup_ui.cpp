@@ -60,7 +60,7 @@ void hamSetupWizard(App& a, char* call, size_t callN, char* grid, size_t gridN, 
         ImGui::InputText(tr("Callsign"), call, callN, U);
         ImGui::SetNextItemWidth(100 * gUi);
         ImGui::InputText(tr("Grid"), grid, gridN, U);
-        if (receiverLocationSet()) {   // 4.0: the locator from the receiver position (View > Map, GPS)
+        if (receiverLocationSet()) {   // 4.0: the locator from the receiver position (Decode > Map, GPS)
             double la = 0, lo = 0;
             receiverLocation(la, lo);
             const std::string g = toMaidenhead(la, lo, 6);

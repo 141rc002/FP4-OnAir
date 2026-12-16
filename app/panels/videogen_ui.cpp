@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// Tools > Digital video generator: a camera, a still picture or a video file encoded into an MPEG transport stream, written to a .ts
+// Advanced > Signal generators > Digital video generator: a camera, a still picture or a video file encoded into an MPEG transport stream, written to a .ts
 // file or sent over UDP / RTP (port 5000 unless changed). Three tabs: "Sources and encoding" (the input, resolution and frame rate; with
 // Advanced ticked also the output and every encoder parameter; the bitrate estimate follows each change), "Preview" (the picture, with
 // a red cross while nothing is sent, and the overlay: a logo, parameter blocks, free text and rolling text, placed by drag and drop) and "Digital Television Mode Selector" (the DVB modes that carry the stream on a link,
 // videogen_modes_ui.cpp). A standalone tool: it does not touch the receiver or the transmitter; a .ts file it writes can be given to the
 // transmitter as its "MPEG-TS / video file". The engine is core/src/tv/videogen*.cpp.
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "../platform/platform.h"
 #include "videogen_modes_ui.h"
 #include "dect2/audio/audioin.h"
@@ -1280,6 +1281,7 @@ void videoGenWindow(App& a) {
     State& s = S();
     if (!a.videoGenOpen) {
         gWantDrops = false;
+        if (windowGroupOpen(a, WinGroup::Generators)) return;   // another tab is in front: the streams go on
         for (auto& g : gInst) if (g->init && g->gen.running()) g->gen.stop();   // closing the window stops every stream and file (they are closed properly)
         return;
     }
@@ -1297,8 +1299,7 @@ void videoGenWindow(App& a) {
         const auto& ae = audioEncoders();
         if (!ae.empty() && std::none_of(ae.begin(), ae.end(), [&](const EncoderInfo& i) { return i.name == s.cfg.enc.audioEncoder; })) s.cfg.enc.audioEncoder = ae.front().name;
     }
-    firstWindowSize(1180 * gUi, 820 * gUi);
-    if (!ImGui::Begin(trw("Digital video generator"), &a.videoGenOpen)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::videoGenOpen)) { ImGui::End(); return; }
     {   // the generators: one tab each, "+" adds another (up to kMaxInstances), each runs on its own
         for (int i = 0; i < (int)gInst.size(); i++) {
             char lb[48]; snprintf(lb, sizeof lb, "%s %d%s##vginst%d", tr("Generator"), i + 1, gInst[(size_t)i]->gen.running() && !gInst[(size_t)i]->previewing ? " *" : "", i);

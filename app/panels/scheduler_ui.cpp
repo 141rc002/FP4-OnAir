@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// Tools > Scheduler: jobs that tune the radio, start the receiver, record audio / IQ / the log, then stop and put everything back. When a job is due
+// Decode > Recordings > Schedule: jobs that tune the radio, start the receiver, record audio / IQ / the log, then stop and put everything back. When a job is due
 // (time, daily, weekly, cron-like, or a satellite pass above N degrees), how overlapping jobs are handled and what happens to jobs missed while the
 // computer slept are all in core/src/sched/sched.cpp (tested without a radio); this file is the window, the App as the scheduler's radio, and the
 // storage (scheduler.json and scheduler_history.json in the data folder). The tick runs every frame from floatingWindows(), with the window shut,
 // like the pass tracking does; it is a once-a-second clock check, nothing more.
 #include "dect2/common/incognito.h"
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "i18n/i18n.h"
 #include "platform/platform.h"
 #include "dect2/audio/audio_rec.h"
@@ -627,8 +628,7 @@ void schedulerTick(App& a) {
 void schedulerWindow(App& a) {
     schedulerTick(a);
     if (!a.schedulerOpen) return;
-    firstWindowSize(980 * gUi, 640 * gUi);
-    if (!ImGui::Begin("Scheduler###scheduler", &a.schedulerOpen)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::schedulerOpen)) { ImGui::End(); return; }
     ImGui::TextDisabled("%s", "Jobs run while this window is shut and while the program window is hidden. They need OnAir SDR to be running.");
     drawJobs(a);
     if (S.editing) drawEditor(a);

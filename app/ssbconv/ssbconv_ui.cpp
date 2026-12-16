@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// The Conversations window (View > Conversations): SSB voice found on the captured span and organised into conversations to listen to. The finding and the
+// The Conversations window (Decode > Signals in view > Conversations): SSB voice found on the captured span and organised into conversations to listen to. The finding and the
 // grouping are in core/src/ssbconv (docs/SSB-CONVERSATIONS.md); this file is the window, the sample tap, the worker thread, Listen / auto-listen through the
 // Multi-VFO channel (the radio is not retuned while the signal is inside the span), the clip files and the events for the automations / integrations.
 #include "dect2/common/incognito.h"
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "dect2/automation/engine.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/common/u8file.h"
@@ -446,8 +447,7 @@ void settingsTab(App& a) {
 }
 
 void conversationsWindow(App& a) {
-    firstWindowSize(1260 * gUi, 560 * gUi);
-    if (!ImGui::Begin(trw("Conversations"), &a.ssbConvOpen)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::ssbConvOpen)) { ImGui::End(); return; }
     const double now = nowT();
     // header: scan switch, status, auto-listen
     ImGui::Checkbox(tr("Find SSB conversations"), &S.scanOn);

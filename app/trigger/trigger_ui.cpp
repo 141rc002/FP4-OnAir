@@ -7,6 +7,7 @@
 // applies the disk limit and keeps the list (recordings/triggered/triggered.tsv). Off by default; it needs the Rewind memory on.
 #include "dect2/common/incognito.h"
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "i18n/i18n.h"
 #include "platform/platform.h"
 #include "../state/recdir.h"
@@ -231,8 +232,7 @@ void triggerTick(App& a) {
 void triggerWindow(App& a) {
     if (a.rxId != 1) { if (App* f = receiverById(1)) { f->triggerOpen = a.triggerOpen; triggerWindow(*f); a.triggerOpen = f->triggerOpen; } return; }
     if (!a.triggerOpen) return;
-    firstWindowSize(760 * gUi, 520 * gUi);
-    if (!ImGui::Begin(trw("Triggered recordings"), &a.triggerOpen)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::triggerOpen)) { ImGui::End(); return; }
     bool ch = false;
     if (ImGui::Checkbox(tr("Record when a decode matches a rule"), &S.on)) { ch = true; applyHook(); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Saves the radio's samples (and the sound, when it plays) from a few seconds before to a few seconds after any decoded message that matches one of the rules below. Off until you switch it on."));

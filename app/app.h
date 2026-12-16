@@ -184,37 +184,31 @@ struct App {
     bool voiceCodecsOpen = false;   // the Voice codecs overview window (Help menu)
     bool hardwareOpen = false;      // Help > Hardware window (hardwareWindow, panels/hardware_ui.cpp)
     bool creditsOpen = false;   // the Credits window (Help menu, the "by: ..." button)
-    bool backupOpen = false;    // Tools > Backup and restore (app/panels/backup_ui.cpp)
-    bool galleryOpen = false;           // the picture gallery (View > Images)
-    bool dfOpen = false;                // the direction finder window (View > Direction finder; app/df)
-    bool rfiOpen = false;               // the interference hunter window (View > Interference hunter; app/rfi)
-    bool passiveRadarOpen = false;      // the passive radar window (View > Passive radar; app/radar)
-    bool satnogsOpen = false;           // the SatNOGS DB transmitter list (View > SatNOGS transmitters)
-    bool passesOpen = false;            // the satellite pass planner window (View > Passes)
+    bool backupOpen = false;    // Decode > Data and backup > Backup and restore (app/panels/backup_ui.cpp)
+    bool galleryOpen = false;           // the picture gallery (Decode > Recordings > Images)
+    bool dfOpen = false;                // the direction finder window (Analyse > Direction finder; app/df)
+    bool rfiOpen = false;               // the interference hunter window (Analyse > Interference hunter; app/rfi)
+    bool passiveRadarOpen = false;      // the passive radar window (Analyse > Passive radar; app/radar)
+    bool satnogsOpen = false;           // the SatNOGS DB transmitter list (Receive > Frequencies > Satellites)
+    bool passesOpen = false;            // the satellite pass planner window (Receive > Passes)
     bool genAutoOn = true;              // General / Auto: in the General receiver, signals are spotted in the background and labelled (app/specx/general_auto_ui.cpp; docs/GENERAL-AUTO.md)
     bool genAutoDecode = false;         // General / Auto: decode by itself when the tuned frequency sits on a sure label (off by default)
     int genAutoReleaseKhz = 0;          // General / Auto: keep decoding while the tuned frequency is within this of the signal; 0: automatic
-    bool trunkPoolOpen = false;         // the multi-radio trunking window (View > Multi-radio trunking; app/trunkpool/trunkpool_ui.cpp)
-    bool wideAllOpen = false;           // the Everything in view window (View > Everything in view; app/panels/wide_all_ui.cpp)
+    bool trunkPoolOpen = false;         // the multi-radio trunking window (Receive > Multi-radio trunking; app/trunkpool/trunkpool_ui.cpp)
+    bool wideAllOpen = false;           // the Everything in view window (Decode > Signals in view; app/panels/wide_all_ui.cpp)
     double wideAllCpu = 0.8;            // its CPU limit as a share of one core (0: none)
     int wideAllListen = 0;              // the entry whose sound is followed there
-    bool surpriseReq = false;           // Surprise me (the command palette, My station): handled once per request by stationWindow
-    bool stationOpen = false;           // My station window (View > My station; app/panels/station_ui.cpp)
     bool heardOpen = false;             // Search everything heard (View > Search everything; app/panels/heard_ui.cpp)
-    bool sweepOpen = false;             // the sweep scanner window (View > Sweep scanner)
-    bool scannerOpen = false;           // the scanner window (View > Scanner, highly experimental)
-    bool schedulerOpen = false;         // Tools > Scheduler: timed and satellite-pass jobs that tune, record and restore (app/panels/scheduler_ui.cpp)
-    bool recmgrOpen = false;            // Tools > Recordings: the recordings manager (app/panels/recmgr_ui.cpp)
-    bool memoryOpen = false;            // the Memory window (View > Memory, Ctrl+M; app/memory)
-    bool datasetsOpen = false;          // the Datasets window (Tools > Datasets; app/packs/datasets_ui.cpp): reference data, user overrides, opt-in updates
-    bool packsOpen = false;             // the Data packs window (View > Data packs; app/packs): offline map tiles, satellite elements, airports
-    bool freqOpen = false;              // the Frequencies window (View > Frequencies, Ctrl+Shift+F; app/freqdb)
-    bool freqTab = false;               // the Frequencies panel as a tab of the main screen (saved as freqTab)
-    bool memoryTab = false;             // the Memory panel as a tab of the main screen (View > Memory as a tab; saved as memTab)
-    bool propOpen = false;              // Tools > Propagation (app/prop): predicted coverage of a transmitter on the map
-    bool mapOpen = false;               // the map window (View > Map): positions and Maidenhead locators
-    bool antdOpen = false;              // Tools > Antenna designer (app/antd): wire antenna modeller, method of moments (docs/ANTENNA.md)
-    bool rotatorOpen = false;           // View > Antenna rotator (rotator_ui.cpp)
+    bool schedulerOpen = false;         // Decode > Recordings > Schedule: timed and satellite-pass jobs that tune, record and restore (app/panels/scheduler_ui.cpp)
+    bool recmgrOpen = false;            // Decode > Recordings: the recordings manager (app/panels/recmgr_ui.cpp)
+    bool memoryOpen = false;            // the Memory window (Receive > Memory, Ctrl+M; app/memory)
+    bool datasetsOpen = false;          // the Datasets window (Decode > Data and backup > Datasets; app/packs/datasets_ui.cpp): reference data, user overrides, opt-in updates
+    bool packsOpen = false;             // the Data packs window (Decode > Data and backup > Data packs; app/packs): offline map tiles, satellite elements, airports
+    bool freqOpen = false;              // the Frequencies window (Receive > Frequencies, Ctrl+Shift+F; app/freqdb)
+    bool propOpen = false;              // Analyse > Propagation (app/prop): predicted coverage of a transmitter on the map
+    bool mapOpen = false;               // the map window (Decode > Map): positions and Maidenhead locators
+    bool antdOpen = false;              // Analyse > Antenna designer (app/antd): wire antenna modeller, method of moments (docs/ANTENNA.md)
+    bool rotatorOpen = false;           // Analyse > Antenna rotator (rotator_ui.cpp)
     bool setupOpen = false;             // the setup wizard (language, radio, location, goals); Help > Setup wizard
     int setupStep = 0, setupRegion = 0;
     int setupAntenna = 0;               // learn::Antenna
@@ -375,23 +369,24 @@ struct App {
     std::string mapStationId;                     // client id for /ingest, generated once
     std::string mapName;                          // Server > Your name on the map: public, optional, empty = anonymous; only what the user typed and applied (never from the OS user name)
     std::string mapServer;                        // empty: https://map.on-air.dev (a local worker URL for developers)
-    bool wiresharkOpen = false;   // View > Wireshark (app/wirecap/wireshark_ui.cpp)
-    bool feedsOpen = false;   // View > Data feeds: the window (feeds_ui.cpp)
-    bool echolinkOpen = false;   // Tools > EchoLink: the window (app/echolink/echolink_ui.cpp)
-    bool swarmOpen = false;   // View > LAN swarm: the window (swarm_ui.cpp)
-    bool integrationsOpen = false;   // View > Integrations: MQTT, webhook and JSON-lines output of decoded events (app/integrations)
-    bool ssbConvOpen = false;      // View > Conversations: SSB voice found on the span, organised into conversations (ssbconv_ui.cpp)
+    bool wiresharkOpen = false;   // Server > Data feeds > Wireshark (app/wirecap/wireshark_ui.cpp)
+    bool feedsOpen = false;   // Server > Data feeds: the window (feeds_ui.cpp)
+    bool echolinkOpen = false;   // Server > EchoLink: the window (app/echolink/echolink_ui.cpp)
+    bool swarmOpen = false;   // Server > LAN swarm: the window (swarm_ui.cpp)
+    bool integrationsOpen = false;   // Server > Data feeds > Integrations: MQTT, webhook and JSON-lines output of decoded events (app/integrations)
+    bool ssbConvOpen = false;      // Decode > Signals in view > Conversations: SSB voice found on the span, organised into conversations (ssbconv_ui.cpp)
     bool triggerOpen = false;      // Record on decode: the Triggered recordings window (app/trigger/trigger_ui.cpp; command palette, Rewind window)
-    bool watchlistOpen = false;    // View > Watchlists: alerts when listed aircraft, ships, call signs, frequencies or words are heard (watchlist_ui.cpp)
-    bool msgdbOpen = false;        // View > Messages: the decoded-message database (msgdb_ui.cpp)
-    bool protolabOpen = false;     // View > Protocol lab: reverse-engineering workbench for unknown signals (protolab_ui.cpp)
+    bool scanAlertsOpen = false;   // Alerts > Scan hits: what happens when the Hunt proves a signal (app/scan/alerts_ui.cpp)
+    bool watchlistOpen = false;    // Decode > Alerts > Watchlists: alerts when listed aircraft, ships, call signs, frequencies or words are heard (watchlist_ui.cpp)
+    bool msgdbOpen = false;        // Decode > Messages: the decoded-message database (msgdb_ui.cpp)
+    bool protolabOpen = false;     // Analyse > Signal Lab > Protocol lab: reverse-engineering workbench for unknown signals (protolab_ui.cpp)
     bool esp32Open = false;        // Tools > nRF24 / ESP32 radio (esp32_ui.cpp)
-    bool signallabOpen = false;    // Tools > Signal Lab: blind analysis of an unknown digital signal, stage by stage, with a bit viewer (signallab_ui.cpp)
-    bool modeBuilderOpen = false;  // Tools > Mode Builder: decoders built from a JSON definition (modebuilder_ui.cpp)
-    bool txStudioOpen = false;     // Tools > TX studio: make, measure, decode-check and save a transmit signal without a radio (tx_studio.cpp)
-    bool videoGenOpen = false;     // Tools > Digital video generator (videogen_ui.cpp)
-    bool pluginsOpen = false;      // View > Plugins: the plugin manager (plugin/plugin_app.cpp)
-    bool automationOpen = false;   // View > Automations: rules and scripts (automation_ui.cpp)
+    bool signallabOpen = false;    // Analyse > Signal Lab: blind analysis of an unknown digital signal, stage by stage, with a bit viewer (signallab_ui.cpp)
+    bool modeBuilderOpen = false;  // Analyse > Mode Builder: decoders built from a JSON definition (modebuilder_ui.cpp)
+    bool txStudioOpen = false;     // Advanced > Signal generators > TX studio: make, measure, decode-check and save a transmit signal without a radio (tx_studio.cpp)
+    bool videoGenOpen = false;     // Advanced > Signal generators > Digital video generator (videogen_ui.cpp)
+    bool pluginsOpen = false;      // Advanced > Plugins: the plugin manager (plugin/plugin_app.cpp)
+    bool automationOpen = false;   // Decode > Alerts > Automations: rules and scripts (automation_ui.cpp)
     dect2::FeedConfig feeds;  // the data feeds out (all off by default), saved with the preferences
     dect2::ShareConfig share; // "Share my radio": the rtl_tcp server (off by default; feeds_ui.cpp), saved with the preferences
     dect2::PskReporterConfig pskr;   // PSK Reporter spots (off by default; feeds_ui.cpp), saved with the preferences
@@ -780,17 +775,17 @@ void setReceiverAltitudeM(App& a, double m);        // adsb_ui.cpp: set it (save
 bool sondeChasePosition(double& lat, double& lon, double& altM);
 void stationGpsTick(App& a);   // sonde_chase_ui.cpp, once a frame: Settings > Location > Follow a GPS receiver (#831)   // sonde_chase_ui.cpp: the live GPS position of a moving receiver (chase car), false without a fix
 void receiverLocationClear(App& a, double lat, double lon);   // adsb_ui.cpp: undo an automatic position: the old value, reported as not set
-void setReceiverLocation(App& a, double lat, double lon);   // move it (saved), e.g. View > Map's "Use as my location"
+void setReceiverLocation(App& a, double lat, double lon);   // move it (saved), e.g. Decode > Map's "Use as my location"
 void syncAdsbReference(App& a);                              // push antenna position into the ADS-B tracker while that mode is running
 struct MapSatRef { std::string name; int norad = 0; const dect2::Sgp4* sgp = nullptr; };
 void passesMapSatellites(std::vector<MapSatRef>& out);   // passes_ui.cpp: the listed satellites with a TLE (for the live map)
 struct MapCellTower { double lat = 0, lon = 0; int rangeM = 0; std::string label; unsigned colour = 0; };
 void cellMapTowers(const dect2::CellTelemetry& t, std::vector<MapCellTower>& out);   // cell_ui.cpp: the towers placed (OpenCelliD / CSV)
-void mapWindow(App& a);                             // map_ui.cpp: View > Map (a.mapOpen): coordinates, Maidenhead locators, distance and bearing
-void propagationWindow(App& a);                     // prop_ui.cpp: Tools > Propagation (a.propOpen): Simple / Advanced coverage prediction (prop_adv.cpp)
+void mapWindow(App& a);                             // map_ui.cpp: Decode > Map (a.mapOpen): coordinates, Maidenhead locators, distance and bearing
+void propagationWindow(App& a);                     // prop_ui.cpp: Analyse > Propagation (a.propOpen): Simple / Advanced coverage prediction (prop_adv.cpp)
 void menuAccelOpen(int menu, const char* popupId);  // ui2_shell.cpp: call just before BeginMenu: opens that top-level menu when its Alt+letter (menugroups::TopMenu) was pressed this frame (#596)
 void mapSendServerMenu(App& a);                     // map_send.cpp: Server menu (opt-in public map)
-void antennaDesignerWindow(App& a);                 // antd_ui.cpp: Tools > Antenna designer (a.antdOpen): templates, wires, SWR, pattern, optimiser
+void antennaDesignerWindow(App& a);                 // antd_ui.cpp: Analyse > Antenna designer (a.antdOpen): templates, wires, SWR, pattern, optimiser
 void mapSendButton(App& a);                         // classic interface: the same choice as a button
 void mapSendTick(App& a);                           // POST current decoded positions when opted in
 bool mapPauseForTransmit(App& a);                   // turn the map connection off before the radio is keyed; true if it was on
@@ -822,12 +817,10 @@ void memoryWindow(App& a);                         // memory_ui.cpp: the Memory 
 void datasetsWindow(App& a);                        // datasets_ui.cpp: the Datasets window (a.datasetsOpen), every frame
 void packsWindow(App& a);                           // packs_ui.cpp: the Data packs window (a.packsOpen), every frame
 void freqdbWindow(App& a);                          // freqdb_ui.cpp: the Frequencies window (a.freqOpen), the Ctrl+Shift+F key, every frame
-void freqdbTabItem(App& a);                         // freqdb_ui.cpp: the "Frequencies" tab when it is switched on (inside the main tab bar)
-void freqdbTabToggle(App& a);
 struct ModeDef;
 bool freqdbPickMhz(const ModeDef& m, float width, double& mhz);   // freqdb_ui.cpp: the transmitter's band presets of one mode-list row; true when one is picked
 void freqdbKnownCombo(App& a, float width);         // freqdb_ui.cpp: the Tuner panel's "Known frequencies" drop-down for the mode on screen
-void memoryTabItem(App& a);                        // memory_ui.cpp: the "Memory" tab when View > Memory as a tab is on (inside the main tab bar)
+void memoryTabItem(App& a);                        // memory_ui.cpp: the "Memory" tab of the General receiver's drawer
 int dragTuneSelfTest(App& a);                     // plots.cpp: --drag-selftest, mouse drags injected on the spectrum of a hidden run (-1 while running, else failures)
 int memorySelfTest(App& a);                        // memory_selftest.cpp: --memory-selftest, the recall checked on a hidden run (exit code = failures)
 void memoryDev(int what);                          // memory_ui.cpp: --memdev (screenshots)
@@ -872,17 +865,15 @@ void wmbusMineTick(App& a); void wmbusMineView(App& a);   // app/wmbus/wmbus_min
 void wmbusTrendTick(App& a); void wmbusTrendView(App& a, const std::string& meterKey);   // app/wmbus/wmbus_trend_ui.cpp: per-meter reading trend (last readings, plot in the meter's detail)
 void smart5GnssCard(App& a); void smart5AstroCard(App& a); void smart5SidCard(App& a); void smart5MeteorCard(App& a);
 void heardWindow(App& a);                           // heard_ui.cpp: one box for a call sign, ICAO, MMSI or frequency over every mode's history
-void stationWindow(App& a);                         // station_ui.cpp: My station, radios and antennas entered once (a.stationOpen; docs/STATION-3.8.md)
-void stationAntennaFor(const App& a, bool& known, bool& forBand);   // station_ui.cpp: for the doctor's coach: is an antenna entered, and does one suit the tuned frequency
-void stationAutoPick(App& a, bool onlyIfBusy = false);   // station_ui.cpp: selecting a mode moves to a better free radio when the selected one cannot do it; Start (onlyIfBusy) moves only off a radio another receiver holds
-struct ModeFit;
+void radioAutoPick(App& a, bool onlyIfBusy = false);   // radio_pick.cpp: selecting a mode moves to a free radio that can receive it when the selected one cannot; Start (onlyIfBusy) moves only off a radio another receiver holds
 struct ModeDef;
-bool stationFit(const App& a, const ModeDef& m, ModeFit& out);   // station_ui.cpp: the mode list's verdict from the whole station; false when no station was entered (the selected radio's check applies)
-std::string stationUseLine(const App& a, const ModeDef& m);      // station_ui.cpp: "HackRF + Discone" for the mode's card, "" when nothing was entered
+bool radiosFit(const App& a, const ModeDef& m, bool& ok, std::string& reason);   // radio_pick.cpp: the mode list's verdict over all connected radios; false with fewer than two (the selected radio's check applies)
+std::string radioUseLine(const App& a, const ModeDef& m);      // radio_pick.cpp: the radio this mode would use, "" with fewer than two
 void chooseSampleRate(App& a, double hz);          // ui/toolbar_source.cpp: set and apply a sample rate for this mode and radio (0 = Auto)
-void sweepWindow(App& a);                          // sweep_ui.cpp: the fast sweep scanner window (a.sweepOpen)
-void scannerWindow(App& a);                        // scanner_ui.cpp: the scanner window (a.scannerOpen) and its scan loop, every frame (HIGHLY EXPERIMENTAL)
-void scannerButton(App& a);                        // a button that opens it (the classic interface's Scan tab)
+void surveyTab(App& a);                            // sweep_ui.cpp: the Survey tab of the Scan view (baseline compare, band occupancy)
+void sweepFrame(App& a);                           // sweep_ui.cpp: every frame: a sweep stops when its tab is left, which gives the radio back
+void scannerFrame(App& a);                         // scanner_ui.cpp: the memory scan's loop, every frame
+void memoryScanTab(App& a);                        // scanner_ui.cpp: the Memories tab of the Scan view
 GLFWmonitor* monitorFor(int x, int y, int w, int h);   // widgets.cpp: the monitor holding most of the rectangle
 // The monitors, kept from the last change GLFW reported (glfwSetMonitorCallback) instead of asked for on each use: a monitor that goes away
 // (display asleep, cable out) is dropped from the list before anything asks for its size or position again.
@@ -898,10 +889,8 @@ bool popOutShown();                  // the pop-out window is open and not minim
 void popOutShutdown();               // before the graphics back end shuts down
 
 // ui/own_window.cpp: the Memory and Frequencies panels as OS windows of their own, for a second screen (#664); each has its own ImGui context, place kept in the settings (memWin, freqWin)
-bool memoryInOwnWindow();            // the panel is set to live in its own window (and OS windows are allowed): memoryWindow() draws nothing then
-void memorySetOwnWindow(bool out);
-bool freqdbInOwnWindow();            // the same for the Frequencies panel: freqdbWindow() draws nothing then
-void freqdbSetOwnWindow(bool out);
+bool frequenciesInOwnWindow();       // the Frequencies window lives in an OS window of its own (and those are allowed): the main window draws nothing then
+void frequenciesSetOwnWindow(bool out);
 bool mapInOwnWindow();               // the same for the Map: mapWindow() draws nothing then
 void mapSetOwnWindow(bool out);
 void mapPanelBody(App& a);           // map_ui.cpp: the Map's content, for a window of either kind
@@ -912,6 +901,7 @@ bool ownWindowShown();               // the window is open and not minimised
 void ownWindowShutdown();            // before the graphics back end shuts down
 void memoryPanelBody(App& a);        // memory_ui.cpp: the Memory panel's content, for a window of either kind
 void freqdbPanelBody(App& a);        // freqdb_ui.cpp: the Frequencies panel's content, for a window of either kind
+void satnogsPanelBody(App& a);       // satnogs_ui.cpp: the same for the satellite transmitters
 bool pillButton(const char* label, bool selected, float padX = 11);
 int subNav(const char* id, int& cur, std::initializer_list<const char*> names);
 float tagAt(ImDrawList* dl, ImVec2 pos, const char* text, ImU32 bg, ImU32 fg = IM_COL32(225, 232, 240, 255));
@@ -1094,33 +1084,33 @@ void mcpDevOpen(App& a);             // dev flag --mcp: Data feeds open on the A
 void mcpSection(App& a);             // remote_api_app.cpp: the AI assistant (MCP) panel: switch, token, connection snippets, activity log (docs/MCP.md)
 void midiTick(App& a);               // app/midi/midi_app.cpp: MIDI knobs move the radio gain (Settings > Radio > MIDI controller)
 void shareTick(App& a);             // feeds_ui.cpp: carries out the frequency / gain commands of the clients of "Share my radio" (when allowed)
-void integrationsWindow(App& a);   // app/integrations/integrations_ui.cpp: the Integrations window (View > Integrations); also starts the publisher
-void ssbConvWindow(App& a);   // app/ssbconv/ssbconv_ui.cpp: the Conversations window (View > Conversations); also feeds the finder while it is open and drives auto-listen
+void integrationsWindow(App& a);   // app/integrations/integrations_ui.cpp: the Integrations window (Server > Data feeds > Integrations); also starts the publisher
+void ssbConvWindow(App& a);   // app/ssbconv/ssbconv_ui.cpp: the Conversations window (Decode > Signals in view > Conversations); also feeds the finder while it is open and drives auto-listen
 void ssbConvDevOpen(App& a, bool demo);   // dev: open it (demo: with the synthetic signals)
 void triggerWindow(App& a);     // app/trigger/trigger_ui.cpp: Record on decode rules, settings and the list of triggered recordings
 void triggerTick(App& a);       // every frame: saves the clips of ended trigger windows from the Rewind memory
-void watchlistWindow(App& a);   // app/watchlist/watchlist_ui.cpp: the Watchlists window (View > Watchlists); also starts the alerts
+void watchlistWindow(App& a);   // app/watchlist/watchlist_ui.cpp: the Watchlists window (Decode > Alerts > Watchlists); also starts the alerts
 void msgdbSearchFor(App& a, const std::string& text);   // opens the Messages window filtered to the text (the palette's search results)
 std::vector<std::pair<std::string, std::string>> msgdbQuickSearch(const std::string& text, size_t n);   // best n matches: {label, text}
-void msgdbWindow(App& a);   // msgdb_ui.cpp: the Messages window (View > Messages); also starts the database and its feed
-void protolabWindow(App& a);   // protolab_ui.cpp: the Protocol lab window (View > Protocol lab)
+void msgdbWindow(App& a);   // msgdb_ui.cpp: the Messages window (Decode > Messages); also starts the database and its feed
+void protolabWindow(App& a);   // protolab_ui.cpp: the Protocol lab window (Analyse > Signal Lab > Protocol lab)
 void esp32Window(App& a);       // app/esp32/esp32_ui.cpp: the nRF24 / ESP32 radio window (Tools menu, nRF24 mode)
-void signallabWindow(App& a);  // signallab_ui.cpp: the Signal Lab window (Tools > Signal Lab)
-void modeBuilderWindow(App& a);   // modebuilder_ui.cpp: the Mode Builder window (Tools > Mode Builder)
+void signallabWindow(App& a);  // signallab_ui.cpp: the Signal Lab window (Analyse > Signal Lab)
+void modeBuilderWindow(App& a);   // modebuilder_ui.cpp: the Mode Builder window (Analyse > Mode Builder)
 void modeBuilderRegister(App& a); // modebuilder_ui.cpp: the Mode Builder row and the custom modes get their tuning; first thing in the frame
 void modeBuilderFrame(App& a);    // modebuilder_ui.cpp, every frame: lists the registered custom modes, runs the selected one on receiver 1
 void modeBuilderOpenText(const std::string& json);   // modebuilder_ui.cpp: opens the Mode Builder with this definition (Protocol lab > Export)
 bool customModeSink(const float* iq, size_t nComplex, double rate);   // modebuilder_ui.cpp: the samples of a running custom mode (true: taken)
-void txStudioWindow(App& a);   // tx_studio.cpp: Tools > TX studio (a.txStudioOpen); no radio, nothing is transmitted
+void txStudioWindow(App& a);   // tx_studio.cpp: Advanced > Signal generators > TX studio (a.txStudioOpen); no radio, nothing is transmitted
 bool sstvEditorQueueDrop(int n, const char** paths);   // sstv_editor_ui.cpp: a picture dropped while the SSTV picture editor is on screen
 bool vgQueueDrop(int n, const char** paths);   // videogen_ui.cpp: files dropped on the window; true when the Digital video generator is open and took them
 void videoGenWindow(App& a);   // videogen_ui.cpp: stands alone, no link to receiver or transmitter
 void pluginRegister(App& a);       // plugin/plugin_app.cpp: discovery and the tunings of the plugin rows; first thing in the frame
 void pluginFrame(App& a);          // plugin/plugin_app.cpp, every frame: discovery at the first call, starts and stops the running plugin mode, ticks the host
 void pluginShutdown();             // at exit: stops the plugins and removes the crash marker
-void pluginManagerWindow(App& a);  // View > Plugins
-void pluginStoreOpen(App& a);      // Tools > Plugin store: the plugin window, on its Store tab
-void automationWindow(App& a);   // automation_ui.cpp: the Automations window (View > Automations) and, every frame, the engine's actions that touch the receiver
+void pluginManagerWindow(App& a);  // Advanced > Plugins
+void pluginStoreOpen(App& a);      // Advanced > Plugins: the plugin window, on its Store tab
+void automationWindow(App& a);   // automation_ui.cpp: the Automations window (Decode > Alerts > Automations) and, every frame, the engine's actions that touch the receiver
 namespace dect2::automation { struct Rule; }
 bool automationAddRule(const dect2::automation::Rule& r, std::string& err);   // automation_ui.cpp: adds a rule made elsewhere (Sensors, Alert) as it is, saved and active
 extern std::string gAutomationShotPath;   // automation_sink.cpp: a screenshot of the program's own window is saved here after the next frame (then cleared)
@@ -1130,8 +1120,8 @@ void saveWiresharkPrefs(const App& a);
 void echolinkWindow(App& a);       // app/echolink/echolink_ui.cpp: the EchoLink client window
 void tetraShutdown();              // tetra_ui.cpp: the TETRA voice codec plug-in is closed and its sound card stopped (the program's end, #800)
 void echolinkShutdown();           // its connection ends (BYE, log-out) and its sound cards close
-void feedsWindow(App& a);          // feeds_ui.cpp: the "Data feeds" window (View > Data feeds)
-void swarmWindow(App& a);          // swarm_ui.cpp: the "LAN swarm" window (View > LAN swarm)
+void feedsWindow(App& a);          // feeds_ui.cpp: the "Data feeds" window (Server > Data feeds)
+void swarmWindow(App& a);          // swarm_ui.cpp: the "LAN swarm" window (Server > LAN swarm)
 void rotatorWindow(App& a);        // rotator_ui.cpp: GS-232 rotator connect / status
 void rotatorTick(App& a);          // rotator_ui.cpp: signal-peak azimuth calibration sweep
 void rotatorLoadPrefs();           // rotator_ui.cpp: prefs and optional auto-connect
@@ -1224,7 +1214,7 @@ bool sharedChannelsAvailable(App& a);   // scan_db_ui.cpp: this mode has a share
 struct SharedMark { double mhz = 0; std::string label; };
 const std::vector<SharedMark>& sharedMarks(App& a);   // scan_db_ui.cpp: shared channels to label on the spectrum (empty when the toggle is off)
 bool shareChannelAt(App& a, double mhz, bool apply);  // scan_db_ui.cpp: the last scan's channel at this frequency; apply opens the share dialog
-void openSharedChannels(App& a);        // scan_db_ui.cpp: Tools > Shared channel list opens it in the Scan tab
+void openSharedChannels(App& a);        // scan_db_ui.cpp: Receive > Shared channel list opens it in the Scan tab
 void tuneToChannel(App& a, const SavedChannel& c);
 void followBandwidth(App& a);
 void setDvbBandwidth(App& a, int idx);   // toolbar_source.cpp: the DVB-T2 / DVB-T width kBw[idx] (manual), or idx < 0 for Automatic; a running receiver follows at once
@@ -1293,7 +1283,8 @@ void secondModeControl(App& a, bool vertical);   // the tuner panel: the button 
 std::string scanModeKey(const ModeDef& m);         // scanner_ui.cpp: the mode key the scan list and the memories store (the protocol id, the mode's id, or dvb / atsc / ... / fm)
 int scanModeIndex(const std::string& key);         // its index in kModes, -1 when this build has no such mode
 struct ScanSeed { double mhz = 0; std::string mode, name; double dwellSec = 2; bool priority = false, lockout = false; };
-void scannerLoadList(App& a, const std::vector<ScanSeed>& list, bool openClassic = true);   // scanner_ui.cpp: replaces the scan list (the memory scan), opens the window and starts it
+void scannerLoadList(App& a, const std::vector<ScanSeed>& list);   // scanner_ui.cpp: scans this list and shows the Memories tab of the Scan view
+std::vector<ScanSeed> memoryScanSeeds();          // memory_ui.cpp: the memories marked for the memory scan
 // the scanner machine (scanner_ui.cpp): the Scanner view was removed in 4.9, these stay for the Sweep and classic paths
 struct ScanLive { bool running = false; int state = 0 /* 0 idle 1 listening 2 active 3 hang */; double mhz = 0; std::string mode, name, what; bool priority = false; int entry = -1; float levelDb = 0; uint64_t hitSeq = 0; };
 ScanLive scannerLive();
@@ -1519,7 +1510,7 @@ void listenGroupUi(App& a);   // diag_ui.cpp: the Listen group (the monitor and 
 // radio_ui.cpp: the "Radio settings" of the selected radio (only the ones it has): a collapsible section in a side panel (vertical), a
 // button with a popup in a one-line bar. A change reaches a running radio at once (a retune, or a restart for one that takes effect at open)
 void radioSettingsUi(App& a, bool vertical);
-void calibrateFrequencyOpen(App& a);   // radio_ui.cpp: Tools > Calibrate frequency (ppm wizard: FM / ATSC / time carrier / manual, quick check, drift track)
+void calibrateFrequencyOpen(App& a);   // radio_ui.cpp: Analyse > Calibrate frequency (ppm wizard: FM / ATSC / time carrier / manual, quick check, drift track)
 void calibrateFrequencyDraw(App& a);   // once per frame (draw_ui.cpp)
 // subs_ui.cpp: DVB subtitles and teletext subtitle pages over the picture, the language choice, the teletext page drawing
 void subsUpdate(App& a);                  // every frame: the subtitle services of the playing programme, decoder PIDs, the overlay bitmap
@@ -1544,9 +1535,7 @@ void schedulerWindow(App& a);          // scheduler_ui.cpp: the Scheduler window
 void schedulerTick(App& a);
 void recmgrWindow(App& a);             // recmgr_ui.cpp: the Recordings manager (a.recmgrOpen); its automatic cleanup runs every frame check
 void recmgrTick(App& a);
-bool recordingOpenPath(App& a, const std::string& path, uint64_t firstSample, uint64_t endSample);   // recording_library_ui.cpp: a recording as the IQ file source, optionally only the sample range
-void recordingLibraryUi(App& a);    // recording_library_ui.cpp: the "Library" button in the diagnostics row and its window (the recordings folder)
-void recordingLibraryBody(App& a); // recording_library_ui.cpp: the library's contents, drawn into the current window (a drawer tab can use it)
+bool recordingOpenPath(App& a, const std::string& path, uint64_t firstSample, uint64_t endSample);   // recording_open.cpp: a recording as the IQ file source, optionally only the sample range
 void timeMachineTick(App& a);       // every frame: the squelch trigger, the end of a save
 bool timeMachineSaveNow(App& a, double postSeconds, std::string& note);   // an automation rule's "Save the rewind"
 void tvRecTick(App& a);             // every frame: the recorder's clock, the schedule, the guide cache

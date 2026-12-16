@@ -89,7 +89,7 @@ so no restart is needed after copying it.
 
 ## Plug-ins (not libraries)
 
-OnAir plug-ins (decoders you add as a native library plus a manifest) go in the **plugins** folder of OnAir's data folder (**View > Plugins > Open
+OnAir plug-ins (decoders you add as a native library plus a manifest) go in the **plugins** folder of OnAir's data folder (**Advanced > Plugins > Open
 folder**), not in the codecs folder: see [plugins.md](plugins.md). They run native code with OnAir's rights, so install only plug-ins whose source or
 author you trust.
 

@@ -3,7 +3,7 @@
 
 // The Scan bar of the General screen (logic: general_scan.h). Scan memories / Scan this band / Stop / Lock out / Priority, in the demodulator that is
 // on: each step is generalSetListenHz (the channel marker, or a live retune of the radio when it leaves the captured band), so no mode switch and no
-// restart. A memory that needs another mode hands the whole scan to the Scanner window (scannerLoadList), which switches modes.
+// restart. A memory that needs another mode hands the whole scan to the Scan view (scannerLoadList), which switches modes.
 #include "../app.h"
 #include "../memory/memory_options.h"
 #include "../ui/ui_common.h"
@@ -90,11 +90,11 @@ void generalScanBar(App& a) {
     snprintf(l, sizeof l, "%s (%d)###gscanmem", tr("Scan memories"), (int)all.size());
     if (ImGui::SmallButton(l)) {
         gNote.clear();
-        if (genscan::needsOtherMode(all, key)) {   // a memory in another mode: the Scanner window switches modes
+        if (genscan::needsOtherMode(all, key)) {   // a memory in another mode: the Scan view's memory scan switches modes
             std::vector<ScanSeed> list;
             for (const genscan::Mem& m : all) list.push_back({m.mhz, m.mode, m.name, m.dwellSec, m.priority, m.lockout});
             scannerLoadList(a, list);
-            gNote = "Some memories use another mode, so the Scanner window took over.";
+            gNote = "Some memories use another mode, so the scan runs in the Scan view.";
         } else {
             gKey = key;
             if (!gScan.startMemories(genscan::sameMode(all, key), scanSettings(), now)) gNote = "Nothing to scan: every memory is locked out.";
@@ -102,7 +102,7 @@ void generalScanBar(App& a) {
         }
     }
     ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) wrapTooltip(380 * gUi, tr("Steps through the memories marked 'Include in the memory scan' in this demodulator and stops while the squelch is open. A memory that needs another mode hands the scan to the Scanner window."));
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) wrapTooltip(380 * gUi, tr("Steps through the memories marked 'Include in the memory scan' in this demodulator and stops while the squelch is open. A memory that needs another mode hands the scan to the Scan view."));
     ImGui::SameLine(0, 4 * gUi);
     double lo = 0, hi = 0, bstep = 0; std::string bname;
     const bool haveBand = bandPlanBoundsAt(a, generalListenHz(a), lo, hi, bstep, bname);

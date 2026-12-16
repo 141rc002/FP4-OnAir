@@ -1,4 +1,4 @@
-# Propagation calculator 4.0 (Tools > Propagation)
+# Propagation calculator 4.0 (Analyse > Propagation)
 
 Owner's request (2026-11-12): "completely improve the propagation calculator, make it way better, at the moment it kinda sucks and isn't
 realistic". This file records what was unrealistic in 3.9, what 4.0 computes instead, which public recommendation (and which version) each
@@ -122,7 +122,7 @@ The HF numbers are therefore "P.533 as implemented here", checked for internal c
 
 Cost on a GitHub runner: an 80 x 80 map takes 0.04 s with P.1812 on a flat profile and 0.65 s with P.533 on HF (worker thread).
 
-## 4. Screen (Tools > Propagation, Advanced)
+## 4. Screen (Analyse > Propagation, Advanced)
 
 - Inputs: antenna and cable presets next to the gain and feeder fields (13 antennas, 9 cables with their loss at the frequency and length); Signal has **Will it decode?** (an OnAir mode and channel condition set the bandwidth and SNR); new **Statistics and climate**
   section (time %, locations %, location spread, climate presets for dN / N0 with the k-factor shown); Ionosphere has the sunspot number

@@ -67,7 +67,7 @@ To check or update:
 
 ## Your own plan as a file you edit
 
-The band plan picker is in Tools > Datasets and on the TV scan tab. **Edit file** opens the active plan's JSON file in your text editor; a
+The band plan picker is in Decode > Data and backup > Datasets and on the TV scan tab. **Edit file** opens the active plan's JSON file in your text editor; a
 built-in plan is first copied to one of your own ("... (my copy)") and chosen. Your plans are the files `user-*.json` in the `bandplans`
 folder of the settings folder. OnAir reads them at every start, and again within two seconds when one is saved, added or removed, so the
 spectrum names, the band edges and the channels follow at once. A file with a mistake is left out and the message says where.

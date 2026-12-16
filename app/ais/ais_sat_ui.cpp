@@ -89,7 +89,7 @@ void pickSatellite(App& a, int norad) {
     S.haveTle = false;
     S.passesAt = 0;
     for (const dect2::Tle& t : S.store) if (t.norad == norad) { S.tle = t; S.haveTle = true; }
-    S.tleMsg = S.haveTle ? "" : "no elements for this NORAD number in the TLE store (View > Passes: download, or paste them)";
+    S.tleMsg = S.haveTle ? "" : "no elements for this NORAD number in the TLE store (Receive > Passes: download, or paste them)";
     if (S.haveTle) { S.stats.setSatellite(S.tle); a.engine.ais().setSatelliteTle(&S.tle); }
     else { S.stats.clearSatellite(); a.engine.ais().setSatelliteTle(nullptr); }
 }

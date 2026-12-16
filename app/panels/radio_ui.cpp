@@ -545,7 +545,7 @@ bool calibrateDialog(App& a, const DeviceInfo& d) {
 
 }   // namespace
 
-// Tools > Calibrate frequency: opens the dialog; calibrateFrequencyDraw() (once per frame, draw_ui.cpp) draws it for the selected radio
+// Analyse > Calibrate frequency: opens the dialog; calibrateFrequencyDraw() (once per frame, draw_ui.cpp) draws it for the selected radio
 void calibrateFrequencyOpen(App&) { cal().open = true; }
 void calibrateFrequencyDraw(App& a) {
     if (a.devIdx < 0 || a.devIdx >= (int)a.devices.size()) { cal().open = false; return; }

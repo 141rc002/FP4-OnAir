@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// The interference hunter (View > Interference hunter): watches a band for new interference and finds where it comes from.
+// The interference hunter (Analyse > Interference hunter): watches a band for new interference and finds where it comes from.
 // Monitor: repeated sweeps against a learned baseline, alerts for new spurs and a rising noise floor, with a guess of the kind of source.
 // Walk: a loud / quiet meter while you carry the radio around, with a log of readings by time and position (docs/rfi-hunter.md).
-// The sweeps come from the radio through the same sweep engine as the Sweep scanner, or from a built-in simulator (demo). The analysis is in core/src/rfi.
+// The sweeps come from the radio through the same sweep engine as Scan > Survey, or from a built-in simulator (demo). The analysis is in core/src/rfi.
 #include "dect2/common/thread_name.h"
 #include "../app.h"
 #include "../ui/scale.h"

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// The Memory panel: the frequencies the user keeps with their mode and settings. A window (View > Memory, Ctrl+M), an optional tab of the main
+// The Memory panel: the frequencies the user keeps with their mode and settings. A window (Receive > Memory, Ctrl+M), an optional tab of the main
 // screen, and the "M" menu of the quick list. The model and the files are in core (dect2/channels/memory_bank.h), what is captured from and
 // applied to a receiver in memory_options.cpp, the edit dialog in memory_edit.cpp.
 #include <string>
 #include "memory_ui.h"
+#include "../ui/window_groups.h"
 #include "../state/results_export.h"
 #include "../ui/ui_common.h"
 #include <algorithm>
@@ -32,7 +33,6 @@ struct U {
     // delete with undo
     Memory undo; size_t undoPos = 0; bool haveUndo = false; double undoT = 0;
     std::string msg; double msgT = 0; bool msgBad = false;
-    bool tabLoaded = false;
 } u;
 
 void say(const std::string& s, bool bad = false) { u.msg = s; u.msgBad = bad; u.msgT = ImGui::GetTime(); }
@@ -238,19 +238,20 @@ void importExport(MemoryBank& b) {
 
 // the memory scan: the Scanner steps through the flagged memories (frequency, mode and dwell) and stops on activity; it is the one that knows
 // each mode's lock / SNR telemetry, so nothing is repeated here
+std::vector<ScanSeed> seedsOf(const MemoryBank& b) {
+    std::vector<ScanSeed> list;
+    for (const Memory& m : b.all()) if (m.scan && !m.mode.empty() && memoryModeIndex(m.mode) >= 0) list.push_back({(double)m.freqHz / 1e6, m.mode, m.name, m.dwellSec});
+    return list;
+}
+
 void scanButton(App& a, MemoryBank& b) {
-    int n = 0;
-    for (const Memory& m : b.all()) n += m.scan && !m.mode.empty() && memoryModeIndex(m.mode) >= 0;
-    ImGui::BeginDisabled(n == 0);
+    const std::vector<ScanSeed> list = seedsOf(b);
+    ImGui::BeginDisabled(list.empty());
     char l[80];
-    snprintf(l, sizeof l, "%s (%d)###memscan", tr("Scan memories"), n);
-    if (ImGui::Button(l)) {
-        std::vector<ScanSeed> list;
-        for (const Memory& m : b.all()) if (m.scan && !m.mode.empty() && memoryModeIndex(m.mode) >= 0) list.push_back({(double)m.freqHz / 1e6, m.mode, m.name, m.dwellSec});
-        scannerLoadList(*targetApp(a), list);
-    }
+    snprintf(l, sizeof l, "%s (%d)###memscan", tr("Scan memories"), (int)list.size());
+    if (ImGui::Button(l)) scannerLoadList(*targetApp(a), list);
     ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) wrapTooltip(380 * gUi, tr("Steps through the memories marked 'Include in the memory scan' with the Scanner: it tunes each one, switches the mode, listens for its dwell time and stops while the receiver reports a signal or a lock. Memories without a mode are left out."));
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) wrapTooltip(380 * gUi, tr("Steps through the memories marked 'Include in the memory scan': tunes each one, switches the mode, listens for its dwell time and stops while the receiver reports a signal or a lock. Memories without a mode are left out."));
 }
 
 void panelBody(App& a, bool inWindow) {
@@ -344,6 +345,8 @@ void quickItems(App& a) {
 namespace { int gDevShow = 0; }   // --memdev: 1 opens the Store current dialog, 2 draws the quick list as a window (a headless run cannot open a menu)
 void memoryDev(int what) { gDevShow = what; }
 
+std::vector<ScanSeed> memoryScanSeeds() { return seedsOf(memoryBank()); }
+
 void memoryWindow(App& a) {
     if (gDevShow == 1) { gDevShow = 0; a.memoryOpen = true; storeCurrent(a); }
     if (gDevShow == 2) {
@@ -354,15 +357,8 @@ void memoryWindow(App& a) {
     ImGuiIO& io = ImGui::GetIO();
     if (inputmap::pressed(inputmap::Action::MemoryWin)) a.memoryOpen = !a.memoryOpen;   // Ctrl+M by default
     (void)io;
-    if (!u.tabLoaded) { u.tabLoaded = true; a.memoryTab = a.memoryTab || plat::prefs().getB("memTab", false); }
-    if (!a.memoryOpen || memoryInOwnWindow()) return;   // (in its own OS window: ui/own_window.cpp draws it)
-    firstWindowSize(720 * gUi, 460 * gUi);
-    if (!ImGui::Begin(trw("Memory"), &a.memoryOpen)) { ImGui::End(); return; }
-    if (!gNoOsWindows) {
-        if (ImGui::SmallButton(tr("Pop out"))) memorySetOwnWindow(true);
-        if (ImGui::IsItemHovered()) wrapTooltip(380 * gUi, tr("Pop out into a window of its own"));
-        ImGui::Separator();
-    }
+    if (!a.memoryOpen || frequenciesInOwnWindow()) return;   // (in its own OS window: ui/own_window.cpp draws it)
+    if (!toolTabBegin(a, &App::memoryOpen)) { ImGui::End(); return; }
     panelBody(a, true);
     ImGui::End();
 }
@@ -370,7 +366,6 @@ void memoryWindow(App& a) {
 void memoryPanelBody(App& a) { panelBody(a, true); }
 
 void memoryTabItem(App& a) {
-    if (!a.memoryTab) return;
     if (tabItem(N_("Memory"), Ic::Star)) { panelBody(a, false); ImGui::EndTabItem(); }
 }
 
@@ -379,7 +374,6 @@ void memoryMenu(App& a, bool altE) {
     if (ImGui::BeginMenu((std::string(tr("Memory")) + "###memmenu").c_str())) {
         if (ImGui::MenuItem(tr("Memory panel..."), inputmap::shortcut(inputmap::Action::MemoryWin).c_str(), a.memoryOpen)) a.memoryOpen = !a.memoryOpen;
         if (ImGui::MenuItem(tr("Store current..."))) { a.memoryOpen = true; storeCurrent(a); }
-        if (ImGui::MenuItem(tr("Show Memory as a tab"), nullptr, a.memoryTab)) { a.memoryTab = !a.memoryTab; plat::prefs().setB("memTab", a.memoryTab); }
         ImGui::Separator();
         quickItems(a);
         ImGui::EndMenu();

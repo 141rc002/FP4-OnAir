@@ -447,7 +447,7 @@ bool shareChannelAt(App& a, double mhz, bool apply) {
     return true;
 }
 
-// Tools > Shared channel list: the Scan tab, on the shared channels (only in the modes that have a scan).
+// Receive > Shared channel list: the Scan tab, on the shared channels (only in the modes that have a scan).
 bool sharedChannelsAvailable(App& a) { return modeFolder(a)[0] != 0; }
 void openSharedChannels(App& a) { if (!sharedChannelsAvailable(a)) return; vw.sub = 1; gForceTab = "Scan"; }
 

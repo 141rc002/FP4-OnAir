@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// The picture gallery window (View > Images): the pictures every image receiver finished, kept across restarts in <data folder>/images/
+// The picture gallery window (Decode > Recordings > Images): the pictures every image receiver finished, kept across restarts in <data folder>/images/
 // (index.tsv, one PNG per picture, a small thumbnail, the separate channels of a multi-channel picture, the ground track of a pass), capped by
 // size. A viewer with zoom and pan, contrast stretch, gamma, histogram equalise, invert, false-colour presets, and for passes with a ground
 // track an equirectangular map projection (graticule, coastlines, borders; saved as PNG with a world file, or as GeoTIFF), tone curves,
 // colour palettes, a histogram, crop to the visible part, and a mosaic that stitches several projected passes into one map.
 #include "dect2/common/incognito.h"
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "dect2/common/diag.h"
 #include "gallery.h"
 #include "enhance_ui.h"
@@ -728,7 +729,7 @@ void viewer(Item& it) {
             if (overlayControls(v)) v.ovDirty = true;
         }
     } else if (it.lpt == 0 && it.source.find("Meteor") != std::string::npos) {
-        ImGui::TextDisabled("(no map: needs a TLE, download them in View > Passes)");
+        ImGui::TextDisabled("(no map: needs a TLE, download them in Receive > Passes)");
     }
     cropControls(v, v.mapOn && v.mapTex ? v.map.w : v.dw, v.mapOn && v.mapTex ? v.map.h : v.dh);
     ImGui::SameLine();
@@ -803,14 +804,13 @@ void runDev() {
 void windowPanel(App& a) {
     load();
     runDev();
-    firstWindowSize(960 * gUi, 620 * gUi);
     ImGui::SetNextWindowPos(ImVec2(260 * gUi, 60 * gUi), ImGuiCond_FirstUseEver);
     const auto dropIds = [&](const std::vector<std::string>& ids) {
         for (const std::string& id : ids) for (size_t i = 0; i < S.items.size(); i++) if (S.items[i].id == id) { dropItemAt(i); break; }
         if (!ids.empty()) saveIndex();
     };
     dropIds(gPend.expire(ImGui::GetTime(), kUndoSec));
-    if (!ImGui::Begin(trw("Images"), &a.galleryOpen)) { ImGui::End(); dropIds(gPend.flush()); return; }
+    if (!toolTabBegin(a, &App::galleryOpen)) { ImGui::End(); dropIds(gPend.flush()); return; }
     if (S.sel.empty()) for (Item& it : S.items) if (!gPend.hidden(it.id)) { selectItem(it); break; }
     uint64_t tot = 0; size_t shown = 0;
     for (const Item& it : S.items) if (!gPend.hidden(it.id)) { tot += it.bytes; shown++; }

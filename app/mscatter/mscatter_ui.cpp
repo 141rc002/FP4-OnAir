@@ -309,7 +309,7 @@ void satView(App& a) {
     ImGui::TextDisabled("%s", tr("Satellites seen in the GRAVES radar's reflection: lines that last longer than a meteor and sweep in Doppler, named from the bistatic Doppler curve of every satellite with known elements (Dijon to your location)."));
     ImGui::PopTextWrapPos();
     ImGui::Text("%llu %s, %llu %s", (unsigned long long)t.satEchoTotal, tr("echoes"), (unsigned long long)t.satEchoMatched, tr("named"));
-    if (t.satCatalog == 0) ImGui::TextColored(pal::warnAmber(), "%s", tr("No orbital elements yet: open View > Passes once to download them."));
+    if (t.satCatalog == 0) ImGui::TextColored(pal::warnAmber(), "%s", tr("No orbital elements yet: open Receive > Passes once to download them."));
     if (!ImGui::BeginTable("##msats", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY)) return;
     ImGui::TableSetupColumn(tr("UTC")); ImGui::TableSetupColumn(tr("Seconds")); ImGui::TableSetupColumn(tr("Doppler Hz")); ImGui::TableSetupColumn(tr("SNR")); ImGui::TableSetupColumn(tr("Satellite"));
     ImGui::TableHeadersRow();

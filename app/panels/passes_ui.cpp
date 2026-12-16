@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// The satellite tracker (View > Passes, docs/SATTRACK-3.8.md, 4.0 layout in docs/TRACKER-4.0.md): what is overhead now and the passes of the next two days over the
+// The satellite tracker (Receive > Passes, docs/SATTRACK-3.8.md, 4.0 layout in docs/TRACKER-4.0.md): what is overhead now and the passes of the next two days over the
 // receiver's position, for the satellites OnAir's modes receive (the weather and ISS lists here, the CubeSat table of the Smart decoder, the LoRa presets, Orbcomm,
 // Globalstar and Iridium), with a satellite search and groups, filters on peak elevation and what the radio and antenna can hear; a world map with the chosen
 // satellites' orbits, footprints and day and night; the next pass with a countdown, its sky plot and Doppler; a timeline; and one click to track and record a pass:
@@ -628,7 +628,7 @@ std::string armNextOfFamily(int family) {
         if (r.p.los < now || s.retired || r.p.maxElDeg < S.minEl || !s.hasFamily(family)) continue;
         if (!best || r.p.aos < best->p.aos) best = &r;
     }
-    if (!best) return "no pass of this satellite is predicted: update the orbits in View > Passes";
+    if (!best) return "no pass of this satellite is predicted: update the orbits in Receive > Passes";
     Sat& s = S.sats[best->sat];
     const int keepLink = s.link; const bool keepChosen = s.linkChosen;
     for (int i = 0; i < (int)s.links.size(); i++) if (s.links[i].family == family) { s.link = i; s.linkChosen = true; }
@@ -1697,7 +1697,7 @@ void advancedPage(App& a) {
         {
             bool drive = rotatorPassWanted();
             if (ImGui::Checkbox(tr("Point the antenna mount"), &drive)) rotatorPassSetDrive(drive);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Drives the rotator or telescope mount set up in View > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS"));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Drives the rotator or telescope mount set up in Analyse > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS"));
         }
         ImGui::SetNextItemWidth(160 * gUi);
         if (ImGui::SliderFloat("##horizon", &S.horizon, 0, 25, tr("horizon %.0f deg"))) { pr.setD("passHorizon", S.horizon); S.dirty = true; }

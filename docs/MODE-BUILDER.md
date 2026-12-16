@@ -1,6 +1,6 @@
 # Mode Builder
 
-Tools > Mode Builder is a decoder you build without writing code. You describe a digital protocol (modulation, line code, sync word,
+Analyse > Mode Builder is a decoder you build without writing code. You describe a digital protocol (modulation, line code, sync word,
 frame length, error correction, check value and fields) and OnAir SDR runs a working receiver from that description: on a signal on the
 spectrum (register the definition as a mode, it then appears in the mode list under **CUSTOM MODES**) or on an IQ recording
 ("Test on recording").
@@ -14,7 +14,7 @@ Code: `core/include/dect2/modebuilder/modebuilder.h`, `core/src/modebuilder` (li
 
 ## Using it
 
-1. Open Tools > Mode Builder. Pick one of the **Examples** (or *New*, *Saved*, *Open file*), or paste a definition. The Protocol lab's
+1. Open Analyse > Mode Builder. Pick one of the **Examples** (or *New*, *Saved*, *Open file*), or paste a definition. The Protocol lab's
    Export tab has **Open in Mode Builder**, which turns what the lab worked out of a recording into a definition to finish here.
 2. Edit it in the **Form** tab or in the **JSON** tab. The JSON is checked as you type: every problem is listed with the line or the
    key it is about ("fields[2].width_bits: must be 1..64"). A definition with errors does not run.

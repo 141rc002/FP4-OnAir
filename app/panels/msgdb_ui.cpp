@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
-// The Messages window (View > Messages): the unified database of decoded messages (core/src/msgdb) with search, filters, a timeline, export and the
+// The Messages window (Decode > Messages): the unified database of decoded messages (core/src/msgdb) with search, filters, a timeline, export and the
 // retention settings. The database is fed by a tap on the automation event bus; voice and encrypted content never reaches it.
 #include "dect2/common/incognito.h"
 #include "dect2/common/time_fmt.h"
 #include "dect2/common/diag.h"
 #include "../app.h"
+#include "../ui/window_groups.h"
 #include "dect2/common/u8file.h"
 #include "dect2/automation/engine.h"
 #include "dect2/msgdb/msgdb.h"
@@ -178,8 +179,7 @@ void exportGeoButton(const char* label, dect2::xport::Format fmt) {
 }
 
 void windowPanel(App& a) {
-    firstWindowSize(980 * gUi, 620 * gUi);
-    if (!ImGui::Begin(trw("Messages"), &a.msgdbOpen)) { ImGui::End(); return; }
+    if (!toolTabBegin(a, &App::msgdbOpen)) { ImGui::End(); return; }
     mdb::Db& db = mdb::global();
     if (!db.isOpen()) {
         ImGui::TextWrapped("%s %s", tr("The message database could not be opened:"), S.err.c_str());
