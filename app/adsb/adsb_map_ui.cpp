@@ -433,8 +433,8 @@ void mapView(App& a, ImVec2 size) {
 bool adsbFullMap(App& a, ImVec2 disp) {
     if (!S.full) return false;
     if (modeUi(a.family) != &kAdsbUi && modeUi(a.family) != &kModeAcUi) { S.full = false; return false; }   // Mode A/C draws this map too (#235: its full screen button did nothing)
-    // the map or radar whose button was pressed, not the ADS-B screen's own view: the Simple view's map pane and Mode A/C show the map while that
-    // view is on the Live table (its default), and taking it made their button do nothing (#442 for Mode A/C, #521 for the Simple view)
+    // the map or radar whose button was pressed, not the ADS-B screen's own view: the map pane and Mode A/C show the map while that
+    // view is on the Live table (its default), and taking it made their button do nothing (#442 for Mode A/C, #521)
     const int view = S.fullView == 2 ? 2 : 0;
     if (!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId) && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) { S.full = false; return false; }
     ImGui::SetNextWindowPos(ImVec2(0, 0));

@@ -1,6 +1,6 @@
 # Satellite tracker rework (3.8)
 
-Owner order: "we really need to improve the tracker, it could use a rework". Branch `feat38-sattrack`, from v3.7.0. Window: Receive > Passes.
+Window: Receive > Passes.
 Code: `app/panels/passes_ui.cpp` (screen), `core/src/geo/sat_plan.cpp` (`core/include/dect2/geo/sat_plan.h`: filters, orbit age, the pass runner), `tests/geo/test_sat_plan.cpp`.
 
 ## Problems found in 3.7

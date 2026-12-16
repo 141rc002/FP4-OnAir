@@ -598,16 +598,16 @@ static void menuBarRight(App& a, float rightEdge) {
         ImGui::SameLine(0, 2 * g + 1); ImGui::SetCursorPosY(y); noBaseShift();
     };
     if (showBy) {
-        ImGui::SameLine(xRest - 2 * g - 1 - cw); ImGui::SetCursorPosY(y); noBaseShift();
+        ImGui::SameLine(); ImGui::SetCursorPos(ImVec2(xRest - 2 * g - 1 - cw, y)); noBaseShift();   // not SameLine(x): inside a menu bar it counts from after the padding
         ImGui::PushStyleColor(ImGuiCol_Text, dimText);
         if (ImGui::SmallButton(credit)) { a.creditsOpen = true; a.creditsTab = 0; }
         ImGui::PopStyleColor();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Thank you to everyone who reported bugs, sent recordings and opened pull requests."));
         next();
-    } else { ImGui::SameLine(xRest); ImGui::SetCursorPosY(y); noBaseShift(); }
+    } else { ImGui::SameLine(); ImGui::SetCursorPos(ImVec2(xRest, y)); noBaseShift(); }
+    const float x0 = ImGui::GetCursorScreenPos().x;
     if (ext::hasTopBar()) { ext::topBar(); next(); }
     ImGui::PushStyleColor(ImGuiCol_Text, dimText);
-    const float x0 = ImGui::GetCursorScreenPos().x;
     supportButton();
     ImGui::PopStyleColor();
     next();
@@ -700,7 +700,7 @@ float menuBar(App& a) {
         static float switchW = 0;   // as wide as it was last frame (SimTX and a running transmitter add to it)
         const float right = ImGui::GetWindowWidth() - switchW;
         menuBarRight(a, right);
-        ImGui::SameLine(right); ImGui::SetCursorPosY(0);
+        ImGui::SameLine(); ImGui::SetCursorPos(ImVec2(right, 0));
         switchW = txViewSwitch(a, menuH);   // Receive | Transmit | Ham | Scan
         ImGui::EndMainMenuBar();
     }

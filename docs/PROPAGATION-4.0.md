@@ -1,7 +1,6 @@
 # Propagation calculator 4.0 (Analyse > Propagation)
 
-Owner's request (2026-11-12): "completely improve the propagation calculator, make it way better, at the moment it kinda sucks and isn't
-realistic". This file records what was unrealistic in 3.9, what 4.0 computes instead, which public recommendation (and which version) each
+This file records what was unrealistic in 3.9, what 4.0 computes instead, which public recommendation (and which version) each
 part follows, and what was checked against published reference values. All code is written from the text of the recommendations; no ITU
 software or third-party code is copied. The data tables that the recommendations publish (spectral lines, rain coefficients, numerical
 ionospheric maps, decile tables) are factual values and are included with their source named next to them.

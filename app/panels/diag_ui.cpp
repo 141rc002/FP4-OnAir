@@ -444,12 +444,6 @@ bool writeZip(const std::string& path, const std::vector<std::pair<std::string, 
     o.write(out.data(), (std::streamsize)out.size());
     return (bool)o;
 }
-std::string slurp(const std::filesystem::path& p, size_t maxBytes = 4u << 20) {
-    std::ifstream in(p, std::ios::binary);
-    std::string s((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (s.size() > maxBytes) s = "(the first part is left out)\n" + s.substr(s.size() - maxBytes);
-    return s;
-}
 }
 
 bool writeZipFile(const std::string& path, const std::vector<std::pair<std::string, std::string>>& files) { return writeZip(path, files); }

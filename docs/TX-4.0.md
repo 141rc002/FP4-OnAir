@@ -1,7 +1,6 @@
 # Transmit in 4.0: parameters, the flow, the tests
 
-Branch `feat40-tx`. Owner's request: the transmit UI, the way you select and transmit, and the per-mode options were poor, and some options did
-nothing. This document has the audit of 3.9, the parameter table that replaced the hand-written panels, the new transmit flow and the tests.
+This document has the audit of 3.9, the parameter table that replaced the hand-written panels, the new transmit flow and the tests.
 
 Everything below was checked on generated signals in memory (the TX generators into the RX decoders, or the generated IQ compared). Nothing was
 transmitted on the air.

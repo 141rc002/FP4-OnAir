@@ -4,9 +4,9 @@ Status: design only. No code in this branch. Written from the group audits of 20
 
 Revision 2 answers three critic reports (UX consistency, feasibility/performance, legal/privacy). Section 9 lists each change and where a request was declined with a reason.
 
-Owner goal: every mode should be more comfortable. Conversations (Inmarsat voices, DMR calls, message threads, tracks, passes) are tracked, we know what each one is, auto-record, more data per mode, more organised, better presentation.
+Goal: every mode should be more comfortable. Conversations (Inmarsat voices, DMR calls, message threads, tracks, passes) are tracked, we know what each one is, auto-record, more data per mode, more organised, better presentation.
 
-Owner rules this document keeps: easy by default, advanced under Advanced; no limits on bandwidth or sample rate; never block transmit; no patented codecs shipped; unencrypted voice only, decryption only with user keys; decoder quality first; one mode entry per protocol; English strings (tr()) and "?" help on everything new; test with real-world impairments.
+Rules this document keeps: easy by default, advanced under Advanced; no limits on bandwidth or sample rate; never block transmit; no patented codecs shipped; unencrypted voice only, decryption only with user keys; decoder quality first; one mode entry per protocol; English strings (tr()) and "?" help on everything new; test with real-world impairments.
 
 ## 0. What the audits found (the five common gaps)
 

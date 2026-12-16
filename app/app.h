@@ -835,7 +835,6 @@ void trunkPoolTick(App& a);                          // every frame, window shut
 void widePlacedPlot(App& a, int plotId);             // wide_all_ui.cpp: middle-click on the spectrum / waterfall adds or removes a placed decoder; draws their markers (inside a plot)
 void wideAllWindow(App& a);                          // wide_all_ui.cpp: every signal of the capture found, identified and decoded at once (wide_session.h)
 void passesDownloadTles();                          // passes_ui.cpp: fetch the TLE sets (CelesTrak) in the background
-bool wideAllWorthIt(const App& a);                   // the capture is wide enough to hold several signals (or it is on already)
 void wideAllButton(App& a);                          // the one button of it (the window)
 void insightTick(App& a);                           // insight_ui.cpp: feeds the analysers behind the automation events and the mode screens, every frame
 void insightFeedFtx(double slotUtc, double dialHz, const std::string& msg, float snr);   // insight_ui.cpp: an FT8 / FT4 / JS8 decode for who hears me and the antenna pattern

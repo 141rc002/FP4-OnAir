@@ -180,7 +180,6 @@ void cpuLine(const WsStatus& st, bool on) {
 
 }  // namespace
 
-bool wideAllWorthIt(const App& a) { return a.engine.wideAll() || a.engine.sampleRate() >= 1.0e6; }
 
 // The one button: starts and stops decoding everything in the capture. Used by the window.
 // Middle-click on the spectrum or the waterfall (a press that did not move; a middle drag stays a pan): a popup at the cursor adds a decoder at that frequency,

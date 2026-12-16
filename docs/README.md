@@ -210,7 +210,6 @@ The table below is the list of topic pages.
 | [WATERFALL-4.0.md](WATERFALL-4.0.md) | Waterfall and spectrum resolution (zoom FFT) |
 | [SETTINGS-4.0.md](SETTINGS-4.0.md) | Settings 4.0, key editor, profiles |
 | [MENUS-5.3.md](MENUS-5.3.md) | Menus and windows | Which tool is in which menu, and the windows with tabs. |
-| [STATUSBAR-4.0.md](STATUSBAR-4.0.md) | Status bar and top bar |
 | [PLUGIN-MARKETPLACE-4.0.md](PLUGIN-MARKETPLACE-4.0.md) | Community plugin marketplace (plugins.on-air.dev) |
 | [MAP-BADGES-4.0.md](MAP-BADGES-4.0.md) | Live map sign-in and badges |
 | [SONDE-PREDICT-4.0.md](SONDE-PREDICT-4.0.md) | Radiosonde landing predictor and its accuracy |
