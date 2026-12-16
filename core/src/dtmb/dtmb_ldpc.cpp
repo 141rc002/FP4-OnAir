@@ -42,7 +42,6 @@ inline Bits rotr(Bits v, int s) {
 inline Bits operator^(Bits a, Bits b) { return Bits{a.lo ^ b.lo, a.hi ^ b.hi}; }
 inline bool zero(Bits a) { return (a.lo | a.hi) == 0; }
 inline int bitAt(const Bits& v, int i) { return i < 64 ? (int)((v.lo >> i) & 1) : (int)((v.hi >> (i - 64)) & 1); }
-inline void setBit(Bits& v, int i) { if (i < 64) v.lo |= 1ull << i; else v.hi |= 1ull << (i - 64); }
 
 #ifdef DTMB_LDPC_FIXED
 // 16 bit fixed point. The channel values are scaled so that their mean magnitude is kMeanQ (min-sum does not depend on the scale), the totals
@@ -208,7 +207,9 @@ void LdpcCode::encodeFull(const uint8_t* info, uint8_t* word) const {
     std::vector<Bits> m((size_t)e_);
     for (int j = 0; j < e_; j++) {
         Bits b;
-        for (int i = 0; i < kLdpcZ; i++) if (info[j * kLdpcZ + i]) setBit(b, i);
+        const uint8_t* x = info + (size_t)j * kLdpcZ;   // no branch on the (random) bits: it was mispredicted every other time
+        for (int i = 0; i < 64; i++) b.lo |= (uint64_t)(x[i] != 0) << i;
+        for (int i = 64; i < kLdpcZ; i++) b.hi |= (uint64_t)(x[i] != 0) << (i - 64);
         m[(size_t)j] = b;
     }
     std::vector<Blk> s((size_t)c_, Blk{0, 0});
@@ -232,13 +233,18 @@ void LdpcCode::encodeFull(const uint8_t* info, uint8_t* word) const {
             const auto& row = ainv_[(size_t)(gi * kLdpcZ + i)];
             uint64_t acc = 0;
             for (int w = 0; w < 6; w++) acc ^= row[(size_t)w] & bvec[(size_t)w];
-            if (std::popcount(acc) & 1) setBit(v, i);
+            acc ^= acc >> 32; acc ^= acc >> 16; acc ^= acc >> 8; acc ^= acc >> 4; acc ^= acc >> 2; acc ^= acc >> 1;   // the parity (popcount is a call on the x86-64 baseline)
+            (i < 64 ? v.lo : v.hi) |= (acc & 1) << (i & 63);
         }
         g[(size_t)gi] = Blk{v.lo, v.hi};
     }
     run(s, g, p, resid);
     int t = 0;
-    for (int v = 0; v < c_ * kLdpcZ; v++) word[t++] = (uint8_t)bitAt(Bits{p[(size_t)(v / kLdpcZ)].lo, p[(size_t)(v / kLdpcZ)].hi}, v % kLdpcZ);
+    for (int j = 0; j < c_; j++) {
+        const uint64_t lo = p[(size_t)j].lo, hi = p[(size_t)j].hi;
+        for (int i = 0; i < 64; i++) word[t++] = (uint8_t)((lo >> i) & 1);
+        for (int i = 64; i < kLdpcZ; i++) word[t++] = (uint8_t)((hi >> (i - 64)) & 1);
+    }
     std::memcpy(word + t, info, (size_t)e_ * kLdpcZ);
 }
 
