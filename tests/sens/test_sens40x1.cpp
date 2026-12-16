@@ -277,16 +277,17 @@ void ndbGuard() {
     const int trials = envInt("ONAIR_X1_TRIALS", 6);
     for (const G& gr : rows) {
         int ok[2] = {0, 0}, wrong = 0;
+        std::string words;
         std::mutex mu;
         parallel(2 * trials, [&](int j) {
             const int path = j & 1, i = j >> 1;
             const NdbResult r = ndbTrial(path ? 2 : 1, gr.snr, gr.sc->cfo, gr.sc->ppm, 60, mix64(0x4dbull + (uint64_t)i * 977));
             std::lock_guard<std::mutex> lk(mu);
-            ok[path] += r.ok; wrong += r.wrong;
+            ok[path] += r.ok; wrong += r.wrong; words += r.words;
         });
         printf("ndb %s %.0f dB, 60 s: weak path %d / %d, with folding %d / %d, wrong %d\n", gr.sc->name, gr.snr, ok[0], trials, ok[1], trials, wrong);
         CHECK(ok[1] >= ok[0], "ndb folding worse than the weak path alone (%d vs %d)", ok[1], ok[0]);
-        CHECK(wrong == 0, "ndb: %d wrong idents", wrong);
+        CHECK(wrong == 0, "ndb: %d wrong idents:%s", wrong, words.c_str());
     }
     int dec = 0;
     std::mutex mu;
