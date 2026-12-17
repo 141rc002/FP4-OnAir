@@ -143,7 +143,9 @@ inline const std::vector<std::complex<float>>& noiseTable() {
         std::vector<std::complex<float>> v((size_t)1 << 19);
         std::mt19937 rng(20240611);
         PortableNormal nd;
-        nd.add(v.data(), v.size(), rng);
+        // one value at a time, with the library's logarithm: made once, so the block form (a polynomial within 2 units of the last place) would
+        // save nothing here and only change the noise of every test that reads this table
+        for (auto& x : v) { const float re = nd(rng); x = std::complex<float>(re, nd(rng)); }
         return v;
     }();
     return t;
