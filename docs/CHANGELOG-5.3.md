@@ -76,6 +76,7 @@ Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor co
 - **Spectrum**: the button to show or hide the spectrum is back in the Receiver layout, also on F6.
 - **OOK/ASK**: the table and the CSV file have the whole frame, not only its start.
 - **DRM**: the buttons to choose a service are in the Radio tab.
+- **DRM recordings**: the search for stations no longer tunes away from a station that is already playing.
 - **Modes button**: its arrow no longer covers the name of the mode.
 - **Recordings**: large recordings (RF64) can be trimmed.
 - **Weather fax** from a clean sound input.
@@ -97,6 +98,7 @@ Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor co
 - **Rare crashes** when two receivers, or a receiver and the transmitter, used the same decoder for the first time at the same moment.
 - **NAVTEX**: a message in a fade no longer collects random letters after its end.
 - **Beacons**: noise on very weak beacons is no longer shown as a name.
+- **Weather satellites**: Meteor HRPT, MDL and NOAA GAC no longer count frames that are only noise.
 - **QZSS and SBAS satellites**: weak ones are found, also with a radio whose clock is off.
 - **DVB-S2X at very low signal levels**: the receiver no longer follows false frames in the noise instead of the real ones.
 - **Spectrum sweep**: on radios that step through the band, signals were shown at the wrong frequency and a false overload was reported.
