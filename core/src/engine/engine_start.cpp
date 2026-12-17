@@ -573,7 +573,11 @@ void Engine::configureDecoderReceivers(const DeviceInfo& dev, const TuneSettings
             TuneSettings t; { std::lock_guard<std::mutex> lk(tuneMu_); t = lastTune_; }
             t.centerHz = hz;
             std::string err;
-            return src_->retune(hwTune(t), err);
+            const int64_t t0 = steadyNs();
+            const bool ok = src_->retune(hwTune(t), err);
+            retuneWaitNs_ += steadyNs() - t0;
+            sweepFlush_ = true;   // what the radio sent until now is from the step before: the analysis thread throws it away
+            return ok;
         });
     else if (wants(rxSpecan_)) rxSpecan_.setRetuneCallback(nullptr);
     if (wants(rxAstro_)) rxAstro_.configure(rate_);
@@ -585,7 +589,10 @@ void Engine::configureDecoderReceivers(const DeviceInfo& dev, const TuneSettings
             TuneSettings t; { std::lock_guard<std::mutex> lk(tuneMu_); t = lastTune_; }
             t.centerHz += offsetHz;
             std::string err;
-            return src_->retune(hwTune(t), err);
+            const int64_t t0 = steadyNs();
+            const bool ok = src_->retune(hwTune(t), err);
+            retuneWaitNs_ += steadyNs() - t0;
+            return ok;
         });
     else if (wants(rxAstro_)) rxAstro_.setRetuneCallback(nullptr);
 }

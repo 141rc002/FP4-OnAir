@@ -179,6 +179,10 @@ std::string usrpDeviceArgs(const std::string& args_, bool warn) {
     const bool bus = contains(args_, "type=b200");
     if (bus) {
         if (!contains(dargs, "num_recv_frames")) dargs += std::string(dargs.empty() ? "" : ",") + "num_recv_frames=128";
+        // The largest USB frame a B2xx takes (UHD's default is 8176 bytes). Twice the samples per USB transfer halves the per-transfer cost,
+        // which is what limits a B210 on Windows: with the default it delivers about 15 Msps of sc16 and drops the rest at 30 Msps (UHD's
+        // benchmark_rate, USB 3, UHD 4.11), with 16360 bytes it runs 35 Msps without a drop.
+        if (!contains(dargs, "recv_frame_size")) dargs += ",recv_frame_size=16360";
     }
     return dargs;
 }

@@ -121,7 +121,9 @@ int main() {
         rx.configure(2e6);
         rx.setBinHz(10e3);
         rx.setRange(100e6, 106e6);
-        rx.setRetuneCallback([&](double hz) { radioHz = hz; retunes++; return true; });
+        // a made-up radio with nothing buffered: what comes after the retune is from the new frequency (the engine says so once it has
+        // emptied its ring, Engine::flushAfterSweepRetune)
+        rx.setRetuneCallback([&](double hz) { radioHz = hz; retunes++; rx.inputFresh(); return true; });
         std::mt19937 rng(3);
         dect2::normal_distribution<float> g(0, 0.003f);
         std::vector<cf32> blk(8192);
