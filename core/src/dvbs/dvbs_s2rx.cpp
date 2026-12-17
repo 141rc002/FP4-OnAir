@@ -861,7 +861,11 @@ struct S2Rx::Impl {
             }
         }
         (void)secondM;
-        if (bestM < 0.15 * (90.0 + kVlHeaderSymbols)) return false;
+        // Noise alone reaches about 3.2 sqrt(known symbols) over all these trials, 0.06 to 0.08 of their number; the weakest mode's signal gives 0.3.
+        // A start below this came from a hunt on symbols whose timing had not settled, and was then followed into nothing for seconds
+        double known = 90.0 + kVlHeaderSymbols;
+        for (uint8_t p : lay) known += p != 0;
+        if (bestM < 0.15 * known) return false;
         vlShiftHint = bestShift;
         out = best;
         return true;
@@ -887,6 +891,7 @@ struct S2Rx::Impl {
         { std::lock_guard<std::mutex> lk(statMu); st.plScramblingCode = plN; }
         S2HuntResult r;
         if (acquireVl(h, win, n, r)) return r;
+        if (h.modcod == 64 || h.modcod == 65) { r = h; r.ok = false; return r; }   // the other ways need frames that can be read one by one
         if (acquireByHeaders(h, win, n, r)) return r;
         return acquireByLoop(h, win, n);
     }
@@ -1344,6 +1349,7 @@ void S2Rx::start(const S2HuntResult& h, const cf32* win, size_t n) {
     I.th.post([this, &I, h, copy = std::move(copy)]() {
         const size_t m = copy.size();
         const S2HuntResult h2 = I.acquire(h, copy.data(), m);
+        if (!h2.ok && (h.modcod == 64 || h.modcod == 65)) { lost_ = true; tracking_ = false; return; }   // the owner hunts again
         I.begin(h2);
         I.feedBlock(copy.data() + h2.pos, m - h2.pos);
     });

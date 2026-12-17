@@ -224,6 +224,8 @@ struct DvbsReceiver::Impl {
     // hunting
     std::vector<cf32> huntBuf;
     uint64_t huntSinceTry = 0;
+    bool rateExact = false;                     // it came from the signal's cyclic line: right to a few millionths, not to a percent
+    bool timingTight = false;
     double rsNominal = 0;                       // the rate the spectrum (or the user) gave; hunts that fail try rates a little either side of it
     int huntFails = 0, ditherIdx = 0, huntCycles = 0;     // failed attempts at one rate, the rate in the dither list, complete lists tried
     bool huntSkipped = false;                              // input went by since the last symbols: the hunt buffer starts again
@@ -369,6 +371,7 @@ struct DvbsReceiver::Impl {
         const double manual = manualRs.load();
         const bool carrier = specRes.valid && specRes.zscore >= 8.f && specRes.fitRms < 2.5f;
         double rs = manual > 0 ? manual : specRes.rateHz;
+        bool exact = false;
         if (manual <= 0 && carrier) {
             double rc = cyclicRate(raw, fs, specRes.centerHz, rs);
             // No line within 0.6 to 1.25 times the width: the width may be too large (a carrier near the edge of a wide input, its far skirt
@@ -376,7 +379,7 @@ struct DvbsReceiver::Impl {
             if (rc <= 0) rc = cyclicRate(raw, fs, specRes.centerHz, rs, kCyclicN, 20.f, 0.4);
             if (rc > 0) {
                 if (std::fabs(rc / rs - 1) > 0.01) logf("symbol rate %.3f Msym/s from the spectrum's width, %.4f from its cyclic line", rs / 1e6, rc / 1e6);
-                rs = rc;
+                rs = rc; exact = true;
             }
         }
         if (!carrier || rs < wideMinSymbolRate(fs) * (manual > 0 ? 0.0 : 1.0) || rs > dvbsMaxSymbolRate(fs, 0.35) * 1.02) {
@@ -385,7 +388,7 @@ struct DvbsReceiver::Impl {
             searchTries++;
             return;
         }
-        startFront(specRes, rs);
+        startFront(specRes, rs, exact);
     }
 
     // a carrier too narrow for the search spectrum (or too weak in it): the finer spectrum, once it has enough segments
@@ -397,20 +400,22 @@ struct DvbsReceiver::Impl {
         const double manual = manualRs.load();
         if (!(r.valid && r.zscore >= 8.f && r.fitRms < 2.5f)) return false;
         double rs = manual > 0 ? manual : r.rateHz;
+        bool exact = false;
         if (manual <= 0) {
             const double rc = cyclicRateNarrow(raw, fs, r.centerHz, rs);
             if (rc > 0) {
                 if (std::fabs(rc / rs - 1) > 0.01) logf("symbol rate %.4f Msym/s from the spectrum's width, %.4f from its cyclic line", rs / 1e6, rc / 1e6);
-                rs = rc;
+                rs = rc; exact = true;
             }
         }
         if ((manual <= 0 && rs < dvbsMinAutoSymbolRate(fs)) || rs > dvbsMaxSymbolRate(fs, 0.35) * 1.02) return false;
         specRes = r;
-        startFront(r, rs);
+        startFront(r, rs, exact);
         return true;
     }
 
-    void startFront(const SpectrumResult& r, double rs) {
+    void startFront(const SpectrumResult& r, double rs, bool exact) {
+        rateExact = exact;
         double roll = 0.35;
         rollSource = 0;
         if (rollHint.load() > 0) { roll = rollHint.load(); rollSource = 1; }
@@ -420,7 +425,7 @@ struct DvbsReceiver::Impl {
         front.configure(c);
         front.timer().setLoop(0.02, 0.707);
         rsUsed = rs; rollUsed = roll;
-        symTotal = 0; timingNarrow = false; recentred = false;
+        symTotal = 0; timingNarrow = timingTight = false; recentred = false;
         huntBuf.clear(); huntSinceTry = 0;
         sfStrip.reset(); sfWasLocked = sfWasPilots = false;
         rsNominal = rs; huntFails = 0; ditherIdx = 0;
@@ -457,6 +462,9 @@ struct DvbsReceiver::Impl {
         symTotal += sym.size();
         rateNow = front.symbolRateNow();
         if (!timingNarrow && symTotal > 40000) { front.timer().setLoop(0.004, 0.707); timingNarrow = true; }
+        // The rate is known exactly: a loop this narrow only has to hold it. At -5 dB the wider one wandered by up to 0.03 %, ten symbols over one
+        // VL-SNR frame, and the known symbols of the frame no longer added up
+        if (!timingTight && rateExact && symTotal > 50000) { if (mode == kHunt) front.timer().setLoop(0.001, 0.707); timingTight = true; }
         if (!recentred && symTotal > 200000) { front.recentre(); recentred = true; }
         switch (mode) {
         case kHunt: huntPush(); break;
@@ -484,8 +492,11 @@ struct DvbsReceiver::Impl {
             // 1 Msym/s DVB-S signal 0.29 -> 0.13 s per second, DVB-S2 lock and thresholds unchanged; 3.9 sensitivity pass D)
             if (tryDvbs() || tryDvbs2()) { huntFails = 0; return; }
             // The spectrum gives the symbol rate to a percent or two at best, and in noise the timing loop cannot pull in much more than that:
-            // after a few attempts the rate is moved a little and the front end starts again
-            if (++huntFails >= 3 && huntBuf.size() >= 150000) {
+            // after a few attempts the rate is moved a little and the front end starts again. An exact rate stays where it is in every other round:
+            // a weak signal then needs more attempts, not other rates
+            const bool hold = rateExact && huntCycles % 2 == 0;
+            if (++huntFails >= (hold ? 8 : 3) && huntBuf.size() >= 150000) {
+                if (hold) ditherIdx = 6;
                 static const double d[6] = {0.012, -0.012, 0.024, -0.024, 0.036, -0.036};
                 const double f = ditherIdx < 6 ? d[ditherIdx] : 0.0;
                 ditherIdx = (ditherIdx + 1) % 7;
@@ -506,7 +517,7 @@ struct DvbsReceiver::Impl {
                 front.configure(c);
                 front.timer().setLoop(0.02, 0.707);
                 rsUsed = c.symbolRate;
-                symTotal = 0; timingNarrow = false; recentred = false;
+                symTotal = 0; timingNarrow = timingTight = false; recentred = false;
                 huntBuf.clear(); huntSinceTry = 0;
             }
         }
