@@ -94,9 +94,31 @@ static int realFile(int argc, char** argv) {
     return 0;
 }
 
+// A lock on a sync word with no check of its own: `errs` are the wrong bits in each sync word of a run of frames. Returns the frames handed out.
+static int confirmedFrames(const std::vector<int>& errs) {
+    const uint32_t sync = 0x0BEBCC80u;
+    const int bits = 464 * 8;
+    wxsat::Deframer d;
+    int got = 0;
+    d.onFrame = [&](const uint8_t*) { got++; };
+    d.configure(sync, 32, bits, 3, 5);
+    d.setConfirm(true);
+    for (int e : errs) {
+        const uint32_t w = sync ^ ((1u << e) - 1u);
+        for (int b = 31; b >= 0; b--) d.push((int)(w >> b & 1));
+        for (int i = 32; i < bits; i++) d.push(i & 1);   // alternating bits hold no sync word
+    }
+    return got;
+}
+
 int main(int argc, char** argv) {
     if (argc > 3 && std::string(argv[1]) == "real") return realFile(argc, argv);
     const bool sweep = argc > 1 && std::string(argv[1]) == "sweep";
+    // frames without a check of their own: what noise looks like (two poor sync words) gives none, a real signal with bit errors does
+    CHECK(confirmedFrames({3, 5}) == 0, "two poor sync words are not a frame: %d", confirmedFrames({3, 5}));
+    CHECK(confirmedFrames({3, 16, 5, 5}) == 0, "a try that failed is not carried on: %d", confirmedFrames({3, 16, 5, 5}));
+    CHECK(confirmedFrames({2, 3, 5, 5}) == 3, "a proven lock rides through poor sync words: %d", confirmedFrames({2, 3, 5, 5}));
+    CHECK(confirmedFrames({0, 0, 16, 0, 0}) == 3, "a proven lock survives a lost sync word: %d", confirmedFrames({0, 0, 16, 0, 0}));
     // APT
     { Case k{kWxApt, 960e3, 12, 40, 2500, 30, 80, 15, 15}; WxsatTelemetry t = run(k); CHECK(t.blocksOk >= 15 && t.state == 3, "apt lines");
       if (t.image) { int nb = 0; for (auto& l : t.image->line) if (l) nb += l->px[100 + 86] > 60 ? 1 : 0; printf("    apt line count %d\n", (int)t.image->line.size()); } }
