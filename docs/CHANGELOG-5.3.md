@@ -100,7 +100,7 @@ Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor co
 - **Beacons**: noise on very weak beacons is no longer shown as a name.
 - **Weather satellites**: Meteor HRPT, MDL and NOAA GAC no longer count frames that are only noise.
 - **QZSS and SBAS satellites**: weak ones are found, also with a radio whose clock is off.
-- **DVB-S2X at very low signal levels**: the receiver no longer follows false frames in the noise instead of the real ones. It also locks on the first attempts.
+- **DVB-S2X at very low signal levels**: the receiver no longer follows false frames in the noise instead of the real ones.
 - **Two radios combined (diversity)**: a weak pair could stay badly combined, worse than the better radio alone. It now keeps the frequency and delay it found.
 - **Spectrum sweep**: on radios that step through the band, signals were shown at the wrong frequency and a false overload was reported.
 - **USRP B200 and B210**: 35 Msps without losses on Windows. Before, about half the samples were lost at 30 Msps.
