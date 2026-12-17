@@ -9,6 +9,7 @@
 #include "dect2/specan/specan_res.h"
 #include "dect2/dsp/fftutil.h"
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <mutex>
@@ -38,6 +39,8 @@ struct SpecanReceiver::Impl {
     std::vector<double> plan;            // stepped: the radio's centres
     size_t step = 0;
     size_t settle = 0, frames = 0;
+    bool awaitFresh = false;             // retuned: the input is from the step before until inputFresh()
+    std::atomic<bool> fresh{false};
     double stepLo = 0;
     std::chrono::steady_clock::time_point sweepT0 = std::chrono::steady_clock::now();
     float sweepMs = 0;
@@ -87,7 +90,7 @@ struct SpecanReceiver::Impl {
         buf.clear();
         if (native || plan.empty()) return;
         stepLo = plan[step];
-        if (retuneCb && plan.size() > 1) { retuneCb(stepLo); settle = (size_t)(rate * 0.004) + 32768; }   // the PLL and the samples on their way
+        if (retuneCb && plan.size() > 1) { fresh = false; retuneCb(stepLo); awaitFresh = true; settle = (size_t)(rate * 0.004) + 32768; }   // the PLL and the samples on their way
         else settle = 0;
     }
 
@@ -154,8 +157,10 @@ struct SpecanReceiver::Impl {
     }
 
     void feedStepped(const cf32* x, size_t n) {
+        if (awaitFresh && fresh.exchange(false)) awaitFresh = false;
         size_t i = 0;
         while (i < n) {
+            if (awaitFresh) return;   // the rest of this block, and the blocks until inputFresh(), are from the step before
             if (settle) { const size_t d = std::min(settle, n - i); settle -= d; i += d; continue; }
             const size_t want = (size_t)nfft - buf.size();
             const size_t m = std::min(want, n - i);
@@ -181,6 +186,7 @@ void SpecanReceiver::setCenterHz(double hz) { std::lock_guard<std::mutex> lk(p_-
 bool SpecanReceiver::ready() const { return p_->rate >= 1e6; }
 void SpecanReceiver::reset() { std::lock_guard<std::mutex> lk(p_->mu); p_->dirty = true; }
 void SpecanReceiver::setLogCallback(std::function<void(const std::string&)> cb) { p_->logCb = std::move(cb); }
+void SpecanReceiver::inputFresh() { p_->fresh = true; }
 void SpecanReceiver::setRetuneCallback(std::function<bool(double)> cb) { std::lock_guard<std::mutex> lk(p_->mu); p_->retuneCb = std::move(cb); p_->dirty = true; }
 void SpecanReceiver::setRange(double lo, double hi) {
     if (hi < lo) std::swap(lo, hi);

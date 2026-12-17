@@ -1411,7 +1411,12 @@ private:
     std::atomic<float> loadPct_{0}, cpuPct_{0};
     std::atomic<float> deliveredPct_{-1};   // checkDelivery(): samples the library offered over wall time, percent of srcRate_; -1 until a window completes
     std::atomic<bool> live_{false};   // the source is a live radio (sampleLoss() is read by the interface without touching src_)
-    double loadT_ = 0, loadRx_ = 0, loadSamp_ = 0, loadRxCpu_ = 0;   // analysis thread: where the last load measurement started
+    double loadT_ = 0, loadRx_ = 0, loadSamp_ = 0, loadRxCpu_ = 0, loadWait_ = 0;   // analysis thread: where the last load measurement started
+    // A receiver that retunes the radio itself (the analyser's stepped sweep, the radio telescope's frequency switching) waits for the
+    // driver: that wall time is not load. The sweep's retune also asks the analysis thread to throw away what the radio sent before it.
+    std::atomic<int64_t> retuneWaitNs_{0};
+    std::atomic<bool> sweepFlush_{false};
+    void flushAfterSweepRetune();   // analysis thread
     DeliveryRate delivRate_;   // analysis thread: the delivered-rate window (delivery_check.h)
     std::string reconnectErr_;
     mutable std::mutex noteMu_;

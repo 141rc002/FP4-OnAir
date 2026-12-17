@@ -227,7 +227,7 @@ void ensureRunning(ToolCtx& c) {
 Json statusSummary(ToolCtx& c) {
     Json s = status(c);
     Json o = Json::object();
-    for (const char* k : {"running", "device", "deviceKind", "family", "mode", "modeId", "sub", "frequencyHz", "sampleRateHz", "gainDb", "gainMinDb", "gainMaxDb", "ampAllowed", "ampOn", "agc", "error", "loadPct", "droppedSamples"})
+    for (const char* k : {"running", "device", "deviceKind", "family", "mode", "modeId", "sub", "frequencyHz", "sampleRateHz", "gainDb", "gainMinDb", "gainMaxDb", "ampAllowed", "ampOn", "agc", "error", "loadPct", "cpuPct", "droppedSamples"})
         if (const Json* v = s.get(k)) o.set(k, *v);
     if (s.has("frequencyHz")) o.setNum("frequencyMhz", s.numOr("frequencyHz", 0) / 1e6);
     return o;
@@ -556,7 +556,7 @@ Json diagnose(ToolCtx& c, const Json& st, const Json& tel, const SpecInfo& sp) {
     if (!st.boolOr("running", false)) { add("The receiver is stopped: call start_receiver (or tune / auto_decode, which start it)."); return hints; }
     const double rate = st.numOr("sampleRateHz", 0), f = st.numOr("frequencyHz", 0);
     if (st.has("error") && !st.strOr("error").empty()) add("The host reports an error: " + st.strOr("error"));
-    if (st.numOr("droppedSamples", 0) > 0 && st.numOr("loadPct", 0) > 90) add("The computer is overloaded (load " + std::to_string((int)st.numOr("loadPct", 0)) + " %) and samples are dropped: use a lower sample rate or close other programs.");
+    if (st.numOr("droppedSamples", 0) > 0 && st.numOr("loadPct", 0) > 90 && st.numOr("cpuPct", st.numOr("loadPct", 0)) > 60) add("The computer is overloaded (load " + std::to_string((int)st.numOr("loadPct", 0)) + " %) and samples are dropped: use a lower sample rate or close other programs.");
     const ModeTuning* mt = nullptr;
     const std::vector<ModeRow> rows = modeRows(c);
     for (const ModeRow& r : rows) if (r.family == (int)st.numOr("family", -1) && (r.sub.empty() || r.sub == st.strOr("sub"))) { if (r.maxMhz > r.minMhz) { if (f / 1e6 < r.minMhz - 1e-6 || f / 1e6 > r.maxMhz + 1e-6) add("The frequency " + std::to_string(f / 1e6) + " MHz is outside the usual band of " + r.name + " (" + std::to_string(r.minMhz) + " - " + std::to_string(r.maxMhz) + " MHz): check the frequency."); } break; }
@@ -649,6 +649,7 @@ std::vector<Tool> makeTools() {
         Tool t;
         t.name = "get_status"; t.title = "Receiver status";
         t.description = "The receiver's state: running or not, radio, mode, frequency, sample rate, gain, and any error. "
+                        "loadPct: the receiver's time against the signal time (over 100 it cannot keep up); cpuPct: the part of it on the CPU (much lower: it waits, e.g. for worker threads, not for the processor). "
                         "For a HackRF also its +14 dB amplifier: ampAllowed (the user's setting; only the user can change it) and ampOn (whether it is on now; in onair-server an allowed amplifier is on at every gain, which then counts its 14 dB).";
         t.schema = Schema().done();
         t.readOnly = true; t.idempotent = true;
