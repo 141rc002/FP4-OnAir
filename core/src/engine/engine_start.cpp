@@ -826,7 +826,9 @@ void Engine::configureDataReceivers(const DeviceInfo& dev, const TuneSettings& t
     if (wants(rxTones_)) rxTones_.configure(rate_);
     if (wants(rxTones_)) rxTones_.setLogCallback([this](const std::string& s) { rxLog(s); });
     if (wants(rxSar_)) rxSar_.configure(rate_);
-    if (wants(rxSar_)) rxSar_.setAsyncSearch(true);   // #771: the burst search must not stall the thread that feeds the waterfall and the audio (COSPAS-SARSAT only)
+    // a benchmark plays a file many times faster than real time (DECT2_NOPACE): there the search keeps the samples waiting, because in the background
+    // it drops the bursts that come faster than it decodes them, more of them the faster the rest runs
+    if (wants(rxSar_)) rxSar_.setAsyncSearch(getenv("DECT2_NOPACE") == nullptr);   // #771: the burst search must not stall the thread that feeds the waterfall and the audio (COSPAS-SARSAT only)
     if (wants(rxSar_)) rxSar_.setLogCallback([this](const std::string& s) { rxLog(s); });
     if (wants(rxMt63_)) rxMt63_.configure(rate_);
     if (wants(rxMt63_)) rxMt63_.setLogCallback([this](const std::string& s) { rxLog(s); });
