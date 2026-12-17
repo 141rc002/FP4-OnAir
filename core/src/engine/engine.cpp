@@ -23,6 +23,9 @@
 #include "dect2/engine/modes.h"
 #include "dect2/t2/t2rx.h"
 #include "dect2/common/stage_prof.h"
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <chrono>
 #include "dect2/common/platform.h"
 #include "dect2/dsp/sample_convert.h"   // dropNonFinite
@@ -242,6 +245,9 @@ void Engine::stop() {
     running_ = false;
     nap_.reset();
     releaseDevice(receiverId_);
+#ifdef __GLIBC__
+    malloc_trim(0);   // the C library keeps what the receivers freed (750 MB after a walk through all modes): back to the system
+#endif
 }
 
 bool Engine::syntheticSource() const {
