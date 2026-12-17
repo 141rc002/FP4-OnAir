@@ -520,7 +520,10 @@ void unknownView(App& a) {
         }
         if (pk.size() >= 3 && ImGui::TreeNode(trw("Work out this sensor"))) {
             ImGui::TextDisabled("%zu %s", pk.size(), tr("packets of this length"));
-            const auto c = dect2::sensors::reFindChecksum(pk);
+            // the search goes through every polynomial: once for the packets there are, not once a picture
+            static std::vector<std::vector<uint8_t>> searched;
+            static dect2::sensors::ReChecksum c;
+            if (searched != pk) { c = dect2::sensors::reFindChecksum(pk); searched = pk; }
             if (c.found) ImGui::Text("%s: %s, %d %s", tr("Checksum"), c.name.c_str(), c.width, tr("bits")); else ImGui::TextDisabled("%s", tr("No checksum found"));
             ImGui::SetNextItemWidth(-1);
             ImGui::InputTextWithHint("##sensread", tr("what the sensor showed, one number per packet, newest first, comma separated"), readings, sizeof readings);
