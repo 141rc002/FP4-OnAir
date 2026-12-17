@@ -40,6 +40,7 @@ Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor co
 | FT8 | 652 → 522 | 109 % → 100 % | 173 % → 108 % |
 
 - Only the receivers that run are set up. Before, every start prepared about 200 of them, and every retune reset them all.
+- On Linux, the memory of a mode goes back to the system when it stops.
 - The sample buffer fits the radio's rate: 8 to 32 MB up to 2.8 Msps, where it was always 128 MB.
 - An unchanged picture is not drawn again, and nothing is painted under the waterfall.
 - On Intel and AMD processors, the transform behind the spectrum and many decoders is 1.3 to 2.9 times as fast.
@@ -92,10 +93,16 @@ Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor co
 - **Windows**: a crash on closing OnAir while a scan or a download was still running.
 - **Hunt and Sweep**: the waterfall could crash when it was the first thing opened.
 - **Closing OnAir**: it could crash when an antenna rotator was connecting, or while a lab or planning tool was still working.
+- **Closing OnAir** while a Signal Lab or Protocol lab calculation runs: it closes at once and no longer waits for the calculation.
 - **Rare crashes** when two receivers, or a receiver and the transmitter, used the same decoder for the first time at the same moment.
 - **NAVTEX**: a message in a fade no longer collects random letters after its end.
 - **Beacons**: noise on very weak beacons is no longer shown as a name.
 - **QZSS and SBAS satellites**: weak ones are found, also with a radio whose clock is off.
+- **DVB-S2X at very low signal levels**: the receiver no longer follows false frames in the noise instead of the real ones.
+- **Spectrum sweep**: on radios that step through the band, signals were shown at the wrong frequency and a false overload was reported.
+- **USRP B200 and B210**: 35 Msps without losses on Windows. Before, about half the samples were lost at 30 Msps.
+- **HF FSK**: searching for a signal used more and more memory, about 230 MB an hour.
+- **433 MHz sensors**: "Work out this sensor" repeated its whole search for every picture drawn, which made the window slow.
 - **ATSC 3.0 on Windows**: reception stopped after about five minutes.
 - **DJI test signal on Windows**: OnAir crashed after a minute or two of it at a high sample rate.
 - **Narrow band TV**: pictures of 60 lines and more with large plain areas were shown turned over or lost.
@@ -110,6 +117,7 @@ Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor co
 - **MUSTARDTIGERFPV**: PlutoSDR fast streaming, the larger sample buffer, the Windows start crash (#875-#879).
 - **PWxDev**: ATSC 3.0, AC-4 and DVB subtitles on Android, DTMB and CMMB, DRM sound.
 - **viamarit**: RSPdx HDR mode and filter, long wave gain, FM filter and tuning fixes (#932, #935).
+- **venglin**: USRP B200/B210 at high rates, the stepped spectrum sweep (#950, #952).
 - **aeburriel**: transmit-only SoapySDR radios (#910).
 - **Sasasu**: PlutoSDR with libiio 1.x (#934).
 - **konodoki**: LoRa raw transmit options.
