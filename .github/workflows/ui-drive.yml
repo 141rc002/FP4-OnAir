@@ -33,6 +33,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
+      CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the cache can share (tools/ci_pch_sum.py): without them this build took 58 min
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/linux-deps
@@ -49,7 +50,8 @@ jobs:
       - name: Build the app only
         # _GLIBCXX_ASSERTIONS: an index past the end of a list stops the program here instead of reading whatever is there
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=OFF -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS="-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=OFF -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS="-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          python3 tools/ci_pch_sum.py --build-dir build --targets all
           cmake --build build -j 4 --target dect2
           mkdir -p dist && cp build/dect2 dist/ && find build -maxdepth 2 -name '*.so*' -exec cp {} dist/ \; ; ls -la dist
       - uses: actions/cache/save@v6
@@ -102,6 +104,7 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
+      CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the cache can share (tools/ci_pch_sum.py): without them this build took 58 min
     steps:
       - uses: actions/checkout@v7
       - run: tools/release/retry.sh brew install cmake ninja pkg-config ccache hackrf soapysdr libusb ffmpeg glfw
@@ -124,7 +127,8 @@ jobs:
       - name: Build the app only
         run: |
           # configured as the test shards are (tests on): the same compile commands, so their objects fit
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          python3 tools/ci_pch_sum.py --build-dir build --targets all
           cmake --build build -j 4 --target dect2
           ccache -s
       - uses: actions/cache/save@v6
