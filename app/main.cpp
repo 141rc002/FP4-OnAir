@@ -120,7 +120,8 @@ static PaceInfo paceFrame(GLFWwindow* window, App& app, const DevOpts& o, double
     ps.batterySaver = app.powerLowMode != 0;                                // View > Power > Low power mode (one setting for both)
     ps.onBattery = ps.batterySaver && dect2::power::lowPower();             // manual on, or automatic with the battery or serious heat
     ::power::setReceiving(ps.running);   // no App Nap while a receiver runs
-    const double interval = pace::interval(ps);
+    // --drag-selftest counts pictures: 30 a second, not the 4 of a hidden window (its 260 pictures took over a minute, nearly all of it waiting)
+    const double interval = o.dragSelfTest ? 1.0 / 30 : pace::interval(ps);
     if (interval > 0 && frameNext > t) {
 #ifndef __EMSCRIPTEN__   // the browser paces frames itself (requestAnimationFrame); GLFW cannot wait there
         glfwWaitEventsTimeout(frameNext - t);
