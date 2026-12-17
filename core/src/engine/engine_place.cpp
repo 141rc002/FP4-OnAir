@@ -109,6 +109,9 @@ void Engine::drmSearchFile(const cf32* x, size_t n) {
     if (activeStd_.load() != 11 || wideOn_.load()) return;   // DRM with one receiver
     auto stop = [this] { drmSearch_ = false; drmSearchFind_.reset(); };
     if (std::fabs(decodeShiftHz_.load()) > 600) { stop(); return; }   // a frequency was chosen: it stays
+    // The receiver already reads a station at the centre: there is nothing to look for. A strong one leaves images and spurious blocks elsewhere in
+    // the recording that pass the finder's test too, and the box was moved onto them while the station was playing.
+    if (DrmTelemetry d; rxDrm_.telemetry(d, 0) && d.state >= 1) { stop(); return; }
     const double centre = fileCentreHz_.load();
     if (!drmSearchFind_) {
         drmSearchFind_ = std::make_shared<DrmFinder>();
