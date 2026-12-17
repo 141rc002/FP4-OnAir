@@ -1,5 +1,6 @@
 // HF utility FSK / MFSK decoders and test generators, see hfu_fsk.h.
 #include "dect2/hfutil/hfu_fsk.h"
+#include "dect2/dsp/fftutil.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -273,7 +274,7 @@ struct FskRx::Impl {
     explicit Impl(FskKind k) : kind(k) { clear(); }
 
     void clear() {
-        y.clear(); decCnt = 0; decAcc = {0, 0}; ph = 0; consumed = 0;
+        y.clear(); decCnt = 0; decAcc = {0, 0}; ph = 0; consumed = 0; searched = 0;
         haveTones = false; haveMfsk = false; refined = false; pairPhase = -1; mfReady = false; f0 = f1 = 0; baud = 0; tNext = 0; softs.clear(); softBase = 0;
         lockOff = -1; lockPol = 0; lockCycle = 0; lockPhase = 0; lockDepth = 1;
         text.clear(); ita = Ita2(); words = 0; mbits.clear(); mPos = 0;
@@ -287,28 +288,26 @@ struct FskRx::Impl {
     void out(const std::string& s) { if (!s.empty() && textCb) textCb(s); if (!s.empty()) { text += s; st.state = 2; st.good += s.size(); } }
     void ev(const std::string& s) { if (evCb) evCb(s); }
 
-    // FFT size N of a real-valued power spectrum of the last n samples
-    static void fftc(std::vector<cf>& a) {
-        const size_t n = a.size();
-        for (size_t i = 1, j = 0; i < n; i++) { size_t b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) std::swap(a[i], a[j]); }
-        for (size_t len = 2; len <= n; len <<= 1) {
-            const double ang = -2 * kPi / (double)len;
-            const cf wl((float)std::cos(ang), (float)std::sin(ang));
-            for (size_t i = 0; i < n; i += len) { cf w(1, 0); for (size_t k = 0; k < len / 2; k++) { cf u = a[i + k], v = a[i + k + len / 2] * w; a[i + k] = u + v; a[i + k + len / 2] = u - v; w *= wl; } }
-        }
-    }
+    // the power spectrum (Hann window) of the N samples that start startFromEnd before the end: always of kLook samples
+    static constexpr size_t kLook = 8192;
+    Fft fft{(int)kLook};
     std::vector<double> power(size_t startFromEnd, size_t N) {
+        static const std::vector<float> win = [] {
+            std::vector<float> w(kLook);
+            for (size_t i = 0; i < kLook; i++) w[i] = (float)(0.5 - 0.5 * std::cos(2 * kPi * (double)i / (double)kLook));
+            return w;
+        }();
         std::vector<cf> b(N, cf(0, 0));
         const size_t s = y.size() - startFromEnd;
-        for (size_t i = 0; i < N; i++) { const double w = 0.5 - 0.5 * std::cos(2 * kPi * (double)i / (double)N); b[i] = y[s + i] * (float)w; }
-        fftc(b);
+        for (size_t i = 0; i < N; i++) b[i] = y[s + i] * win[i];
+        fft.forward(b.data());
         std::vector<double> p(N / 2);
         for (size_t i = 0; i < N / 2; i++) p[i] = std::norm(b[i]);   // positive audio frequencies only
         return p;
     }
 
     bool findFskTones() {
-        const size_t N = 8192;
+        const size_t N = kLook;
         if (y.size() < N) return false;
         auto p = power(N, N);
         const double bin = kFs / (double)N;
@@ -784,7 +783,7 @@ struct FskRx::Impl {
     double toneSpacing() const { return kind == FskKind::Piccolo6 ? 20.0 : 26.67; }
 
     bool findMfsk() {
-        const size_t N = 8192;
+        const size_t N = kLook;
         if (y.size() < N) return false;
         auto p = power(N, N);
         const double bin = kFs / (double)N, sp = toneSpacing();
@@ -922,8 +921,21 @@ struct FskRx::Impl {
     int idleRun = 0;
     bool isSyncP(int a, int b) const { return (a == 3 && b == 4) || (a == 4 && b == 3); }
 
+    // While there is no signal yet, the search runs again for every 32 ms of new samples (its window is one second), not for every block, however
+    // short; and the samples it has given up on are let go (they used to pile up for as long as nothing was found, 230 MB an hour).
+    static constexpr size_t kSearchHop = 256;
+    size_t searched = 0;             // samples since the start at the last search
+    size_t held() const { return y.size(); }
+
     void pump() {
-        if (kind == FskKind::Piccolo6 || kind == FskKind::Coquelet8) {
+        const bool multi = kind == FskKind::Piccolo6 || kind == FskKind::Coquelet8;
+        if (multi ? !haveMfsk || !mfReady : !haveTones || baud <= 0) {
+            const size_t total = consumed + y.size();
+            if (total < searched + kSearchHop) return;
+            searched = total;
+            trim();
+        }
+        if (multi) {
             if (!haveMfsk) { if (!findMfsk()) return; }
             if (!mfReady) { if (!mfTiming()) return; }
             slotsMfsk();
@@ -972,5 +984,6 @@ void FskRx::push(const cf32* x, size_t n) { p_->push(x, n); }
 void FskRx::setTextSink(std::function<void(const std::string&)> cb) { p_->textCb = std::move(cb); }
 void FskRx::setEventSink(std::function<void(const std::string&)> cb) { p_->evCb = std::move(cb); }
 FskStatus FskRx::status() const { return p_->st; }
+size_t FskRx::heldSamples() const { return p_->held(); }
 
 }  // namespace dect2::hfu
