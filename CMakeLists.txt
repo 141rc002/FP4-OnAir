@@ -1985,9 +1985,10 @@ if(DECT2_BUILD_TESTS)
         list(APPEND QA_HOSTILE_TESTS qa_hostile_${kn})
       endforeach()
       set_tests_properties(${QA_HOSTILE_TESTS} PROPERTIES LABELS "qa;slow" TIMEOUT 3600 PROCESSORS 2)
-      set_tests_properties(qa_sweep_sel qa_switch ${QA_SWEEP_TESTS} PROPERTIES LABELS "qa;slow" TIMEOUT 1800 PROCESSORS 2)   # 5-15 min per shard on a CI runner: full scope only
-      # PROCESSORS 2: two at a time on a 4-core runner. Four side by side made real-time tries miss slots (ft8 tx, ft2 false decode on
-      # noise, a goesgrb abort in run 46003088536; the same modes pass alone, run 46019656537)
+      set_tests_properties(qa_sweep_sel qa_switch ${QA_SWEEP_TESTS} PROPERTIES LABELS "qa;slow" TIMEOUT 1800 PROCESSORS 3)   # 5-15 min per shard on a CI runner: full scope only
+      # PROCESSORS 3: one at a time on a 4-core runner, beside one single-core test. Four side by side made real-time tries miss slots (ft8 tx,
+      # ft2 false decode on noise, a goesgrb abort in run 46003088536; the same modes pass alone, run 46019656537); two side by side still did
+      # (nbiot, ft2, tetra in runs 50012659852 and 50076674241, passing alone in 50050712782)
     endif()
     # the DVB family's cost per receiver stage (not a test: minutes per run; docs/PERFORMANCE-DVB.md)
     add_executable(bench_dvb tests/bench/bench_dvb.cpp)
@@ -4419,6 +4420,13 @@ if(DECT2_BUILD_TESTS)
             protolab_sweep signallab_eval gnss_loops gnss_rates gnss_sweep gnss_rate20 gnss_gap gnss_qzss_sbas gnss_galileo gnss_beidou gnss_glonass gnss_smooth gnss_bench iq_modes sbas_engine)
     if(TEST ${t})
       set_tests_properties(${t} PROPERTIES LABELS slow)
+    endif()
+  endforeach()
+  # Tests that measure their own speed (real-time factor, identify() time) reserve two cores, so a sweep's threads do not take theirs: next to
+  # the mode sweeps they measured 2.6x real time and 330 ms where they pass alone (runs 50012659852 and 50076674241)
+  foreach(t iq_modes specx_idmatrix inmc_slow_rates)
+    if(TEST ${t})
+      set_tests_properties(${t} PROPERTIES PROCESSORS 2)
     endif()
   endforeach()
   # GLONASS in two halves (GNSS_PART, test_gnss_glonass.cpp): all six cases in one test passed 2400 s on a busy runner
