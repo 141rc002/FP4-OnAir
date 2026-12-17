@@ -9,6 +9,7 @@
 #include "dect2/tones/tones_proto.h"
 #include "dect2/general/general_rx.h"
 #include "../hfdig/hfdig_usb.h"
+#include "dect2/dsp/gen_util.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -142,7 +143,7 @@ public:
     }
     double sampleRate() const override { return rate_; }
     void generate(cf32* out, size_t n) override {
-        const double w0 = 2 * kPi * off_ / rate_;
+        const double w0 = 2 * kPi * off_ / rate_, wDev = 2 * kPi * dev_ / rate_, wTone = 2 * kPi * ctcss_ / rate_;
         for (size_t i = 0; i < n; i++) {
             acc_ += step_;
             while (acc_ >= 1.0) { acc_ -= 1.0; if (wide_) nextWide(); else nextAudio(); }
@@ -150,16 +151,17 @@ public:
             const float a = cubic(wide_ ? bU_ : bA_, t);
             if (kind_ == 2) {   // AM
                 const float m = amType_ == 1 ? amLevel_ * a * amDepth_ : amLevel_ * (1.f + amDepth_ * a) * gate_;
-                out[i] = cf32(m * (float)std::cos(cph_), m * (float)std::sin(cph_));
+                out[i] = m * genutil::fastPolar(cph_);   // a table: its error is under -130 dBc
                 cph_ += w0;
             } else if (kind_ == 3 || kind_ == 4) {   // USB / LSB, carrier suppressed (or reduced when ssb.carrierPct is set) at `off`
                 const float I = ssbLevel_ * (cubic(bI_, t) + ssbCar_ * gate_), Q = ssbLevel_ * cubic(bQ_, t);
-                const float cs = (float)std::cos(cph_), sn = (float)std::sin(cph_);
+                const cf32 car = genutil::fastPolar(cph_);
+                const float cs = car.real(), sn = car.imag();
                 out[i] = cf32(I * cs - Q * sn, I * sn + Q * cs);
                 cph_ += w0;
             } else {   // NFM (kind 1) or generic FM
                 double mod = a;
-                if (ctcss_ > 0) { mod += ctcssPct_ * std::sin(cph2_); cph2_ += 2 * kPi * ctcss_ / rate_; if (cph2_ > 2 * kPi) cph2_ -= 2 * kPi; }
+                if (ctcss_ > 0) { mod += ctcssPct_ * std::sin(cph2_); cph2_ += wTone; if (cph2_ > 2 * kPi) cph2_ -= 2 * kPi; }
                 if (dcsOn_) {   // NRZ, least significant bit first, the word repeated without a gap
                     dcsPh_ += dcsInc_;
                     if (dcsPh_ >= 1.0) { dcsPh_ -= 1.0; dcsBit_ = (dcsBit_ + 1) % 23; }
@@ -168,8 +170,8 @@ public:
                     dcsLp2_ += dcsA_ * (dcsLp1_ - dcsLp2_);
                     mod += dcsPct_ * dcsLp2_;
                 }
-                cph_ += w0 + 2 * kPi * (dev_ * mod) / rate_;
-                out[i] = cf32(fmLevel_ * (float)std::cos(cph_) * gate_, fmLevel_ * (float)std::sin(cph_) * gate_);
+                cph_ += w0 + wDev * mod;
+                out[i] = (fmLevel_ * gate_) * genutil::fastPolar(cph_);
             }
             if (cph_ > kPi) cph_ -= 2 * kPi; else if (cph_ < -kPi) cph_ += 2 * kPi;
         }

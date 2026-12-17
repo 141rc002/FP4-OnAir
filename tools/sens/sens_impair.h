@@ -60,7 +60,7 @@ inline double activePower(const Sig& x) {
 
 inline void addNoise(Sig& x, double sigma2, std::mt19937& rng) {
     dect2::genutil::PortableNormal g((float)std::sqrt(sigma2 / 2));
-    for (auto& v : x) v += cf32(g(rng), g(rng));
+    g.add(x.data(), x.size(), rng);
 }
 
 // carrier offset (a tuning error or an off-centre channel)
@@ -68,9 +68,17 @@ inline void shift(Sig& x, double hz, double rate, double phase0) {
     if (hz == 0 && phase0 == 0) return;
     const double w = 2 * M_PI * hz / rate;
     for (size_t o = 0; o < x.size(); o += 4096) {
-        std::complex<double> r = std::polar(1.0, std::remainder(phase0 + w * (double)o, 2 * M_PI)), st = std::polar(1.0, w);
+        const std::complex<double> r0 = std::polar(1.0, std::remainder(phase0 + w * (double)o, 2 * M_PI)), st = std::polar(1.0, w);
         const size_t e = std::min(x.size(), o + 4096);
-        for (size_t i = o; i < e; i++) { x[i] = cf32(std::complex<double>(x[i]) * r); r *= st; }
+        // the products written out: std::complex checks each one for infinities
+        double c = r0.real(), s = r0.imag();
+        const double sc = st.real(), ss = st.imag();
+        for (size_t i = o; i < e; i++) {
+            const double re = x[i].real(), im = x[i].imag();
+            x[i] = cf32((float)(re * c - im * s), (float)(re * s + im * c));
+            const double cn = c * sc - s * ss;
+            s = c * ss + s * sc; c = cn;
+        }
     }
 }
 
