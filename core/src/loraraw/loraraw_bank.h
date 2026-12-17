@@ -90,6 +90,7 @@ struct Bank {
     void run(const cf32* x, size_t n, bool inv, double padSec) {
         std::vector<cf32> tmp;
         for (size_t i = 0; i < n; i += kBlock) {
+            exitstop::point();
             const size_t m = std::min(kBlock, n - i);
             if (inv) { tmp.assign(x + i, x + i + m); for (auto& v : tmp) v = std::conj(v); feed(tmp.data(), m); }
             else feed(x + i, m);

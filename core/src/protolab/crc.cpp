@@ -4,6 +4,7 @@
 // Protocol lab: CRC models, and the search for the CRC of an unknown protocol (catalog, then the difference method of CRC RevEng:
 // for equal-length messages the init and xorout cancel in m1^m2, so the polynomial can be solved from the packets alone).
 #include "dect2/protolab/protolab.h"
+#include "dect2/common/exit_stop.h"
 #include <mutex>
 #include <algorithm>
 #include <cstdio>
@@ -217,6 +218,7 @@ std::vector<CrcHit> searchCrc(const std::vector<std::vector<uint8_t>>& pk, int h
         for (int s = 0; s <= o.maxSlack; s++)
             for (int d : starts)
                 for (int be = 0; be < (w == 8 ? 1 : 2); be++) {
+                    exitstop::point();
                     const Geo g{w, d, s, be == 0};
                     std::vector<uint32_t> val(usable.size());
                     std::vector<size_t> len(usable.size());
@@ -322,6 +324,7 @@ std::vector<CrcHit> searchCrc(const std::vector<std::vector<uint8_t>>& pk, int h
                             for (int ro = 0; ro < 2; ro++) {
                                 const auto& tabv = ri ? t1 : t0;
                                 for (uint32_t i = 0; i < npoly / 2; i++) {
+                                    if (i % 1024 == 0) exitstop::point();
                                     bool ok = true;
                                     for (size_t k = 0; k < diff.size() && ok; k++) ok = rawCrc(tabv[i], w, ri, ro, diff[k].data(), L) == dval[k];
                                     if (!ok) continue;

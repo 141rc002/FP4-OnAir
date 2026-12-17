@@ -98,7 +98,7 @@ void startWork(std::function<void()> job) {
     S.run = 1;
     S.err.clear();
     S.worker = dect2::namedThread("onair-protolab", [job] {
-        try { job(); } catch (const std::exception& e) { DIAG(912131, "A Protocol lab job stopped with an error (%s), so its result is missing.", e.what()); std::lock_guard<std::mutex> lk(S.mu); S.err = e.what(); }
+        try { job(); } catch (const dect2::exitstop::Quitting&) { /* the program is closing */ } catch (const std::exception& e) { DIAG(912131, "A Protocol lab job stopped with an error (%s), so its result is missing.", e.what()); std::lock_guard<std::mutex> lk(S.mu); S.err = e.what(); }
         S.run = 2;
     });
 }

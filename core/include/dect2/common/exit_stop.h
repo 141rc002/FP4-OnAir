@@ -10,12 +10,18 @@
 // a thread waits on it can also hang the exit). quitting() is set first: a download or a wait that looks at it ends at once.
 #pragma once
 #include <atomic>
+#include <exception>
 #include <vector>
 
 namespace dect2 {
 namespace exitstop {
 
 inline std::atomic<bool>& quitting() { static std::atomic<bool> q{false}; return q; }
+
+// A long calculation calls point() in its loops: once the program is closing it ends there by an exception, which the worker that started it
+// catches. The program then closes at once instead of after the calculation (minutes, for a search on a slow computer).
+struct Quitting : std::exception { const char* what() const noexcept override { return "the program is closing"; } };
+inline void point() { if (quitting().load(std::memory_order_relaxed)) throw Quitting(); }
 
 inline std::vector<void (*)()>& stops() { static std::vector<void (*)()> v; return v; }
 
