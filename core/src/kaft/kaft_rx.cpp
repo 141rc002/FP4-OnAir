@@ -4,6 +4,7 @@
 // KAFT receiver: preamble search (lag-251 autocorrelation, then correlation with the width's Zadoff-Chu root), timing / carrier offset / phase from
 // the preamble, header decode, pilot-based equalisation, per-block LDPC decode with the CRC-32. See kaft_rx.h.
 #include "dect2/kaft/kaft_rx.h"
+#include "dect2/dsp/simd.h"
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -106,11 +107,54 @@ FrameReceiver::FrameReceiver(const FrameReceiverConfig& cfg) : cfg_(cfg) {
             const double win = 0.42 + 0.5 * std::cos(kPi * (double)d / H) + 0.08 * std::cos(2.0 * kPi * (double)d / H);
             tap_[w][(size_t)(d + H)] = (float)((double)up / mx * sinc * win);
         }
+        const int Q = 2 * H / up + 1;
+        tapQ_[w] = Q;
+        bank_[w].assign((size_t)up * (size_t)Q, 0.f);
+        for (int r = 0; r < up; r++)
+            for (int q = 0; q < Q && r + (int64_t)up * q <= 2 * H; q++) bank_[w][(size_t)r * (size_t)Q + (size_t)(Q - 1 - q)] = tap_[w][(size_t)(r + up * q)];
     }
 }
 
 namespace {
 int64_t floorDivI(int64_t a, int64_t b) { int64_t q = a / b; if ((a % b != 0) && ((a < 0) != (b < 0))) q--; return q; }
+
+// sum of h[k] * x[k] over n complex samples. In eight partial sums: a compiler must not reorder one running sum, so it did one sample at a time
+DECT2_SIMD_BODY void firBody(const float* h, const float* x, int n, float* out) {
+    float acc[16] = {};
+    int k = 0;
+    for (; k + 8 <= n; k += 8) {
+        float hh[16];
+        for (int l = 0; l < 8; l++) { hh[2 * l] = h[k + l]; hh[2 * l + 1] = h[k + l]; }
+        for (int l = 0; l < 16; l++) acc[l] += hh[l] * x[2 * k + l];
+    }
+    float re = 0, im = 0;
+    for (; k < n; k++) { re += h[k] * x[2 * k]; im += h[k] * x[2 * k + 1]; }
+    for (int l = 0; l < 16; l += 2) { re += acc[l]; im += acc[l + 1]; }
+    out[0] = re; out[1] = im;
+}
+DECT2_AVX2_DISPATCH(void, fir, (const float* h, const float* x, int n, float* out), (h, x, n, out))
+
+// the symmetric filter (h[0] its middle tap, h[1 .. c] one side) around the samples x[0 .. n): one multiplication per pair of taps, eight outputs
+// at a time
+DECT2_SIMD_BODY void symFirBody(const float* h, int c, const float* x, long n, float* out) {
+    constexpr int L = 16;   // eight complex samples
+    long i = 0;
+    for (; i + L / 2 <= n; i += L / 2) {
+        const float* p = x + 2 * i;
+        float acc[L];
+        for (int l = 0; l < L; l++) acc[l] = h[0] * p[l];
+        for (int j = 1; j <= c; j++)
+            for (int l = 0; l < L; l++) acc[l] += h[j] * (p[2 * j + l] + p[l - 2 * j]);
+        for (int l = 0; l < L; l++) out[2 * i + l] = acc[l];
+    }
+    for (; i < n; i++) {
+        const float* p = x + 2 * i;
+        float re = h[0] * p[0], im = h[0] * p[1];
+        for (int j = 1; j <= c; j++) { re += h[j] * (p[2 * j] + p[-2 * j]); im += h[j] * (p[2 * j + 1] + p[1 - 2 * j]); }
+        out[2 * i] = re; out[2 * i + 1] = im;
+    }
+}
+DECT2_AVX2_DISPATCH(void, symFir, (const float* h, int c, const float* x, long n, float* out), (h, c, x, n, out))
 }
 
 void FrameReceiver::extendDec(int w, bool final) {
@@ -125,9 +169,17 @@ void FrameReceiver::extendDec(int w, bool final) {
     const size_t oldN = d.size();
     d.resize(oldN + (size_t)(m1 - m0));
     const float* tap = tap_[w].data();
+    const int Q = tapQ_[w];
     for (int64_t m = m0; m < m1; m++) {
         const int64_t pos = m * down;
         int64_t k0 = floorDivI(pos - H + up - 1, up), k1 = floorDivI(pos + H, up);
+        const int64_t kw = k1 - Q + 1;       // the whole row of taps lies inside the input, as it does away from the two ends
+        if (kw >= (int64_t)base_ && k1 < endAbs) {
+            float y[2];
+            fir(&bank_[w][(size_t)(pos + H - k1 * up) * (size_t)Q], reinterpret_cast<const float*>(&in_[(size_t)(kw - (int64_t)base_)]), Q, y);
+            d[oldN + (size_t)(m - m0)] = cf(y[0], y[1]);
+            continue;
+        }
         k0 = std::max<int64_t>(k0, (int64_t)base_);
         k1 = std::min<int64_t>(k1, endAbs - 1);
         float re = 0, im = 0;
@@ -154,19 +206,11 @@ void FrameReceiver::extendMf(int w, bool final) {
     const float* x = reinterpret_cast<const float*>(d.data());
     for (long n = n0; n < n1; n++) {
         float re, im;
-        if (n >= c && n + c < N) {   // the filter is symmetric: one multiplication per pair of taps
-            re = h[(size_t)c] * x[2 * n];
-            im = h[(size_t)c] * x[2 * n + 1];
-            const float* hp = h.data() + c;
-            const float* xp = x + 2 * n;
-            const float* xm = x + 2 * n;
-            float r2 = 0.f, i2 = 0.f;
-            for (long j = 1; j <= c; j++) {
-                r2 += hp[j] * (xp[2 * j] + xm[-2 * j]);
-                i2 += hp[j] * (xp[2 * j + 1] + xm[-2 * j + 1]);
-            }
-            re += r2;
-            im += i2;
+        if (n >= c && n + c < N) {   // all that have the whole filter inside, at once
+            const long m = std::min(n1, N - c) - n;
+            symFir(h.data() + c, (int)c, x + 2 * n, m, reinterpret_cast<float*>(mf.data() + n));
+            n += m - 1;
+            continue;
         } else {
             re = 0.f; im = 0.f;
             const long k0 = std::max<long>(0, c - n), k1 = std::min<long>(T - 1, N - 1 - n + c);
