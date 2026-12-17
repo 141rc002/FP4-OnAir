@@ -36,6 +36,7 @@ public:
         std::this_thread::sleep_for(std::chrono::milliseconds(kRetuneMs));   // UHD's set_rx_freq on a B210
         retuneMs_ += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count();
         centre_ = s.centerHz;
+        afterRetune_ = true;
         retunes_++;
         return true;
     }
@@ -43,8 +44,9 @@ public:
     bool realtimeHardware() const override { return true; }
     ~SweptRadio() override { stop(); }
     int retunes() const { return retunes_; }
-    // what a retune really took: a sleep of 25 ms lasts 25 to 150 ms on a busy shared CI Mac, and that is the radio's time, not the engine's
-    double retuneMs() const { return retunes_ ? retuneMs_.load() / retunes_ : (double)kRetuneMs; }private:
+    // what a retune really took, with the radio's late first block after it: a sleep of 25 ms lasts 25 to 150 ms on a busy shared CI Mac, and
+    // its sample thread oversleeps by up to 30 ms. That is the radio's time, not the engine's
+    double retuneMs() const { return retunes_ ? (retuneMs_.load() + lateMs_.load()) / retunes_ : (double)kRetuneMs; }private:
     void loop(IqRing& ring) {
         const size_t n = 50000;   // 5 ms a block
         std::vector<cf32> b(n);
@@ -64,6 +66,8 @@ public:
             }
             ph = std::fmod(ph, 2 * M_PI);
             ring.write(b.data(), n);
+            // the radio's own delay: how far behind its schedule the first block after a retune came (its thread overslept)
+            if (afterRetune_.exchange(false)) lateMs_ += std::max(0.0, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - next).count());
             next += std::chrono::microseconds((int64_t)(1e6 * n / kRate));
             std::this_thread::sleep_until(next);
         }
@@ -71,7 +75,8 @@ public:
     std::atomic<double> centre_{0};
     std::atomic<bool> run_{false};
     std::atomic<int> retunes_{0};
-    std::atomic<double> retuneMs_{0};
+    std::atomic<double> retuneMs_{0}, lateMs_{0};
+    std::atomic<bool> afterRetune_{false};
     std::thread th_;
 };
 SweptRadio* gRadio = nullptr;
@@ -106,7 +111,7 @@ int main() {
     CHECK(s.blocksOk >= 3 && !s.native && s.steps >= 10, "stepped sweeps: %llu, %d steps", (unsigned long long)s.blocksOk, s.steps);
     // a step costs the retune and a few ms of signal, not a wait for the engine's next telemetry tick (33 ms): the engine's part stays within 25 ms
     const double retune = std::max<double>(kRetuneMs, gRadio ? gRadio->retuneMs() : kRetuneMs);
-    printf("  a retune took %.1f ms on this machine\n", retune);
+    printf("  a retune and the radio's first block after it took %.1f ms on this machine\n", retune);
     CHECK(s.sweepMs < s.steps * (retune + 25.0), "a sweep of %d steps took %.0f ms (the radio's retunes %.1f ms each)", s.steps, s.sweepMs, retune);
     // the carrier where it is: a step's samples come from that step's frequency, not from a step before it
     CHECK(std::fabs(s.peakHz - kToneHz) < 0.2e6, "the peak at %.3f MHz (the carrier is at %.3f MHz)", s.peakHz / 1e6, kToneHz / 1e6);
