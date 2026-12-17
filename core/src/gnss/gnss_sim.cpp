@@ -5,6 +5,7 @@
 #include "dect2/gnss/gnss_sim.h"
 #include "dect2/sbas/sbas_msg.h"
 #include "dect2/dsp/gen_util.h"
+#include "dect2/dsp/simd.h"
 #include "dect2/gnss/gnss_bds.h"
 #include "dect2/gnss/gnss_codes.h"
 #include "dect2/gnss/gnss_glo.h"
@@ -1259,6 +1260,23 @@ double GnssSim::svTransmitTime(size_t i, double tRx) const {
 }
 void GnssSim::subframeBits(size_t i, uint32_t s, uint8_t* bits) const { p_->buildSubframe(i, (int64_t)s, bits); }
 
+namespace {
+// out[j] += code[j] * carrier(j), n <= 256: the carrier starts at (cr, ci), turns by (lr, li)[0 .. 7] over the first eight samples and by
+// (r8, i8) every eight
+DECT2_SIMD_BODY void addCarrierBody(const float* code, size_t n, float cr, float ci, const float* lr, const float* li, float r8, float i8, float* out) {
+    float zr[264], zi[264];
+    for (int l = 0; l < 8; l++) { zr[l] = cr * lr[l] - ci * li[l]; zi[l] = cr * li[l] + ci * lr[l]; }
+    for (size_t j = 8; j < n; j += 8)
+        for (size_t l = 0; l < 8; l++) {
+            zr[j + l] = zr[j + l - 8] * r8 - zi[j + l - 8] * i8;
+            zi[j + l] = zr[j + l - 8] * i8 + zi[j + l - 8] * r8;
+        }
+    for (size_t j = 0; j < n; j++) { out[2 * j] += code[j] * zr[j]; out[2 * j + 1] += code[j] * zi[j]; }
+}
+DECT2_AVX2_DISPATCH(void, addCarrier, (const float* code, size_t n, float cr, float ci, const float* lr, const float* li, float r8, float i8, float* out),
+                    (code, n, cr, ci, lr, li, r8, i8, out))
+} // namespace
+
 void GnssSim::generate(cf32* out, size_t count) {
     Impl& p = *p_;
     const int64_t segLen = std::max<int64_t>(16, (int64_t)std::llround(p.lsegS * p.fs));
@@ -1296,7 +1314,7 @@ void GnssSim::generate(cf32* out, size_t count) {
             const float r8 = (float)std::cos(w * 8), i8 = (float)std::sin(w * 8);
             for (size_t k0 = 0; k0 < m; k0 += B) {
                 const size_t len = std::min(B, m - k0);
-                float code[B], zr[B + 8], zi[B + 8];
+                float code[B];
                 size_t k = 0;
                 while (k < len) {
                     const double pe = pe0 + (double)(k0 + k) * dpf, fl = std::floor(pe), frac = pe - fl;
@@ -1319,14 +1337,7 @@ void GnssSim::generate(cf32* out, size_t count) {
                 }
                 const double cy = c.cyc + (double)k0 * c.dcyc, ph0 = 2 * kPiS * (cy - std::floor(cy));
                 const float cr = (float)std::cos(ph0), ci = (float)std::sin(ph0);
-                for (int l = 0; l < 8; l++) { zr[l] = cr * lr[l] - ci * li[l]; zi[l] = cr * li[l] + ci * lr[l]; }
-                for (size_t j = 8; j < len; j += 8)
-                    for (size_t l = 0; l < 8; l++) {
-                        zr[j + l] = zr[j + l - 8] * r8 - zi[j + l - 8] * i8;
-                        zi[j + l] = zr[j + l - 8] * i8 + zi[j + l - 8] * r8;
-                    }
-                float* of = reinterpret_cast<float*>(o + k0);
-                for (size_t j = 0; j < len; j++) { of[2 * j] += code[j] * zr[j]; of[2 * j + 1] += code[j] * zi[j]; }
+                addCarrier(code, len, cr, ci, lr, li, r8, i8, reinterpret_cast<float*>(o + k0));
             }
             c.p += (double)m * c.dp;
             c.cyc += (double)m * c.dcyc;

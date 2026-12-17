@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include "dect2/common/stable_random.h"
+#include "dect2/dsp/simd.h"
 #include <complex>
 #include <cstdint>
 #include <random>
@@ -52,7 +53,7 @@ struct SincTaps {
             sk[j] = 0.5 * std::sin(M_PI * k / H);
         }
     }
-    void at(double f, double* h) const {
+    DECT2_SIMD_MEMBER_BODY void at(double f, double* h) const {
         const double sf = std::sin(M_PI * (f < 0.5 ? f : 1.0 - f));   // sin(pi f), exact near f = 1 too
         const double cw = std::cos(M_PI * f / H), sw = std::sin(M_PI * f / H);
         for (int j = 0; j < T; j++) h[j] = sgn[j] * sf / (kd[j] - f) * (0.5 + ck[j] * cw + sk[j] * sw);
@@ -61,19 +62,15 @@ struct SincTaps {
     }
 };
 
-// A sample clock that is ppm too fast (positive) or too slow: the receiver gets (1 + ppm/1e6) times as many samples per second
-// of signal. Windowed-sinc interpolation, 32 taps, good to well below the noise of any test.
-inline std::vector<cf32> clock(const std::vector<cf32>& x, double ppm) {
-    const double step = 1.0 / (1.0 + ppm * 1e-6);   // input samples per output sample
+// The interpolation of clock(): output n is input position H + n * step (added up), as long as the taps lie inside; returns the number of outputs
+DECT2_SIMD_BODY size_t clockRunBody(const SincTaps& taps, const float* x, size_t n, double step, float* out) {
     constexpr int H = SincTaps::H, T = SincTaps::T;
-    static const SincTaps taps;
-    std::vector<cf32> y;
-    y.reserve((size_t)(x.size() / step) + 1);
-    for (double t = H; t < (double)x.size() - H - 1; t += step) {
-        const int64_t i = (int64_t)std::floor(t);
+    size_t m = 0;
+    for (double t = H; t < (double)n - H - 1; t += step) {
+        const int64_t i = (int64_t)t;   // (t > 0)
         double h[T];
         taps.at(t - (double)i, h);
-        const float* v = reinterpret_cast<const float*>(&x[(size_t)(i - H + 1)]);
+        const float* v = x + 2 * (i - H + 1);
         double a[4] = {};
         for (int j = 0; j < T; j += 2) {
             a[0] += h[j] * (double)v[2 * j];
@@ -81,8 +78,28 @@ inline std::vector<cf32> clock(const std::vector<cf32>& x, double ppm) {
             a[2] += h[j + 1] * (double)v[2 * j + 2];
             a[3] += h[j + 1] * (double)v[2 * j + 3];
         }
-        y.push_back(cf32((float)(a[0] + a[2]), (float)(a[1] + a[3])));
+        out[2 * m] = (float)(a[0] + a[2]); out[2 * m + 1] = (float)(a[1] + a[3]);
+        m++;
     }
+    return m;
+}
+#if defined(DECT2_X86_DISPATCH)
+DECT2_AVX2_TARGET inline size_t clockRunAvx2(const SincTaps& taps, const float* x, size_t n, double step, float* out) { return clockRunBody(taps, x, n, step, out); }
+#endif
+
+// A sample clock that is ppm too fast (positive) or too slow: the receiver gets (1 + ppm/1e6) times as many samples per second
+// of signal. Windowed-sinc interpolation, 32 taps, good to well below the noise of any test.
+inline std::vector<cf32> clock(const std::vector<cf32>& x, double ppm) {
+    const double step = 1.0 / (1.0 + ppm * 1e-6);   // input samples per output sample
+    static const SincTaps taps;
+    std::vector<cf32> y((size_t)((double)x.size() / step) + 2);
+    const float* in = reinterpret_cast<const float*>(x.data());
+    float* out = reinterpret_cast<float*>(y.data());
+#if defined(DECT2_X86_DISPATCH)
+    y.resize(dect2::cpuHasAvx2() ? clockRunAvx2(taps, in, x.size(), step, out) : clockRunBody(taps, in, x.size(), step, out));
+#else
+    y.resize(clockRunBody(taps, in, x.size(), step, out));
+#endif
     return y;
 }
 
