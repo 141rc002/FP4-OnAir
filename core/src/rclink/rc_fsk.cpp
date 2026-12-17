@@ -202,19 +202,19 @@ SyncHit findSync(const std::vector<float>& d, double sps, const std::vector<uint
     std::vector<double> run(d.size() + 1, 0.0);
     for (size_t i = 0; i < d.size(); i++) run[i + 1] = run[i] + d[i];
     const int w = std::max(1, (int)std::lround(sps));
-    const auto sym = [&](double pos) {                             // mean over one symbol
-        const int64_t a = (int64_t)std::lround(pos);
-        if (a < 0 || (size_t)(a + w) > d.size()) return 0.0;
-        return (run[(size_t)(a + w)] - run[(size_t)a]) / w;
-    };
     const int stepPts = std::max(1, (int)(sps / 8));
     const int64_t last = (int64_t)d.size() - (int64_t)((L + 2) * sps) - w;
+    // where each symbol of the pattern starts after the trial position (a whole number of samples): the same for every position, and the last
+    // position leaves room for all of them
+    std::vector<size_t> at(L);
+    for (size_t i = 0; i < L; i++) at[i] = (size_t)std::lround((double)i * sps);
     double bestScore = -1;
     std::vector<double> vals(L);
     for (int64_t p = 0; p <= last; p += stepPts) {
         double one = 0, zero = 0; int n1 = 0, n0 = 0;
         for (size_t i = 0; i < L; i++) {
-            vals[i] = sym((double)p + i * sps);
+            const double* r = &run[(size_t)p + at[i]];
+            vals[i] = (r[w] - r[0]) / w;                           // mean over one symbol
             if (pat[i]) { one += vals[i]; n1++; } else { zero += vals[i]; n0++; }
         }
         if (!n1 || !n0) continue;

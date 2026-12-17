@@ -244,6 +244,7 @@ struct Resampler {   // streaming 4-point Lagrange: output n is input position n
     std::vector<cf32> in;
     void push(const cf32* x, size_t n, std::vector<cf32>& out) {
         in.insert(in.end(), x, x + n);
+        out.reserve(out.size() + (size_t)((double)in.size() / step) + 4);
         while (pos + 2 < (double)in.size()) {
             const size_t i0 = (size_t)pos;
             const float f = (float)(pos - i0);
@@ -265,15 +266,20 @@ struct Writer {
     void put(const std::vector<cf32>& v) {
         if (!f) return;   // a condition that is not written (--cpu: clean and noise only)
         buf.resize(v.size() * 2);
-        for (size_t i = 0; i < v.size(); i++) {
-            float re = v[i].real() * gain * 32767.f, im = v[i].imag() * gain * 32767.f;
-            if (std::fabs(re) > 32767.f || std::fabs(im) > 32767.f) clipped++;
-            // round half away from zero as lround, without its call per sample (11 % of the sweep's CPU with put(), perf run 46012167051):
-            // a float plus 0.5 is exact in double, so the truncation gives lround's integer for every value in range
-            const double cr = std::min(32767.f, std::max(-32767.f, re)), ci = std::min(32767.f, std::max(-32767.f, im));
-            buf[2 * i] = (int16_t)(cr >= 0 ? cr + 0.5 : cr - 0.5);
-            buf[2 * i + 1] = (int16_t)(ci >= 0 ? ci + 0.5 : ci - 0.5);
+        // round half away from zero as lround, in a loop the compiler vectorises (8 to 12 % of the sweep's CPU one by one, perf run 49873354121): what
+        // the truncation leaves of a float in this range is exact
+        const float* s = reinterpret_cast<const float*>(v.data());
+        int16_t* o = buf.data();
+        int over = 0;
+        for (size_t i = 0; i < 2 * v.size(); i++) {
+            const float x = s[i] * gain * 32767.f;
+            over |= std::fabs(x) > 32767.f;
+            const float c = x > 32767.f ? 32767.f : x < -32767.f ? -32767.f : x;
+            const int t = (int)c;
+            const float r = c - (float)t;
+            o[i] = (int16_t)(t + (r >= 0.5f) - (r <= -0.5f));
         }
+        if (over) for (size_t i = 0; i < v.size(); i++) clipped += std::fabs(v[i].real() * gain * 32767.f) > 32767.f || std::fabs(v[i].imag() * gain * 32767.f) > 32767.f;
         fwrite(buf.data(), 2, buf.size(), f);
         n += v.size();
     }
