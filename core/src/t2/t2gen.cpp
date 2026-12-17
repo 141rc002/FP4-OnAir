@@ -359,12 +359,13 @@ void T2Generator::nextFrame(std::vector<cf32>& out) {
     cf32* o2 = tx2_.data() + (miso ? kP1Len : 0);
     std::vector<float> re2, im2;
     const int dxP = pm_->dx();
+    const int kMid = (k_ - 1) / 2;   // the carrier at frequency 0
+    std::vector<cf32> logical, carrierData;
     for (int s = 0; s < symbols_; s++) {
         pm_->symbolTypes(s, symbols_, types);
         int p2idx = 0, dIdx = 0;
         // data symbol: the cells in logical order, spread over the data carriers by the frequency interleaver
-        std::vector<cf32> logical, carrierCell;
-        std::vector<int> Hd;
+        const int* Hd = nullptr;
         if (s >= nP2_) {
             int cD = 0;
             for (int k = 0; k < k_; k++) cD += types[k] == kCellData;
@@ -373,16 +374,15 @@ void T2Generator::nextFrame(std::vector<cf32>& out) {
                 if (plpUsed < plp.size()) logical[j] = plp[plpUsed++];
                 else { uint32_t r = I.rng(); logical[j] = cf32((r & 1) ? a : -a, (r & 2) ? a : -a); }
             }
-            freqInterleaverSeq(p_.s2field1, cD, (s & 1) != 0, Hd);
+            Hd = freqInterleaverSeqRef(p_.s2field1, cD, (s & 1) != 0).data();
         }
         std::fill(I.re.begin(), I.re.end(), 0.f);
         std::fill(I.im.begin(), I.im.end(), 0.f);
         if (miso) { re2.assign(I.re.size(), 0.f); im2.assign(I.im.size(), 0.f); }
         // the data cells in carrier order, for the Alamouti pairs of group 2 (9.1)
-        std::vector<cf32> carrierData;
+        carrierData.clear();
         for (int k = 0; k < k_; k++) {
-            int f = k - (k_ - 1) / 2;
-            size_t bin = (size_t)((f + n_) % n_);
+            const size_t bin = (size_t)(k < kMid ? k - kMid + n_ : k - kMid);
             switch (types[k]) {
             case kCellData: {
                 const cf32 v = s < nP2_ ? p2sym[s][p2idx++] : logical[Hd[dIdx++]];
