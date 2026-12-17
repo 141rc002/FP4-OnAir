@@ -43,7 +43,6 @@ Measured on the same Linux computer, 5.2 and then 5.3. 100 % is one processor co
 - On Linux, the memory of a mode goes back to the system when it stops.
 - The sample buffer fits the radio's rate: 8 to 32 MB up to 2.8 Msps, where it was always 128 MB.
 - An unchanged picture is not drawn again, and nothing is painted under the waterfall.
-- On Intel and AMD processors, the transform behind the spectrum and many decoders is 1.3 to 2.9 times as fast.
 
 ## Android
 
