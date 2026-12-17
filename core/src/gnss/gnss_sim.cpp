@@ -184,6 +184,8 @@ struct GnssSim::Impl {
         double pEnd = 0, cEnd = 0;                // values at the end of the segment
         int64_t lastIdx = INT64_MIN;
         float cur = 0, prev = 0;
+        int64_t perFrom = 0, perTo = 0;           // the code period (elements) that perData, the data's sign, belongs to
+        float perData = 1;
     };
     std::vector<Chan> ch;
     int64_t segLeft = 0;
@@ -454,7 +456,23 @@ struct GnssSim::Impl {
     }
 
     // the value (+-1) of code element `idx` (chips, Galileo half chips, counted from the start of the week) with the data on it
+    // Within one period of the code the data does not change: it is looked up once a period, and an element is then one table value (it was up to
+    // eight divisions for every chip, half the time of the GNSS tests)
+    static int64_t periodOf(const Chan& c) { return c.sys == GnssGlonass ? 511 : c.sys == GnssBeidou ? 2046 : c.sys == GnssGalileo ? 2 * (int64_t)kGalE1Len : 1023; }
+    static float codeSign(const Chan& c, int64_t i) {
+        if (c.sys == GnssGalileo) return ((i & 1) != (c.code[(size_t)(i / 2)] ? 1 : 0)) ? -1.f : 1.f;
+        return c.code[(size_t)i] ? -1.f : 1.f;
+    }
     float element(Chan& c, int64_t idx) {
+        if (idx < c.perFrom || idx >= c.perTo) {
+            const int64_t n = periodOf(c);
+            c.perFrom = idx - idx % n;
+            c.perTo = c.perFrom + n;
+            c.perData = elementAt(c, c.perFrom) * codeSign(c, 0);
+        }
+        return c.perData * codeSign(c, idx - c.perFrom);
+    }
+    float elementAt(Chan& c, int64_t idx) {
         if (c.sys == GnssGlonass) {
             // 0.511 Mcps, counted in milliseconds from the start of the GPS week; the GLONASS day began kGloShift seconds earlier
             const int64_t msW = idx / 511;
@@ -1303,6 +1321,7 @@ void GnssSim::generate(cf32* out, size_t count) {
         for (size_t k = 0; k < m; k++) o[k] = cf32(0.f, 0.f);
         for (auto& c : p.ch) {
             const double dpf = c.dp;
+            const double perSample = dpf > 0 ? 1.0 / dpf : 0;   // samples in a chip
             const double pe0 = c.p + 0.5 * c.dp;          // end of the interval of the first sample
             // In blocks of 256: the carrier from its exact phase at the block's start, eight samples at a time, and the code one chip at a
             // time (the value only changes in the sample that straddles a chip edge). One sample after the other, this loop was most of the
@@ -1317,8 +1336,9 @@ void GnssSim::generate(cf32* out, size_t count) {
                 float code[B];
                 size_t k = 0;
                 while (k < len) {
-                    const double pe = pe0 + (double)(k0 + k) * dpf, fl = std::floor(pe), frac = pe - fl;
-                    const int64_t idx = c.base + (int64_t)fl;
+                    const double pe = pe0 + (double)(k0 + k) * dpf;
+                    const int64_t ife = ifloor(pe), idx = c.base + ife;
+                    const double fl = (double)ife, frac = pe - fl;
                     if (idx != c.lastIdx) {
                         // the element before this one, for the sample interval that straddles the boundary
                         c.prev = idx == c.lastIdx + 1 ? c.cur : p.element(c, idx - 1);
@@ -1326,9 +1346,9 @@ void GnssSim::generate(cf32* out, size_t count) {
                         c.lastIdx = idx;
                     }
                     // the sample integrates the chip stream over its own interval
-                    if (frac < dpf) { code[k++] = c.amp * (float)((c.cur * frac + c.prev * (dpf - frac)) / dpf); continue; }
+                    if (frac < dpf) { code[k++] = c.amp * (float)((c.cur * frac + c.prev * (dpf - frac)) * perSample); continue; }
                     // whole samples inside the chip: up to the last one that ends before the next edge
-                    size_t run = dpf > 0 ? (size_t)std::max(1.0, std::ceil((1.0 - frac) / dpf)) : 1;
+                    size_t run = dpf > 0 ? (size_t)((1.0 - frac) * perSample) + 1 : 1;
                     while (run > 1 && pe0 + (double)(k0 + k + run - 1) * dpf >= fl + 1.0) run--;
                     run = std::min(run, len - k);
                     const float a = c.amp * c.cur;

@@ -116,9 +116,10 @@ DECT2_AVX2_DISPATCH(void, mixBlock, (const float* x, const float* w, float cr, f
 
 // taps are stored twice (for the real and imaginary parts), so the sum over interleaved samples is one plain dot product in eight lanes
 DECT2_SIMD_BODY void dotIqBody(const float* h, const float* s, int n, float* out) {
-    float acc[8] = {};
-    for (int k = 0; k < n; k += 8)
-        for (int l = 0; l < 8; l++) acc[l] += h[k + l] * s[k + l];
+    Vec8f sum = {}, a, b;
+    for (int k = 0; k < n; k += 8) { DECT2_VEC_LOAD(a, h + k); DECT2_VEC_LOAD(b, s + k); sum += a * b; }
+    float acc[8];
+    DECT2_VEC_STORE(acc, sum);
     out[0] = acc[0] + acc[2] + acc[4] + acc[6];
     out[1] = acc[1] + acc[3] + acc[5] + acc[7];
 }

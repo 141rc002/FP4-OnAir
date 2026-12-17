@@ -141,11 +141,16 @@ DECT2_SIMD_BODY void symFirBody(const float* h, int c, const float* x, long n, f
     long i = 0;
     for (; i + L / 2 <= n; i += L / 2) {
         const float* p = x + 2 * i;
-        float acc[L];
-        for (int l = 0; l < L; l++) acc[l] = h[0] * p[l];
-        for (int j = 1; j <= c; j++)
-            for (int l = 0; l < L; l++) acc[l] += h[j] * (p[2 * j + l] + p[l - 2 * j]);
-        for (int l = 0; l < L; l++) out[2 * i + l] = acc[l];
+        Vec8f s0, s1, a, b;
+        DECT2_VEC_LOAD(s0, p); DECT2_VEC_LOAD(s1, p + 8);
+        s0 *= h[0]; s1 *= h[0];
+        for (int j = 1; j <= c; j++) {
+            DECT2_VEC_LOAD(a, p + 2 * j); DECT2_VEC_LOAD(b, p - 2 * j);
+            s0 += h[j] * (a + b);
+            DECT2_VEC_LOAD(a, p + 2 * j + 8); DECT2_VEC_LOAD(b, p - 2 * j + 8);
+            s1 += h[j] * (a + b);
+        }
+        DECT2_VEC_STORE(out + 2 * i, s0); DECT2_VEC_STORE(out + 2 * i + 8, s1);
     }
     for (; i < n; i++) {
         const float* p = x + 2 * i;
