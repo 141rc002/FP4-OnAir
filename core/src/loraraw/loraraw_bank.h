@@ -5,6 +5,7 @@
 // per bandwidth with a demodulator for every parameter set on it.
 #pragma once
 #include "dect2/loraraw/loraraw_lab.h"
+#include "dect2/common/exit_stop.h"
 #include <algorithm>
 #include <memory>
 
