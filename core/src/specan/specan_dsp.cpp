@@ -83,6 +83,9 @@ std::vector<double> saStepOrder(const std::vector<double>& lin, double reach) {
         for (size_t k = i; k <= e; k++) if (k != a) out.push_back(lin[k]);
         i = e + 1;
     }
+    return out;
+}
+
 std::vector<double> saStepPlan(double lo, double hi, double step, double tlo, double thi, double* coverLo, double* coverHi) {
     if (tlo > 0 && thi > 0 && thi < tlo) tlo = thi = 0;   // not a range
     const auto inRange = [&](double c) { if (tlo > 0) c = std::max(c, tlo); if (thi > 0) c = std::min(c, thi); return c; };
