@@ -85,9 +85,7 @@ bool Engine::start(const DeviceInfo& dev, const TuneSettings& tune, const FileOp
     ring_.setCapacity(ringCapacityFor(hwTune(tune).sampleRate));   // by the radio's own rate (offset tuning runs it faster than the mode)
     ring_.clear();
     ring_.resetDropped();
-    TuneSettings hw = hwTune(tune);
-    hw.stepSweep = stdMode_.load() == 44 && dev.isRadio() && !specanSweep_;   // the radio sets itself up for many far retunes
-    if (!src_->start(hw, ring_, err)) {
+    if (!src_->start(hwTune(tune), ring_, err)) {
         log("source start failed: " + err + " (" + dev.name + ")");   // the radio the user selected, so a failure names it
         DIAG_ERROR(283584, "The radio %s did not start (%s), so the receiver stays stopped.", dev.name.c_str(), err.c_str());
         { std::lock_guard<std::mutex> lk(noteMu_); startErr_ = err.empty() ? "the radio did not start" : err; }

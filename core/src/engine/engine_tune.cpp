@@ -59,6 +59,8 @@ TuneSettings Engine::radioTune(const TuneSettings& t) const {
 // Not for a file or the synthetic signal (they have no radio), nor the HackRF sweep (its range is the radio's own).
 TuneSettings Engine::hwTune(const TuneSettings& t) const {
     TuneSettings r = radioTune(t);
+    // the stepped analyser (not the HackRF's own sweep): on every tune, since the driver keeps the last one to open the radio again with
+    r.stepSweep = stdMode_.load() == 44 && !specanSweep_ && src_ && src_->realtimeHardware();
     const Converter c = converterFromRadio(t.radio);
     const bool live = c.active && !specanSweep_ && src_ && src_->realtimeHardware();
     convSwap_.store(live && c.inverts());
