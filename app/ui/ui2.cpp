@@ -23,15 +23,10 @@ static void receiverBody(App& a, float availH) {
     if (a.splitRight > 0) colW = std::floor(clampPx(a.splitRight * gUi, 300 * gUi, W - gap - 420 * gUi));
     if (inputmap::pressed(inputmap::Action::UnifiedColumn)) uniSpecFold(a, !uniSpecFolded(a));   // F6 by default
     const float foldBtn = std::floor(kit::px(kit::tokens().controlH + 2));
-    if (uniSpecFolded(a)) {   // a narrow strip with the button that brings the spectrum back; the decoder has the rest
-        const float stripW = std::floor(foldBtn + 4 * gUi);
-        colW = W - stripW - gap;
-        ImGui::BeginChild("##main2fold", ImVec2(stripW, availH));
-        tgRect(a, TgMain);
-        ImGui::SetCursorPosX(std::floor(2 * gUi));
-        if (kit::iconButton("##specShow", Ic::Right, tr("Show the spectrum and waterfall (F6)"), false)) uniSpecFold(a, false);
-        ImGui::EndChild();
-        ImGui::SameLine(0, gap);
+    const bool folded = uniSpecFolded(a);
+    if (folded) {   // the decoder takes the whole width; the button that brings the spectrum back is in its title bar (dataPanel)
+        colW = W;
+        a.tgMin[TgMain] = a.tgMax[TgMain] = ImVec2(0, 0);
     } else {
         // no background of its own: the line above and the two plots cover it
         ImGui::BeginChild("##main2", ImVec2(W - colW - gap, availH), 0, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -54,7 +49,7 @@ static void receiverBody(App& a, float availH) {
     }
     ImGui::BeginGroup();
     const float top = ImGui::GetCursorPosY();
-    dataPanel(a);
+    dataPanel(a, folded);
     const float colH = availH - (ImGui::GetCursorPosY() - top);
     ImGuiStorage* stg = ImGui::GetStateStorage();
     const ImGuiID kEmpty = ImGui::GetID(("##rcvListEmpty" + std::to_string(a.family)).c_str());

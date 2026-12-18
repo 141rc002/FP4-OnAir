@@ -199,13 +199,17 @@ void sidebar(App& a) {
 }
 
 // the panel at the top of the right column: the mode's name and the lines its receiver has to say
-void dataPanel(App& a) {
+void dataPanel(App& a, bool specShow) {
     const ModeDef* cur = &kModes[0];
     for (int i = 0; i < kNumModes; i++) if (modeSelected(a, kModes[i])) cur = &kModes[i];
     std::string l1, l2;
     summaryText(a, l1, l2);
     static bool open = true;
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+    if (specShow) {   // inside the mode's window, not a strip of its own beside it
+        if (kit::iconButton("##specShow", Ic::Right, tr("Show the spectrum and waterfall (F6)"), false)) uniSpecFold(a, false);
+        ImGui::SameLine(0, 0);
+    }
     kit::panelHeader(l1.empty() ? cur->name : l1.c_str(), &open, l2.c_str());
     ImGui::PopStyleVar();
     if (!open) return;

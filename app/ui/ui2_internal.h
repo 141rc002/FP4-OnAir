@@ -53,7 +53,8 @@ void chip(const char* label, bool sel, bool& clicked);
 float statusStripBlockHeight();
 void summaryText(App& a, std::string& l1, std::string& l2);   // what is being received in two lines: the station, the state with its numbers
 void sidebar(App& a);
-void dataPanel(App& a);              // the mode's name and status lines, at the top of the right column
+void dataPanel(App& a, bool specShow = false);   // the mode's name and status lines, at the top of the right column; specShow: the button that
+                                                 // brings the folded spectrum back, at the start of the title bar
 void sideDisplayBody(App& a);        // the bodies of sidebar()'s sections, also in the General screen's sidebar (general_screen.cpp)
 bool sideDecoderShown(const App& a);
 void sideLogBody(App& a);
