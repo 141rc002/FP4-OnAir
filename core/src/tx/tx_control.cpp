@@ -299,10 +299,10 @@ double usrpSharedTxRate(double askedHz, double rxRunHz, bool coupledClock) {
     return coupledClock && rxRunHz > 0 ? rxRunHz : askedHz;
 }
 
-double usrpB2xxMasterClock(double rateHz) {
-    if (!(rateHz > 0) || rateHz > 15.36e6) return 0;
+double usrpB2xxMasterClock(double rateHz, double maxClockHz) {
+    if (!(rateHz > 0) || rateHz * 2 > maxClockHz + 1) return 0;
     double mcr = rateHz;
-    while (mcr * 2 <= 30.72e6 + 1) mcr *= 2;
+    while (mcr * 2 <= maxClockHz + 1) mcr *= 2;
     return mcr;
 }
 
