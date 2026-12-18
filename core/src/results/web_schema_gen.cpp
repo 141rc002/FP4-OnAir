@@ -18,6 +18,7 @@
 #include "dect2/argos/argos_tel.h"
 #include "dect2/astro/astro_tel.h"
 #include "dect2/atis/atis_tel.h"
+#include "dect2/atsc/atsc_tel.h"
 #include "dect2/atv/atv_tel.h"
 #include "dect2/auracast/auracast.h"
 #include "dect2/auracast/auracast_tel.h"
@@ -31,6 +32,7 @@
 #include "dect2/cdma/cdma_rx.h"
 #include "dect2/cdr/cdr_tel.h"
 #include "dect2/cell/cell_tel.h"
+#include "dect2/channels/tvchan.h"
 #include "dect2/chanvoice/chv_subtone.h"
 #include "dect2/chanvoice/chv_tel.h"
 #include "dect2/cishf/cishf_tel.h"
@@ -41,6 +43,7 @@
 #include "dect2/cubesat/cubesat_proto.h"
 #include "dect2/cubesat/cubesat_tel.h"
 #include "dect2/cw/cw_tel.h"
+#include "dect2/dab/dab_tel.h"
 #include "dect2/datawell/datawell_tel.h"
 #include "dect2/dect/dect_tel.h"
 #include "dect2/dgps/dgps_engine.h"
@@ -73,10 +76,17 @@
 #include "dect2/elektro/elektro_tel.h"
 #include "dect2/eloran/eloran_engine.h"
 #include "dect2/eloran/eloran_rx.h"
+#include "dect2/engine/wide_bank.h"
 #include "dect2/espnow/espnow_tel.h"
 #include "dect2/esubghz/esubghz_tel.h"
 #include "dect2/fbr/fbr_tel.h"
 #include "dect2/flarm/flarm_tel.h"
+#include "dect2/fm/fm_rds.h"
+#include "dect2/fm/fm_subcarrier.h"
+#include "dect2/fm/fm_tel.h"
+#include "dect2/fm/rds2_rft.h"
+#include "dect2/fm/rds_raw.h"
+#include "dect2/fm/rds_tmc.h"
 #include "dect2/fpv/fpv_tel.h"
 #include "dect2/fsq/fsq_tel.h"
 #include "dect2/fsq/kbd33_station.h"
@@ -214,6 +224,8 @@
 #include "dect2/specx/uplink_activity.h"
 #include "dect2/ssdv/ssdv_tel.h"
 #include "dect2/ssdv/wenet_tel.h"
+#include "dect2/t2/t2fec.h"
+#include "dect2/t2/t2l1.h"
 #include "dect2/tdscdma/tdscdma_rx.h"
 #include "dect2/tetra/tetra_slots.h"
 #include "dect2/tetra/tetra_tel.h"
@@ -1025,6 +1037,35 @@ static void ev_dect2__ThurayaTelemetry(std::string& s, const dect2::ThurayaTelem
 static void ev_dect2__DtrHopsetInfo(std::string& s, const dect2::DtrHopsetInfo& v);
 static void ev_dect2__DtrBurstPt(std::string& s, const dect2::DtrBurstPt& v);
 static void ev_dect2__DtrTelemetry(std::string& s, const dect2::DtrTelemetry& v);
+static void ev_dect2__WideCarrier(std::string& s, const dect2::WideCarrier& v);
+static void ev_dect2__WideStatus(std::string& s, const dect2::WideStatus& v);
+static void ev_dect2__TvChannelRow(std::string& s, const dect2::TvChannelRow& v);
+static void ev_dect2__AtscTelemetry(std::string& s, const dect2::AtscTelemetry& v);
+static void ev_dect2__DabAacParams(std::string& s, const dect2::DabAacParams& v);
+static void ev_dect2__DabAudioStats(std::string& s, const dect2::DabAudioStats& v);
+static void ev_dect2__DmbStats(std::string& s, const dect2::DmbStats& v);
+static void ev_dect2__DabTelemetry__Tii(std::string& s, const dect2::DabTelemetry::Tii& v);
+static void ev_dect2__DabTelemetry(std::string& s, const dect2::DabTelemetry& v);
+static void ev_dect2__Rds2Stream(std::string& s, const dect2::Rds2Stream& v);
+static void ev_dect2__ScaChannel(std::string& s, const dect2::ScaChannel& v);
+static void ev_dect2__Rds2File(std::string& s, const dect2::Rds2File& v);
+static void ev_dect2__FmSubcarrierStatus(std::string& s, const dect2::FmSubcarrierStatus& v);
+static void ev_dect2__TmcSystem(std::string& s, const dect2::TmcSystem& v);
+static void ev_dect2__TmcMessage__Detail(std::string& s, const dect2::TmcMessage::Detail& v);
+static void ev_dect2__TmcMessage(std::string& s, const dect2::TmcMessage& v);
+static void ev_dect2__RdsRaw(std::string& s, const dect2::RdsRaw& v);
+static void ev_dect2__RtPlusTag(std::string& s, const dect2::RtPlusTag& v);
+static void ev_dect2__RdsEon(std::string& s, const dect2::RdsEon& v);
+static void ev_dect2__RdsInfo(std::string& s, const dect2::RdsInfo& v);
+static void ev_dect2__FmTelemetry(std::string& s, const dect2::FmTelemetry& v);
+static void ev_dect2__P1Info(std::string& s, const dect2::P1Info& v);
+static void ev_dect2__L1Pre(std::string& s, const dect2::L1Pre& v);
+static void ev_dect2__L1Post__Rf(std::string& s, const dect2::L1Post::Rf& v);
+static void ev_dect2__L1PlpConf(std::string& s, const dect2::L1PlpConf& v);
+static void ev_dect2__L1PlpDyn(std::string& s, const dect2::L1PlpDyn& v);
+static void ev_dect2__L1Post(std::string& s, const dect2::L1Post& v);
+static void ev_dect2__PlpFec(std::string& s, const dect2::PlpFec& v);
+static void ev_dect2__RxTelemetry__PlpInfo(std::string& s, const dect2::RxTelemetry::PlpInfo& v);
 static void ev_dect2__DvbsIpFlow(std::string& s, const dect2::DvbsIpFlow& v) {
     detail::J o(s);
     o.key("src"); detail::vstr(s, v.src, 4096);
@@ -16707,6 +16748,528 @@ static void ev_dect2__DtrTelemetry(std::string& s, const dect2::DtrTelemetry& v)
     o.end();
 }
 
+static void ev_dect2__WideCarrier(std::string& s, const dect2::WideCarrier& v) {
+    detail::J o(s);
+    o.key("id"); detail::vnum(s, (double)(v.id));
+    o.key("hz"); detail::vnum(s, (double)(v.hz));
+    o.key("levelDb"); detail::vnum(s, (double)(v.levelDb));
+    o.key("snrDb"); detail::vnum(s, (double)(v.snrDb));
+    o.key("widthHz"); detail::vnum(s, (double)(v.widthHz));
+    o.key("ageSec"); detail::vnum(s, (double)(v.ageSec));
+    o.key("idleSec"); detail::vnum(s, (double)(v.idleSec));
+    o.key("active"); detail::vbool(s, v.active);
+    o.key("selected"); detail::vbool(s, v.selected);
+    o.key("prior"); detail::vbool(s, v.prior);
+    o.key("recording"); detail::vbool(s, v.recording);
+    o.key("state"); detail::vnum(s, (double)(v.state));
+    o.key("info"); detail::vstr(s, v.info, 4096);
+    o.end();
+}
+
+static void ev_dect2__WideStatus(std::string& s, const dect2::WideStatus& v) {
+    detail::J o(s);
+    o.key("noiseDb"); detail::vnum(s, (double)(v.noiseDb));
+    o.key("load"); detail::vnum(s, (double)(v.load));
+    o.key("budget"); detail::vnum(s, (double)(v.budget));
+    o.key("cap"); detail::vnum(s, (double)(v.cap));
+    o.key("maxCarriers"); detail::vnum(s, (double)(v.maxCarriers));
+    o.key("tooSlow"); detail::vbool(s, v.tooSlow);
+    o.key("droppedForCpu"); detail::vu64(s, (unsigned long long)(v.droppedForCpu));
+    o.end();
+}
+
+static void ev_dect2__TvChannelRow(std::string& s, const dect2::TvChannelRow& v) {
+    detail::J o(s);
+    o.key("slot"); detail::vnum(s, (double)(v.slot));
+    o.key("offsetHz"); detail::vnum(s, (double)(v.offsetHz));
+    o.key("levelDb"); detail::vnum(s, (double)(v.levelDb));
+    o.key("aboveDb"); detail::vnum(s, (double)(v.aboveDb));
+    o.key("occupied"); detail::vbool(s, v.occupied);
+    o.key("running"); detail::vbool(s, v.running);
+    o.key("selected"); detail::vbool(s, v.selected);
+    o.key("locked"); detail::vbool(s, v.locked);
+    o.key("state"); detail::vnum(s, (double)(v.state));
+    o.key("cpuPct"); detail::vnum(s, (double)(v.cpuPct));
+    o.key("dropped"); detail::vu64(s, (unsigned long long)(v.dropped));
+    o.key("services"); detail::vnum(s, (double)(v.services));
+    o.key("snrDb"); detail::vnum(s, (double)(v.snrDb));
+    o.key("network"); detail::vstr(s, v.network, 4096);
+    o.key("sat"); detail::vbool(s, v.sat);
+    o.key("bwHz"); detail::vnum(s, (double)(v.bwHz));
+    o.key("symbolRate"); detail::vnum(s, (double)(v.symbolRate));
+    o.key("detail"); detail::vstr(s, v.detail, 4096);
+    o.end();
+}
+
+static void ev_dect2__AtscTelemetry(std::string& s, const dect2::AtscTelemetry& v) {
+    detail::J o(s);
+    o.key("valid"); detail::vbool(s, v.valid);
+    o.key("pilot"); detail::vbool(s, v.pilot);
+    o.key("segSync"); detail::vbool(s, v.segSync);
+    o.key("fieldSync"); detail::vbool(s, v.fieldSync);
+    o.key("eqTrained"); detail::vbool(s, v.eqTrained);
+    o.key("tsOk"); detail::vbool(s, v.tsOk);
+    o.key("fieldParity"); detail::vnum(s, (double)(v.fieldParity));
+    o.key("cfoHz"); detail::vnum(s, (double)(v.cfoHz));
+    o.key("sroPpm"); detail::vnum(s, (double)(v.sroPpm));
+    o.key("snrDb"); detail::vnum(s, (double)(v.snrDb));
+    o.key("dataSnrDb"); detail::vnum(s, (double)(v.dataSnrDb));
+    o.key("pilotDb"); detail::vnum(s, (double)(v.pilotDb));
+    o.key("syncQuality"); detail::vnum(s, (double)(v.syncQuality));
+    o.key("fields"); detail::vu64(s, (unsigned long long)(v.fields));
+    o.key("segments"); detail::vu64(s, (unsigned long long)(v.segments));
+    o.key("rsClean"); detail::vu64(s, (unsigned long long)(v.rsClean));
+    o.key("rsCorrected"); detail::vu64(s, (unsigned long long)(v.rsCorrected));
+    o.key("rsFailed"); detail::vu64(s, (unsigned long long)(v.rsFailed));
+    o.key("fieldSyncMisses"); detail::vu64(s, (unsigned long long)(v.fieldSyncMisses));
+    o.key("lockLosses"); detail::vu64(s, (unsigned long long)(v.lockLosses));
+    o.key("segErrorRate"); detail::vnum(s, (double)(v.segErrorRate));
+    o.key("decodeLoad"); detail::vnum(s, (double)(v.decodeLoad));
+    o.key("fieldsDropped"); detail::vu64(s, (unsigned long long)(v.fieldsDropped));
+    o.key("packetsDropped"); detail::vu64(s, (unsigned long long)(v.packetsDropped));
+    o.key("eqTaps"); { detail::Arr a(s); const size_t n = (v.eqTaps).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.eqTaps)[i])); } a.end(); }
+    o.key("eqCursor"); detail::vnum(s, (double)(v.eqCursor));
+    o.key("levels"); { detail::Arr a(s); const size_t n = (v.levels).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.levels)[i])); } a.end(); }
+    o.key("mhPresent"); detail::vbool(s, v.mhPresent);
+    o.key("mhPid"); detail::vnum(s, (double)(v.mhPid));
+    o.key("mhSlotShare"); detail::vnum(s, (double)(v.mhSlotShare));
+    o.key("seq"); detail::vu64(s, (unsigned long long)(v.seq));
+    o.end();
+}
+
+static void ev_dect2__DabAacParams(std::string& s, const dect2::DabAacParams& v) {
+    detail::J o(s);
+    o.key("valid"); detail::vbool(s, v.valid);
+    o.key("outRate"); detail::vnum(s, (double)(v.outRate));
+    o.key("coreRate"); detail::vnum(s, (double)(v.coreRate));
+    o.key("sbr"); detail::vbool(s, v.sbr);
+    o.key("ps"); detail::vbool(s, v.ps);
+    o.key("stereo"); detail::vbool(s, v.stereo);
+    o.key("surround"); detail::vnum(s, (double)(v.surround));
+    o.key("auPerSuperframe"); detail::vnum(s, (double)(v.auPerSuperframe));
+    o.key("coreChannels"); detail::vnum(s, (double)(v.coreChannels));
+    o.key("outChannels"); detail::vnum(s, (double)(v.outChannels));
+    o.key("profile"); detail::vstr(s, v.profile, 4096);
+    o.end();
+}
+
+static void ev_dect2__DabAudioStats(std::string& s, const dect2::DabAudioStats& v) {
+    detail::J o(s);
+    o.key("aac"); ev_dect2__DabAacParams(s, v.aac);
+    o.key("decoder"); detail::vstr(s, v.decoder, 4096);
+    o.key("sbrDecoded"); detail::vbool(s, v.sbrDecoded);
+    o.key("psDecoded"); detail::vbool(s, v.psDecoded);
+    o.key("sub"); detail::vnum(s, (double)(v.sub));
+    o.key("dabPlus"); detail::vbool(s, v.dabPlus);
+    o.key("bitrate"); detail::vnum(s, (double)(v.bitrate));
+    o.key("codec"); detail::vstr(s, v.codec, 4096);
+    o.key("sampleRate"); detail::vnum(s, (double)(v.sampleRate));
+    o.key("channels"); detail::vnum(s, (double)(v.channels));
+    o.key("decoding"); detail::vbool(s, v.decoding);
+    o.key("frames"); detail::vu64(s, (unsigned long long)(v.frames));
+    o.key("superframesOk"); detail::vu64(s, (unsigned long long)(v.superframesOk));
+    o.key("superframesBad"); detail::vu64(s, (unsigned long long)(v.superframesBad));
+    o.key("rsCorrected"); detail::vu64(s, (unsigned long long)(v.rsCorrected));
+    o.key("auOk"); detail::vu64(s, (unsigned long long)(v.auOk));
+    o.key("auBad"); detail::vu64(s, (unsigned long long)(v.auBad));
+    o.key("concealedFrames"); detail::vu64(s, (unsigned long long)(v.concealedFrames));
+    o.key("rsUncorrectable"); detail::vu64(s, (unsigned long long)(v.rsUncorrectable));
+    o.key("concealMs"); detail::vu64(s, (unsigned long long)(v.concealMs));
+    o.key("silenceMs"); detail::vu64(s, (unsigned long long)(v.silenceMs));
+    o.key("rateCorrPpm"); detail::vnum(s, (double)(v.rateCorrPpm));
+    o.key("pcmFrames"); detail::vu64(s, (unsigned long long)(v.pcmFrames));
+    o.key("bufferedMs"); detail::vnum(s, (double)(v.bufferedMs));
+    o.key("underruns"); detail::vnum(s, (double)(v.underruns));
+    o.end();
+}
+
+static void ev_dect2__DmbStats(std::string& s, const dect2::DmbStats& v) {
+    detail::J o(s);
+    o.key("active"); detail::vbool(s, v.active);
+    o.key("sub"); detail::vnum(s, (double)(v.sub));
+    o.key("sync"); detail::vbool(s, v.sync);
+    o.key("rsOk"); detail::vu64(s, (unsigned long long)(v.rsOk));
+    o.key("rsFailed"); detail::vu64(s, (unsigned long long)(v.rsFailed));
+    o.key("rsCorrected"); detail::vu64(s, (unsigned long long)(v.rsCorrected));
+    o.key("tsOut"); detail::vu64(s, (unsigned long long)(v.tsOut));
+    o.key("video"); detail::vstr(s, v.video, 4096);
+    o.key("audio"); detail::vstr(s, v.audio, 4096);
+    o.key("sampleRate"); detail::vnum(s, (double)(v.sampleRate));
+    o.key("channels"); detail::vnum(s, (double)(v.channels));
+    o.key("note"); detail::vstr(s, v.note, 4096);
+    o.end();
+}
+
+static void ev_dect2__DabTelemetry__Tii(std::string& s, const dect2::DabTelemetry::Tii& v) {
+    detail::J o(s);
+    o.key("mainId"); detail::vnum(s, (double)(v.mainId));
+    o.key("subId"); detail::vnum(s, (double)(v.subId));
+    o.key("levelDb"); detail::vnum(s, (double)(v.levelDb));
+    o.key("marginDb"); detail::vnum(s, (double)(v.marginDb));
+    o.end();
+}
+
+static void ev_dect2__DabTelemetry(std::string& s, const dect2::DabTelemetry& v) {
+    detail::J o(s);
+    o.key("seq"); detail::vu64(s, (unsigned long long)(v.seq));
+    o.key("sync"); detail::vbool(s, v.sync);
+    o.key("state"); detail::vnum(s, (double)(v.state));
+    o.key("cirPeak"); detail::vnum(s, (double)(v.cirPeak));
+    o.key("cfoHz"); detail::vnum(s, (double)(v.cfoHz));
+    o.key("snrDb"); detail::vnum(s, (double)(v.snrDb));
+    o.key("secSinceSync"); detail::vnum(s, (double)(v.secSinceSync));
+    o.key("frames"); detail::vu64(s, (unsigned long long)(v.frames));
+    o.key("fibOk"); detail::vu64(s, (unsigned long long)(v.fibOk));
+    o.key("fibBad"); detail::vu64(s, (unsigned long long)(v.fibBad));
+    o.key("ficRecentOk"); detail::vnum(s, (double)(v.ficRecentOk));
+    o.key("ensemble"); detail::vbool(s, v.ensemble);
+    o.key("ensembleLabel"); detail::vstr(s, v.ensembleLabel, 4096);
+    o.key("services"); detail::vnum(s, (double)(v.services));
+    o.key("constellation"); detail::vconst(s, (const float*)(v.constellation).data(), (size_t)(v.constellation).size(), 512);
+    o.key("cir"); { detail::Arr a(s); const size_t n = (v.cir).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.cir)[i])); } a.end(); }
+    o.key("audio"); ev_dect2__DabAudioStats(s, v.audio);
+    o.key("dmb"); ev_dect2__DmbStats(s, v.dmb);
+    o.key("tii"); { detail::Arr a(s); const size_t n = (v.tii).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DabTelemetry__Tii(s, (v.tii)[i]); } a.end(); }
+    o.key("tiiFrames"); detail::vnum(s, (double)(v.tiiFrames));
+    o.key("sroPpm"); detail::vnum(s, (double)(v.sroPpm));
+    o.key("quietMs"); detail::vnum(s, (double)(v.quietMs));
+    o.key("scrambled"); detail::vbool(s, v.scrambled);
+    o.key("coherent"); detail::vbool(s, v.coherent);
+    o.key("syncLosses"); detail::vu64(s, (unsigned long long)(v.syncLosses));
+    o.key("relocks"); detail::vu64(s, (unsigned long long)(v.relocks));
+    o.key("erasedCifs"); detail::vu64(s, (unsigned long long)(v.erasedCifs));
+    o.key("impulses"); detail::vu64(s, (unsigned long long)(v.impulses));
+    o.end();
+}
+
+static void ev_dect2__Rds2Stream(std::string& s, const dect2::Rds2Stream& v) {
+    detail::J o(s);
+    o.key("carrierHz"); detail::vnum(s, (double)(v.carrierHz));
+    o.key("synced"); detail::vbool(s, v.synced);
+    o.key("okPct"); detail::vnum(s, (double)(v.okPct));
+    o.key("groups"); detail::vu64(s, (unsigned long long)(v.groups));
+    o.key("lastGroups"); { detail::Arr a(s); const size_t n = (v.lastGroups).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vstr(s, (v.lastGroups)[i], 4096); } a.end(); }
+    o.key("ps"); detail::vstr(s, v.ps, 4096);
+    o.key("rt"); detail::vstr(s, v.rt, 4096);
+    o.end();
+}
+
+static void ev_dect2__ScaChannel(std::string& s, const dect2::ScaChannel& v) {
+    detail::J o(s);
+    o.key("carrierHz"); detail::vnum(s, (double)(v.carrierHz));
+    o.key("present"); detail::vbool(s, v.present);
+    o.key("snrDb"); detail::vnum(s, (double)(v.snrDb));
+    o.end();
+}
+
+static void ev_dect2__Rds2File(std::string& s, const dect2::Rds2File& v) {
+    detail::J o(s);
+    o.key("pipe"); detail::vnum(s, (double)(v.pipe));
+    o.key("id"); detail::vnum(s, (double)(v.id));
+    o.key("version"); detail::vnum(s, (double)(v.version));
+    o.key("size"); detail::vu64(s, (unsigned long long)(v.size));
+    o.key("received"); detail::vu64(s, (unsigned long long)(v.received));
+    o.key("crc"); detail::vbool(s, v.crc);
+    o.key("serial"); detail::vu64(s, (unsigned long long)(v.serial));
+    o.key("data"); if (v.data) { { detail::Arr a(s); const size_t n = ((*(v.data))).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)(((*(v.data)))[i])); } a.end(); } } else s += "null";
+    o.end();
+}
+
+static void ev_dect2__FmSubcarrierStatus(std::string& s, const dect2::FmSubcarrierStatus& v) {
+    detail::J o(s);
+    o.key("rds2"); { detail::Arr a(s); const size_t n = (size_t)(3); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Rds2Stream(s, (v.rds2)[i]); } a.end(); }
+    o.key("sca"); { detail::Arr a(s); const size_t n = (size_t)(2); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ScaChannel(s, (v.sca)[i]); } a.end(); }
+    o.key("files"); { detail::Arr a(s); const size_t n = (v.files).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Rds2File(s, (v.files)[i]); } a.end(); }
+    o.key("apps"); { detail::Arr a(s); const size_t n = (v.apps).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.apps)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.apps)[i]).second)); } s += ']'; } a.end(); }
+    o.end();
+}
+
+static void ev_dect2__TmcSystem(std::string& s, const dect2::TmcSystem& v) {
+    detail::J o(s);
+    o.key("seen"); detail::vbool(s, v.seen);
+    o.key("aid"); detail::vnum(s, (double)(v.aid));
+    o.key("ltn"); detail::vnum(s, (double)(v.ltn));
+    o.key("afi"); detail::vnum(s, (double)(v.afi));
+    o.key("mode"); detail::vnum(s, (double)(v.mode));
+    o.key("sid"); detail::vnum(s, (double)(v.sid));
+    o.end();
+}
+
+static void ev_dect2__TmcMessage__Detail(std::string& s, const dect2::TmcMessage::Detail& v) {
+    detail::J o(s);
+    o.key("label"); detail::vnum(s, (double)(v.label));
+    o.key("value"); detail::vnum(s, (double)(v.value));
+    o.end();
+}
+
+static void ev_dect2__TmcMessage(std::string& s, const dect2::TmcMessage& v) {
+    detail::J o(s);
+    o.key("event"); detail::vnum(s, (double)(v.event));
+    o.key("text"); detail::vstr(s, v.text, 4096);
+    o.key("more"); { detail::Arr a(s); const size_t n = (v.more).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vstr(s, (v.more)[i], 4096); } a.end(); }
+    o.key("details"); { detail::Arr a(s); const size_t n = (v.details).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__TmcMessage__Detail(s, (v.details)[i]); } a.end(); }
+    o.key("location"); detail::vnum(s, (double)(v.location));
+    o.key("extent"); detail::vnum(s, (double)(v.extent));
+    o.key("negative"); detail::vbool(s, v.negative);
+    o.key("diversion"); detail::vbool(s, v.diversion);
+    o.key("multiGroup"); detail::vbool(s, v.multiGroup);
+    o.key("durationCode"); detail::vnum(s, (double)(v.durationCode));
+    o.key("durationText"); detail::vstr(s, v.durationText, 4096);
+    o.key("received"); detail::vnum(s, (double)(v.received));
+    o.key("lastSeen"); detail::vnum(s, (double)(v.lastSeen));
+    o.key("expires"); detail::vnum(s, (double)(v.expires));
+    o.key("count"); detail::vnum(s, (double)(v.count));
+    o.end();
+}
+
+static void ev_dect2__RdsRaw(std::string& s, const dect2::RdsRaw& v) {
+    detail::J o(s);
+    o.key("group"); detail::vstr(s, v.group, 4096);
+    o.key("aid"); detail::vnum(s, (double)(v.aid));
+    o.key("low"); detail::vnum(s, (double)(v.low));
+    o.key("count"); detail::vu64(s, (unsigned long long)(v.count));
+    o.key("hex"); detail::vstr(s, v.hex, 4096);
+    o.end();
+}
+
+static void ev_dect2__RtPlusTag(std::string& s, const dect2::RtPlusTag& v) {
+    detail::J o(s);
+    o.key("type"); detail::vnum(s, (double)(v.type));
+    o.key("name"); detail::vstr(s, v.name, 4096);
+    o.key("text"); detail::vstr(s, v.text, 4096);
+    o.end();
+}
+
+static void ev_dect2__RdsEon(std::string& s, const dect2::RdsEon& v) {
+    detail::J o(s);
+    o.key("pi"); detail::vnum(s, (double)(v.pi));
+    o.key("ps"); detail::vstr(s, v.ps, 4096);
+    o.key("tp"); detail::vnum(s, (double)(v.tp));
+    o.key("ta"); detail::vnum(s, (double)(v.ta));
+    o.key("pty"); detail::vnum(s, (double)(v.pty));
+    o.end();
+}
+
+static void ev_dect2__RdsInfo(std::string& s, const dect2::RdsInfo& v) {
+    detail::J o(s);
+    o.key("afMhz"); { detail::Arr a(s); const size_t n = (v.afMhz).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.afMhz)[i])); } a.end(); }
+    o.key("ptyn"); detail::vstr(s, v.ptyn, 4096);
+    o.key("ecc"); detail::vnum(s, (double)(v.ecc));
+    o.key("language"); detail::vnum(s, (double)(v.language));
+    o.key("pinDay"); detail::vnum(s, (double)(v.pinDay));
+    o.key("pinHour"); detail::vnum(s, (double)(v.pinHour));
+    o.key("pinMinute"); detail::vnum(s, (double)(v.pinMinute));
+    o.key("clockUtc"); detail::vi64(s, (long long)(v.clockUtc));
+    o.key("clockOffsetMin"); detail::vnum(s, (double)(v.clockOffsetMin));
+    o.key("clockAt"); detail::vnum(s, (double)(v.clockAt));
+    o.key("oda"); { detail::Arr a(s); const size_t n = (v.oda).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.oda)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.oda)[i]).second)); } s += ']'; } a.end(); }
+    o.key("raw"); { detail::Arr a(s); const size_t n = (v.raw).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__RdsRaw(s, (v.raw)[i]); } a.end(); }
+    o.key("rtPlus"); { detail::Arr a(s); const size_t n = (v.rtPlus).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__RtPlusTag(s, (v.rtPlus)[i]); } a.end(); }
+    o.key("rtPlusRunning"); detail::vbool(s, v.rtPlusRunning);
+    o.key("ert"); detail::vstr(s, v.ert, 4096);
+    o.key("eon"); { detail::Arr a(s); const size_t n = (v.eon).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__RdsEon(s, (v.eon)[i]); } a.end(); }
+    o.key("longPs"); detail::vstr(s, v.longPs, 4096);
+    o.key("diKnown"); detail::vnum(s, (double)(v.diKnown));
+    o.key("di"); detail::vnum(s, (double)(v.di));
+    o.key("psPartial"); detail::vstr(s, v.psPartial, 4096);
+    o.key("blocksGood"); detail::vu64(s, (unsigned long long)(v.blocksGood));
+    o.key("blocksCorrected"); detail::vu64(s, (unsigned long long)(v.blocksCorrected));
+    o.key("blocksBad"); detail::vu64(s, (unsigned long long)(v.blocksBad));
+    o.key("blocksVoted"); detail::vu64(s, (unsigned long long)(v.blocksVoted));
+    o.end();
+}
+
+static void ev_dect2__FmTelemetry(std::string& s, const dect2::FmTelemetry& v) {
+    detail::J o(s);
+    o.key("seq"); detail::vu64(s, (unsigned long long)(v.seq));
+    o.key("state"); detail::vnum(s, (double)(v.state));
+    o.key("cfoHz"); detail::vnum(s, (double)(v.cfoHz));
+    o.key("snrDb"); detail::vnum(s, (double)(v.snrDb));
+    o.key("devKhz"); detail::vnum(s, (double)(v.devKhz));
+    o.key("carrier"); detail::vbool(s, v.carrier);
+    o.key("levelDbfs"); detail::vnum(s, (double)(v.levelDbfs));
+    o.key("multipathPct"); detail::vnum(s, (double)(v.multipathPct));
+    o.key("equaliser"); detail::vbool(s, v.equaliser);
+    o.key("neighbourDb"); detail::vnum(s, (double)(v.neighbourDb));
+    o.key("neighbourKhz"); detail::vnum(s, (double)(v.neighbourKhz));
+    o.key("clicksFixed"); detail::vu64(s, (unsigned long long)(v.clicksFixed));
+    o.key("stereo"); detail::vbool(s, v.stereo);
+    o.key("stereoPct"); detail::vnum(s, (double)(v.stereoPct));
+    o.key("squelched"); detail::vbool(s, v.squelched);
+    o.key("pilotPct"); detail::vnum(s, (double)(v.pilotPct));
+    o.key("mpx412Valid"); detail::vbool(s, v.mpx412Valid);
+    o.key("mpxPowerDbr"); detail::vnum(s, (double)(v.mpxPowerDbr));
+    o.key("mpxRunningDbr"); detail::vnum(s, (double)(v.mpxRunningDbr));
+    o.key("devP50Khz"); detail::vnum(s, (double)(v.devP50Khz));
+    o.key("devP99Khz"); detail::vnum(s, (double)(v.devP99Khz));
+    o.key("devP999Khz"); detail::vnum(s, (double)(v.devP999Khz));
+    o.key("over75Pct"); detail::vnum(s, (double)(v.over75Pct));
+    o.key("sub"); ev_dect2__FmSubcarrierStatus(s, v.sub);
+    o.key("rdsSync"); detail::vbool(s, v.rdsSync);
+    o.key("rdsBlockOkPct"); detail::vnum(s, (double)(v.rdsBlockOkPct));
+    o.key("rdsGroups"); detail::vu64(s, (unsigned long long)(v.rdsGroups));
+    o.key("psName"); detail::vstr(s, v.psName, 4096);
+    o.key("radioText"); detail::vstr(s, v.radioText, 4096);
+    o.key("radioTextComplete"); detail::vbool(s, v.radioTextComplete);
+    o.key("ptyCode"); detail::vnum(s, (double)(v.ptyCode));
+    o.key("ptyText"); detail::vstr(s, v.ptyText, 4096);
+    o.key("rbds"); detail::vbool(s, v.rbds);
+    o.key("callSign"); detail::vstr(s, v.callSign, 4096);
+    o.key("trafficAlert"); detail::vbool(s, v.trafficAlert);
+    o.key("trafficProgram"); detail::vbool(s, v.trafficProgram);
+    o.key("music"); detail::vbool(s, v.music);
+    o.key("tmc"); ev_dect2__TmcSystem(s, v.tmc);
+    o.key("tmcMessages"); { detail::Arr a(s); const size_t n = (v.tmcMessages).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__TmcMessage(s, (v.tmcMessages)[i]); } a.end(); }
+    o.key("piCode"); detail::vnum(s, (double)(v.piCode));
+    o.key("rds"); ev_dect2__RdsInfo(s, v.rds);
+    o.key("mpxDb"); { detail::Arr a(s); const size_t n = (v.mpxDb).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.mpxDb)[i])); } a.end(); }
+    o.key("mpxMaxHz"); detail::vnum(s, (double)(v.mpxMaxHz));
+    o.key("rdsConst"); detail::vconst(s, (const float*)(v.rdsConst).data(), (size_t)(v.rdsConst).size(), 512);
+    o.end();
+}
+
+static void ev_dect2__P1Info(std::string& s, const dect2::P1Info& v) {
+    detail::J o(s);
+    o.key("valid"); detail::vbool(s, v.valid);
+    o.key("s1"); detail::vnum(s, (double)(v.s1));
+    o.key("s2field1"); detail::vnum(s, (double)(v.s2field1));
+    o.key("mixed"); detail::vbool(s, v.mixed);
+    o.key("fftN"); detail::vnum(s, (double)(v.fftN));
+    o.key("cfoHz"); detail::vnum(s, (double)(v.cfoHz));
+    o.key("conf"); detail::vnum(s, (double)(v.conf));
+    o.key("metric"); detail::vnum(s, (double)(v.metric));
+    o.key("timingFrac"); detail::vnum(s, (double)(v.timingFrac));
+    o.key("pos"); detail::vu64(s, (unsigned long long)(v.pos));
+    o.end();
+}
+
+static void ev_dect2__L1Pre(std::string& s, const dect2::L1Pre& v) {
+    detail::J o(s);
+    o.key("type"); detail::vnum(s, (double)(v.type));
+    o.key("bwtExt"); detail::vnum(s, (double)(v.bwtExt));
+    o.key("s1"); detail::vnum(s, (double)(v.s1));
+    o.key("s2"); detail::vnum(s, (double)(v.s2));
+    o.key("repetition"); detail::vnum(s, (double)(v.repetition));
+    o.key("guardInterval"); detail::vnum(s, (double)(v.guardInterval));
+    o.key("papr"); detail::vnum(s, (double)(v.papr));
+    o.key("l1Mod"); detail::vnum(s, (double)(v.l1Mod));
+    o.key("l1Cod"); detail::vnum(s, (double)(v.l1Cod));
+    o.key("l1Fec"); detail::vnum(s, (double)(v.l1Fec));
+    o.key("postSize"); detail::vnum(s, (double)(v.postSize));
+    o.key("postInfoSize"); detail::vnum(s, (double)(v.postInfoSize));
+    o.key("pilotPattern"); detail::vnum(s, (double)(v.pilotPattern));
+    o.key("txIdAvail"); detail::vnum(s, (double)(v.txIdAvail));
+    o.key("cellId"); detail::vnum(s, (double)(v.cellId));
+    o.key("networkId"); detail::vnum(s, (double)(v.networkId));
+    o.key("systemId"); detail::vnum(s, (double)(v.systemId));
+    o.key("numFrames"); detail::vnum(s, (double)(v.numFrames));
+    o.key("numDataSyms"); detail::vnum(s, (double)(v.numDataSyms));
+    o.key("regen"); detail::vnum(s, (double)(v.regen));
+    o.key("postExtension"); detail::vnum(s, (double)(v.postExtension));
+    o.key("numRf"); detail::vnum(s, (double)(v.numRf));
+    o.key("curRf"); detail::vnum(s, (double)(v.curRf));
+    o.key("version"); detail::vnum(s, (double)(v.version));
+    o.key("postScrambled"); detail::vnum(s, (double)(v.postScrambled));
+    o.key("lite"); detail::vnum(s, (double)(v.lite));
+    o.key("reserved"); detail::vnum(s, (double)(v.reserved));
+    o.end();
+}
+
+static void ev_dect2__L1Post__Rf(std::string& s, const dect2::L1Post::Rf& v) {
+    detail::J o(s);
+    o.key("idx"); detail::vnum(s, (double)(v.idx));
+    o.key("freq"); detail::vnum(s, (double)(v.freq));
+    o.end();
+}
+
+static void ev_dect2__L1PlpConf(std::string& s, const dect2::L1PlpConf& v) {
+    detail::J o(s);
+    o.key("id"); detail::vnum(s, (double)(v.id));
+    o.key("type"); detail::vnum(s, (double)(v.type));
+    o.key("payloadType"); detail::vnum(s, (double)(v.payloadType));
+    o.key("ff"); detail::vnum(s, (double)(v.ff));
+    o.key("firstRf"); detail::vnum(s, (double)(v.firstRf));
+    o.key("firstFrameIdx"); detail::vnum(s, (double)(v.firstFrameIdx));
+    o.key("groupId"); detail::vnum(s, (double)(v.groupId));
+    o.key("cod"); detail::vnum(s, (double)(v.cod));
+    o.key("mod"); detail::vnum(s, (double)(v.mod));
+    o.key("rotation"); detail::vnum(s, (double)(v.rotation));
+    o.key("fecType"); detail::vnum(s, (double)(v.fecType));
+    o.key("numBlocksMax"); detail::vnum(s, (double)(v.numBlocksMax));
+    o.key("frameInterval"); detail::vnum(s, (double)(v.frameInterval));
+    o.key("timeIlLength"); detail::vnum(s, (double)(v.timeIlLength));
+    o.key("timeIlType"); detail::vnum(s, (double)(v.timeIlType));
+    o.key("inBandA"); detail::vnum(s, (double)(v.inBandA));
+    o.key("inBandB"); detail::vnum(s, (double)(v.inBandB));
+    o.key("reserved1"); detail::vnum(s, (double)(v.reserved1));
+    o.key("plpMode"); detail::vnum(s, (double)(v.plpMode));
+    o.key("staticFlag"); detail::vnum(s, (double)(v.staticFlag));
+    o.key("staticPad"); detail::vnum(s, (double)(v.staticPad));
+    o.end();
+}
+
+static void ev_dect2__L1PlpDyn(std::string& s, const dect2::L1PlpDyn& v) {
+    detail::J o(s);
+    o.key("id"); detail::vnum(s, (double)(v.id));
+    o.key("start"); detail::vnum(s, (double)(v.start));
+    o.key("numBlocks"); detail::vnum(s, (double)(v.numBlocks));
+    o.key("reserved2"); detail::vnum(s, (double)(v.reserved2));
+    o.end();
+}
+
+static void ev_dect2__L1Post(std::string& s, const dect2::L1Post& v) {
+    detail::J o(s);
+    o.key("subSlices"); detail::vnum(s, (double)(v.subSlices));
+    o.key("numPlp"); detail::vnum(s, (double)(v.numPlp));
+    o.key("numAux"); detail::vnum(s, (double)(v.numAux));
+    o.key("auxRfu"); detail::vnum(s, (double)(v.auxRfu));
+    o.key("rf"); { detail::Arr a(s); const size_t n = (v.rf).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__L1Post__Rf(s, (v.rf)[i]); } a.end(); }
+    o.key("fefType"); detail::vnum(s, (double)(v.fefType));
+    o.key("fefLength"); detail::vnum(s, (double)(v.fefLength));
+    o.key("fefInterval"); detail::vnum(s, (double)(v.fefInterval));
+    o.key("plps"); { detail::Arr a(s); const size_t n = (v.plps).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__L1PlpConf(s, (v.plps)[i]); } a.end(); }
+    o.key("fefLengthMsb"); detail::vnum(s, (double)(v.fefLengthMsb));
+    o.key("reserved2"); detail::vnum(s, (double)(v.reserved2));
+    o.key("auxConf"); { detail::Arr a(s); const size_t n = (v.auxConf).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.auxConf)[i])); } a.end(); }
+    o.key("frameIdx"); detail::vnum(s, (double)(v.frameIdx));
+    o.key("subSliceInterval"); detail::vnum(s, (double)(v.subSliceInterval));
+    o.key("type2Start"); detail::vnum(s, (double)(v.type2Start));
+    o.key("changeCounter"); detail::vnum(s, (double)(v.changeCounter));
+    o.key("startRfIdx"); detail::vnum(s, (double)(v.startRfIdx));
+    o.key("dynReserved1"); detail::vnum(s, (double)(v.dynReserved1));
+    o.key("dyn"); { detail::Arr a(s); const size_t n = (v.dyn).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__L1PlpDyn(s, (v.dyn)[i]); } a.end(); }
+    o.key("dynReserved3"); detail::vnum(s, (double)(v.dynReserved3));
+    o.key("auxDyn"); { detail::Arr a(s); const size_t n = (v.auxDyn).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vu64(s, (unsigned long long)((v.auxDyn)[i])); } a.end(); }
+    o.key("extBits"); detail::vnum(s, (double)(v.extBits));
+    o.key("crcOk"); detail::vbool(s, v.crcOk);
+    o.end();
+}
+
+static void ev_dect2__PlpFec(std::string& s, const dect2::PlpFec& v) {
+    detail::J o(s);
+    o.key("shortFrame"); detail::vbool(s, v.shortFrame);
+    o.key("rate"); detail::vnum(s, (double)(v.rate));
+    o.key("mod"); detail::vnum(s, (double)(v.mod));
+    o.key("rotation"); detail::vbool(s, v.rotation);
+    o.end();
+}
+
+static void ev_dect2__RxTelemetry__PlpInfo(std::string& s, const dect2::RxTelemetry::PlpInfo& v) {
+    detail::J o(s);
+    o.key("id"); detail::vnum(s, (double)(v.id));
+    o.key("type"); detail::vnum(s, (double)(v.type));
+    o.key("payloadType"); detail::vnum(s, (double)(v.payloadType));
+    o.key("mod"); detail::vnum(s, (double)(v.mod));
+    o.key("cod"); detail::vnum(s, (double)(v.cod));
+    o.key("rotation"); detail::vnum(s, (double)(v.rotation));
+    o.key("fecType"); detail::vnum(s, (double)(v.fecType));
+    o.key("tiType"); detail::vnum(s, (double)(v.tiType));
+    o.key("tiLength"); detail::vnum(s, (double)(v.tiLength));
+    o.key("blocks"); detail::vnum(s, (double)(v.blocks));
+    o.key("supported"); detail::vbool(s, v.supported);
+    o.end();
+}
+
 static const char kSchema_dect2__DvbsIpFlow[] = R"JSON([{"n":"src","l":"Src","k":"text"},{"n":"dst","l":"Dst","k":"text"},{"n":"protocol","l":"Protocol","k":"text"},{"n":"sport","l":"Sport","k":"num"},{"n":"dport","l":"Dport","k":"num"},{"n":"packets","l":"Packets","k":"num"},{"n":"bytes","l":"Bytes","k":"num"},{"n":"encrypted","l":"The headers are good but the UDP checksums fail: the payload was changed in transit","k":"bool"}])JSON";
 static const char kSchema_dect2__DvbsIpLabel[] = R"JSON([{"n":"label","l":"Label","k":"text"},{"n":"pdus","l":"Pdus","k":"num"},{"n":"bytes","l":"Bytes","k":"num"},{"n":"ip","l":"Ip","k":"num"},{"n":"addrs","l":"Addrs","k":"lines"},{"n":"modcods","l":"\"QPSK 5/6 41 %, 16APSK 3/4 59 %\": where the bytes went","k":"text"}])JSON";
 static const char kSchema_dect2__DvbsMediaFlow[] = R"JSON([{"n":"dst","l":"Dst","k":"text"},{"n":"src","l":"Src","k":"text"},{"n":"kind","l":"Kind","k":"text"},{"n":"codec","l":"Codec","k":"text"},{"n":"port","l":"Port","k":"num"},{"n":"packets","l":"Packets","k":"num"},{"n":"bytes","l":"Bytes","k":"num"},{"n":"lost","l":"Lost","k":"num"},{"n":"kbps","l":"Kbps","k":"num"},{"n":"services","l":"MPEG-TS flows: the programmes found in them","k":"lines"},{"n":"scrambled","l":"Transport packets of the flow are scrambled: only labelled","k":"bool"}])JSON";
@@ -17483,6 +18046,134 @@ static const char kSchema_dect2__ThurayaTelemetry[] = R"JSON([{"n":"seq","l":"Se
 static const char kSchema_dect2__DtrHopsetInfo[] = R"JSON([{"n":"hopset","l":"1..10","k":"num"},{"n":"active","l":"At least 6 bursts on at least 3 channels, the last one within 3 s","k":"bool"},{"n":"bursts","l":"Bursts","k":"num"},{"n":"channelsSeen","l":"Of 50","k":"num"},{"n":"dwellMs","l":"Median burst length","u":"ms","k":"num"},{"n":"hopRate","l":"Hops per second from the burst starts","k":"num"},{"n":"coherence","l":"0..1, how well the burst starts fit one period","k":"num"},{"n":"lastHeardAgoSec","l":"-1 = never","u":"s","k":"num"},{"n":"levelDb","l":"Median over the noise","u":"dB","k":"num"},{"n":"devEstHz","l":"ESTIMATE: FSK level step from the spread of the burst spectrum","u":"Hz","k":"num"},{"n":"group","l":"0 = not active","k":"num"},{"n":"overlapsOther","l":"Its bursts overlap in time with another active hopset's: a separate radio","k":"bool"},{"n":"order","l":"The last channels","k":"list"}])JSON";
 static const char kSchema_dect2__DtrBurstPt[] = R"JSON([{"n":"tSec","l":"T Sec","u":"s","k":"num"},{"n":"durMs","l":"Dur ms","u":"ms","k":"num"},{"n":"db","l":"dB","k":"num"},{"n":"ch","l":"Ch","k":"num"}])JSON";
 static const char kSchema_dect2__DtrTelemetry[] = R"JSON([{"n":"seq","l":"Seq","k":"num"},{"n":"state","l":"0 no signal, 1 bursts but no hopset yet, 2 hopset","k":"num"},{"n":"cfoHz","l":"CFO Hz","u":"Hz","k":"num"},{"n":"snrDb","l":"SNR dB","u":"dB","k":"num"},{"n":"dataValid","l":"Data Valid","k":"bool"},{"n":"blocksOk","l":"Bursts counted / short blips rejected","k":"num"},{"n":"blocksBad","l":"Bursts counted / short blips rejected","k":"num"},{"n":"timeSec","l":"Time Sec","u":"s","k":"num"},{"n":"inputRate","l":"Input Rate","k":"num"},{"n":"centreHz","l":"Centre Hz","u":"Hz","k":"num"},{"n":"coverLoMhz","l":"Cover Lo Mhz","u":"MHz","k":"num"},{"n":"coverHiMhz","l":"Cover Hi Mhz","u":"MHz","k":"num"},{"n":"channelsCovered","l":"Of 500","k":"num"},{"n":"hopsetsActive","l":"Hopsets Active","k":"num"},{"n":"freqOffsetHz","l":"Median offset of the bursts from the grid","u":"Hz","k":"num"},{"n":"noiseDb","l":"Noise dB","u":"dB","k":"num"},{"n":"hop","l":"Hop","k":"table","s":"dect2::DtrHopsetInfo","f":[{"n":"hopset","l":"1..10","k":"num"},{"n":"active","l":"At least 6 bursts on at least 3 channels, the last one within 3 s","k":"bool"},{"n":"bursts","l":"Bursts","k":"num"},{"n":"channelsSeen","l":"Of 50","k":"num"},{"n":"dwellMs","l":"Median burst length","u":"ms","k":"num"},{"n":"hopRate","l":"Hops per second from the burst starts","k":"num"},{"n":"coherence","l":"0..1, how well the burst starts fit one period","k":"num"},{"n":"lastHeardAgoSec","l":"-1 = never","u":"s","k":"num"},{"n":"levelDb","l":"Median over the noise","u":"dB","k":"num"},{"n":"devEstHz","l":"ESTIMATE: FSK level step from the spread of the burst spectrum","u":"Hz","k":"num"},{"n":"group","l":"0 = not active","k":"num"},{"n":"overlapsOther","l":"Its bursts overlap in time with another active hopset's: a separate radio","k":"bool"},{"n":"order","l":"The last channels","k":"list"}]},{"n":"map","l":"The hop map: the last bursts, time against channel","k":"table","s":"dect2::DtrBurstPt","f":[{"n":"tSec","l":"T Sec","u":"s","k":"num"},{"n":"durMs","l":"Dur ms","u":"ms","k":"num"},{"n":"db","l":"dB","k":"num"},{"n":"ch","l":"Ch","k":"num"}]}])JSON";
+static const char kSchema_dect2__WideCarrier[] = R"JSON([{"n":"id","l":"ID","k":"num"},{"n":"hz","l":"Frequency relative to the centre of the span","k":"num"},{"n":"levelDb","l":"DBFS-like level of the cell","u":"dB","k":"num"},{"n":"snrDb","l":"Above the noise floor","u":"dB","k":"num"},{"n":"widthHz","l":"Occupied width as measured","u":"Hz","k":"num"},{"n":"ageSec","l":"Since it was found","u":"s","k":"num"},{"n":"idleSec","l":"Since it was last on the air","u":"s","k":"num"},{"n":"active","l":"Above the threshold now","k":"bool"},{"n":"selected","l":"The one that is listened to and shown in detail","k":"bool"},{"n":"prior","l":"On a known channel","k":"bool"},{"n":"recording","l":"Its IQ goes to a file","k":"bool"},{"n":"state","l":"0 searching, 1 partly locked, 2 locked","k":"num"},{"n":"info","l":"What is known: colour code / RAN / NAC / system / talkgroup ","k":"text"}])JSON";
+static const char kSchema_dect2__WideStatus[] = R"JSON([{"n":"noiseDb","l":"The span's noise floor","u":"dB","k":"num"},{"n":"load","l":"The per-carrier work's share of real time","k":"num"},{"n":"budget","l":"The limit for load","k":"num"},{"n":"cap","l":"Carriers decoded at most now","k":"num"},{"n":"maxCarriers","l":"The cap without the CPU limit","k":"num"},{"n":"tooSlow","l":"The CPU limit lowered the cap","k":"bool"},{"n":"droppedForCpu","l":"Carriers dropped because of it","k":"num"}])JSON";
+static const char kSchema_dect2__TvChannelRow[] = R"JSON([{"n":"slot","l":"Position on the channel raster","k":"num"},{"n":"offsetHz","l":"Centre of the channel relative to the centre of the capture","u":"Hz","k":"num"},{"n":"levelDb","l":"Level of the channel in the averaged spectrum","u":"dB","k":"num"},{"n":"aboveDb","l":"Over the quietest part of the span","u":"dB","k":"num"},{"n":"occupied","l":"A signal in this slot","k":"bool"},{"n":"running","l":"A receiver is decoding it","k":"bool"},{"n":"selected","l":"The one that plays and shows in detail","k":"bool"},{"n":"locked","l":"Transport stream flowing","k":"bool"},{"n":"state","l":"The receiver's own state","k":"num"},{"n":"cpuPct","l":"The receiver's load: time spent against the signal time it handled","u":"%","k":"num"},{"n":"dropped","l":"Samples this receiver lost","k":"num"},{"n":"services","l":"Services in its list","k":"num"},{"n":"snrDb","l":"SNR dB","u":"dB","k":"num"},{"n":"network","l":"Network name from its NIT","k":"text"},{"n":"sat","l":"Sat","k":"bool"},{"n":"bwHz","l":"Occupied bandwidth","u":"Hz","k":"num"},{"n":"symbolRate","l":"From the spectrum, then the receiver's own","k":"num"},{"n":"detail","l":"\"DVB-S2 QPSK 2/3\"","k":"text"}])JSON";
+static const char kSchema_dect2__AtscTelemetry[] = R"JSON([{"n":"valid","l":"The ATSC receiver has produced anything","k":"bool"},{"n":"pilot","l":"Carrier","k":"bool"},{"n":"segSync","l":"Segment sync found, symbol clock locked","k":"bool"},{"n":"fieldSync","l":"Field sync found","k":"bool"},{"n":"eqTrained","l":"Equaliser solved for the current field","k":"bool"},{"n":"tsOk","l":"Transport stream flowing","k":"bool"},{"n":"fieldParity","l":"1 or 2","k":"num"},{"n":"cfoHz","l":"Carrier offset","u":"Hz","k":"num"},{"n":"sroPpm","l":"Symbol clock offset","u":"ppm","k":"num"},{"n":"snrDb","l":"After equalisation, from the known field sync / segment sync symbols","u":"dB","k":"num"},{"n":"dataSnrDb","l":"From the distance of the data symbols to the nearest of the 8 levels","u":"dB","k":"num"},{"n":"pilotDb","l":"Pilot level over the data level","u":"dB","k":"num"},{"n":"syncQuality","l":"0..1 correlation of the segment sync","k":"num"},{"n":"fields","l":"Fields","k":"num"},{"n":"segments","l":"Segments","k":"num"},{"n":"rsClean","l":"Rs Clean","k":"num"},{"n":"rsCorrected","l":"Rs Corrected","k":"num"},{"n":"rsFailed","l":"Rs Failed","k":"num"},{"n":"fieldSyncMisses","l":"Field Sync Misses","k":"num"},{"n":"lockLosses","l":"Lock Losses","k":"num"},{"n":"segErrorRate","l":"Recent share of uncorrectable segments","k":"num"},{"n":"decodeLoad","l":"The field decoder's time over the signal's time, averaged","k":"num"},{"n":"fieldsDropped","l":"Fields the decoder could not take in time","k":"num"},{"n":"packetsDropped","l":"Decoded packets the consumer","k":"num"},{"n":"eqTaps","l":"Equaliser impulse response","k":"list"},{"n":"eqCursor","l":"Eq Cursor","k":"num"},{"n":"levels","l":"A sample of equalised data symbols","k":"list"},{"n":"mhPresent","l":"Mh Present","k":"bool"},{"n":"mhPid","l":"Mh Pid","k":"num"},{"n":"mhSlotShare","l":"Mh Slot Share","k":"num"},{"n":"seq","l":"Seq","k":"num"}])JSON";
+static const char kSchema_dect2__DabAacParams[] = R"JSON([{"n":"valid","l":"Valid","k":"bool"},{"n":"outRate","l":"Sampling rate of the output: 32000 or 48000","k":"num"},{"n":"coreRate","l":"Sampling rate of the AAC-LC core: the output rate, or half of it with SBR","k":"num"},{"n":"sbr","l":"Spectral band replication","k":"bool"},{"n":"ps","l":"Parametric stereo","k":"bool"},{"n":"stereo","l":"The AAC channel mode: two channels","k":"bool"},{"n":"surround","l":"MPEG Surround configuration, 0 = none","k":"num"},{"n":"auPerSuperframe","l":"Access units in a superframe","u":"ms","k":"num"},{"n":"coreChannels","l":"Channels the AAC-LC core codes","k":"num"},{"n":"outChannels","l":"Out Channels","k":"num"},{"n":"profile","l":"\"AAC-LC\", \"HE-AAC","k":"text"}])JSON";
+static const char kSchema_dect2__DabAudioStats[] = R"JSON([{"n":"aac","l":"DAB+: from the superframe header","k":"obj","s":"dect2::DabAacParams","f":[{"n":"valid","l":"Valid","k":"bool"},{"n":"outRate","l":"Sampling rate of the output: 32000 or 48000","k":"num"},{"n":"coreRate","l":"Sampling rate of the AAC-LC core: the output rate, or half of it with SBR","k":"num"},{"n":"sbr","l":"Spectral band replication","k":"bool"},{"n":"ps","l":"Parametric stereo","k":"bool"},{"n":"stereo","l":"The AAC channel mode: two channels","k":"bool"},{"n":"surround","l":"MPEG Surround configuration, 0 = none","k":"num"},{"n":"auPerSuperframe","l":"Access units in a superframe","u":"ms","k":"num"},{"n":"coreChannels","l":"Channels the AAC-LC core codes","k":"num"},{"n":"outChannels","l":"Out Channels","k":"num"},{"n":"profile","l":"\"AAC-LC\", \"HE-AAC","k":"text"}]},{"n":"decoder","l":"\"FFmpeg\" or \"faad2\"","k":"text"},{"n":"sbrDecoded","l":"The decoder applied SBR / PS","k":"bool"},{"n":"psDecoded","l":"Ps Decoded","k":"bool"},{"n":"sub","l":"Selected sub-channel, -1 = none","k":"num"},{"n":"dabPlus","l":"Dab Plus","k":"bool"},{"n":"bitrate","l":"Bitrate","k":"num"},{"n":"codec","l":"\"HE-AAC v2\", \"AAC-LC\", \"MP2\" ","k":"text"},{"n":"sampleRate","l":"Sample Rate","k":"num"},{"n":"channels","l":"Channels","k":"num"},{"n":"decoding","l":"Audio is being produced","k":"bool"},{"n":"frames","l":"Logical frames received","k":"num"},{"n":"superframesOk","l":"Superframes OK","k":"num"},{"n":"superframesBad","l":"Superframes Bad","k":"num"},{"n":"rsCorrected","l":"Bytes fixed by Reed-Solomon","k":"num"},{"n":"auOk","l":"Access units with a good / bad CRC","k":"num"},{"n":"auBad","l":"Access units with a good / bad CRC","k":"num"},{"n":"concealedFrames","l":"Audio frames","k":"num"},{"n":"rsUncorrectable","l":"DAB+ Reed-Solomon code words beyond repair","k":"num"},{"n":"concealMs","l":"Audio put out by the concealment, of it silent","u":"ms","k":"num"},{"n":"silenceMs","l":"Audio put out by the concealment, of it silent","u":"ms","k":"num"},{"n":"rateCorrPpm","l":"The playout's rate correction against the sound card's clock","u":"ppm","k":"num"},{"n":"pcmFrames","l":"Pcm Frames","k":"num"},{"n":"bufferedMs","l":"Buffered ms","u":"ms","k":"num"},{"n":"underruns","l":"Underruns","k":"num"}])JSON";
+static const char kSchema_dect2__DmbStats[] = R"JSON([{"n":"active","l":"A DMB sub-channel is selected","k":"bool"},{"n":"sub","l":"Which","k":"num"},{"n":"sync","l":"The packet sync of the outer interleaver was found","k":"bool"},{"n":"rsOk","l":"Reed-Solomon","k":"num"},{"n":"rsFailed","l":"Reed-Solomon","k":"num"},{"n":"rsCorrected","l":"Bytes fixed by Reed-Solomon","k":"num"},{"n":"tsOut","l":"Transport stream packets handed to the player","k":"num"},{"n":"video","l":"\"H.264\", \"HE-AAC\", \"AAC-LC\", \"BSAC\" ","k":"text"},{"n":"audio","l":"\"H.264\", \"HE-AAC\", \"AAC-LC\", \"BSAC\" ","k":"text"},{"n":"sampleRate","l":"Sample Rate","k":"num"},{"n":"channels","l":"Channels","k":"num"},{"n":"note","l":"What cannot be played yet, for the service info","k":"text"}])JSON";
+static const char kSchema_dect2__DabTelemetry__Tii[] = R"JSON([{"n":"mainId","l":"Main ID","k":"num"},{"n":"subId","l":"Sub ID","k":"num"},{"n":"levelDb","l":"Level dB","u":"dB","k":"num"},{"n":"marginDb","l":"Margin dB","u":"dB","k":"num"}])JSON";
+static const char kSchema_dect2__DabTelemetry[] = R"JSON([{"n":"seq","l":"Seq","k":"num"},{"n":"sync","l":"Frame sync","k":"bool"},{"n":"state","l":"0 searching, 1 syncing","k":"num"},{"n":"cirPeak","l":"Peak / median of the phase reference correlation","k":"num"},{"n":"cfoHz","l":"Carrier frequency offset","u":"Hz","k":"num"},{"n":"snrDb","l":"Estimated from the DQPSK clusters","u":"dB","k":"num"},{"n":"secSinceSync","l":"Sec Since Sync","k":"num"},{"n":"frames","l":"DAB frames","u":"ms","k":"num"},{"n":"fibOk","l":"FIB CRC results since start","k":"num"},{"n":"fibBad","l":"FIB CRC results since start","k":"num"},{"n":"ficRecentOk","l":"FIBs with good CRC in the last frame","k":"num"},{"n":"ensemble","l":"Ensemble","k":"bool"},{"n":"ensembleLabel","l":"Ensemble Label","k":"text"},{"n":"services","l":"Services","k":"num"},{"n":"constellation","l":"Differential cells of one data symbol","k":"const"},{"n":"cir","l":"Channel impulse response magnitude","k":"list"},{"n":"audio","l":"Audio","k":"obj","s":"dect2::DabAudioStats","f":[{"n":"aac","l":"DAB+: from the superframe header","k":"obj","s":"dect2::DabAacParams","f":[{"n":"valid","l":"Valid","k":"bool"},{"n":"outRate","l":"Sampling rate of the output: 32000 or 48000","k":"num"},{"n":"coreRate","l":"Sampling rate of the AAC-LC core: the output rate, or half of it with SBR","k":"num"},{"n":"sbr","l":"Spectral band replication","k":"bool"},{"n":"ps","l":"Parametric stereo","k":"bool"},{"n":"stereo","l":"The AAC channel mode: two channels","k":"bool"},{"n":"surround","l":"MPEG Surround configuration, 0 = none","k":"num"},{"n":"auPerSuperframe","l":"Access units in a superframe","u":"ms","k":"num"},{"n":"coreChannels","l":"Channels the AAC-LC core codes","k":"num"},{"n":"outChannels","l":"Out Channels","k":"num"},{"n":"profile","l":"\"AAC-LC\", \"HE-AAC","k":"text"}]},{"n":"decoder","l":"\"FFmpeg\" or \"faad2\"","k":"text"},{"n":"sbrDecoded","l":"The decoder applied SBR / PS","k":"bool"},{"n":"psDecoded","l":"Ps Decoded","k":"bool"},{"n":"sub","l":"Selected sub-channel, -1 = none","k":"num"},{"n":"dabPlus","l":"Dab Plus","k":"bool"},{"n":"bitrate","l":"Bitrate","k":"num"},{"n":"codec","l":"\"HE-AAC v2\", \"AAC-LC\", \"MP2\" ","k":"text"},{"n":"sampleRate","l":"Sample Rate","k":"num"},{"n":"channels","l":"Channels","k":"num"},{"n":"decoding","l":"Audio is being produced","k":"bool"},{"n":"frames","l":"Logical frames received","k":"num"},{"n":"superframesOk","l":"Superframes OK","k":"num"},{"n":"superframesBad","l":"Superframes Bad","k":"num"},{"n":"rsCorrected","l":"Bytes fixed by Reed-Solomon","k":"num"},{"n":"auOk","l":"Access units with a good / bad CRC","k":"num"},{"n":"auBad","l":"Access units with a good / bad CRC","k":"num"},{"n":"concealedFrames","l":"Audio frames","k":"num"},{"n":"rsUncorrectable","l":"DAB+ Reed-Solomon code words beyond repair","k":"num"},{"n":"concealMs","l":"Audio put out by the concealment, of it silent","u":"ms","k":"num"},{"n":"silenceMs","l":"Audio put out by the concealment, of it silent","u":"ms","k":"num"},{"n":"rateCorrPpm","l":"The playout's rate correction against the sound card's clock","u":"ppm","k":"num"},{"n":"pcmFrames","l":"Pcm Frames","k":"num"},{"n":"bufferedMs","l":"Buffered ms","u":"ms","k":"num"},{"n":"underruns","l":"Underruns","k":"num"}]},{"n":"dmb","l":"Dmb","k":"obj","s":"dect2::DmbStats","f":[{"n":"active","l":"A DMB sub-channel is selected","k":"bool"},{"n":"sub","l":"Which","k":"num"},{"n":"sync","l":"The packet sync of the outer interleaver was found","k":"bool"},{"n":"rsOk","l":"Reed-Solomon","k":"num"},{"n":"rsFailed","l":"Reed-Solomon","k":"num"},{"n":"rsCorrected","l":"Bytes fixed by Reed-Solomon","k":"num"},{"n":"tsOut","l":"Transport stream packets handed to the player","k":"num"},{"n":"video","l":"\"H.264\", \"HE-AAC\", \"AAC-LC\", \"BSAC\" ","k":"text"},{"n":"audio","l":"\"H.264\", \"HE-AAC\", \"AAC-LC\", \"BSAC\" ","k":"text"},{"n":"sampleRate","l":"Sample Rate","k":"num"},{"n":"channels","l":"Channels","k":"num"},{"n":"note","l":"What cannot be played yet, for the service info","k":"text"}]},{"n":"tii","l":"Tii","k":"table","s":"dect2::DabTelemetry::Tii","f":[{"n":"mainId","l":"Main ID","k":"num"},{"n":"subId","l":"Sub ID","k":"num"},{"n":"levelDb","l":"Level dB","u":"dB","k":"num"},{"n":"marginDb","l":"Margin dB","u":"dB","k":"num"}]},{"n":"tiiFrames","l":"Null symbols analysed since the lock","k":"num"},{"n":"sroPpm","l":"Sample clock error measured","u":"ppm","k":"num"},{"n":"quietMs","l":"Input searched without any null symbol in it, since the tuning or the last null seen","u":"ms","k":"num"},{"n":"scrambled","l":"The selected station is scrambled","k":"bool"},{"n":"coherent","l":"The last frame was demodulated with the channel estimate","k":"bool"},{"n":"syncLosses","l":"Frames where the sync was lost","k":"num"},{"n":"relocks","l":"Of them found again by the quick search, the decoding kept going","k":"num"},{"n":"erasedCifs","l":"CIFs lost on the way, put into the de-interleaver as erasures","k":"num"},{"n":"impulses","l":"Samples zeroed by the impulse blanker","k":"num"}])JSON";
+static const char kSchema_dect2__Rds2Stream[] = R"JSON([{"n":"carrierHz","l":"Carrier Hz","u":"Hz","k":"num"},{"n":"synced","l":"Synced","k":"bool"},{"n":"okPct","l":"OK %","u":"%","k":"num"},{"n":"groups","l":"Groups","k":"num"},{"n":"lastGroups","l":"Raw groups, newest last, as redsea hex","k":"lines"},{"n":"ps","l":"The RDS2 station name and radio text, decoded as on 57 kHz","u":"kHz","k":"text"},{"n":"rt","l":"The RDS2 station name and radio text, decoded as on 57 kHz","u":"kHz","k":"text"}])JSON";
+static const char kSchema_dect2__ScaChannel[] = R"JSON([{"n":"carrierHz","l":"Carrier Hz","u":"Hz","k":"num"},{"n":"present","l":"Present","k":"bool"},{"n":"snrDb","l":"The band against the noise floor above the multiplex","u":"dB","k":"num"}])JSON";
+static const char kSchema_dect2__Rds2File[] = R"JSON([{"n":"pipe","l":"Pipe","k":"num"},{"n":"id","l":"ID","k":"num"},{"n":"version","l":"Version","k":"num"},{"n":"size","l":"Bytes","k":"num"},{"n":"received","l":"Bytes","k":"num"},{"n":"crc","l":"The station sends checksums","k":"bool"},{"n":"serial","l":"Counts up with every new complete file, 0 while none is complete","k":"num"},{"n":"data","l":"The last complete file","k":"list"}])JSON";
+static const char kSchema_dect2__FmSubcarrierStatus[] = R"JSON([{"n":"rds2","l":"Rds2","k":"table","s":"dect2::Rds2Stream","f":[{"n":"carrierHz","l":"Carrier Hz","u":"Hz","k":"num"},{"n":"synced","l":"Synced","k":"bool"},{"n":"okPct","l":"OK %","u":"%","k":"num"},{"n":"groups","l":"Groups","k":"num"},{"n":"lastGroups","l":"Raw groups, newest last, as redsea hex","k":"lines"},{"n":"ps","l":"The RDS2 station name and radio text, decoded as on 57 kHz","u":"kHz","k":"text"},{"n":"rt","l":"The RDS2 station name and radio text, decoded as on 57 kHz","u":"kHz","k":"text"}]},{"n":"sca","l":"Sca","k":"table","s":"dect2::ScaChannel","f":[{"n":"carrierHz","l":"Carrier Hz","u":"Hz","k":"num"},{"n":"present","l":"Present","k":"bool"},{"n":"snrDb","l":"The band against the noise floor above the multiplex","u":"dB","k":"num"}]},{"n":"files","l":"What the station sends by file transfer, complete or still coming","k":"table","s":"dect2::Rds2File","f":[{"n":"pipe","l":"Pipe","k":"num"},{"n":"id","l":"ID","k":"num"},{"n":"version","l":"Version","k":"num"},{"n":"size","l":"Bytes","k":"num"},{"n":"received","l":"Bytes","k":"num"},{"n":"crc","l":"The station sends checksums","k":"bool"},{"n":"serial","l":"Counts up with every new complete file, 0 while none is complete","k":"num"},{"n":"data","l":"The last complete file","k":"list"}]},{"n":"apps","l":"RDS2 applications","k":"list"}])JSON";
+static const char kSchema_dect2__TmcSystem[] = R"JSON([{"n":"seen","l":"A 3A group announced TMC","k":"bool"},{"n":"aid","l":"0xCD46 or 0xCD47","k":"num"},{"n":"ltn","l":"Location table number, -1 = not received yet","k":"num"},{"n":"afi","l":"The service's alternative frequencies are the same as the programme's","k":"num"},{"n":"mode","l":"0 = basic mode, 1 = enhanced mode","k":"num"},{"n":"sid","l":"Service identifier","k":"num"}])JSON";
+static const char kSchema_dect2__TmcMessage__Detail[] = R"JSON([{"n":"label","l":"The same details as numbers","k":"num"},{"n":"value","l":"The same details as numbers","k":"num"}])JSON";
+static const char kSchema_dect2__TmcMessage[] = R"JSON([{"n":"event","l":"ISO 14819-2 event code","k":"num"},{"n":"text","l":"The event in English","k":"text"},{"n":"more","l":"Additional events and details","k":"lines"},{"n":"details","l":"Details","k":"table","s":"dect2::TmcMessage::Detail","f":[{"n":"label","l":"The same details as numbers","k":"num"},{"n":"value","l":"The same details as numbers","k":"num"}]},{"n":"location","l":"Location code in the table LTN","k":"num"},{"n":"extent","l":"Locations the message reaches beyond the first","k":"num"},{"n":"negative","l":"Direction: true = the direction of decreasing location numbers","k":"bool"},{"n":"diversion","l":"Diversion advised","k":"bool"},{"n":"multiGroup","l":"Multi Group","k":"bool"},{"n":"durationCode","l":"0 = none given","k":"num"},{"n":"durationText","l":"\"30 minutes\", \"rest of the day\", ","k":"text"},{"n":"received","l":"First time received, seconds since 1970","k":"num"},{"n":"lastSeen","l":"Last time it came round again","k":"num"},{"n":"expires","l":"LastSeen + duration","k":"num"},{"n":"count","l":"Times received","k":"num"}])JSON";
+static const char kSchema_dect2__RdsRaw[] = R"JSON([{"n":"group","l":"\"5A\", \"6B\", \"11A\" ... the group type and version","k":"text"},{"n":"aid","l":"The open data application when the group carries its payload","k":"num"},{"n":"low","l":"Block B bits 4-0, as sent","k":"num"},{"n":"count","l":"Groups of this kind seen","k":"num"},{"n":"hex","l":"The payload: blocks C and D","k":"text"}])JSON";
+static const char kSchema_dect2__RtPlusTag[] = R"JSON([{"n":"type","l":"Type","k":"num"},{"n":"name","l":"\"Title\", \"Artist\", ","k":"text"},{"n":"text","l":"Text","k":"text"}])JSON";
+static const char kSchema_dect2__RdsEon[] = R"JSON([{"n":"pi","l":"Pi","k":"num"},{"n":"ps","l":"8 characters once complete, \"\" before","k":"text"},{"n":"tp","l":"Its traffic programme flag","k":"num"},{"n":"ta","l":"Its traffic announcement flag","k":"num"},{"n":"pty","l":"Its programme type","k":"num"}])JSON";
+static const char kSchema_dect2__RdsInfo[] = R"JSON([{"n":"afMhz","l":"Alternative frequencies","u":"MHz","k":"list"},{"n":"ptyn","l":"Programme type name","k":"text"},{"n":"ecc","l":"Extended country code","k":"num"},{"n":"language","l":"Language code","k":"num"},{"n":"pinDay","l":"Programme item number","k":"num"},{"n":"pinHour","l":"Programme item number","k":"num"},{"n":"pinMinute","l":"Programme item number","k":"num"},{"n":"clockUtc","l":"Clock time","k":"num"},{"n":"clockOffsetMin","l":"The local time offset sent with it, minutes","k":"num"},{"n":"clockAt","l":"When it was received","k":"num"},{"n":"oda","l":"Open data applications","k":"list"},{"n":"raw","l":"Payload of the groups no other view decodes","k":"table","s":"dect2::RdsRaw","f":[{"n":"group","l":"\"5A\", \"6B\", \"11A\" ... the group type and version","k":"text"},{"n":"aid","l":"The open data application when the group carries its payload","k":"num"},{"n":"low","l":"Block B bits 4-0, as sent","k":"num"},{"n":"count","l":"Groups of this kind seen","k":"num"},{"n":"hex","l":"The payload: blocks C and D","k":"text"}]},{"n":"rtPlus","l":"RadioText+ tags of the current item, newest per type","k":"table","s":"dect2::RtPlusTag","f":[{"n":"type","l":"Type","k":"num"},{"n":"name","l":"\"Title\", \"Artist\", ","k":"text"},{"n":"text","l":"Text","k":"text"}]},{"n":"rtPlusRunning","l":"RT+ \"item running\" flag","k":"bool"},{"n":"ert","l":"Enhanced RadioText","k":"text"},{"n":"eon","l":"Other networks","k":"table","s":"dect2::RdsEon","f":[{"n":"pi","l":"Pi","k":"num"},{"n":"ps","l":"8 characters once complete, \"\" before","k":"text"},{"n":"tp","l":"Its traffic programme flag","k":"num"},{"n":"ta","l":"Its traffic announcement flag","k":"num"},{"n":"pty","l":"Its programme type","k":"num"}]},{"n":"longPs","l":"Long programme service name","k":"text"},{"n":"diKnown","l":"Decoder identification","k":"num"},{"n":"di","l":"Decoder identification","k":"num"},{"n":"psPartial","l":"The name being collected, '_' where nothing has come yet","k":"text"},{"n":"blocksGood","l":"Blocks Good","k":"num"},{"n":"blocksCorrected","l":"Blocks Corrected","k":"num"},{"n":"blocksBad","l":"Blocks Bad","k":"num"},{"n":"blocksVoted","l":"Blocks rebuilt by voting over repeated copies","k":"num"}])JSON";
+static const char kSchema_dect2__FmTelemetry[] = R"JSON([{"n":"seq","l":"Seq","k":"num"},{"n":"state","l":"0 searching","k":"num"},{"n":"cfoHz","l":"Tuning error: the mean frequency of the carrier","u":"Hz","k":"num"},{"n":"snrDb","l":"Audio signal-to-noise ratio, from the noise above the multiplex","u":"dB","k":"num"},{"n":"devKhz","l":"Peak frequency deviation over the last moment","u":"kHz","k":"num"},{"n":"carrier","l":"A constant-envelope carrier is in the channel","k":"bool"},{"n":"levelDbfs","l":"Power of the selected channel after filtering","u":"dBFS","k":"num"},{"n":"multipathPct","l":"Ripple of the channel's level over the frequencies the modulation sweeps","u":"%","k":"num"},{"n":"equaliser","l":"The multipath equaliser is in use","k":"bool"},{"n":"neighbourDb","l":"The neighbouring station being cancelled: its level over this one and its offset","u":"dB","k":"num"},{"n":"neighbourKhz","l":"The neighbouring station being cancelled: its level over this one and its offset","u":"kHz","k":"num"},{"n":"clicksFixed","l":"Discriminator clicks repaired since the start","k":"num"},{"n":"stereo","l":"The 19 kHz pilot is locked and the stereo decoder is on","u":"kHz","k":"bool"},{"n":"stereoPct","l":"Stereo %","u":"%","k":"num"},{"n":"squelched","l":"The squelch","k":"bool"},{"n":"pilotPct","l":"Pilot injection in % of 75 kHz deviation","u":"%","k":"num"},{"n":"mpx412Valid","l":"A whole minute has been measured","k":"bool"},{"n":"mpxPowerDbr","l":"Mpx Power Dbr","k":"num"},{"n":"mpxRunningDbr","l":"Mpx Running Dbr","k":"num"},{"n":"devP50Khz","l":"Dev P50 Khz","u":"kHz","k":"num"},{"n":"devP99Khz","l":"Dev P99 Khz","u":"kHz","k":"num"},{"n":"devP999Khz","l":"Dev P999 Khz","u":"kHz","k":"num"},{"n":"over75Pct","l":"Over75 %","u":"%","k":"num"},{"n":"sub","l":"RDS2 and SCA subcarriers","k":"obj","s":"dect2::FmSubcarrierStatus","f":[{"n":"rds2","l":"Rds2","k":"table","s":"dect2::Rds2Stream","f":[{"n":"carrierHz","l":"Carrier Hz","u":"Hz","k":"num"},{"n":"synced","l":"Synced","k":"bool"},{"n":"okPct","l":"OK %","u":"%","k":"num"},{"n":"groups","l":"Groups","k":"num"},{"n":"lastGroups","l":"Raw groups, newest last, as redsea hex","k":"lines"},{"n":"ps","l":"The RDS2 station name and radio text, decoded as on 57 kHz","u":"kHz","k":"text"},{"n":"rt","l":"The RDS2 station name and radio text, decoded as on 57 kHz","u":"kHz","k":"text"}]},{"n":"sca","l":"Sca","k":"table","s":"dect2::ScaChannel","f":[{"n":"carrierHz","l":"Carrier Hz","u":"Hz","k":"num"},{"n":"present","l":"Present","k":"bool"},{"n":"snrDb","l":"The band against the noise floor above the multiplex","u":"dB","k":"num"}]},{"n":"files","l":"What the station sends by file transfer, complete or still coming","k":"table","s":"dect2::Rds2File","f":[{"n":"pipe","l":"Pipe","k":"num"},{"n":"id","l":"ID","k":"num"},{"n":"version","l":"Version","k":"num"},{"n":"size","l":"Bytes","k":"num"},{"n":"received","l":"Bytes","k":"num"},{"n":"crc","l":"The station sends checksums","k":"bool"},{"n":"serial","l":"Counts up with every new complete file, 0 while none is complete","k":"num"},{"n":"data","l":"The last complete file","k":"list"}]},{"n":"apps","l":"RDS2 applications","k":"list"}]},{"n":"rdsSync","l":"RDS block synchronisation","k":"bool"},{"n":"rdsBlockOkPct","l":"Share of RDS blocks with a good checkword, recent","u":"%","k":"num"},{"n":"rdsGroups","l":"RDS groups decoded since start","k":"num"},{"n":"psName","l":"Programme service name, 8 characters","k":"text"},{"n":"radioText","l":"Radio text, up to 64 characters","k":"text"},{"n":"radioTextComplete","l":"Every segment of the radio text received","k":"bool"},{"n":"ptyCode","l":"Programme type number 0..31","k":"num"},{"n":"ptyText","l":"Programme type","k":"text"},{"n":"rbds","l":"The RBDS","k":"bool"},{"n":"callSign","l":"US call letters from the PI code","k":"text"},{"n":"trafficAlert","l":"TA: a traffic announcement is on air","k":"bool"},{"n":"trafficProgram","l":"TP: the station carries traffic announcements","k":"bool"},{"n":"music","l":"M/S flag: music","k":"bool"},{"n":"tmc","l":"RDS-TMC announcement","k":"obj","s":"dect2::TmcSystem","f":[{"n":"seen","l":"A 3A group announced TMC","k":"bool"},{"n":"aid","l":"0xCD46 or 0xCD47","k":"num"},{"n":"ltn","l":"Location table number, -1 = not received yet","k":"num"},{"n":"afi","l":"The service's alternative frequencies are the same as the programme's","k":"num"},{"n":"mode","l":"0 = basic mode, 1 = enhanced mode","k":"num"},{"n":"sid","l":"Service identifier","k":"num"}]},{"n":"tmcMessages","l":"Traffic messages not yet expired, newest first","k":"table","s":"dect2::TmcMessage","f":[{"n":"event","l":"ISO 14819-2 event code","k":"num"},{"n":"text","l":"The event in English","k":"text"},{"n":"more","l":"Additional events and details","k":"lines"},{"n":"details","l":"Details","k":"table","s":"dect2::TmcMessage::Detail","f":[{"n":"label","l":"The same details as numbers","k":"num"},{"n":"value","l":"The same details as numbers","k":"num"}]},{"n":"location","l":"Location code in the table LTN","k":"num"},{"n":"extent","l":"Locations the message reaches beyond the first","k":"num"},{"n":"negative","l":"Direction: true = the direction of decreasing location numbers","k":"bool"},{"n":"diversion","l":"Diversion advised","k":"bool"},{"n":"multiGroup","l":"Multi Group","k":"bool"},{"n":"durationCode","l":"0 = none given","k":"num"},{"n":"durationText","l":"\"30 minutes\", \"rest of the day\", ","k":"text"},{"n":"received","l":"First time received, seconds since 1970","k":"num"},{"n":"lastSeen","l":"Last time it came round again","k":"num"},{"n":"expires","l":"LastSeen + duration","k":"num"},{"n":"count","l":"Times received","k":"num"}]},{"n":"piCode","l":"Programme identification, 0 = unknown","k":"num"},{"n":"rds","l":"Rds","k":"obj","s":"dect2::RdsInfo","f":[{"n":"afMhz","l":"Alternative frequencies","u":"MHz","k":"list"},{"n":"ptyn","l":"Programme type name","k":"text"},{"n":"ecc","l":"Extended country code","k":"num"},{"n":"language","l":"Language code","k":"num"},{"n":"pinDay","l":"Programme item number","k":"num"},{"n":"pinHour","l":"Programme item number","k":"num"},{"n":"pinMinute","l":"Programme item number","k":"num"},{"n":"clockUtc","l":"Clock time","k":"num"},{"n":"clockOffsetMin","l":"The local time offset sent with it, minutes","k":"num"},{"n":"clockAt","l":"When it was received","k":"num"},{"n":"oda","l":"Open data applications","k":"list"},{"n":"raw","l":"Payload of the groups no other view decodes","k":"table","s":"dect2::RdsRaw","f":[{"n":"group","l":"\"5A\", \"6B\", \"11A\" ... the group type and version","k":"text"},{"n":"aid","l":"The open data application when the group carries its payload","k":"num"},{"n":"low","l":"Block B bits 4-0, as sent","k":"num"},{"n":"count","l":"Groups of this kind seen","k":"num"},{"n":"hex","l":"The payload: blocks C and D","k":"text"}]},{"n":"rtPlus","l":"RadioText+ tags of the current item, newest per type","k":"table","s":"dect2::RtPlusTag","f":[{"n":"type","l":"Type","k":"num"},{"n":"name","l":"\"Title\", \"Artist\", ","k":"text"},{"n":"text","l":"Text","k":"text"}]},{"n":"rtPlusRunning","l":"RT+ \"item running\" flag","k":"bool"},{"n":"ert","l":"Enhanced RadioText","k":"text"},{"n":"eon","l":"Other networks","k":"table","s":"dect2::RdsEon","f":[{"n":"pi","l":"Pi","k":"num"},{"n":"ps","l":"8 characters once complete, \"\" before","k":"text"},{"n":"tp","l":"Its traffic programme flag","k":"num"},{"n":"ta","l":"Its traffic announcement flag","k":"num"},{"n":"pty","l":"Its programme type","k":"num"}]},{"n":"longPs","l":"Long programme service name","k":"text"},{"n":"diKnown","l":"Decoder identification","k":"num"},{"n":"di","l":"Decoder identification","k":"num"},{"n":"psPartial","l":"The name being collected, '_' where nothing has come yet","k":"text"},{"n":"blocksGood","l":"Blocks Good","k":"num"},{"n":"blocksCorrected","l":"Blocks Corrected","k":"num"},{"n":"blocksBad","l":"Blocks Bad","k":"num"},{"n":"blocksVoted","l":"Blocks rebuilt by voting over repeated copies","k":"num"}]},{"n":"mpxDb","l":"Spectrum of the multiplex, 0 .. mpxMaxHz, dB relative to full deviation","u":"dB","k":"list"},{"n":"mpxMaxHz","l":"Mpx Max Hz","u":"Hz","k":"num"},{"n":"rdsConst","l":"Recent RDS symbols after the matched filter","k":"const"}])JSON";
+static const char kSchema_dect2__P1Info[] = R"JSON([{"n":"valid","l":"Valid","k":"bool"},{"n":"s1","l":"S1","k":"num"},{"n":"s2field1","l":"S2field1","k":"num"},{"n":"mixed","l":"Mixed","k":"bool"},{"n":"fftN","l":"Fft N","k":"num"},{"n":"cfoHz","l":"From the P1 correlation + comb search","u":"Hz","k":"num"},{"n":"conf","l":"0..1 correlation of the decoded S1/S2 sequences","k":"num"},{"n":"metric","l":"C-A-B correlation peak, 0..1","k":"num"},{"n":"timingFrac","l":"Sub-sample refinement applied to the position","k":"num"},{"n":"pos","l":"Absolute native-rate sample index of P1 start","k":"num"}])JSON";
+static const char kSchema_dect2__L1Pre[] = R"JSON([{"n":"type","l":"8 bits: 0 = TS, 1 = GS, 2 = TS+GS","k":"num"},{"n":"bwtExt","l":"Extended carrier mode","k":"num"},{"n":"s1","l":"3 bits","k":"num"},{"n":"s2","l":"4 bits","k":"num"},{"n":"repetition","l":"Repetition","k":"num"},{"n":"guardInterval","l":"3 bits","k":"num"},{"n":"papr","l":"4 bits","k":"num"},{"n":"l1Mod","l":"4 bits: 0 BPSK 1 QPSK 2 16QAM 3 64QAM","k":"num"},{"n":"l1Cod","l":"2 bits","k":"num"},{"n":"l1Fec","l":"2 bits","k":"num"},{"n":"postSize","l":"18 bits: L1-post size in cells","k":"num"},{"n":"postInfoSize","l":"18 bits: L1-post info size in bits","k":"num"},{"n":"pilotPattern","l":"4 bits: 0..7 = PP1..PP8","k":"num"},{"n":"txIdAvail","l":"Tx ID Avail","k":"num"},{"n":"cellId","l":"16","k":"num"},{"n":"networkId","l":"16","k":"num"},{"n":"systemId","l":"16","k":"num"},{"n":"numFrames","l":"Num Frames","k":"num"},{"n":"numDataSyms","l":"12","k":"num"},{"n":"regen","l":"Regen","k":"num"},{"n":"postExtension","l":"Post Extension","k":"num"},{"n":"numRf","l":"Num Rf","k":"num"},{"n":"curRf","l":"Cur Rf","k":"num"},{"n":"version","l":"4: T2_VERSION, 0 = V1.1.1, 1 = V1.2.1, 2 = V1.3.1","k":"num"},{"n":"postScrambled","l":"L1_POST_SCRAMBLED: only meaningful from T2_VERSION 2 on, see l1PostScrambled","k":"num"},{"n":"lite","l":"T2_BASE_LITE","k":"num"},{"n":"reserved","l":"Reserved","k":"num"}])JSON";
+static const char kSchema_dect2__L1Post__Rf[] = R"JSON([{"n":"idx","l":"Idx","k":"num"},{"n":"freq","l":"Freq","k":"num"}])JSON";
+static const char kSchema_dect2__L1PlpConf[] = R"JSON([{"n":"id","l":"ID","k":"num"},{"n":"type","l":"Type","k":"num"},{"n":"payloadType","l":"Payload Type","k":"num"},{"n":"ff","l":"Ff","k":"num"},{"n":"firstRf","l":"First Rf","k":"num"},{"n":"firstFrameIdx","l":"First Frame Idx","k":"num"},{"n":"groupId","l":"Group ID","k":"num"},{"n":"cod","l":"Cod","k":"num"},{"n":"mod","l":"Mod","k":"num"},{"n":"rotation","l":"Rotation","k":"num"},{"n":"fecType","l":"FEC Type","k":"num"},{"n":"numBlocksMax","l":"Num Blocks Max","k":"num"},{"n":"frameInterval","l":"Frame Interval","k":"num"},{"n":"timeIlLength","l":"Time Il Length","k":"num"},{"n":"timeIlType","l":"Time Il Type","k":"num"},{"n":"inBandA","l":"In Band A","k":"num"},{"n":"inBandB","l":"In Band B","k":"num"},{"n":"reserved1","l":"Reserved1","k":"num"},{"n":"plpMode","l":"Plp Mode","k":"num"},{"n":"staticFlag","l":"Static Flag","k":"num"},{"n":"staticPad","l":"Static Pad","k":"num"}])JSON";
+static const char kSchema_dect2__L1PlpDyn[] = R"JSON([{"n":"id","l":"ID","k":"num"},{"n":"start","l":"Start","k":"num"},{"n":"numBlocks","l":"Num Blocks","k":"num"},{"n":"reserved2","l":"Reserved2","k":"num"}])JSON";
+static const char kSchema_dect2__L1Post[] = R"JSON([{"n":"subSlices","l":"Sub Slices","k":"num"},{"n":"numPlp","l":"Num Plp","k":"num"},{"n":"numAux","l":"Num Aux","k":"num"},{"n":"auxRfu","l":"Aux Rfu","k":"num"},{"n":"rf","l":"Rf","k":"table","s":"dect2::L1Post::Rf","f":[{"n":"idx","l":"Idx","k":"num"},{"n":"freq","l":"Freq","k":"num"}]},{"n":"fefType","l":"Only if the S2 \"mixed\" bit is set","k":"num"},{"n":"fefLength","l":"Only if the S2 \"mixed\" bit is set","k":"num"},{"n":"fefInterval","l":"Only if the S2 \"mixed\" bit is set","k":"num"},{"n":"plps","l":"Plps","k":"table","s":"dect2::L1PlpConf","f":[{"n":"id","l":"ID","k":"num"},{"n":"type","l":"Type","k":"num"},{"n":"payloadType","l":"Payload Type","k":"num"},{"n":"ff","l":"Ff","k":"num"},{"n":"firstRf","l":"First Rf","k":"num"},{"n":"firstFrameIdx","l":"First Frame Idx","k":"num"},{"n":"groupId","l":"Group ID","k":"num"},{"n":"cod","l":"Cod","k":"num"},{"n":"mod","l":"Mod","k":"num"},{"n":"rotation","l":"Rotation","k":"num"},{"n":"fecType","l":"FEC Type","k":"num"},{"n":"numBlocksMax","l":"Num Blocks Max","k":"num"},{"n":"frameInterval","l":"Frame Interval","k":"num"},{"n":"timeIlLength","l":"Time Il Length","k":"num"},{"n":"timeIlType","l":"Time Il Type","k":"num"},{"n":"inBandA","l":"In Band A","k":"num"},{"n":"inBandB","l":"In Band B","k":"num"},{"n":"reserved1","l":"Reserved1","k":"num"},{"n":"plpMode","l":"Plp Mode","k":"num"},{"n":"staticFlag","l":"Static Flag","k":"num"},{"n":"staticPad","l":"Static Pad","k":"num"}]},{"n":"fefLengthMsb","l":"Fef Length Msb","k":"num"},{"n":"reserved2","l":"Reserved2","k":"num"},{"n":"auxConf","l":"28 bits each","k":"list"},{"n":"frameIdx","l":"Frame Idx","k":"num"},{"n":"subSliceInterval","l":"Sub Slice Interval","k":"num"},{"n":"type2Start","l":"Type2 Start","k":"num"},{"n":"changeCounter","l":"Change Counter","k":"num"},{"n":"startRfIdx","l":"Start Rf Idx","k":"num"},{"n":"dynReserved1","l":"Dyn Reserved1","k":"num"},{"n":"dyn","l":"Dyn","k":"table","s":"dect2::L1PlpDyn","f":[{"n":"id","l":"ID","k":"num"},{"n":"start","l":"Start","k":"num"},{"n":"numBlocks","l":"Num Blocks","k":"num"},{"n":"reserved2","l":"Reserved2","k":"num"}]},{"n":"dynReserved3","l":"Dyn Reserved3","k":"num"},{"n":"auxDyn","l":"48 bits each","k":"list"},{"n":"extBits","l":"Number of extension bits skipped","k":"num"},{"n":"crcOk","l":"CRC OK","k":"bool"}])JSON";
+static const char kSchema_dect2__PlpFec[] = R"JSON([{"n":"shortFrame","l":"False = 64800 bit frames, true = 16200","k":"bool"},{"n":"rate","l":"PLP_COD: 0 1/2, 1 3/5, 2 2/3, 3 3/4, 4 4/5, 5 5/6, 6 1/3, 7 2/5","k":"num"},{"n":"mod","l":"PLP_MOD: 0 QPSK, 1 16QAM, 2 64QAM, 3 256QAM","k":"num"},{"n":"rotation","l":"Rotated constellation","k":"bool"}])JSON";
+static const char kSchema_dect2__RxTelemetry__PlpInfo[] = R"JSON([{"n":"id","l":"ID","k":"num"},{"n":"type","l":"Type","k":"num"},{"n":"payloadType","l":"Payload Type","k":"num"},{"n":"mod","l":"Mod","k":"num"},{"n":"cod","l":"Cod","k":"num"},{"n":"rotation","l":"Rotation","k":"num"},{"n":"fecType","l":"FEC Type","k":"num"},{"n":"tiType","l":"Ti Type","k":"num"},{"n":"tiLength","l":"Ti Length","k":"num"},{"n":"blocks","l":"Blocks","k":"num"},{"n":"supported","l":"Supported","k":"bool"}])JSON";
+static void ev_RxTop(std::string& s, const RxTelemetry& v) {
+    detail::J o(s);
+    o.key("wide"); { detail::Arr a(s); const size_t n = (v.wide).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__WideCarrier(s, (v.wide)[i]); } a.end(); }
+    o.key("wideStatus"); ev_dect2__WideStatus(s, v.wideStatus);
+    o.key("tvChannels"); { detail::Arr a(s); const size_t n = (v.tvChannels).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__TvChannelRow(s, (v.tvChannels)[i]); } a.end(); }
+    o.key("atsc"); ev_dect2__AtscTelemetry(s, v.atsc);
+    o.key("dab"); ev_dect2__DabTelemetry(s, v.dab);
+    o.key("fm"); ev_dect2__FmTelemetry(s, v.fm);
+    o.key("seq"); detail::vu64(s, (unsigned long long)(v.seq));
+    o.key("standard"); detail::vnum(s, (double)(v.standard));
+    o.key("rateOk"); detail::vbool(s, v.rateOk);
+    o.key("decimating"); detail::vbool(s, v.decimating);
+    o.key("inputRate"); detail::vnum(s, (double)(v.inputRate));
+    o.key("nativeRate"); detail::vnum(s, (double)(v.nativeRate));
+    o.key("state"); detail::vnum(s, (double)(v.state));
+    o.key("p1"); ev_dect2__P1Info(s, v.p1);
+    o.key("p1Count"); detail::vu64(s, (unsigned long long)(v.p1Count));
+    o.key("p1Evaluated"); detail::vu64(s, (unsigned long long)(v.p1Evaluated));
+    o.key("p1Rescans"); detail::vu64(s, (unsigned long long)(v.p1Rescans));
+    o.key("secSinceP1"); detail::vnum(s, (double)(v.secSinceP1));
+    o.key("frameMs"); detail::vnum(s, (double)(v.frameMs));
+    o.key("symbolsPerFrame"); detail::vnum(s, (double)(v.symbolsPerFrame));
+    o.key("sroPpm"); detail::vnum(s, (double)(v.sroPpm));
+    o.key("giIdx"); detail::vnum(s, (double)(v.giIdx));
+    o.key("giMargin"); detail::vnum(s, (double)(v.giMargin));
+    o.key("cfoHz"); detail::vnum(s, (double)(v.cfoHz));
+    o.key("cpCorr"); detail::vnum(s, (double)(v.cpCorr));
+    o.key("cpSnrDb"); detail::vnum(s, (double)(v.cpSnrDb));
+    o.key("timingErr"); detail::vnum(s, (double)(v.timingErr));
+    o.key("symbols"); detail::vu64(s, (unsigned long long)(v.symbols));
+    o.key("fftN"); detail::vnum(s, (double)(v.fftN));
+    o.key("guard"); detail::vnum(s, (double)(v.guard));
+    o.key("carriers"); detail::vnum(s, (double)(v.carriers));
+    o.key("p1Trace"); { detail::Arr a(s); const size_t n = (v.p1Trace).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.p1Trace)[i])); } a.end(); }
+    o.key("p1Const"); detail::vconst(s, (const float*)(v.p1Const).data(), (size_t)(v.p1Const).size(), 512);
+    o.key("cells"); detail::vconst(s, (const float*)(v.cells).data(), (size_t)(v.cells).size(), 512);
+    o.key("rawCells"); detail::vconst(s, (const float*)(v.rawCells).data(), (size_t)(v.rawCells).size(), 512);
+    o.key("chValid"); detail::vbool(s, v.chValid);
+    o.key("extCarriers"); detail::vbool(s, v.extCarriers);
+    o.key("chCarriers"); detail::vnum(s, (double)(v.chCarriers));
+    o.key("chMagDb"); { detail::Arr a(s); const size_t n = (v.chMagDb).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.chMagDb)[i])); } a.end(); }
+    o.key("chPhase"); { detail::Arr a(s); const size_t n = (v.chPhase).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.chPhase)[i])); } a.end(); }
+    o.key("chDecim"); detail::vnum(s, (double)(v.chDecim));
+    o.key("irDb"); { detail::Arr a(s); const size_t n = (v.irDb).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.irDb)[i])); } a.end(); }
+    o.key("irTauMin"); detail::vnum(s, (double)(v.irTauMin));
+    o.key("snrDb"); { detail::Arr a(s); const size_t n = (v.snrDb).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.snrDb)[i])); } a.end(); }
+    o.key("snrStep"); detail::vnum(s, (double)(v.snrStep));
+    o.key("p2SnrDb"); detail::vnum(s, (double)(v.p2SnrDb));
+    o.key("eqCells"); detail::vconst(s, (const float*)(v.eqCells).data(), (size_t)(v.eqCells).size(), 512);
+    o.key("l1preOk"); detail::vbool(s, v.l1preOk);
+    o.key("l1postOk"); detail::vbool(s, v.l1postOk);
+    o.key("l1pre"); ev_dect2__L1Pre(s, v.l1pre);
+    o.key("l1post"); ev_dect2__L1Post(s, v.l1post);
+    o.key("l1preGood"); detail::vu64(s, (unsigned long long)(v.l1preGood));
+    o.key("l1preBad"); detail::vu64(s, (unsigned long long)(v.l1preBad));
+    o.key("l1postGood"); detail::vu64(s, (unsigned long long)(v.l1postGood));
+    o.key("l1postBad"); detail::vu64(s, (unsigned long long)(v.l1postBad));
+    o.key("l1Iters"); detail::vnum(s, (double)(v.l1Iters));
+    o.key("dataValid"); detail::vbool(s, v.dataValid);
+    o.key("dataPp"); detail::vnum(s, (double)(v.dataPp));
+    o.key("dataDx"); detail::vnum(s, (double)(v.dataDx));
+    o.key("dataDy"); detail::vnum(s, (double)(v.dataDy));
+    o.key("dataSnrDb"); detail::vnum(s, (double)(v.dataSnrDb));
+    o.key("eqData"); detail::vconst(s, (const float*)(v.eqData).data(), (size_t)(v.eqData).size(), 512);
+    o.key("dataSnrCarrier"); { detail::Arr a(s); const size_t n = (v.dataSnrCarrier).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.dataSnrCarrier)[i])); } a.end(); }
+    o.key("dataFrames"); detail::vu64(s, (unsigned long long)(v.dataFrames));
+    o.key("plpValid"); detail::vbool(s, v.plpValid);
+    o.key("plpId"); detail::vnum(s, (double)(v.plpId));
+    o.key("plpFec"); ev_dect2__PlpFec(s, v.plpFec);
+    o.key("plpBlocks"); detail::vnum(s, (double)(v.plpBlocks));
+    o.key("plpFrames"); detail::vu64(s, (unsigned long long)(v.plpFrames));
+    o.key("plpFramesDropped"); detail::vu64(s, (unsigned long long)(v.plpFramesDropped));
+    o.key("blocksOk"); detail::vu64(s, (unsigned long long)(v.blocksOk));
+    o.key("blocksBad"); detail::vu64(s, (unsigned long long)(v.blocksBad));
+    o.key("headersOk"); detail::vu64(s, (unsigned long long)(v.headersOk));
+    o.key("plpMerDb"); detail::vnum(s, (double)(v.plpMerDb));
+    o.key("plpPreBer"); detail::vnum(s, (double)(v.plpPreBer));
+    o.key("plpIters"); detail::vnum(s, (double)(v.plpIters));
+    o.key("plpDecodeMs"); detail::vnum(s, (double)(v.plpDecodeMs));
+    o.key("plpOnGpu"); detail::vbool(s, v.plpOnGpu);
+    o.key("gpuAvailable"); detail::vbool(s, v.gpuAvailable);
+    o.key("computeMode"); detail::vnum(s, (double)(v.computeMode));
+    o.key("plpBchCorrected"); detail::vu64(s, (unsigned long long)(v.plpBchCorrected));
+    o.key("plpConst"); detail::vconst(s, (const float*)(v.plpConst).data(), (size_t)(v.plpConst).size(), 512);
+    o.key("plpConstErr"); { detail::Arr a(s); const size_t n = (v.plpConstErr).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.plpConstErr)[i])); } a.end(); }
+    o.key("plpConstTx"); { detail::Arr a(s); const size_t n = (v.plpConstTx).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.plpConstTx)[i])); } a.end(); }
+    o.key("plpConstSeq"); detail::vu64(s, (unsigned long long)(v.plpConstSeq));
+    o.key("plpHeaderUpl"); detail::vnum(s, (double)(v.plpHeaderUpl));
+    o.key("plpHeaderDfl"); detail::vnum(s, (double)(v.plpHeaderDfl));
+    o.key("plpHeaderSyncd"); detail::vnum(s, (double)(v.plpHeaderSyncd));
+    o.key("plpSkipped"); detail::vnum(s, (double)(v.plpSkipped));
+    o.key("plpList"); { detail::Arr a(s); const size_t n = (v.plpList).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__RxTelemetry__PlpInfo(s, (v.plpList)[i]); } a.end(); }
+    o.key("plpSelectedId"); detail::vnum(s, (double)(v.plpSelectedId));
+    o.key("t2Layer"); detail::vnum(s, (double)(v.t2Layer));
+    o.key("t2OtherLayerP1"); detail::vu64(s, (unsigned long long)(v.t2OtherLayerP1));
+    o.key("unsupported"); { detail::Arr a(s); const size_t n = (v.unsupported).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vstr(s, (v.unsupported)[i], 4096); } a.end(); }
+    o.key("blockMap"); { detail::Arr a(s); const size_t n = (v.blockMap).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); { detail::Arr a(s); const size_t n = ((v.blockMap)[i]).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)(((v.blockMap)[i])[i])); } a.end(); } } a.end(); }
+    o.end();
+}
 struct StdEntry { int standard; const char* member; const char* structName; const char* schema; bool (*put)(const RxTelemetry&, std::string&); };
 static bool put_7(const RxTelemetry& rx, std::string& s) { ev_dect2__DvbsTelemetry(s, rx.dvbs); return true; }
 static bool put_8(const RxTelemetry& rx, std::string& s) { ev_dect2__DtmbTelemetry(s, rx.dtmb); return true; }
@@ -18623,6 +19314,7 @@ static const WebModeRow kRows[] = {
 };
 } // namespace
 
+void putTopFields(const RxTelemetry& rx, std::string& out) { ev_RxTop(out, rx); }
 bool putModeFields(const RxTelemetry& rx, int standard, std::string& out) {
     for (const StdEntry& e : kStd) if (e.standard == standard) return e.put(rx, out);
     return false;

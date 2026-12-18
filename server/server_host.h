@@ -49,7 +49,8 @@ public:
     std::string bandPlanId() override;   // the settings key band_plan (docs/headless-server.md)
     std::string modesJson() override;
     std::string telemetryJson(uint64_t& seq) override;
-    std::string panelJson(uint64_t& seq);   // the mode's web panel (dect2::webschema::panelJson), built once per new telemetry report; "null" when not running
+    std::string panelJson(uint64_t& seq);
+    std::string remotePanelJson(uint64_t& seq) override;   // panelJsonFull (the "top" block too), for the desktop app as a client   // the mode's web panel (dect2::webschema::panelJson), built once per new telemetry report; "null" when not running
     void captureInfo(double& centreHz, double& rateHz);   // what the spectrum frames describe
     std::string spectrumJson(int maxBins, uint64_t& seq) override;
     bool start(int deviceIndex, std::string& err) override;
@@ -127,8 +128,8 @@ private:
     std::string recObject(const std::string& reason) const;
     void recFinish();
     dect2::RxTelemetry rxSnap_;             // the latest report, for the web panel (built on demand under snapMu_)
-    uint64_t rxSnapSeq_ = 0, panelSeq_ = 0;
-    std::string panelJson_;
+    uint64_t rxSnapSeq_ = 0, panelSeq_ = 0, fullSeq_ = 0;
+    std::string panelJson_, fullJson_;   // fullJson_: panelJsonFull for desktop clients, built only when one asks
     dect2::SpectrumFrame spec_;
     double specCentreHz_ = 0, specRateHz_ = 0;
     std::thread snapTh_;

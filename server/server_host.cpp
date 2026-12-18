@@ -603,6 +603,17 @@ std::string ServerHost::panelJson(uint64_t& seq) {
     return panelJson_;
 }
 
+std::string ServerHost::remotePanelJson(uint64_t& seq) {
+    std::lock_guard<std::mutex> lk(snapMu_);
+    if (rxSnapSeq_ == 0) { seq = 0; return std::string(); }
+    if (fullSeq_ != rxSnapSeq_ || fullJson_.empty()) {
+        dect2::webschema::panelJsonFull(rxSnap_, fullJson_);
+        fullSeq_ = rxSnapSeq_;
+    }
+    seq = fullSeq_;
+    return fullJson_;
+}
+
 void ServerHost::captureInfo(double& centreHz, double& rateHz) {
     std::lock_guard<std::mutex> lk(snapMu_);
     centreHz = specCentreHz_;
@@ -615,7 +626,7 @@ void ServerHost::snapLoop() {
         std::this_thread::sleep_for(std::chrono::milliseconds(40));
         if (!e_.running()) {
             std::lock_guard<std::mutex> lk(snapMu_);
-            if (telJson_.find("\"running\":true") != std::string::npos) { telJson_ = "{\"running\":false,\"available\":false}"; telSeq_++; rxSnapSeq_ = 0; panelJson_.clear(); }
+            if (telJson_.find("\"running\":true") != std::string::npos) { telJson_ = "{\"running\":false,\"available\":false}"; telSeq_++; rxSnapSeq_ = 0; panelJson_.clear(); fullJson_.clear(); }
             spec_.dbfs.clear();
             continue;
         }

@@ -191,6 +191,14 @@ bool panelJson(const RxTelemetry& rx, std::string& out, size_t maxBytes) {
     return has;
 }
 
+bool panelJsonFull(const RxTelemetry& rx, std::string& out, size_t maxBytes) {
+    const bool has = panelJson(rx, out, maxBytes);
+    std::string t;
+    putTopFields(rx, t);
+    if (out.size() + t.size() + 8 <= maxBytes && !out.empty() && out.back() == '}') { out.pop_back(); out += ",\"top\":"; out += t; out += '}'; }
+    return has;
+}
+
 std::string allSchemasJson() {
     std::string o = "{\"common\":";
     o += commonSchemaJson();

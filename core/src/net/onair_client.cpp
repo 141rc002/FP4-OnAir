@@ -74,7 +74,7 @@ std::string wsPath() { return "/api/v1/ws"; }   // the token goes in the Authori
 
 std::string subscribeJson(bool audio) {
     char b[200];
-    std::snprintf(b, sizeof b, "{\"telemetry\":false,\"spectrum\":true,\"bins\":%d,\"fps\":%d,\"fmt\":\"u8\",\"audio\":%s,\"arate\":%d}",
+    std::snprintf(b, sizeof b, "{\"telemetry\":false,\"panel\":true,\"spectrum\":true,\"bins\":%d,\"fps\":%d,\"fmt\":\"u8\",\"audio\":%s,\"arate\":%d}",
                   kSpectrumBins, kSpectrumFps, audio ? "true" : "false", kAudioRateHz);
     return b;
 }
@@ -207,6 +207,14 @@ bool OnAirClient::latestSpectrum(SpectrumFrame& out, uint64_t lastSeq, double& c
     return true;
 }
 
+bool OnAirClient::latestPanel(std::string& out, uint64_t lastSeq, uint64_t& seq) const {
+    std::lock_guard<std::mutex> lk(panelMu_);
+    if (panelSeq_ <= lastSeq || panel_.empty()) return false;
+    out = panel_;
+    seq = panelSeq_;
+    return true;
+}
+
 onairc::Status OnAirClient::status() const { std::lock_guard<std::mutex> lk(stMu_); return status_; }
 std::string OnAirClient::lastError() const { std::lock_guard<std::mutex> lk(stMu_); return err_; }
 void OnAirClient::setError(const std::string& e) { std::lock_guard<std::mutex> lk(stMu_); err_ = e; }
@@ -280,8 +288,16 @@ void OnAirClient::wsLoop() {
                     } else if (k == WsClient::Kind::Binary && m.size() > 1 && m[0] == 0x02) {
                         playPcm(m.data() + 1, m.size() - 1);
                     } else if (k == WsClient::Kind::Text) {
-                        const std::string t(m.begin(), m.end());
-                        if (t.find("\"type\":\"error\"") != std::string::npos) setError(errorOf(t));
+                        static const char kPanel[] = "{\"type\":\"panel\",\"data\":";
+                        const size_t np = sizeof kPanel - 1;
+                        if (m.size() > np + 1 && std::memcmp(m.data(), kPanel, np) == 0) {   // the mode's whole results: kept as text, read on the app's thread
+                            std::lock_guard<std::mutex> lk(panelMu_);
+                            panel_.assign((const char*)m.data() + np, m.size() - np - 1);
+                            panelSeq_++;
+                        } else {
+                            const std::string t(m.begin(), m.end());
+                            if (t.find("\"type\":\"error\"") != std::string::npos) setError(errorOf(t));
+                        }
                     }
                 }
                 wsUp_ = false;

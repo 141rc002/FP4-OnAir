@@ -483,7 +483,9 @@ struct RemoteApiServer::Impl {
         int bins = 512, fps = 5, slow = 1, audioId = -1;   // slow: the spectrum interval is stretched by this while the client cannot keep up
         struct AudioGuard { RemoteApiHost& h; std::mutex& m; int& id; ~AudioGuard() { if (id >= 0) { std::lock_guard<std::mutex> lk(m); h.audioClose(id); } } } audioGuard{host, hostMu, audioId};
         uint64_t telSeq = ~0ull, specSeq = ~0ull, evCursor = UINT64_MAX;
-        bool wantEv = false;
+        bool wantEv = false, wantPanel = false;
+        uint64_t panelSeq = ~0ull;
+        auto lastPanel = std::chrono::steady_clock::now() - std::chrono::seconds(1);
         auto lastTel = std::chrono::steady_clock::now() - std::chrono::seconds(1), lastSpec = lastTel;
         std::string in;
         auto closeWith = [&](int code) {
@@ -517,7 +519,8 @@ struct RemoteApiServer::Impl {
                 if (j.count("spectrum") && j["spectrum"].kind == JsonVal::Bool) wantSpec = j["spectrum"].b;
                 if (j.count("bins") && j["bins"].kind == JsonVal::Num) bins = apipol::clampInt(j["bins"].num, 16, 2048);
                 if (j.count("fps") && j["fps"].kind == JsonVal::Num) fps = apipol::clampInt(j["fps"].num, 1, 30);
-                if (j.count("fmt") && j["fmt"].kind == JsonVal::Str) binSpec = j["fmt"].str == "u8";   // bytes instead of JSON: about a tenth of the bandwidth
+                if (j.count("fmt") && j["fmt"].kind == JsonVal::Str) binSpec = j["fmt"].str == "u8";
+                if (j.count("panel") && j["panel"].kind == JsonVal::Bool) { wantPanel = j["panel"].b; panelSeq = ~0ull; }   // the mode's whole results (a desktop app)   // bytes instead of JSON: about a tenth of the bandwidth
                 if (j.count("events") && j["events"].kind == JsonVal::Bool) {
                     wantEv = j["events"].b;
                     evCursor = UINT64_MAX;
@@ -565,6 +568,16 @@ struct RemoteApiServer::Impl {
                     const long interval = 1000000L / fps * slow;
                     if (us > interval / 2 && slow < 16) slow *= 2;
                     else if (us < interval / 16 && slow > 1) slow--;
+                }
+            }
+            if (wantPanel && now - lastPanel >= std::chrono::milliseconds(500)) {   // twice a second at most: a slow link carries it too
+                uint64_t sq = panelSeq;
+                std::string j;
+                { std::lock_guard<std::mutex> lk(hostMu); j = host.remotePanelJson(sq); }
+                lastPanel = now;
+                if (sq != panelSeq && !j.empty()) {
+                    panelSeq = sq;
+                    if (!sendText("{\"type\":\"panel\",\"data\":" + j + "}")) return;
                 }
             }
             if (wantEv) {

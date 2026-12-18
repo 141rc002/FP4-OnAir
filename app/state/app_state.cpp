@@ -25,6 +25,7 @@
 #include "dect2/drm/drm_rx.h"
 #include "dect2/sonde/sonde_rx.h"
 #include "dect2/atv/atv_nbtv.h"
+#include "dect2/results/web_import.h"
 
 // the name of the built-in test signal in the source list: it follows the mode
 static std::string synthLabel(const App& a) {
@@ -744,7 +745,16 @@ void ingestRx(App& a) {
         if (a.engine.multiChannelActive()) a.mtvSvc = a.engine.multiServices(); else a.mtvSvc.clear();
     }
     RxTelemetry t;
-    if (!a.engine.latestRx(t, a.rxSeq)) return;
+    if (const auto rc = a.engine.remote()) {   // an OnAir server: its results, read back into this app's own report, so the mode's screens work
+        static uint64_t panelSeq = 0, epoch = 0;
+        if (a.engine.startEpoch() != epoch) { epoch = a.engine.startEpoch(); panelSeq = 0; }
+        std::string js;
+        uint64_t sq = 0;
+        if (!rc->latestPanel(js, panelSeq, sq)) return;
+        panelSeq = sq;
+        if (!webimport::panelImport(js, t)) return;
+        t.seq = a.rxSeq + 1;   // the server counts its own; here it only has to grow
+    } else if (!a.engine.latestRx(t, a.rxSeq)) return;
     a.rxSeq = t.seq;
     if (t.p1Count > 0) a.rxSeen = true;
     if (t.dataFrames < a.rx.dataFrames) { a.mpd.reset(); a.quality.reset(); a.cst.mod = -1; } // receiver was restarted or retuned

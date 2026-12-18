@@ -4,6 +4,9 @@
 // OnAir SDR as a client of onair-server (dect2/net/onair_client.h): the pure parts, then the client against the real remote-control
 // server (RemoteApiServer) with a fake host on a free loopback port: the token, the spectrum, and every command arriving.
 #include "dect2/net/onair_client.h"
+#include "dect2/results/web_import.h"
+#include "dect2/results/web_schema.h"
+#include "dect2/t2/t2rx.h"
 #include "dect2/net/remote_api.h"
 #include <atomic>
 #include <chrono>
@@ -37,6 +40,17 @@ struct FakeHost : RemoteApiHost {
     double freq = 100e6, gain = 0, rate = 0;
     bool running = false;
     uint64_t specSeq = 0;
+    std::string remotePanelJson(uint64_t& seq) override {   // an ADS-B report, as webschema::panelJsonFull writes it
+        dect2::RxTelemetry t;
+        t.standard = 12;
+        t.adsb.aircraft.resize(1);
+        t.adsb.aircraft[0].icao = 0x4CA123;
+        t.adsb.aircraft[0].callsign = "RYR12AB";
+        std::string j;
+        dect2::webschema::panelJsonFull(t, j);
+        seq = 7;
+        return j;
+    }
     std::string statusJson() override {
         std::lock_guard<std::mutex> lk(mu);
         char b[400];
@@ -150,6 +164,15 @@ int main() {
         CHECK(f.dbfs.size() == 64 && std::fabs(f.dbfs[1] - (-120.f + 4 * 120.f / 255.f)) < 1e-3f);
         const uint64_t s1 = f.seq;
         CHECK(waitFor([&] { return cl.latestSpectrum(f, s1, centre, rate); }));   // it keeps coming
+        {   // the mode's results: the panel comes once per new report, and reads back into this app's own telemetry
+            std::string pj;
+            uint64_t ps = 0;
+            CHECK(waitFor([&] { return cl.latestPanel(pj, 0, ps); }));
+            CHECK(!cl.latestPanel(pj, ps, ps));   // the server's seq did not change: nothing new
+            dect2::RxTelemetry rx;
+            CHECK(dect2::webimport::panelImport(pj, rx));
+            CHECK(rx.standard == 12 && rx.adsb.aircraft.size() == 1 && rx.adsb.aircraft[0].icao == 0x4CA123u && rx.adsb.aircraft[0].callsign == "RYR12AB");
+        }
 
         cl.setMode(43, "ft8");
         cl.setFrequency(14074000);

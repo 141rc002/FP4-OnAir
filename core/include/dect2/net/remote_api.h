@@ -64,6 +64,9 @@ public:
     virtual int audioOpen(int /*rateHz*/) { return -1; }           // a listener at this rate (mono, 16 bit); -1: the host has no audio
     virtual bool audioRead(int, std::string& /*pcm16le*/) { return false; }   // the audio since the last call (empty: none yet); false: the listener is gone
     virtual void audioClose(int) {}
+    // The mode's whole results for a desktop app on this server (dect2::webschema::panelJsonFull): seq changes with each new report;
+    // empty: this program has none (the WebSocket's "panel" option)
+    virtual std::string remotePanelJson(uint64_t& seq) { seq = 0; return std::string(); }
     // ---- optional: the rest of the control surface (docs/REMOTE-API.md). A getter returning an empty string / a setter returning false with err
     // "not supported" make the server answer 501. None of these can transmit or touch keys, credentials or security settings.
     virtual std::string sessionsJson(const std::string& query) { (void)query; return std::string(); }   // calls, threads and tracks, paged (results/sessions_json.h); empty = not offered

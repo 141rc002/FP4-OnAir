@@ -66,6 +66,8 @@ public:
 
     // The newest spectrum, when newer than lastSeq: per-bin dB, the capture's centre and rate
     bool latestSpectrum(SpectrumFrame& out, uint64_t lastSeq, double& centreHz, double& rateHz);
+    // The mode's whole results as the server last sent them (webschema::panelJsonFull, read with webimport::panelImport), when newer than lastSeq
+    bool latestPanel(std::string& out, uint64_t lastSeq, uint64_t& seq) const;
     onairc::Status status() const;
     bool connected() const { return wsUp_.load(); }
     std::string lastError() const;
@@ -97,6 +99,10 @@ private:
     mutable std::mutex specMu_;
     SpectrumFrame spec_;
     double specCentre_ = 0, specRate_ = 0;
+
+    mutable std::mutex panelMu_;
+    std::string panel_;
+    uint64_t panelSeq_ = 0;
 
     mutable std::mutex stMu_;
     onairc::Status status_;
