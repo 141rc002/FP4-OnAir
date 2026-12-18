@@ -645,7 +645,7 @@ target_link_libraries(onair_web PUBLIC dect2core)
 set(ONAIR_WEBAPP_SOURCES server/app/webapp.cpp server/app/webapp_auth.cpp)
 if(NOT EMSCRIPTEN)   # the headless server: sockets and processes, not in the browser
   # the host and the pages, compiled once for the server, its load tool and their tests (server_host.cpp takes one to two minutes)
-  add_library(onair_server_host STATIC server/server_config.cpp server/server_host.cpp ${ONAIR_WEBAPP_SOURCES})
+  add_library(onair_server_host STATIC server/server_config.cpp server/server_host.cpp server/server_jobs.cpp ${ONAIR_WEBAPP_SOURCES})
   target_include_directories(onair_server_host PUBLIC server/app)
   target_link_libraries(onair_server_host PUBLIC onair_web dect2core)
   target_compile_definitions(onair_server_host PUBLIC ONAIR_SERVER_VERSION="${PROJECT_VERSION}")

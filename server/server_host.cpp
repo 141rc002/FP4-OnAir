@@ -56,6 +56,7 @@ static int demodFromName(const std::string& s) {
 }
 
 ServerHost::ServerHost(ConfigFile& cfg) : cfg_(cfg) {
+    jobs_ = std::make_unique<ServerJobs>(*this);
     // No sound from the machine itself: the sound goes to the browser. Everything the command line (dect2cli) silences is silenced here too.
     e_.setComputeMode(2);
     e_.fm().setSilent(true); e_.vor().setSilent(true); e_.m17().setSilent(true); e_.cw().setSilent(true);
@@ -84,6 +85,7 @@ ServerHost::ServerHost(ConfigFile& cfg) : cfg_(cfg) {
 }
 
 ServerHost::~ServerHost() {
+    jobs_.reset();   // its audio thread reads from this host
     quit_ = true;
     if (snapTh_.joinable()) snapTh_.join();
     e_.stop();
@@ -393,7 +395,11 @@ void ServerHost::saveState() {
     dirty_ = true;
 }
 
-void ServerHost::shutdown() { std::lock_guard<std::mutex> lk(mu_); stopLocked(); }
+void ServerHost::shutdown() {
+    jobs_->shutdown();   // a job in progress ends (Stopped) and its files are closed
+    std::lock_guard<std::mutex> lk(mu_);
+    stopLocked();
+}
 
 void ServerHost::setWebHub(onair_web::WebHub* hub) {
     if (!hub) { e_.setIqTap(nullptr); return; }
@@ -427,6 +433,7 @@ void ServerHost::supervise(const std::string& path) {
         }
     }
     codecTick(false);
+    jobs_->tick(std::filesystem::path(path).parent_path().string(), (int64_t)std::time(nullptr));
     if (dirty_.exchange(false)) {
         std::string err;
         std::lock_guard<std::mutex> lk(mu_);
@@ -902,7 +909,10 @@ void ServerHost::audioClose(int id) {
 
 std::string ServerHost::indexHtml() { return kIndexHtml; }
 
+std::string ServerHost::schedulerJson() { return jobs_->json((int64_t)std::time(nullptr)); }
+
 int ServerHost::handleExtra(const std::string& method, const std::string& path, const std::map<std::string, JsonVal>& body, std::string& json) {
+    if (const int c = jobs_->handle(method, path, body, json)) return c;
     if (path == "/api/v1/x/server" && method == "GET") {
         std::lock_guard<std::mutex> lk(mu_);
         json = std::string("{\"name\":\"OnAir SDR headless server\",\"version\":\"") + ONAIR_SERVER_VERSION + "\",\"demod\":\"" + demodName(demod_) + "\",\"autostart\":" + (cfg_.flag("autostart", false) ? "true" : "false") + "}";
@@ -996,6 +1006,13 @@ void ServerHost::recFinish() {
     e_.stopRecording();
     recLast_ = recObject(reason);
     recPath_.clear();
+}
+
+std::string ServerHost::recordPath() const { std::lock_guard<std::mutex> lk(mu_); return recPath_; }
+std::string ServerHost::recordDir() const { std::lock_guard<std::mutex> lk(mu_); return cfg_.get("rec_dir", defaultRecDir()); }
+void ServerHost::radioState(double& freqHz, double& gainDb, bool& running) const {
+    std::lock_guard<std::mutex> lk(mu_);
+    freqHz = freqHz_; gainDb = gainDb_; running = e_.running();
 }
 
 std::string ServerHost::recordingJson() {

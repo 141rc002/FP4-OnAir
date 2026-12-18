@@ -81,6 +81,15 @@ public:
     void run(bool on);
     void setAudio(bool on, float volume);   // the demodulated sound of the server (on by default)
 
+    // The server's scheduled jobs (GET /api/v1/scheduler, every 3 s while watched): the scheduler's JSON, newer than lastSeq
+    void watchJobs(bool on);
+    bool jobs(std::string& json, uint64_t lastSeq, uint64_t& seq) const;
+    // POST /api/v1/x/jobs/<what> with a flat JSON body (save, delete, enable, run, stop, clear, result); the list is fetched again after it
+    void jobPost(const std::string& what, const std::string& body);
+    std::string jobMessage() const;                 // the server's answer to the last post when it refused, "" when it was fine
+    bool takeJobResult(std::string& json);          // the answer to a "result" post ({"t":..,"panel":{...}}), once
+    void showPanel(const std::string& panelJson);   // shown on the mode's screens as if the server had just sent it (a past run's results)
+
 private:
     void wsLoop();
     void cmdLoop();
@@ -107,6 +116,12 @@ private:
     mutable std::mutex stMu_;
     onairc::Status status_;
     std::string err_;
+
+    std::atomic<bool> jobsWatch_{false};
+    mutable std::mutex jobsMu_;
+    std::string jobsJson_, jobMsg_, jobResult_;
+    uint64_t jobsSeq_ = 0;
+    int jobOrder_ = 1000;
 
     std::mutex cmdMu_;
     std::condition_variable cmdCv_;

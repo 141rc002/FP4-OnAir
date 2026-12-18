@@ -132,7 +132,7 @@ bool http(const std::string& host, int port, const std::string& token, const cha
             const long long k = sockRecv(s, b, sizeof b);
             if (k <= 0) break;
             in.append(b, (size_t)k);
-            if (in.size() > (1u << 20)) break;
+            if (in.size() > (4u << 20)) break;   // a run's results are a whole panel (up to 1 MB)
         }
     }
     sockClose(s);
@@ -207,6 +207,12 @@ bool OnAirClient::latestSpectrum(SpectrumFrame& out, uint64_t lastSeq, double& c
     return true;
 }
 
+void OnAirClient::showPanel(const std::string& panelJson) {
+    std::lock_guard<std::mutex> lk(panelMu_);
+    panel_ = panelJson;
+    panelSeq_++;
+}
+
 bool OnAirClient::latestPanel(std::string& out, uint64_t lastSeq, uint64_t& seq) const {
     std::lock_guard<std::mutex> lk(panelMu_);
     if (panelSeq_ <= lastSeq || panel_.empty()) return false;
@@ -232,6 +238,27 @@ void OnAirClient::setMode(int family, const std::string& sub) {
 }
 void OnAirClient::setGain(double db) { char b[64]; std::snprintf(b, sizeof b, "{\"db\":%.1f}", db); queue("/api/v1/gain", b); }
 void OnAirClient::setSampleRate(double hz) { char b[64]; std::snprintf(b, sizeof b, "{\"hz\":%.0f}", hz); queue("/api/v1/samplerate", b); }
+void OnAirClient::watchJobs(bool on) { if (on && !jobsWatch_.exchange(true)) cmdCv_.notify_all(); else if (!on) jobsWatch_ = false; }
+bool OnAirClient::jobs(std::string& json, uint64_t lastSeq, uint64_t& seq) const {
+    std::lock_guard<std::mutex> lk(jobsMu_);
+    if (jobsSeq_ <= lastSeq || jobsJson_.empty()) return false;
+    json = jobsJson_;
+    seq = jobsSeq_;
+    return true;
+}
+void OnAirClient::jobPost(const std::string& what, const std::string& body) {
+    { std::lock_guard<std::mutex> lk(jobsMu_); jobMsg_.clear(); }
+    { std::lock_guard<std::mutex> lk(cmdMu_); pending_[jobOrder_++] = {"/api/v1/x/jobs/" + what, body}; }   // after the radio commands, in order
+    cmdCv_.notify_all();
+}
+std::string OnAirClient::jobMessage() const { std::lock_guard<std::mutex> lk(jobsMu_); return jobMsg_; }
+bool OnAirClient::takeJobResult(std::string& json) {
+    std::lock_guard<std::mutex> lk(jobsMu_);
+    if (jobResult_.empty()) return false;
+    json.swap(jobResult_);
+    jobResult_.clear();
+    return true;
+}
 void OnAirClient::run(bool on) { queue(on ? "/api/v1/start" : "/api/v1/stop", "{}"); }
 void OnAirClient::setAudio(bool on, float volume) {
     audioOn_ = on;
@@ -313,6 +340,7 @@ void OnAirClient::wsLoop() {
 
 void OnAirClient::cmdLoop() {
     auto nextStatus = std::chrono::steady_clock::now();
+    auto nextJobs = nextStatus;
     while (!quit_) {
         std::map<int, std::pair<std::string, std::string>> todo;
         {
@@ -321,11 +349,30 @@ void OnAirClient::cmdLoop() {
             todo.swap(pending_);
         }
         if (quit_) break;
+        bool jobsTouched = false;
         for (const auto& kv : todo) {
             int code = 0;
             std::string body, err;
-            if (!http(host_, port_, token_, "POST", kv.second.first, kv.second.second, kCmdMs, code, body, err)) setError(err);
+            const bool ok = http(host_, port_, token_, "POST", kv.second.first, kv.second.second, kCmdMs, code, body, err);
+            if (kv.first >= 1000) {   // a job post: its answer goes to the Schedule window, not the status bar
+                jobsTouched = true;
+                std::lock_guard<std::mutex> lk(jobsMu_);
+                if (!ok) jobMsg_ = err;
+                else if (code != 200) jobMsg_ = code == 404 && errorOf(body) == "no such endpoint" ? "this server has no scheduled jobs (it is older than 5.4)" : statusText(code, body);
+                else if (kv.second.first.size() > 7 && kv.second.first.compare(kv.second.first.size() - 7, 7, "/result") == 0) jobResult_ = body;
+                continue;
+            }
+            if (!ok) setError(err);
             else if (code != 200) setError(statusText(code, body));
+        }
+        if (jobsWatch_ && (jobsTouched || std::chrono::steady_clock::now() >= nextJobs)) {
+            int code = 0;
+            std::string body, err;
+            if (http(host_, port_, token_, "GET", "/api/v1/scheduler", "", kCmdMs, code, body, err) && code == 200) {
+                std::lock_guard<std::mutex> lk(jobsMu_);
+                if (body != jobsJson_) { jobsJson_ = body; jobsSeq_++; }
+            }
+            nextJobs = std::chrono::steady_clock::now() + std::chrono::seconds(3);
         }
         if (!todo.empty() || std::chrono::steady_clock::now() >= nextStatus) {
             int code = 0;

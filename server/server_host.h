@@ -11,6 +11,8 @@
 #include "dect2/source/gain.h"
 #include "dect2/tetra/tetra_voice_codec.h"
 #include "server_config.h"
+#include "server_jobs.h"
+#include <memory>
 #include <atomic>
 #include <functional>
 #include <map>
@@ -80,6 +82,10 @@ public:
     bool recordStart(const std::string& kind, std::string& err) override;   // "iq": a .cf32 file in rec_dir (default: ~/OnAir-recordings); audio is not recorded here
     bool recordStop(std::string& err) override;
     std::string recordingJson() override;
+    std::string recordPath() const;          // the IQ recording running now, "" when none
+    std::string recordDir() const;           // rec_dir (default ~/OnAir-recordings)
+    void radioState(double& freqHz, double& gainDb, bool& running) const;
+    std::string schedulerJson() override;    // the server's own scheduled jobs (server_jobs.h)
 
     // Resolves a mode id or number text ("fm", "dvbs", "ft8", "7") to a mode entry; nullptr when it is none.
     const ModeEntry* findMode(const std::string& idOrNumber) const;
@@ -102,6 +108,7 @@ public:
 
 private:
     ConfigFile& cfg_;
+    std::unique_ptr<ServerJobs> jobs_;      // scheduled jobs: run with no client connected
     // TETRA and TETRA DMO voice: clear traffic frames to the user's codec plug-in, the speech to the browser. Declared before the engine,
     // so that it outlives the receivers that hold a pointer to it.
     dect2::tetra::TetraVoiceSink tetraVoice_;
