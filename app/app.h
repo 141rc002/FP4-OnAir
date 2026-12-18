@@ -91,6 +91,8 @@ extern bool gSpectrumInShell;   // the Unified layout draws the spectrum and wat
 struct BwChoice { const char* label; double mhz; double nativeMsps; };
 inline const BwChoice kBw[] = {
     {"8 MHz", 8, 64.0 / 7}, {"7 MHz", 7, 8.0}, {"6 MHz", 6, 48.0 / 7}, {"5 MHz", 5, 40.0 / 7}, {"1.7 MHz", 1.7, 131.0 / 71},
+    // #955: amateur narrow DVB-T (appended: a saved index keeps its meaning)
+    {"1 MHz", 1, 8.0 / 7}, {"500 kHz", 0.5, 4.0 / 7}, {"333 kHz", 1.0 / 3, 8.0 / 21}, {"250 kHz", 0.25, 2.0 / 7}, {"125 kHz", 0.125, 1.0 / 7},
 };
 
 extern gfx::Backend* gGfx;

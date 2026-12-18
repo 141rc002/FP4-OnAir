@@ -208,6 +208,19 @@ int main() {
             CHECK(ok, "%s: the pipelined receiver delivered something else", c.name);
         });
     }
+    // #955: the narrow widths of amateur DVB-T, 2K QPSK 1/2 with a small carrier offset
+    static const double kNarrow[] = {1.0, 0.5, 1.0 / 3, 0.25, 0.125};
+    for (double bw : kNarrow) {
+        if (only && !strstr("narrow", only)) continue;
+        jobs.add([bw] {
+            dvbt::Params p; p.mode = dvbt::k2K; p.guard = dvbt::kGi8; p.mod = dvbt::kQpsk; p.crHp = dvbt::kR12; p.crLp = dvbt::kR12;
+            const Result r = run(p, 20, 30, 40 * bw, 0, 0, 0, bw);
+            const bool ok = r.tps && r.good > 50 && r.bad * 20 <= r.good + r.bad;
+            jprintf("narrow %-35.0f kHz  packets %zu good %zu bad %zu  %s\n", bw * 1000, r.packets, r.good, r.bad, ok ? "OK" : "FAILED");
+            CHECK(ok, "narrow DVB-T %.0f kHz", bw * 1000);
+            CHECK(std::fabs(nativeRateHz(bw) - bw * 8e6 / 7) < 1e-6, "narrow DVB-T %.0f kHz: native rate", bw * 1000);
+        });
+    }
     jobs.run();
     jprintf(fails ? "DVB-T receiver tests FAILED\n" : "DVB-T receiver tests passed\n");
     return fails ? 1 : 0;

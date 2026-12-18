@@ -81,10 +81,10 @@ void checkRows(const std::vector<TxParamDef>& rows) {
     CHECK(profile && profile->choices.size() == 2 && profile->level == TxPLevel::Simple, "profile row");
     CHECK(txParamFind(rows, "t2.miso") != nullptr, "miso row");
     const TxParamDef* bw = txParamFind(rows, "dvb.bw");
-    CHECK(bw && bw->choices.size() == 5 && std::fabs(txParamValue(*bw, 4) - 1.7) < 1e-9, "DVB-T2 widths");
+    CHECK(bw && bw->choices.size() == 10 && std::fabs(txParamValue(*bw, 4) - 1.7) < 1e-9 && std::fabs(txParamValue(*bw, 9) - 0.125) < 1e-9, "DVB-T2 widths (#955: down to 125 kHz)");
     const TxModeSpec* dvbt = txModeById("dvbt");
     const TxParamDef* bwT = dvbt ? txParamFind(txParams(*dvbt, TxParamCtx{}), "dvb.bw") : nullptr;
-    CHECK(bwT && bwT->choices.size() == 4, "DVB-T widths");
+    CHECK(bwT && bwT->choices.size() == 9 && std::fabs(txParamValue(*bwT, 5) - 0.5) < 1e-9, "DVB-T widths (#955: down to 125 kHz)");
 
     const TxParamDef* last = nullptr;
     for (const char* key : {"t2.profile", "t2.miso", "t2.fft", "t2.gi", "t2.pp", "t2.plpMod", "t2.plpCod", "t2.rot", "t2.short"}) {

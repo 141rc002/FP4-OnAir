@@ -419,9 +419,9 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
     case TxPayloadKind::TvFile:
         if (id == "dvbt2" || id == "dvbt") {
             if (id == "dvbt2")
-                v.push_back(S(FLD(pick("dvb.bw", "Channel width", "The width of the channel the multiplex is sent in. 1.7 MHz is the narrow DVB-T2 channel (Band III, L-band, amateur TV).", 0, {"8 MHz", "7 MHz", "6 MHz", "5 MHz", "1.7 MHz"}, 0, {8, 7, 6, 5, 1.7}), TxPField::BandwidthMhz)));
+                v.push_back(S(FLD(pick("dvb.bw", "Channel width", "The width of the channel the multiplex is sent in. 1.7 MHz is the narrow DVB-T2 channel (Band III, L-band, amateur TV); 1 MHz down to 125 kHz are the narrow amateur widths (the timing scales with the width).", 0, {"8 MHz", "7 MHz", "6 MHz", "5 MHz", "1.7 MHz", "1 MHz", "500 kHz", "333 kHz", "250 kHz", "125 kHz"}, 0, {8, 7, 6, 5, 1.7, 1, 0.5, 1.0 / 3, 0.25, 0.125}), TxPField::BandwidthMhz)));
             else
-                v.push_back(S(FLD(pick("dvb.bw", "Channel width", "The width of the channel the multiplex is sent in.", 0, {"8 MHz", "7 MHz", "6 MHz", "5 MHz"}, 0, {8, 7, 6, 5}), TxPField::BandwidthMhz)));
+                v.push_back(S(FLD(pick("dvb.bw", "Channel width", "The width of the channel the multiplex is sent in. 1 MHz down to 125 kHz are the narrow amateur widths (the timing scales with the width).", 0, {"8 MHz", "7 MHz", "6 MHz", "5 MHz", "1 MHz", "500 kHz", "333 kHz", "250 kHz", "125 kHz"}, 0, {8, 7, 6, 5, 1, 0.5, 1.0 / 3, 0.25, 0.125}), TxPField::BandwidthMhz)));
             v.back().probeSec = 0.05;
         }
         tvPayload(v, id);
