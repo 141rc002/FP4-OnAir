@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -34,8 +35,12 @@ struct State {
     std::vector<dect2::SatMapPoint> sats;
     std::vector<MapCellTower> towers;
     int selLayer = -1; std::string selId;
+    std::map<std::string, int> trackMode;   // per station (layer:id): 0 the usual faint line, 1 highlighted with its points, 2 hidden (sugusly)
 };
 State S;
+
+std::string trackKey(int layer, const std::string& id) { return std::to_string(layer) + ":" + id; }
+int trackModeOf(int layer, const std::string& id) { const auto it = S.trackMode.find(trackKey(layer, id)); return it == S.trackMode.end() ? 0 : it->second; }
 
 void load() {
     if (S.loaded) return;
@@ -183,13 +188,16 @@ void drawLayers(ImDrawList* dl, const ImVec2& p0, const ImVec2& size) {
     for (const dect2::MapMarker& m : S.markers) {
         if (!on[m.layer]) continue;
         const ImU32 col = layerColour(m.layer);
-        if (m.track.size() > 1) {
+        const int tm = trackModeOf(m.layer, m.id);
+        if (m.track.size() > 1 && tm != 2) {
+            const bool hi = tm == 1;
             ImVec2 prev = adsbmap::project(m.track[0].first, m.track[0].second);
             for (size_t i = 1; i < m.track.size(); i++) {
                 const ImVec2 q = adsbmap::project(m.track[i].first, m.track[i].second);
-                if (std::fabs(m.track[i].second - m.track[i - 1].second) < 180) dl->AddLine(prev, q, layerColour(m.layer, 110), 1.f * gUi);
+                if (std::fabs(m.track[i].second - m.track[i - 1].second) < 180) dl->AddLine(prev, q, hi ? col : layerColour(m.layer, 110), (hi ? 2.5f : 1.f) * gUi);
                 prev = q;
             }
+            if (hi) for (const auto& pt : m.track) dl->AddCircleFilled(adsbmap::project(pt.first, pt.second), 2.5f * gUi, layerColour(m.layer, 255));   // each report
         }
         const ImVec2 q = adsbmap::project(m.lat, m.lon);
         if (q.x < p0.x - 20 || q.x > p0.x + size.x + 20 || q.y < p0.y - 20 || q.y > p0.y + size.y + 20) continue;
@@ -237,6 +245,16 @@ void infoPopup() {
         if (ImGui::Button(tr("Point antenna rotator"))) rotatorPointBearing(brg, 0);
         ImGui::Text("last heard %s ago", dect2::ageText(mk->ageSec).c_str());
         if (!mk->detail.empty()) ImGui::TextDisabled("%s", mk->detail.c_str());
+        if (mk->track.size() > 1) {   // show, highlight or hide this station's track (sugusly)
+            double len = 0;
+            for (size_t i = 1; i < mk->track.size(); i++) { double d, b2; dect2::greatCircle(mk->track[i - 1].first, mk->track[i - 1].second, mk->track[i].first, mk->track[i].second, d, b2); len += d; }
+            int& tm = S.trackMode[trackKey(mk->layer, mk->id)];
+            const char* modes[] = {tr("Normal"), tr("Highlight"), tr("Hide")};
+            ImGui::SetNextItemWidth(120 * gUi);
+            ImGui::Combo(tr("Track"), &tm, modes, 3);
+            ImGui::SameLine();
+            ImGui::TextDisabled("%zu points, %.1f km", mk->track.size(), len);
+        }
     } else if (S.selLayer == dect2::LayerSat) {
         for (const auto& sp : S.sats)
             if (std::to_string(sp.norad) + sp.name == S.selId) {
