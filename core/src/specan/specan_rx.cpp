@@ -74,6 +74,7 @@ struct SpecanReceiver::Impl {
                 const double span = rate * 0.75;
                 for (double c = lo + span / 2; c - span / 2 < hi; c += span) plan.push_back(c);
                 if (plan.empty()) plan.push_back((lo + hi) / 2);
+                plan = saStepOrder(plan);   // fewer recalibrations of an AD9361 (the stitched result does not depend on the order)
             } else plan.push_back(centre);
         }
         step = 0;
