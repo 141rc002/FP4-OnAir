@@ -536,6 +536,7 @@ struct ChanVoiceReceiver::Impl {
     int listenKey = -1;
     bool scanOn = false, singleTuner = false;
     std::vector<int> scanKeys;
+    std::vector<double> ignoredMhz;   // #956
     double dwellSec = 0.4, hangSec = 2.0;
     marinevhf::ChannelScan scan;
     int autoKey = -1; double lastAutoOpen = 0;
@@ -641,9 +642,15 @@ struct ChanVoiceReceiver::Impl {
         scan.start(now);
     }
 
+    bool ignoredKey(int k) const {   // under mu
+        if (ignoredMhz.empty() || k < 0 || k >= kMaxKeys) return false;
+        const double f = ctx.act[k].mhz.load(), tol = matchTolHz();
+        for (double m : ignoredMhz) if (std::fabs(f - m) * 1e6 <= tol * 0.8) return true;   // well inside half the raster
+        return false;
+    }
     void decide(double now) {   // under mu
         const int n = planSize();
-        auto open = [&](int k) { return k >= 0 && k < n && ctx.act[k].open.load(std::memory_order_relaxed) != 0; };
+        auto open = [&](int k) { return k >= 0 && k < n && ctx.act[k].open.load(std::memory_order_relaxed) != 0 && !ignoredKey(k); };
         tuneRequestMhz = 0;
         int r = scan.update(now, open);
         if (scanOn && singleTuner && r >= 0 && r < n) tuneRequestMhz = plan()[(size_t)r].mhz;
@@ -655,8 +662,8 @@ struct ChanVoiceReceiver::Impl {
         else if (r >= 0) play = r;
         else {   // automatic: the strongest open channel, sticky (carriers off the plan count too)
             int best = -1; float bl = -1e9f;
-            for (int k = 0; k < kMaxKeys; k++) if (ctx.act[k].open.load(std::memory_order_relaxed) && ctx.act[k].level.load() > bl) { best = k; bl = ctx.act[k].level.load(); }
-            auto openAny = [&](int k) { return k >= 0 && k < kMaxKeys && ctx.act[k].open.load(std::memory_order_relaxed) != 0; };
+            for (int k = 0; k < kMaxKeys; k++) if (ctx.act[k].open.load(std::memory_order_relaxed) && !ignoredKey(k) && ctx.act[k].level.load() > bl) { best = k; bl = ctx.act[k].level.load(); }
+            auto openAny = [&](int k) { return k >= 0 && k < kMaxKeys && ctx.act[k].open.load(std::memory_order_relaxed) != 0 && !ignoredKey(k); };
             if (autoKey >= 0 && openAny(autoKey)) {
                 lastAutoOpen = now;
                 if (best >= 0 && bl > ctx.act[autoKey].level.load() + 6.f) autoKey = best;
@@ -951,6 +958,7 @@ int ChanVoiceReceiver::region() const { return p_->region(); }
 void ChanVoiceReceiver::setDemodOverride(int d) { p_->ctx.demodOverride = d; }
 void ChanVoiceReceiver::listen(int key) { std::lock_guard<std::mutex> lk(p_->mu); p_->listenKey = key; p_->autoKey = -1; p_->lastDecide = -1; }
 void ChanVoiceReceiver::setScan(bool on) { std::lock_guard<std::mutex> lk(p_->mu); p_->scanOn = on; p_->rebuildScan((double)p_->samples / std::max(1.0, p_->rate)); }
+void ChanVoiceReceiver::setIgnored(const std::vector<double>& mhz) { std::lock_guard<std::mutex> lk(p_->mu); p_->ignoredMhz = mhz; p_->autoKey = -1; }
 void ChanVoiceReceiver::setScanKeys(const std::vector<int>& k) { std::lock_guard<std::mutex> lk(p_->mu); p_->scanKeys = k; p_->rebuildScan((double)p_->samples / std::max(1.0, p_->rate)); }
 void ChanVoiceReceiver::setScanTiming(double dwell, double hang) { std::lock_guard<std::mutex> lk(p_->mu); p_->dwellSec = std::max(0.05, dwell); p_->hangSec = std::max(0.0, hang); p_->scan.setConfig(p_->scanCfg()); }
 void ChanVoiceReceiver::setSingleTuner(bool on) { std::lock_guard<std::mutex> lk(p_->mu); p_->singleTuner = on; p_->rebuildScan((double)p_->samples / std::max(1.0, p_->rate)); }

@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <filesystem>
@@ -40,6 +41,7 @@ struct SvcState {
     std::string scanList;             // labels, "" = every channel of the plan
     std::string listen;               // the label that plays ("" = automatic)
     std::string sel;
+    std::string ignored;              // #956: frequencies in MHz, comma separated, that never take the sound by themselves
     char recDir[400] = "";
     int micBand = -1;
 };
@@ -77,6 +79,7 @@ void save(chv::Service sv) {
     d.setB(pk(sv, "deemph").c_str(), x.deemph); d.setB(pk(sv, "scan").c_str(), x.scan); d.setB(pk(sv, "rec").c_str(), x.rec); d.setB(pk(sv, "onlyActive").c_str(), x.onlyActive);
     d.setD(pk(sv, "dwell").c_str(), x.dwell); d.setD(pk(sv, "hang").c_str(), x.hang);
     d.setI(pk(sv, "micband").c_str(), x.micBand); d.setS(pk(sv, "scanList").c_str(), x.scanList); d.setS(pk(sv, "recDir").c_str(), x.recDir); d.setS(pk(sv, "listen").c_str(), x.listen);
+    d.setS(pk(sv, "ignored").c_str(), x.ignored);
     d.flush();
     S.dirty = true;
 }
@@ -91,6 +94,7 @@ void load() {
         x.deemph = d.getB(pk(sv, "deemph").c_str(), true); x.scan = d.getB(pk(sv, "scan").c_str(), false); x.rec = d.getB(pk(sv, "rec").c_str(), false); x.onlyActive = d.getB(pk(sv, "onlyActive").c_str(), false);
         x.dwell = (float)d.getD(pk(sv, "dwell").c_str(), sv == chv::Service::HfVoice ? 1.5 : 0.4); x.hang = (float)d.getD(pk(sv, "hang").c_str(), 2.0);
         x.micBand = (int)d.getI(pk(sv, "micband").c_str(), -1); x.scanList = d.getS(pk(sv, "scanList").c_str(), ""); x.listen = d.getS(pk(sv, "listen").c_str(), "");
+        x.ignored = d.getS(pk(sv, "ignored").c_str(), "");
         const std::string dir = d.getS(pk(sv, "recDir").c_str(), recordingsSub("audio-recordings") + "/" + chv::serviceId(sv));
         snprintf(x.recDir, sizeof x.recDir, "%s", dir.c_str());
     }
@@ -130,6 +134,30 @@ void setScanMember(const App& a, chv::Service sv, const chv::Channel& c, bool on
     std::string s;
     for (auto& l : labels) { if (!s.empty()) s += ","; s += l; }
     st(sv).scanList = s.empty() ? std::string("-") : s;   // "-": nothing chosen (empty means all)
+    save(sv);
+}
+
+// #956: the ignored channels, by frequency (a channel off the plan has no label that lasts)
+std::vector<double> ignoredList(const SvcState& x) {
+    std::vector<double> v;
+    std::stringstream ss(x.ignored);
+    std::string tok;
+    while (std::getline(ss, tok, ',')) { const double m = atof(tok.c_str()); if (m > 0) v.push_back(m); }
+    return v;
+}
+bool isIgnored(const SvcState& x, double mhz) {
+    for (double m : ignoredList(x)) if (std::fabs(m - mhz) < 0.004) return true;   // within 4 kHz: the same channel
+    return false;
+}
+void setIgnored(chv::Service sv, double mhz, bool on) {
+    SvcState& x = st(sv);
+    std::vector<double> v = ignoredList(x);
+    v.erase(std::remove_if(v.begin(), v.end(), [&](double m) { return std::fabs(m - mhz) < 0.004; }), v.end());
+    if (on) v.push_back(mhz);
+    std::string s;
+    char b[32];
+    for (double m : v) { snprintf(b, sizeof b, "%s%.5f", s.empty() ? "" : ",", m); s += b; }
+    x.ignored = s;
     save(sv);
 }
 
@@ -363,6 +391,13 @@ void activity(App& a, chv::Service sv) {
         if (pri) ImGui::PushStyleColor(ImGuiCol_Text, pal::badRed());
         const std::string lab = c ? c->label : (r ? r->label : std::string("?"));
         if (ImGui::Selectable(lab.c_str(), c && sel == c, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap) && c) pick(a, sv, *c);
+        const double rowMhz = c ? c->mhz : (r ? r->mhz : 0.0);
+        const bool ign = rowMhz > 0 && isIgnored(x, rowMhz);
+        if (rowMhz > 0 && ImGui::BeginPopupContextItem("##chvign")) {   // #956: the right click on a row
+            if (!ign && ImGui::MenuItem(tr("Ignore channel"))) setIgnored(sv, rowMhz, true);
+            if (ign && ImGui::MenuItem(tr("Stop ignoring"))) setIgnored(sv, rowMhz, false);
+            ImGui::EndPopup();
+        }
         if (pri) ImGui::PopStyleColor();
         ImGui::PopFont();
         if (c && ImGui::IsItemHovered()) ImGui::SetTooltip("%s\n%s", c->name.c_str(), tr(c->note.c_str()));
@@ -383,6 +418,11 @@ void activity(App& a, chv::Service sv) {
         ImGui::TableNextColumn();
         if (r && r->open) { ImGui::TextColored(pal::okGreen(), "%s", tr("OPEN")); ImGui::SameLine(0, 4 * gUi); ImGui::TextDisabled("%s", chv::demodName((chv::Demod)r->demod)); }
         else if (r && r->active) ImGui::TextDisabled("%s", tr("carrier"));
+        if (ign) {
+            if (r && (r->open || r->active)) ImGui::SameLine(0, 4 * gUi);
+            ImGui::TextDisabled("%s", tr("ignored"));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Ignored: it never takes the sound by itself (automatic and scan pass it by). Click it to listen anyway; the right click stops ignoring it."));
+        }
         if (r && r->inScan && x.scan) { ImGui::SameLine(0, 4 * gUi); ImGui::TextDisabled("%s", tr("scan")); }
         ImGui::TableNextColumn();
         if (r) {
@@ -588,6 +628,7 @@ void tick(App& a) {
         const chv::Channel* l = x.listen.empty() ? nullptr : chv::findLabel(sv, region(a, sv), x.listen);
         r.listen(l ? (int)(l - &chv::channels(sv, region(a, sv))[0]) : -1);
         r.setRecording(x.rec, x.recDir);
+        r.setIgnored(ignoredList(x));
         S.dirty = false; S.pushedSvc = (int)sv;
     }
     if (!S.wasRunning || a.volume != S.pushedVol || a.muted != S.pushedMute) {

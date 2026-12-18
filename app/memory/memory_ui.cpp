@@ -213,7 +213,17 @@ void table(App& a, MemoryBank& b, float h) {
             snprintf(gl, sizeof gl, "%s  (%d)###g%s", g.empty() ? tr("No group") : g.c_str(), n, g.c_str());
             ImGui::SetNextItemOpen(!fold, ImGuiCond_Always);
             const bool open = ImGui::TreeNodeEx(gl, ImGuiTreeNodeFlags_SpanAllColumns | ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_NoTreePushOnOpen);
-            if (open == fold) { if (open) u.folded.erase(g); else u.folded.insert(g); }
+            if (open == fold) {
+                if (ImGui::GetIO().KeyShift) {   // #957: Shift and a click folds or opens every group at once
+                    if (open) u.folded.clear(); else u.folded.insert(order.begin(), order.end());
+                } else if (open) u.folded.erase(g); else u.folded.insert(g);
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) ImGui::SetTooltip("%s", tr("Click to fold or open this group. Shift and a click, or the right click: every group."));
+            if (ImGui::BeginPopupContextItem("##grpfold")) {   // #957: the right click on a group
+                if (ImGui::MenuItem(tr("Fold all groups"))) u.folded.insert(order.begin(), order.end());
+                if (ImGui::MenuItem(tr("Open all groups"))) u.folded.clear();
+                ImGui::EndPopup();
+            }
             if (open) for (size_t i : v) if (b.all()[i].group == g) row(a, b, i, false, dragFrom, dragTo);
         }
         ImGui::EndTable();

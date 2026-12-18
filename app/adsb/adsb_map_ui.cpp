@@ -111,6 +111,9 @@ ImU32 altColour(const AdsbAircraft& ac, float alpha = 1.f) {
     return IM_COL32(c.r, c.g, c.b, (int)(255 * alpha));
 }
 
+// the outline of an aircraft icon: white when selected, else a faint dark edge
+ImU32 iconEdge(bool outline) { return outline ? IM_COL32(255, 255, 255, 255) : IM_COL32(0, 0, 0, 150); }
+
 // an airliner seen from above, nose to the heading
 void drawPlane(ImDrawList* dl, ImVec2 c, float headingDeg, float r, ImU32 fill, bool outline) {
     static const float pts[][2] = {{0, -1}, {0.09f, -0.75f}, {0.10f, -0.15f}, {1.0f, 0.30f}, {1.0f, 0.46f}, {0.10f, 0.22f}, {0.09f, 0.68f}, {0.40f, 0.90f}, {0.40f, 1.0f}, {0, 0.92f},
@@ -120,7 +123,27 @@ void drawPlane(ImDrawList* dl, ImVec2 c, float headingDeg, float r, ImU32 fill, 
     ImVec2 q[18];
     for (int i = 0; i < n; i++) q[i] = ImVec2(c.x + (pts[i][0] * ch - pts[i][1] * sh) * r, c.y + (pts[i][0] * sh + pts[i][1] * ch) * r);
     dl->AddConcavePolyFilled(q, n, fill);
-    dl->AddPolyline(q, n, outline ? IM_COL32(255, 255, 255, 255) : IM_COL32(0, 0, 0, 150), ImDrawFlags_Closed, outline ? 1.6f : 1.f);
+    dl->AddPolyline(q, n, iconEdge(outline), ImDrawFlags_Closed, outline ? 1.6f : 1.f);
+}
+
+// #958: a helicopter seen from above (emitter category A7, rotorcraft): the cabin, the tail boom to the back and the rotor disc's two blades
+void drawHeli(ImDrawList* dl, ImVec2 c, float headingDeg, float r, ImU32 fill, bool outline) {
+    const float h = headingDeg * (float)M_PI / 180.f, ch = std::cos(h), sh = std::sin(h);
+    auto at = [&](float x, float y) { return ImVec2(c.x + (x * ch - y * sh) * r, c.y + (x * sh + y * ch) * r); };
+    const ImU32 edge = iconEdge(outline);
+    const float ew = outline ? 1.6f : 1.f;
+    const ImVec2 boom[] = {at(-0.09f, 0.25f), at(0.09f, 0.25f), at(0.06f, 1.0f), at(-0.06f, 1.0f)};
+    dl->AddConvexPolyFilled(boom, 4, fill);
+    dl->AddPolyline(boom, 4, edge, ImDrawFlags_Closed, ew);
+    dl->AddLine(at(-0.28f, 0.95f), at(0.28f, 0.95f), fill, 2.2f * r / 12.f);   // tail rotor
+    const ImVec2 cab = at(0, -0.05f);
+    dl->AddCircleFilled(cab, 0.38f * r, fill);
+    dl->AddCircle(cab, 0.38f * r, edge, 0, ew);
+    const float bw = std::max(1.5f, 2.0f * r / 12.f);   // the two blades, at 45 degrees to the heading
+    dl->AddLine(at(-0.75f, -0.80f), at(0.75f, 0.70f), edge, bw + 1.2f);
+    dl->AddLine(at(0.75f, -0.80f), at(-0.75f, 0.70f), edge, bw + 1.2f);
+    dl->AddLine(at(-0.75f, -0.80f), at(0.75f, 0.70f), fill, bw);
+    dl->AddLine(at(0.75f, -0.80f), at(-0.75f, 0.70f), fill, bw);
 }
 
 // The antenna position is not where the receiver is (still the placeholder, or typed wrong): every aircraft with a position is further
@@ -252,7 +275,8 @@ static void drawAircraft(ImDrawList* dl, const AdsbTelemetry& t, ImVec2 p0, ImVe
                 const float h = hd * (float)M_PI / 180.f, s = std::sin(h), c = std::cos(h);
                 auto rot = [&](float x, float y) { return ImVec2(q.x + (x * c - y * s) * r, q.y + (x * s + y * c) * r); };
                 dl->AddTriangleFilled(rot(0, -1), rot(0.7f, 0.8f), rot(-0.7f, 0.8f), fill);
-            } else drawPlane(dl, q, hd, r, fill, sel);
+            } else if (ac.category == "A7") drawHeli(dl, q, hd, r, fill, sel);   // rotorcraft (#958)
+            else drawPlane(dl, q, hd, r, fill, sel);
         }
         if (est && !lite) { pospred::drawPredictionMarks(dl, pe, q, fill, gPred.ellipses); pospred::hoverTooltip(pe, q); }
         if (ac.trust >= 0 && ac.trust < 80) dl->AddCircle(q, 16.f * gUi, ac.trust < 50 ? IM_COL32(235, 70, 70, 230) : IM_COL32(240, 180, 60, 200), 0, 1.5f * gUi);   // doubtful: ring, the reasons are in the readout

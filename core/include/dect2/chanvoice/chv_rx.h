@@ -65,6 +65,8 @@ public:
     void listen(int key);                             // play this plan channel (-1: automatic: the scan, else the strongest open channel)
     void setScan(bool on);
     void setScanKeys(const std::vector<int>& keys);   // the channels to scan (empty: every channel of the plan)
+    void setIgnored(const std::vector<double>& mhz);  // #956: channels (plan or off it, by frequency) that never take the sound by themselves:
+                                                      // the automatic choice and the scan pass them by; a channel the user picks still plays
     void setScanTiming(double dwellSec, double hangSec);
     void setSingleTuner(bool on);                     // the scan retunes the radio (HF): update asks for one channel at a time
     void setRecording(bool on, const std::string& dir, double minSec = 0.5);
