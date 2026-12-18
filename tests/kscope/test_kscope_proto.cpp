@@ -45,7 +45,7 @@ int main() {
     CHECK(helloFrame() == (Bytes{0xAB, 0xCD, 0x01, 0x00, 0x01}), "HELLO is AB CD 01 00 01");
     {
         const Bytes r = rangeFrame(433.5e6, 12500, 101, Normal);   // 43350000 in 10 Hz, step 1250, 101 channels
-        const Bytes want = frame(Range, {0x70, 0x78, 0x95, 0x02, 0xE2, 0x04, 0x65, 0x00, 0x01});
+        const Bytes want = frame(Range, {0xF0, 0x77, 0x95, 0x02, 0xE2, 0x04, 0x65, 0x00, 0x01});
         CHECK(r == want, "RANGE 433.5 MHz, 12.5 kHz, 101 channels");
         CHECK(r.size() == 14 && r[3] == 9, "RANGE payload is 9 bytes");
         uint8_t sum = 0; for (size_t i = 2; i + 1 < r.size(); i++) sum = (uint8_t)(sum + r[i]);
@@ -54,7 +54,7 @@ int main() {
     CHECK(rangeFrame(118e6, 25000.0 / 3, 10, Fast)[8] == (833 & 0xFF) && rangeFrame(118e6, 25000.0 / 3, 10, Fast)[9] == (833 >> 8), "8.33 kHz is step code 833");
     CHECK(std::fabs(channelHz(118e6, 25000.0 / 3, 3) - (118e6 + 25000)) < 0.5, "three 8.33 kHz channels are 25 kHz");
     CHECK(std::fabs(channelHz(118e6, 25000.0 / 3, 1) - (118e6 + 8330)) < 0.5, "the first 8.33 kHz step is 8330 Hz, as the radio rounds it");
-    CHECK(listenFrame(145.5e6, true) == frame(Listen, {0x30, 0x04, 0xDE, 0x00, 0x01}), "LISTEN 145.5 MHz AM");
+    CHECK(listenFrame(145.5e6, true) == frame(Listen, {0xF0, 0x03, 0xDE, 0x00, 0x01}), "LISTEN 145.5 MHz AM");
 
     // ---- parser: frames among audio bytes and noise; a bad sum is not a frame
     {
