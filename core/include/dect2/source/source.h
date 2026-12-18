@@ -221,6 +221,10 @@ public:
     virtual bool retune(const TuneSettings& s, std::string& err) = 0; // live changes
     virtual double sampleRate() const = 0;
     virtual bool realtimeHardware() const { return false; }
+    // How long the radio still delivers samples from the old frequency after a live retune() has returned. A receiver that retunes the
+    // radio itself (the spectrum analyser's stepped sweep) skips that much after each step. Negative: not known (the receiver keeps its
+    // own, wider margin)
+    virtual double retuneSettleSeconds() const { return -1; }
     // The radio's own spectrum over [centre - rate/2, centre + rate/2) in `bins` bins, when it has one that shows more than its IQ does (false: use the IQ's)
     virtual bool wideSpectrum(size_t bins, WideLine& out) { (void)bins; (void)out; return false; }
     virtual std::string statusNote() const { return {}; }   // stream trouble for the status line (overflow counts ...); empty while clean

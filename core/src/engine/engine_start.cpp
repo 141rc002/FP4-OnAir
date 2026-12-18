@@ -580,6 +580,7 @@ void Engine::configureDecoderReceivers(const DeviceInfo& dev, const TuneSettings
             return ok;
         });
     else if (wants(rxSpecan_)) rxSpecan_.setRetuneCallback(nullptr);
+    if (wants(rxSpecan_)) rxSpecan_.setRetuneSettle(src_ ? src_->retuneSettleSeconds() : -1);
     if (wants(rxAstro_)) rxAstro_.configure(rate_);
     if (wants(rxAstro_)) rxAstro_.setLogCallback([this](const std::string& s) { rxLog(s); });
     // frequency switching retunes the radio straight from the receiver (it skips the settling samples itself); a file or the test signal cannot

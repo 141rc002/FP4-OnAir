@@ -248,6 +248,9 @@ public:
         ch_ = (size_t)std::max(0, atoi(args.c_str() + cut + 1));
         if (cut2 != std::string::npos) antenna_ = args.substr(cut2 + 1);
     }
+    // A B2xx (AD936x): UHD returns from set_rx_freq with the LO locked, and the samples from that moment on are from the new frequency
+    // (B210, by the radio's timestamps: also after a recalibration). What is left is the USB transfer: 0.4 ms typical, 3 ms at worst
+    double retuneSettleSeconds() const override { return contains(args_, "type=b200") ? 0.002 : -1; }
     ~UsrpSource() override { stop(); }
 
 protected:
