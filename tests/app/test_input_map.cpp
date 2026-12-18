@@ -212,6 +212,18 @@ int main() {
         importText(bad, "knobstep = 999999999999\n");
         check(bad.knobStepHz == 0, "an absurd knob step is dropped");
     }
+    // 5.4: volume (#928), the listening filter (#930), the transmit key (#929)
+    {
+        Settings k;
+        check(k.bind[(int)Action::VolUp].bound() && k.bind[(int)Action::VolDown].bound() && k.bind[(int)Action::FilterWider].bound() && k.bind[(int)Action::FilterNarrower].bound(),
+              "volume and filter keys have default keys");
+        check(!k.bind[(int)Action::TxPtt].bound(), "the transmit key starts unbound: nothing transmits on a key the user did not choose");
+        check(!anyConflict(k), "the 5.4 defaults do not clash with the others");
+        k.bind[(int)Action::TxPtt] = key(ImGuiKey_F12);
+        Settings l;
+        loadBindings(l, saveBindings(k));
+        check(l.bind[(int)Action::TxPtt] == key(ImGuiKey_F12), "the transmit key round-trips in the saved text");
+    }
     printf(fails ? "%d FAILED\n" : "input_map: all passed\n", fails);
     return fails ? 1 : 0;
 }

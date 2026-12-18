@@ -837,6 +837,7 @@ double generalListenHz(const App& a);
 void generalSetListenHz(App& a, double hz);       // general_ui.cpp: move the listening frequency (SDR++: the VFO inside the captured band, else the radio)
 void amFindPanel(App& a);                    // am_find_ui.cpp: find the AM signals of the span, listen, Auto
 void amSmartPanel(App& a);                   // am_smart_ui.cpp: AM census, station identification, diversity
+void generalFilterStep(App& a, int dir);            // general_ui.cpp: the listening filter one step wider (+1) or narrower (-1): the presets, then 20 %
 void generalControlsPanel(App& a);                  // general_ui.cpp: the General screen's controls (frequency, demodulator, filter, squelch, recording), for Shortwave
 void generalTick(App& a);                           // ... and its per-frame push to the receiver (Shortwave pushes the same settings to its own general receiver)
 void generalApiSetWidthHz(double hz);

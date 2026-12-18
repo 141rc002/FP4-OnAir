@@ -9,6 +9,7 @@
 #include "../ui/typography.h"
 #include "../ui/ui2_internal.h"
 #include "../ui/icons.h"
+#include "../ui/input_map.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -246,27 +247,32 @@ void drawStatusHeader(App& a, TxUi& s, const DeviceInfo* radio, int conflict, co
     const bool voice = mode && (isVoiceId(mode->id ? mode->id : "") || s.analogVoice);
     const bool busy = running || s.pendingStart || s.schedArmed;
     const float stopW = std::max(90.f * gUi, w * 0.34f), gapW = 6 * gUi, mainW = w - stopW - gapW;
-    // the main step: ARM, then TRANSMIT (or HOLD TO TALK); one step for a test or a file
+    // the main step: ARM, then TRANSMIT (or HOLD TO TALK); one step for a test or a file. The transmit key (#929, no default key) does what
+    // a click on this button does, the same steps in the same order: it never skips ARM; held, it is push to talk.
+    static bool keyArmed = false;   // the key press that armed: it must be let go before the key can transmit
+    const bool keyHit = inputmap::pressed(inputmap::Action::TxPtt), rawDown = inputmap::held(inputmap::Action::TxPtt);
+    if (!rawDown) keyArmed = false;
+    const bool keyDown = rawDown && !keyArmed;
     if (busy && voice && s.pttHold) {   // the push-to-talk button keeps its id (###ptt) while it is held
         flowButton((std::string(tr("TRANSMITTING (release to stop)")) + "###ptt").c_str(), kOnAir, kWhite, true, mainW);
-        const bool down = ImGui::IsItemActive();
+        const bool down = ImGui::IsItemActive() || keyDown;
         if (!down && s.pttDown) stopTx(a, s, "(push to talk released)");
         s.pttDown = down;
     } else if (busy) {
         ImGui::Dummy(ImVec2(mainW, ImGui::GetFrameHeight() * 1.7f));
     } else if (needArm && !s.armed) {
-        if (flowButton(tr("ARM"), kAmber, kDark, can && mode, mainW)) txArm(s, true);
+        if (flowButton(tr("ARM"), kAmber, kDark, can && mode, mainW) || (keyHit && can && mode)) { txArm(s, true); keyArmed = keyHit; }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", !mode ? tr("Choose a signal in the list.") : !can ? tr("Choose a radio below, or send to a dummy load (test, no RF) or an IQ file.")
                                           : tr("Step 1: arming makes TRANSMIT live. Nothing is sent yet. It disarms itself after two minutes, and on Stop, Space or Esc."));
     } else if (voice && s.pttHold) {
         flowButton((std::string(tr("HOLD TO TRANSMIT")) + "###ptt").c_str(), kOnAir, kWhite, can, mainW);
-        const bool down = ImGui::IsItemActive();
+        const bool down = ImGui::IsItemActive() || (keyDown && can);
         if (down && !s.pttDown && !running) s.pendingStart = true;
         s.pttDown = down;
     } else {
         const char* lab = !needArm ? (s.destKind == 1 ? tr("WRITE THE IQ FILE") : s.destKind == 2 ? (s.netSimtx ? tr("SEND TO SIMTX") : tr("SEND TO RX")) : s.destKind == 3 ? tr("PLAY ON THE SOUND CARD") : tr("RUN THE TEST (no RF)")) : scheduleConfigured(s) ? tr("TRANSMIT ON SCHEDULE") : tr("TRANSMIT");
-        if (flowButton(lab, needArm ? kOnAir : pal::accent(0.85f), needArm ? kWhite : kDark, can, mainW)) s.pendingStart = true;
+        if (flowButton(lab, needArm ? kOnAir : pal::accent(0.85f), needArm ? kWhite : kDark, can, mainW) || (keyHit && keyDown && can)) s.pendingStart = true;
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
             ImGui::SetTooltip("%s", needArm ? tr("Step 2: the signal goes out now (or at the scheduled time).") 
                               : (s.destKind == 2 ? (s.netSimtx ? tr("Sends the signal into SimTX, which transmits it on its own frequency.") : tr("Sends the signal over the network to a receiver of OnAir SDR: choose the source OnAir SDR TX there.")) : s.destKind == 3 ? tr("Plays the signal on the sound card, for a cable into another radio.") : tr("Makes the signal without a radio: the preview, the meters and the log show what would go out.")));

@@ -1147,6 +1147,21 @@ double gVfoMenuMhz = 0;   // where the right click landed (#568: Add notch here)
 
 }  // namespace (4.0 pieces; the sidebar sections and the bar follow, outside it)
 
+// #930: a key widens or narrows the listening filter: to the next preset of the demodulator, past the last one by 20 %
+void generalFilterStep(App& a, int dir) {
+    (void)a;
+    int np = 0;
+    const double* pr = dect2::generalWidthPresets(S.demod, np);
+    const double cur = S.width[S.demod];
+    double next = dir > 0 ? cur * 1.2 : cur / 1.2;
+    for (int i = 0; i < np; i++) {
+        if (dir > 0 && pr[i] > cur + 1) { next = pr[i]; break; }
+        if (dir < 0 && pr[np - 1 - i] < cur - 1) { next = pr[np - 1 - i]; break; }
+    }
+    S.width[S.demod] = dect2::generalClampWidth(S.demod, next);
+    save();
+}
+
 // ---- the sidebar sections of the 4.0 screen (general/general_panels.h)
 void generalSideRadio(App& a) {
     load();

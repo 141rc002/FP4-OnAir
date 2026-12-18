@@ -142,6 +142,12 @@ void drawShell2(App& a, ImVec2 disp) {
             const bool spaceTaken = gSpaceClaimFrame >= ImGui::GetFrameCount() - 1 || txViewFlag() || scanViewFlag();   // the TV picture or the transmitter has it
             if (!spaceTaken && inputmap::pressed(inputmap::Action::StartStop)) { if (a.engine.running()) a.engine.stop(); else startReceiver(a); }
             if (inputmap::pressed(inputmap::Action::Mute)) { a.muted = !a.muted; a.engine.player().setMuted(a.muted); a.engine.dabAudio().setMuted(a.muted); }
+            for (int d : {1, -1}) if (inputmap::pressed(d > 0 ? inputmap::Action::VolUp : inputmap::Action::VolDown)) {   // #928: 5 % a press
+                a.volume = std::clamp(std::round(a.volume * 20.f + (float)d) / 20.f, 0.f, 1.f);
+                a.engine.player().setVolume(a.volume); a.engine.dabAudio().setVolume(a.volume); a.engine.setWideVolume(a.volume);
+            }
+            if (isGeneralFamily(a.family)) for (int d : {1, -1})   // #930: the next filter width up or down
+                if (inputmap::pressed(d > 0 ? inputmap::Action::FilterWider : inputmap::Action::FilterNarrower)) generalFilterStep(a, d);
             if (inputmap::pressed(inputmap::Action::ControlsWin)) inputmap::windowOpen() = !inputmap::windowOpen();
             if (inputmap::pressed(inputmap::Action::RecordIq)) toggleIqRecording(a);
         }

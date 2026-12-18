@@ -45,6 +45,8 @@ enum class Action : uint8_t {
     HamGuide, HamWizard, HamLog, HamClearDx, HamMap, HamCq, HamAnswer, HamSpots, HamAddLog, HamFindLog,
     // 5.2 (#806): a tuning knob or two keys that tune wherever the mouse is, with a step of their own
     KnobUp, KnobDown, KnobStepNext, KnobStepPrev,
+    // 5.4: volume (#928), the listening filter (#930), the transmit button (#929)
+    VolUp, VolDown, FilterWider, FilterNarrower, TxPtt,
     Count
 };
 constexpr int kActions = (int)Action::Count;
@@ -159,6 +161,12 @@ inline const Def* defs() {
         {Action::KnobDown, "knobdown", N_("Knob: tune down by the knob step"), N_("Tuning"), Binding(), S::Global, Binding(), F_Repeat},
         {Action::KnobStepNext, "knobstepnext", N_("Knob: larger step"), N_("Tuning"), Binding()},
         {Action::KnobStepPrev, "knobstepprev", N_("Knob: smaller step"), N_("Tuning"), Binding()},
+        // 5.4: volume and filter keys work anywhere; the transmit key only while the transmit panel is shown, and has no default key
+        {Action::VolUp, "volup", N_("Volume up"), N_("Receiver"), key(ImGuiKey_Equal), S::Global, key(ImGuiKey_KeypadAdd), F_Repeat},
+        {Action::VolDown, "voldown", N_("Volume down"), N_("Receiver"), key(ImGuiKey_Minus), S::Global, key(ImGuiKey_KeypadSubtract), F_Repeat},
+        {Action::FilterWider, "filterwide", N_("Listening filter wider (General receiver)"), N_("Receiver"), key(ImGuiKey_RightBracket), S::Global, Binding(), F_Repeat},
+        {Action::FilterNarrower, "filternarrow", N_("Listening filter narrower (General receiver)"), N_("Receiver"), key(ImGuiKey_LeftBracket), S::Global, Binding(), F_Repeat},
+        {Action::TxPtt, "txptt", N_("Transmit: the main button (hold for push to talk)"), N_("Transmit"), Binding()},
     };
     static_assert(sizeof d / sizeof *d == (size_t)Action::Count, "one Def per Action, in the enum's order");
     return d;
@@ -626,6 +634,7 @@ void editor();                                // the editor itself (the Controls
 // text field, not while a key is being recorded. repeat: a held key repeats (also when the action has F_Repeat). Plot actions are asked by
 // the plots while hovered; a global action stays quiet while a shown panel (scopeActive) has the same key.
 bool pressed(Action a, bool repeat = false);
+bool held(Action a);                          // one of the action's keys (or mouse buttons) is down now; not while typing or recording a key
 void scopeActive(Scope s);                    // a panel scope's screen is shown this frame (its keys win over global ones)
 std::string shortcut(Action a);               // the user's keys for a menu or tooltip ("Ctrl+,"; Cmd on a Mac); "" when unbound
 std::string tip(const char* translated, Action a);   // a translated help text with the action's default keys replaced by the user's

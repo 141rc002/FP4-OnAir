@@ -138,6 +138,17 @@ bool pressed(Action a, bool repeat) {
     return false;
 }
 
+bool held(Action a) {
+    if (gCapture >= 0 || ImGui::GetIO().WantTextInput) return false;
+    const Settings& st = settings();
+    for (int w = 0; w < 2; w++) {
+        const Binding& b = st.slot((int)a, w);
+        if (!b.bound()) continue;
+        if (b.kind == 1 ? ImGui::IsKeyDown((ImGuiKey)b.code) : ImGui::IsMouseDown(b.code)) return true;
+    }
+    return false;
+}
+
 void scopeActive(Scope s) { if ((int)s < (int)Scope::Count) gScopeFrame[(int)s] = ImGui::GetFrameCount(); }
 
 std::string shortcut(Action a) { return actionText(settings(), (int)a, kMac); }
