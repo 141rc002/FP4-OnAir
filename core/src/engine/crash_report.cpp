@@ -246,10 +246,12 @@ void arm(const fs::path& txt, const fs::path& dmp) {
 std::string logDir() {
 #ifdef _WIN32
     wchar_t w[1024];
+    if (const DWORD k = GetEnvironmentVariableW(L"DECT2_DATA_DIR", w, 1024); k > 0 && k < 1024) return fromPath(fs::path(w));   // portable (#799)
     const DWORD n = GetEnvironmentVariableW(L"APPDATA", w, 1024);
     if (n == 0 || n >= 1024) return ".";
     return fromPath(fs::path(w) / L"OnAir");
 #else
+    if (const char* o = getenv("DECT2_DATA_DIR"); o && *o) return o;   // one folder for everything (#799)
     const char* h = getenv("HOME");
     const std::string home = h && *h ? h : ".";
 #ifdef __APPLE__

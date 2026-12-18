@@ -965,6 +965,7 @@ if(DECT2_BUILD_APP)
   endif()
   add_executable(test_a11y_tree tests/app/test_a11y_tree.cpp)   # #667: ImGui items -> screen reader tree nodes (app/ui/a11y_tree.h)
   target_include_directories(test_a11y_tree PRIVATE app)
+  target_compile_definitions(test_a11y_tree PRIVATE DECT2_SOURCE_DIR="${ONAIR_ROOT}")   # #809: the macOS adapter source is read
   add_executable(test_netgate tests/test_netgate.cpp)
   target_link_libraries(test_netgate PRIVATE dect2core)
   add_test(NAME netgate COMMAND test_netgate)
