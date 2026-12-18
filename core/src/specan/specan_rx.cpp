@@ -27,6 +27,7 @@ struct SpecanReceiver::Impl {
     bool dirty = true, peakReset = false;
     std::function<void(const std::string&)> logCb;
     std::function<bool(double)> retuneCb;
+    double settleSec = -1;               // the radio's own settling after a retune (negative: not known)
 
     // the sweep (feed thread)
     SaStitcher st;
@@ -107,7 +108,7 @@ struct SpecanReceiver::Impl {
         buf.clear();
         if (native || plan.empty()) return;
         stepLo = plan[step];
-        if (retuneCb && plan.size() > 1) { fresh = false; retuneCb(stepLo); awaitFresh = true; settle = (size_t)(rate * 0.004) + 32768; }   // the PLL and the samples on their way
+        if (retuneCb && plan.size() > 1) { fresh = false; retuneCb(stepLo); awaitFresh = true; settle = settleSec >= 0 ? (size_t)(rate * settleSec) : (size_t)(rate * 0.004) + 32768; }   // the PLL and the samples on their way
         else settle = 0;
     }
 
@@ -205,6 +206,7 @@ void SpecanReceiver::reset() { std::lock_guard<std::mutex> lk(p_->mu); p_->dirty
 void SpecanReceiver::setLogCallback(std::function<void(const std::string&)> cb) { p_->logCb = std::move(cb); }
 void SpecanReceiver::inputFresh() { p_->fresh = true; }
 void SpecanReceiver::setRetuneCallback(std::function<bool(double)> cb) { std::lock_guard<std::mutex> lk(p_->mu); p_->retuneCb = std::move(cb); p_->dirty = true; }
+void SpecanReceiver::setRetuneSettle(double seconds) { std::lock_guard<std::mutex> lk(p_->mu); p_->settleSec = seconds; }
 void SpecanReceiver::setRange(double lo, double hi) {
     if (hi < lo) std::swap(lo, hi);
     std::lock_guard<std::mutex> lk(p_->mu);

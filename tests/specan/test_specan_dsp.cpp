@@ -222,6 +222,33 @@ int main() {
             CHECK(std::fabs(at(104.2e6) + 20) < 3, "tone %.1f", at(104.2e6));
             CHECK(t.blocksBad == 0, "the unreachable bins are not counted as gaps");
         }
+    {   // the settling after a retune: 4 ms and 32768 samples unless the radio says how long it is (IqSource::retuneSettleSeconds)
+        auto samplesPerSweep = [](double settleSec) {
+            SpecanReceiver rx;
+            rx.configure(2e6);
+            rx.setBinHz(10e3);
+            rx.setRange(100e6, 106e6);   // 4 steps
+            rx.setRetuneSettle(settleSec);
+            rx.setRetuneCallback([&](double) { rx.inputFresh(); return true; });
+            std::mt19937 rng(5);
+            dect2::normal_distribution<float> g(0, 0.003f);
+            std::vector<cf32> blk(256);
+            SpecanTelemetry t;
+            size_t fed = 0, first = 0;
+            for (int it = 0; it < 20000; it++) {
+                for (auto& v : blk) v = cf32{g(rng), g(rng)};
+                rx.feed(blk.data(), blk.size());
+                fed += blk.size();
+                if (!rx.telemetry(t, 0)) continue;
+                if (t.blocksOk == 1 && !first) first = fed;
+                if (t.blocksOk >= 2) return fed - first;   // one whole sweep
+            }
+            return (size_t)0;
+        };
+        const size_t dflt = samplesPerSweep(-1), quick = samplesPerSweep(0.001);
+        const double saved = (double)dflt - (double)quick, want = 4 * (2e6 * 0.003 + 32768);   // per step: 8000 + 32768 against 2000 samples
+        printf("  settling: %zu samples a sweep by default, %zu with the radio's 1 ms\n", dflt, quick);
+        CHECK(dflt > 0 && quick > 0 && std::fabs(saved - want) < 4 * 256 + 1, "a sweep took %zu samples by default and %zu with 1 ms of settling (%.0f fewer, want %.0f)", dflt, quick, saved, want);
     }
     printf(fails ? "specan dsp: %d FAILED\n" : "specan dsp: all passed\n", fails);
     return fails ? 1 : 0;

@@ -29,6 +29,9 @@ public:
     bool telemetry(SpecanTelemetry& out, uint64_t lastSeq);
     void setLogCallback(std::function<void(const std::string&)> cb);
     void setRetuneCallback(std::function<bool(double centreHz)> cb);   // the engine retunes the radio (stepped sweep)
+    // How long the samples after a retune are still from the step before (IqSource::retuneSettleSeconds); negative: not known, the
+    // receiver skips 4 ms and 32768 samples
+    void setRetuneSettle(double seconds);
     // After a retune the stepped sweep drops its input until the engine says the input is from the new step (it has emptied its ring:
     // Engine::flushAfterSweepRetune). Without a retune callback nothing waits.
     void inputFresh();

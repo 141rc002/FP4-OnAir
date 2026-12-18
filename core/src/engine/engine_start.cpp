@@ -582,6 +582,7 @@ void Engine::configureDecoderReceivers(const DeviceInfo& dev, const TuneSettings
             return ok;
         });
     else if (wants(rxSpecan_)) rxSpecan_.setRetuneCallback(nullptr);
+    if (wants(rxSpecan_)) rxSpecan_.setRetuneSettle(src_ ? src_->retuneSettleSeconds() : -1);
     // the steps stay where the radio tunes (behind a converter the radio's range is not the antenna's: not known)
     if (wants(rxSpecan_)) {
         const bool conv = converterFromRadio(tune.radio).active;
