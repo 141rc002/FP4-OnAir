@@ -550,14 +550,14 @@ static void radiosChecks(const char* dir, const char* ext) {
 
     if (use("uhd")) {
         const DeviceInfo d = find("usrp");
-        CHECK(d.minFreqHz == 70e6 && d.maxFreqHz == 6e9, "USRP range %.0f-%.0f", d.minFreqHz, d.maxFreqHz);
+        CHECK(d.minFreqHz == 50e6 && d.maxFreqHz == 6e9, "USRP range %.0f-%.0f", d.minFreqHz, d.maxFreqHz);   // the LO's range (the spectrum analyser steps inside it)
         IqRing ring(1 << 22);
         auto src = makeSource(d);
         TuneSettings t;
         t.centerHz = 10e6; t.sampleRate = 10e6; t.gainDb = 30;
         std::string e;
         const bool u10 = src->start(t, ring, e);
-        CHECK(u10 && st("usrp.freq") == 10e6 && has(e, "specified for 70 to 6000 MHz") && has(e, "weak or absent"), "USRP at 10 MHz is passed on with a note: %s", e.c_str());
+        CHECK(u10 && st("usrp.freq") == 10e6 && has(e, "specified for 50 to 6000 MHz") && has(e, "weak or absent"), "USRP at 10 MHz is passed on with a note: %s", e.c_str());
         if (u10) src->stop();
         src.reset();
         // a B200 lists RX2 (UHD's default, left alone: what OnAir did before) and TX/RX; a B210 the same on RF A (channel 0) and RF B (1)

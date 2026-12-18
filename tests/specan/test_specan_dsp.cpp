@@ -152,6 +152,56 @@ int main() {
             CHECK(t.blocksBad == 0, "gaps");
         }
     }
+    {   // the step plan inside what the radio tunes to (a B210's LO: 50-6000 MHz); 20 Msps steps of 15 MHz over 1-6000 MHz
+        double a = 0, b = 0;
+        std::vector<double> p = saStepPlan(1e6, 6000e6, 15e6, 0, 0, &a, &b);
+        CHECK(p.size() == 400 && p.front() == 8.5e6 && a == 1e6 && b == 6000e6, "no range: %zu steps from %.0f", p.size(), p.empty() ? 0.0 : p.front());
+        p = saStepPlan(1e6, 6000e6, 15e6, 50e6, 6000e6, &a, &b);
+        bool inside = true, sorted = true;
+        for (size_t i = 0; i < p.size(); i++) { inside = inside && p[i] >= 50e6 && p[i] <= 6000e6; if (i) sorted = sorted && p[i] > p[i - 1]; }
+        CHECK(inside && sorted && p.front() == 50e6 && a == 42.5e6 && b == 6000e6, "B210: %zu steps, first %.1f MHz, covers %.1f-%.1f MHz", p.size(), p.front() / 1e6, a / 1e6, b / 1e6);
+        CHECK(p.back() + 7.5e6 >= 6000e6, "the top still covered");
+        p = saStepPlan(1e6, 6000e6, 15e6, 24e6, 1766e6, &a, &b);
+        CHECK(p.front() == 24e6 && p.back() == 1766e6 && a == 16.5e6 && b == 1773.5e6, "both ends: %.1f-%.1f MHz", a / 1e6, b / 1e6);
+        p = saStepPlan(1e6, 30e6, 15e6, 50e6, 6000e6, &a, &b);
+        CHECK(p.size() == 1 && p[0] == 50e6 && a == b, "nothing reachable: one step at the range's end, nothing covered");
+        p = saStepPlan(1e6, 6000e6, 15e6, 6000e6, 50e6, &a, &b);
+        CHECK(p.size() == 400 && a == 1e6, "a reversed range is not a range");
+    }
+    {   // stepped receiver on a radio that tunes from 103 MHz: swept 100 .. 106 MHz at 2 Msps, the bins below 102.25 MHz stay empty
+        SpecanReceiver rx;
+        double radioHz = 0, lowest = 1e12;
+        rx.configure(2e6);
+        rx.setBinHz(10e3);
+        rx.setRange(100e6, 106e6);
+        rx.setTuneRange(103e6, 6000e6);
+        rx.setRetuneCallback([&](double hz) { radioHz = hz; lowest = std::min(lowest, hz); rx.inputFresh(); return true; });
+        std::mt19937 rng(5);
+        dect2::normal_distribution<float> g(0, 0.003f);
+        std::vector<cf32> blk(8192);
+        double ph = 0;
+        SpecanTelemetry t;
+        bool got = false;
+        for (int it = 0; it < 4000 && !got; it++) {
+            for (auto& v : blk) {
+                v = cf32{g(rng), g(rng)};
+                if (std::fabs(104.2e6 - radioHz) < 1e6) { ph += 2 * M_PI * (104.2e6 - radioHz) / 2e6; v += 0.1f * cf32((float)std::cos(ph), (float)std::sin(ph)); }
+            }
+            rx.feed(blk.data(), blk.size());
+            got = rx.telemetry(t, 0) && t.blocksOk >= 2;
+        }
+        CHECK(got, "no sweep (tune range)");
+        if (got) {
+            SaGrid gr = saMakeGrid(t.loHz, t.loHz + t.binHz * t.live.size(), t.binHz);
+            auto at = [&](double hz) { return t.live[(size_t)gr.index(hz)]; };
+            printf("  tune range: %d steps, lowest centre %.2f MHz, 101 MHz %.1f, 102.5 MHz %.1f, 104.2 MHz %.1f\n", t.steps, lowest / 1e6, at(101e6), at(102.5e6), at(104.2e6));
+            CHECK(lowest >= 103e6, "a step below the radio's range: %.0f", lowest);
+            CHECK(at(100.5e6) == -200 && at(102.2e6) == -200, "below the reach: empty");
+            CHECK(at(102.5e6) > -150 && at(105.5e6) > -150, "the reachable part has data");
+            CHECK(std::fabs(at(104.2e6) + 20) < 3, "tone %.1f", at(104.2e6));
+            CHECK(t.blocksBad == 0, "the unreachable bins are not counted as gaps");
+        }
+    }
     printf(fails ? "specan dsp: %d FAILED\n" : "specan dsp: all passed\n", fails);
     return fails ? 1 : 0;
 }

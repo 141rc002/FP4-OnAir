@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <cmath>
 #include <mutex>
 
@@ -20,6 +21,7 @@ struct SpecanReceiver::Impl {
     std::mutex mu;                       // settings and telemetry
     double rate = 0, centre = 100e6;
     double lo = 1e6, hi = 6000e6, binHz = 1e5;
+    double tuneLo = 0, tuneHi = 0;       // what the radio tunes to (0 = not known)
     int avgN = 8;
     bool spurs = true;
     bool dirty = true, peakReset = false;
@@ -45,6 +47,7 @@ struct SpecanReceiver::Impl {
     std::chrono::steady_clock::time_point sweepT0 = std::chrono::steady_clock::now();
     float sweepMs = 0;
     uint64_t seq = 0, sweeps = 0, gaps = 0;
+    size_t reach = 0;                    // grid bins the steps can cover (the rest is beyond what the radio tunes to)
     SpecanTelemetry tel;
     bool haveTel = false;
 
@@ -71,10 +74,23 @@ struct SpecanReceiver::Impl {
         plan.clear();
         if (!native) {
             if (retuneCb) {
-                const double span = rate * 0.75;
-                for (double c = lo + span / 2; c - span / 2 < hi; c += span) plan.push_back(c);
-                if (plan.empty()) plan.push_back((lo + hi) / 2);
+                double a = lo, b = hi;
+                plan = saStepPlan(lo, hi, rate * 0.75, tuneLo, tuneHi, &a, &b);
+                if (a > lo || b < hi) {
+                    char m[200];
+                    snprintf(m, sizeof m, "spectrum analyser: the radio tunes %.6g to %.6g MHz, so the sweep covers %.6g to %.6g MHz; the rest stays empty", tuneLo / 1e6, tuneHi / 1e6, a / 1e6, b / 1e6);
+                    log(m);
+                }
             } else plan.push_back(centre);
+        }
+        reach = st.grid().bins;
+        if (!native && retuneCb) {   // the bins a step will cover (SaStitcher::add with usable = rate * 0.375)
+            std::vector<char> on(st.grid().bins, 0);
+            const SaGrid& g = st.grid();
+            for (double c : plan)
+                for (long k = std::max(0L, g.index(c - rate * 0.375)); k < (long)g.bins && k <= g.index(c + rate * 0.375); k++)
+                    if (std::fabs(g.centre((size_t)k) - c) <= rate * 0.375) on[(size_t)k] = 1;
+            reach = (size_t)std::count(on.begin(), on.end(), (char)1);
         }
         step = 0;
         startStep();
@@ -121,7 +137,7 @@ struct SpecanReceiver::Impl {
         sweepMs = (float)std::chrono::duration<double, std::milli>(now - sweepT0).count();
         sweepT0 = now;
         sweeps++;
-        if (cov < g.bins) gaps++;
+        if (cov < std::min(reach, g.bins)) gaps++;   // bins beyond what the radio tunes to are not a gap
         size_t pk = 0;
         for (size_t i = 0; i < db.size(); i++) if (db[i] > db[pk]) pk = i;
         std::lock_guard<std::mutex> lk(mu);
@@ -192,6 +208,10 @@ void SpecanReceiver::setRange(double lo, double hi) {
     if (hi < lo) std::swap(lo, hi);
     std::lock_guard<std::mutex> lk(p_->mu);
     if (lo != p_->lo || hi != p_->hi) { p_->lo = lo; p_->hi = std::max(hi, lo + 1e5); p_->dirty = true; }
+}
+void SpecanReceiver::setTuneRange(double lo, double hi) {
+    std::lock_guard<std::mutex> lk(p_->mu);
+    if (lo != p_->tuneLo || hi != p_->tuneHi) { p_->tuneLo = lo; p_->tuneHi = hi; p_->dirty = true; }
 }
 void SpecanReceiver::range(double& lo, double& hi) const { std::lock_guard<std::mutex> lk(p_->mu); lo = p_->lo; hi = p_->hi; }
 void SpecanReceiver::setBinHz(double hz) { std::lock_guard<std::mutex> lk(p_->mu); if (hz != p_->binHz) { p_->binHz = std::max(100.0, hz); p_->dirty = true; } }

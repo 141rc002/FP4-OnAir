@@ -56,6 +56,7 @@ struct UhdApi {
     err_t (DECT2_CALL* get_last_error)(char*, size_t) = nullptr;
     err_t (DECT2_CALL* usrp_last_error)(usrp_t*, char*, size_t) = nullptr;
     err_t (DECT2_CALL* get_rx_freq_range)(usrp_t*, size_t, range_t_*) = nullptr;
+    err_t (DECT2_CALL* get_fe_rx_freq_range)(usrp_t*, size_t, range_t_*) = nullptr;
     err_t (DECT2_CALL* get_rx_num_channels)(usrp_t*, size_t*) = nullptr;
     err_t (DECT2_CALL* get_rx_antennas)(usrp_t*, size_t, strvec_t**) = nullptr;
     err_t (DECT2_CALL* set_rx_antenna)(usrp_t*, const char*, size_t) = nullptr;
@@ -107,7 +108,7 @@ struct UhdApi {
              lib.get(rx_metadata_error_code, "uhd_rx_metadata_error_code") && lib.get(meta_range_make, "uhd_meta_range_make") &&
              lib.get(meta_range_free, "uhd_meta_range_free") && lib.get(meta_range_start, "uhd_meta_range_start") && lib.get(meta_range_stop, "uhd_meta_range_stop");
         if (ok) {
-            lib.opt(get_last_error, "uhd_get_last_error"); lib.opt(usrp_last_error, "uhd_usrp_last_error"); lib.opt(get_rx_freq_range, "uhd_usrp_get_rx_freq_range");
+            lib.opt(get_last_error, "uhd_get_last_error"); lib.opt(usrp_last_error, "uhd_usrp_last_error"); lib.opt(get_rx_freq_range, "uhd_usrp_get_rx_freq_range"); lib.opt(get_fe_rx_freq_range, "uhd_usrp_get_fe_rx_freq_range");
             lib.opt(get_rx_num_channels, "uhd_usrp_get_rx_num_channels"); lib.opt(get_rx_antennas, "uhd_usrp_get_rx_antennas"); lib.opt(set_rx_antenna, "uhd_usrp_set_rx_antenna"); lib.opt(get_rx_gain_names, "uhd_usrp_get_rx_gain_names");
             lib.opt(set_clock_source, "uhd_usrp_set_clock_source"); lib.opt(set_time_source, "uhd_usrp_set_time_source");
             lib.opt(rx_metadata_has_time_spec, "uhd_rx_metadata_has_time_spec"); lib.opt(rx_metadata_time_spec, "uhd_rx_metadata_time_spec"); lib.opt(set_time_next_pps, "uhd_usrp_set_time_next_pps");
@@ -312,9 +313,12 @@ protected:
             if (uhd().set_rx_antenna(dev_, antenna_.c_str(), ch_) != 0) { DIAG_ERROR(229288, "The USRP refused the antenna input %s (UHD: %s), so the radio is not started.", antenna_.c_str(), uhd().text(dev_).c_str()); err = "USRP: the antenna input " + antenna_ + " was refused: " + uhd().text(dev_); openFailure_ = OpenFailure::Final; return false; }
             if (antenna_ == "TX/RX" && !onTxRx_) { onTxRx_ = true; rxTxRx(dargs, 1); dargsKept_ = dargs; }
         }
-        if (UhdApi::range_t_* rg = nullptr; uhd().get_rx_freq_range && uhd().meta_range_make(&rg) == 0 && rg) {
+        // the front end's range (the LO: 50-6000 MHz on a B2xx), not the one widened by the DSP shift (42-6008 MHz): a centre the LO cannot
+        // reach comes from the edge of the analog filter
+        const auto freqRange = uhd().get_fe_rx_freq_range ? uhd().get_fe_rx_freq_range : uhd().get_rx_freq_range;
+        if (UhdApi::range_t_* rg = nullptr; freqRange && uhd().meta_range_make(&rg) == 0 && rg) {
             double a = 0, b = 0;
-            if (uhd().get_rx_freq_range(dev_, ch_, rg) == 0 && uhd().meta_range_start(rg, &a) == 0 && uhd().meta_range_stop(rg, &b) == 0 && b > a) {
+            if (freqRange(dev_, ch_, rg) == 0 && uhd().meta_range_start(rg, &a) == 0 && uhd().meta_range_stop(rg, &b) == 0 && b > a) {
                 lo_ = a; hi_ = b;
                 std::lock_guard<std::mutex> lk(gRangeMu);
                 gRange[args_] = {a, b};
@@ -765,7 +769,7 @@ void listUsrp(std::vector<DeviceInfo>& out) {
                 std::lock_guard<std::mutex> lk(gRangeMu);
                 auto it = gRange.find(args);
                 if (it != gRange.end()) { d.minFreqHz = it->second.first; d.maxFreqHz = it->second.second; }
-                else if (field("type") == "b200") { d.minFreqHz = 70e6; d.maxFreqHz = 6e9; }   // B200, B210, B200mini, B205mini (AD936x)
+                else if (field("type") == "b200") { d.minFreqHz = 50e6; d.maxFreqHz = 6e9; }   // B200, B210, B200mini, B205mini (AD936x): what UHD tunes the LO to once open (the datasheet says 70 MHz)
             }
             out.push_back(d);
             }

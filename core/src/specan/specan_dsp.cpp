@@ -71,6 +71,24 @@ size_t SaStitcher::covered() const {
     return c;
 }
 
+std::vector<double> saStepPlan(double lo, double hi, double step, double tlo, double thi, double* coverLo, double* coverHi) {
+    if (tlo > 0 && thi > 0 && thi < tlo) tlo = thi = 0;   // not a range
+    const auto inRange = [&](double c) { if (tlo > 0) c = std::max(c, tlo); if (thi > 0) c = std::min(c, thi); return c; };
+    double a = lo, b = hi;
+    if (tlo > 0) a = std::max(a, tlo - step / 2);
+    if (thi > 0) b = std::min(b, thi + step / 2);
+    std::vector<double> out;
+    if (!(step > 0) || a >= b) {
+        out.push_back(inRange((lo + hi) / 2));
+        a = b = lo;
+    } else {
+        for (double c = a + step / 2; c - step / 2 < b; c += step) out.push_back(inRange(c));
+    }
+    if (coverLo) *coverLo = a;
+    if (coverHi) *coverHi = b;
+    return out;
+}
+
 int saRemoveSpurs(std::vector<float>& db, const SaGrid& g, const std::vector<double>& los, double widthHz, double thr) {
     int changed = 0;
     const long w = std::max(1L, (long)std::ceil(widthHz / g.binHz));
