@@ -158,7 +158,26 @@ void applyModeTuning(Bridge& b, double wantRate) {
     if (wantRate > 0) t.sampleRate = wantRate;
 }
 
-std::string deviceJson(const DeviceInfo& d) {
+// The HackRF's three gain stages on the phone (the desktop has them in the radio settings row): each is Auto (the gain slider's split, as
+// before) or set by hand. Added to what the list offers for this radio only on Android.
+std::vector<RadioSetting> hackrfStageSettings() {
+    std::vector<std::string> lv = {"auto"}, ln = {"Auto (gain slider)"}, vv = {"auto"}, vn = {"Auto (gain slider)"};
+    for (int g = 0; g <= 40; g += 8) { lv.push_back(std::to_string(g)); ln.push_back(std::to_string(g) + " dB"); }
+    for (int g = 0; g <= 62; g += 2) { vv.push_back(std::to_string(g)); vn.push_back(std::to_string(g) + " dB"); }
+    return {
+        choiceSetting("hackrf.amp", "RF amplifier", "The 14 dB amplifier at the antenna input. Auto: on when the gain slider is high. Off keeps strong VHF signals from overloading it.",
+                      {"auto", "0", "1"}, {"Auto (gain slider)", "Off", "On"}, "auto"),
+        choiceSetting("hackrf.lna", "LNA gain (IF)", "The LNA in 8 dB steps, 0 to 40 dB. Auto: the gain slider sets it.", lv, ln, "auto"),
+        choiceSetting("hackrf.vga", "VGA gain (baseband)", "The baseband amplifier in 2 dB steps, 0 to 62 dB. Auto: the gain slider sets it.", vv, vn, "auto"),
+    };
+}
+
+std::string deviceJson(const DeviceInfo& d0) {
+    DeviceInfo d = d0;
+    if (d.kind == DeviceInfo::HackRF) {
+        for (auto& r : hackrfStageSettings()) d.settings.push_back(r);
+        d.gainMinDb = 0; d.gainMaxDb = 116;   // the slider is the total of the three stages (startSource does the same)
+    }
     std::string s = "{\"name\":" + q(d.name) + ",\"gainMin\":" + n(d.gainMinDb) + ",\"gainMax\":" + n(d.gainMaxDb) + ",\"maxRate\":" + n(d.maxRateHz) +
                     ",\"minRate\":" + n(d.minRateHz) + ",\"biasTee\":" + (d.hasBiasTee ? "true" : "false") + ",\"settings\":[";
     bool first = true;
@@ -208,6 +227,11 @@ void pushGain(Bridge& b) {
     if (b.dev.kind == DeviceInfo::HackRF) {   // one slider on the phone: the total split over LNA, VGA and the amplifier as the desktop does
         const GainSetting g = gainForTotal((int)std::lround(std::max(0.0, std::min(116.0, b.tune.gainDb))));
         b.tune.lnaDb = g.lna; b.tune.vgaDb = g.vga; b.tune.ampOn = g.amp;
+        // a stage set by hand in the radio settings replaces the slider's share for that stage
+        auto opt = [&](const char* k) { auto it = b.tune.radio.find(k); return it == b.tune.radio.end() ? std::string("auto") : it->second; };
+        if (const std::string v = opt("hackrf.lna"); v != "auto" && !v.empty()) b.tune.lnaDb = std::max(0, std::min(40, atoi(v.c_str()) / 8 * 8));
+        if (const std::string v = opt("hackrf.vga"); v != "auto" && !v.empty()) b.tune.vgaDb = std::max(0, std::min(62, atoi(v.c_str()) / 2 * 2));
+        if (const std::string v = opt("hackrf.amp"); v == "0" || v == "1") b.tune.ampOn = v == "1";
     }
 }
 
@@ -276,7 +300,9 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     std::string devErr;
     b.dev = makeDevice(kind, jstr(e, host), port, &devErr);
     if (!devErr.empty()) { b.lastError = devErr; return mk(e, devErr); }
-    if (b.dev.kind == DeviceInfo::HackRF && b.dev.gainMaxDb <= 0) { b.dev.gainMinDb = 0; b.dev.gainMaxDb = 116; }   // LNA 40 + VGA 62 + amp 14
+    // LNA 40 + VGA 62 + amp 14: the slider covers the whole split. A HackRF Pro listed a smaller maximum, so the slider stopped at 50 dB and
+    // never reached the amplifier
+    if (b.dev.kind == DeviceInfo::HackRF) { b.dev.gainMinDb = 0; b.dev.gainMaxDb = 116; }
     b.tune.centerHz = freqHz;
     b.tune.gainDb = gainDb;
     b.tune.biasTee = bias && b.dev.hasBiasTee;
@@ -351,6 +377,7 @@ FN(void, nativeSetRadio)(JNIEnv* e, jobject, jstring radio, jboolean bias) {
     std::lock_guard<std::mutex> lk(b.mu);
     parseRadio(jstr(e, radio), b.tune.radio);
     b.tune.biasTee = bias && b.dev.hasBiasTee;
+    pushGain(b);   // the HackRF's stages set by hand are radio settings
     if (b.eng.running()) b.eng.retune(b.tune);
 }
 
