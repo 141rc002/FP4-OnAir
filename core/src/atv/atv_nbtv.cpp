@@ -543,7 +543,7 @@ struct AtvNbtvDecoder::Impl {
             // The polarity check: the signal turned over has its real sync pulses at the top, and the "pulses" found are dark stretches of the
             // picture; then the top of the signal follows every pulse closely (the real sync pulse of the next line). The right way up that needs
             // white at the start of every line.
-            if (r.pulse && hi > lo) {
+            if (man.polarity == 0 && r.pulse && hi > lo) {   // a polarity set by hand is obeyed: no turning over by this check either
                 double mx = -1e30;
                 for (uint64_t k = (uint64_t)std::ceil(t + sw); k <= (uint64_t)std::floor(t + sw + 0.15 * P); k++) mx = std::max(mx, (double)at(k));
                 topAfter += mx > hi - 0.06 * (hi - lo) && shortTop(t, sw) ? 1 : 0;

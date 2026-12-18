@@ -15,9 +15,11 @@ static void check(bool ok, const char* w) { if (!ok) { printf("FAIL: %s\n", w); 
 int main() {
     Settings s;
     check(s.isDefault() && s.wheelIsDefault(), "fresh settings are the defaults");
-    // the wheel defaults are the old rule: plain and Alt both axes, Ctrl the frequency only, with Shift (which selects signals) nothing
-    check(zoomAxes(s.wheelFor(Area::Spectrum, C_None)) == 3, "plain wheel zooms both axes");
-    check(zoomAxes(s.wheelFor(Area::Spectrum, C_Ctrl)) == 1, "Ctrl+wheel zooms the frequency only");
+    // the wheel defaults (5.4, #917): over the spectrum plain = frequency only, Ctrl both axes; the waterfall keeps the old rule (plain and Alt
+    // both axes, Ctrl the frequency only); with Shift (which selects signals) nothing
+    check(zoomAxes(s.wheelFor(Area::Spectrum, C_None)) == 1, "plain wheel over the spectrum zooms the frequency only");
+    check(zoomAxes(s.wheelFor(Area::Spectrum, C_Ctrl)) == 3, "Ctrl+wheel over the spectrum zooms both axes");
+    check(zoomAxes(s.wheelFor(Area::Waterfall, C_None)) == 3 && zoomAxes(s.wheelFor(Area::Waterfall, C_Ctrl)) == 1, "the waterfall wheel is unchanged");
     check(s.wheelFor(Area::Spectrum, C_Shift) == Wheel::Nothing && s.wheelFor(Area::Waterfall, C_CtrlShift) == Wheel::Nothing, "Shift+wheel does nothing, as before");
     check(zoomAxes(s.wheelFor(Area::Waterfall, C_Alt)) == 3, "Alt+wheel zooms both");
     check(comboOf(false, false, false) == C_None && comboOf(true, false, false) == C_Shift && comboOf(false, true, false) == C_Ctrl && comboOf(true, true, false) == C_CtrlShift && comboOf(false, false, true) == C_Alt, "combo from modifiers");
@@ -46,7 +48,7 @@ int main() {
     bool same = true;
     for (int i = 0; i < kActions; i++) same = same && t.bind[i] == s.bind[i];
     check(same, "bindings round-trip");
-    check(t.wheelFor(Area::Spectrum, C_Shift) == Wheel::Tune && t.wheelFor(Area::Waterfall, C_None) == Wheel::ScrollTime && t.wheelFor(Area::Spectrum, C_Ctrl) == Wheel::ZoomFreq, "wheel table round-trips");
+    check(t.wheelFor(Area::Spectrum, C_Shift) == Wheel::Tune && t.wheelFor(Area::Waterfall, C_None) == Wheel::ScrollTime && t.wheelFor(Area::Spectrum, C_Ctrl) == Wheel::ZoomBoth, "wheel table round-trips");
     check(!t.bind[(int)Action::Mode1].bound(), "a cleared key stays cleared");
 
     // garbage in the saved text is ignored, not crashed on
