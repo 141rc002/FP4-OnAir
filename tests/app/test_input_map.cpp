@@ -88,6 +88,9 @@ int main() {
     check(clampStepHz(-5) == 0 && clampStepHz(7500) == 7500 && clampStepHz(999999999L) == 100000000, "a custom step is clamped");
     check(snapToStep(100012345.0, 12500) == 100012500.0 && snapToStep(5.0, 0) == 5.0, "snap to the step grid");
     check(wheelDefault(Area::Spectrum, C_None) != Wheel::Tune && wheelDefault(Area::Spectrum, C_Shift) == Wheel::Nothing, "defaults are unchanged: the wheel zooms");
+    check(wheelDefault(Area::Spectrum, C_None) == Wheel::ZoomFreq && wheelDefault(Area::Spectrum, C_Ctrl) == Wheel::ZoomBoth && wheelDefault(Area::Spectrum, C_Alt) == Wheel::ZoomLevel,
+          "#917: over the spectrum the plain wheel zooms the frequency only; Ctrl both axes, Alt the level");
+    check(wheelDefault(Area::Waterfall, C_None) == Wheel::ZoomBoth, "the waterfall wheel still zooms frequency and time");
 
     // the tuning step
     check(stepHzFor(s, 12500) == 12500, "setting 0: the mode's own step");

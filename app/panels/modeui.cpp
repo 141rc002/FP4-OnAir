@@ -507,6 +507,7 @@ void secondModeTabs(App& a) {
 #include <map>
 #include <cctype>
 #include "../platform/platform.h"
+#include "../memory/memory_options.h"
 static std::set<int>& wideFamilies() {
     // DMR, M17, D-STAR, NXDN, dPMR, P25, pagers, APRS / packet, MPT1327, Yaesu Fusion, LTR, EDACS: one decoder per carrier (core/wide_modes.h)
     static std::set<int> s = {9, 10, 21, 31, 33, 38, 45, 49, 50, 23, 24, 127, 128, 129, 130};
@@ -555,6 +556,12 @@ void wideSync(App& a) {
         char key[128]; snprintf(key, sizeof key, "%d|%s|%.0f", a.family, a.bandPlan.c_str(), std::round(c / 1e5));
         if (lastKey != key) { lastKey = key; a.engine.setWideExtraPriors(bandPlanChannels(a, c - 10e6, c + 10e6)); }
     }
+}
+
+void wideNameCell(const App& a, int carrierId, double relHz) {
+    const std::string n = memoryNameAt((carrierId > 0 ? radioCenterMhz(a) + relHz / 1e6 : a.freqMhz) * 1e6);
+    if (n.empty()) ImGui::TextDisabled("-");
+    else ImGui::TextUnformatted(n.c_str());
 }
 
 void wideCarrierCell(const App& a, int carrierId, double relHz) {

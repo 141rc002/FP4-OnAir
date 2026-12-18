@@ -222,14 +222,13 @@ inline const char* wheelName(Wheel w) {
         default: return "";
     }
 }
-// What the wheel did before this window existed: both axes; Ctrl the frequency only; Alt both. With Shift held the plots took no wheel at all
-// (Shift+drag selects a signal, and the plot treated the whole mouse as taken), so Shift and Ctrl+Shift were "nothing".
-inline Wheel wheelDefault(Area, int combo) {
-    switch (combo) {
-        case C_Ctrl: return Wheel::ZoomFreq;
-        case C_Shift: case C_CtrlShift: return Wheel::Nothing;
-        default: return Wheel::ZoomBoth;
-    }
+// The defaults. 5.4 (#917): over the spectrum the plain wheel zooms the frequency only, so the dB range the user set stays; Ctrl zooms both
+// axes and Alt the level only. The waterfall keeps what it always did: both axes (frequency, and the time when paused), Ctrl the frequency
+// only. With Shift held the plots take no wheel (Shift+drag selects a signal), so Shift and Ctrl+Shift are "nothing".
+inline Wheel wheelDefault(Area area, int combo) {
+    if (combo == C_Shift || combo == C_CtrlShift) return Wheel::Nothing;
+    if (area == Area::Spectrum) return combo == C_Ctrl ? Wheel::ZoomBoth : combo == C_Alt ? Wheel::ZoomLevel : Wheel::ZoomFreq;
+    return combo == C_Ctrl ? Wheel::ZoomFreq : Wheel::ZoomBoth;
 }
 // Which axes a zoom action moves (the plot code asks): bit 0 frequency, bit 1 level / time
 // Steps per wheel step for a tuning action (Tune10: ten)

@@ -144,6 +144,8 @@ void parseDevFlags(App& app, int argc, char** argv, DevOpts& o) {
         }   // dev: no first-start question (public map), nothing covers the window; the same as DECT2_SKIP_FIRSTRUN=1
         if (std::string(argv[i]) == "--device" && i + 1 < argc) { o.startDevice = argv[++i]; o.autostart = true; }
         if (std::string(argv[i]) == "--antenna" && i + 1 < argc) { o.startAntenna = argv[++i]; o.autostart = true; }
+        if (std::string(argv[i]) == "--args" && i + 1 < argc) dect2::setUhdExtraArgs(argv[++i]);   // #946: UHD device arguments for this run
+        if (std::string(argv[i]).rfind("--args=", 0) == 0) dect2::setUhdExtraArgs(std::string(argv[i]).substr(7));
         if (std::string(argv[i]) == "--list-devices") {   // the radios found: index, driver, name, serial, antenna (the same list onair-cli prints), then exit
             std::string lerr;
             const auto radios = dect2::listRadios(lerr);

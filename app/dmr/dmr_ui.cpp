@@ -215,9 +215,9 @@ void callTable(App& a, float h) {
         kit::exportBar(x, "dmr_calls", note, "dmrxc");
         h = std::max(40.f * gUi, h - ImGui::GetFrameHeightWithSpacing());
     }
-    if (!ImGui::BeginTable("##dmrcalls", 10 + (wideActive(a) ? 1 : 0), ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, h))) return;
+    if (!ImGui::BeginTable("##dmrcalls", 10 + (wideActive(a) ? 2 : 0), ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, h))) return;
     ImGui::TableSetupScrollFreeze(0, 1);
-    if (wideActive(a)) ImGui::TableSetupColumn("Carrier", ImGuiTableColumnFlags_WidthFixed, 66 * gUi);
+    if (wideActive(a)) { ImGui::TableSetupColumn("Carrier", ImGuiTableColumnFlags_WidthFixed, 66 * gUi); ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthFixed, 110 * gUi); }   // #837
     ImGui::TableSetupColumn("Time", ImGuiTableColumnFlags_WidthFixed, 48 * gUi);
     ImGui::TableSetupColumn("Slot", ImGuiTableColumnFlags_WidthFixed, 34 * gUi);
     ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthFixed, 96 * gUi);
@@ -236,7 +236,7 @@ void callTable(App& a, float h) {
             ImGui::TableNextRow();
             if (c.active) ImGui::PushStyleColor(ImGuiCol_Text, pal::okGreen());
             else if (c.emergency) ImGui::PushStyleColor(ImGuiCol_Text, pal::badRed());
-            if (wideActive(a)) { ImGui::TableNextColumn(); wideCarrierCell(a, c.carrierId, c.carrierHz); }
+            if (wideActive(a)) { ImGui::TableNextColumn(); wideCarrierCell(a, c.carrierId, c.carrierHz); ImGui::TableNextColumn(); wideNameCell(a, c.carrierId, c.carrierHz); }
             ImGui::TableNextColumn(); ImGui::TextUnformatted(clockText(c.startSec).c_str());
             ImGui::TableNextColumn(); if (c.slot) ImGui::Text("%d", c.slot); else ImGui::TextUnformatted("-");
             ImGui::TableNextColumn(); ImGui::TextUnformatted(kindName(c.kind));
@@ -266,9 +266,9 @@ void messageTable(App& a, float h) {
         kit::exportBar(x, "dmr_msgs", note, "dmrxm");
         h = std::max(40.f * gUi, h - ImGui::GetFrameHeightWithSpacing());
     }
-    if (!ImGui::BeginTable("##dmrmsg", 7 + (wideActive(a) ? 1 : 0), ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, h))) return;
+    if (!ImGui::BeginTable("##dmrmsg", 7 + (wideActive(a) ? 2 : 0), ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, h))) return;
     ImGui::TableSetupScrollFreeze(0, 1);
-    if (wideActive(a)) ImGui::TableSetupColumn("Carrier", ImGuiTableColumnFlags_WidthFixed, 66 * gUi);
+    if (wideActive(a)) { ImGui::TableSetupColumn("Carrier", ImGuiTableColumnFlags_WidthFixed, 66 * gUi); ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthFixed, 110 * gUi); }   // #837
     ImGui::TableSetupColumn("Time", ImGuiTableColumnFlags_WidthFixed, 48 * gUi);
     ImGui::TableSetupColumn("Slot", ImGuiTableColumnFlags_WidthFixed, 34 * gUi);
     ImGui::TableSetupColumn("From", ImGuiTableColumnFlags_WidthFixed, 74 * gUi);
@@ -281,7 +281,7 @@ void messageTable(App& a, float h) {
         for (size_t i = t.messages.size(); i-- > 0;) {
             const DmrMessage& m = t.messages[i];
             ImGui::TableNextRow();
-            if (wideActive(a)) { ImGui::TableNextColumn(); wideCarrierCell(a, m.carrierId, m.carrierHz); }
+            if (wideActive(a)) { ImGui::TableNextColumn(); wideCarrierCell(a, m.carrierId, m.carrierHz); ImGui::TableNextColumn(); wideNameCell(a, m.carrierId, m.carrierHz); }
             ImGui::TableNextColumn(); ImGui::TextUnformatted(clockText(m.sec).c_str());
             ImGui::TableNextColumn(); if (m.slot) ImGui::Text("%d", m.slot); else ImGui::TextUnformatted("-");
             ImGui::TableNextColumn(); ImGui::TextUnformatted(idText(m.src, true).c_str());

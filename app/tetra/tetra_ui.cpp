@@ -4,6 +4,7 @@
 // TETRA screens: the base station table (frequency, network code, location area, colour code, encryption, last heard), the details of
 // the selected carrier, its neighbour cells, the carriers seen in the spectrum, a scan over a span, and the log. Only what base stations
 // broadcast in the clear to every terminal is shown: nothing is decrypted, no voice, no short data, no subscriber identities.
+#include "../memory/memory_options.h"
 #include "../d40/d40_ui.h"
 #include "tetra_map.h"
 #include "../ui/typography.h"
@@ -416,12 +417,12 @@ void scanBar(App& a) {
 void cellTable(App& a) {
     const dect2::TetraTelemetry& t = a.rx.tetra;
     const bool wide = ImGui::GetContentRegionAvail().x > 860 * gUi;
-    const int nc = wide ? 9 : 6;
+    const int nc = wide ? 10 : 7;
     const ImGuiTableFlags fl = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV;
     if (!ImGui::BeginTable("##tcells", nc, fl, ImVec2(0, ImGui::GetContentRegionAvail().y))) return;
     ImGui::TableSetupScrollFreeze(0, 1);
-    if (wide) for (const char* h : {"MHz", "Network", "LA", "Colour", "Air encryption", "Carrier", "Level", "SNR", "Last heard"}) ImGui::TableSetupColumn(h);
-    else for (const char* h : {"MHz", "Network", "LA", "Colour", "Air encryption", "Heard"}) ImGui::TableSetupColumn(h);
+    if (wide) for (const char* h : {"MHz", "Name", "Network", "LA", "Colour", "Air encryption", "Carrier", "Level", "SNR", "Last heard"}) ImGui::TableSetupColumn(h);   // Name: #837
+    else for (const char* h : {"MHz", "Name", "Network", "LA", "Colour", "Air encryption", "Heard"}) ImGui::TableSetupColumn(h);
     ImGui::TableHeadersRow();
     for (size_t i = 0; i < t.cells.size(); i++) {
         const auto& c = t.cells[i];
@@ -430,6 +431,7 @@ void cellTable(App& a) {
         char l[64]; snprintf(l, sizeof l, "%.4f##t%zu", c.nominalHz / 1e6, i);
         if (ImGui::Selectable(l, S.sel == (int)i, ImGuiSelectableFlags_SpanAllColumns)) S.sel = (int)i;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s, colour code %d, offset %+.0f Hz, heard %s ago", netText(c).c_str(), c.colourCode, c.cfoHz, ago(c.lastWall).c_str());
+        ImGui::TableNextColumn(); { const std::string n = memoryNameAt(c.nominalHz); if (n.empty()) ImGui::TextDisabled("-"); else ImGui::TextUnformatted(n.c_str()); }
         ImGui::TableNextColumn(); ImGui::TextUnformatted(netText(c).c_str());
         ImGui::TableNextColumn(); if (c.la >= 0) ImGui::Text("%d", c.la); else ImGui::TextDisabled("-");
         ImGui::TableNextColumn(); ImGui::Text("%d", c.colourCode);

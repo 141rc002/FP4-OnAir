@@ -10,6 +10,7 @@
 #include "../state/results_export.h"
 #include "../ui/ui_common.h"
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <ctime>
 #include <set>
@@ -77,6 +78,27 @@ void memoryStoreQuick(App& a) {
     if (r.changed) memoryChanged();
     if (r.added) say(tr("Bookmark stored."));
     else if (r.changed) say(tr("Bookmark removed."));
+}
+
+std::string memoryNameAt(double hz, double tolHz) {
+    // a sorted copy of (frequency, name), rebuilt when the bank's size changes or every 2 s (a rename), so a table of hundreds of rows
+    // looks each one up by a binary search, not a walk through thousands of memories
+    static std::vector<std::pair<double, std::string>> idx;
+    static size_t builtSize = (size_t)-1;
+    static double builtAt = -1e9;
+    const MemoryBank& b = memoryBank();
+    const double now = ImGui::GetTime();
+    if (b.all().size() != builtSize || now - builtAt > 2.0) {
+        idx.clear();
+        for (const auto& m : b.all()) if (m.freqHz && !m.name.empty()) idx.emplace_back((double)m.freqHz, m.name);
+        std::sort(idx.begin(), idx.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+        builtSize = b.all().size(); builtAt = now;
+    }
+    auto it = std::lower_bound(idx.begin(), idx.end(), hz - tolHz, [](const auto& e, double v) { return e.first < v; });
+    const std::string* best = nullptr;
+    double bd = tolHz + 1;
+    for (; it != idx.end() && it->first <= hz + tolHz; ++it) if (std::fabs(it->first - hz) < bd) { bd = std::fabs(it->first - hz); best = &it->second; }
+    return best ? *best : std::string();
 }
 
 bool memoryQuickStarred(const App& a) {

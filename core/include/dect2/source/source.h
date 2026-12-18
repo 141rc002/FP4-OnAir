@@ -284,6 +284,10 @@ std::vector<std::string> hiddenRadios();
 // then only radios on USB (or PCIe) are looked for, and a network radio is listed when the user adds its address (Add network radio).
 void setNetworkDiscovery(bool on);
 bool networkDiscovery();
+// #946: UHD device arguments the user typed ("type=my_plugin", "addr=192.168.10.2"): the native USRP listing also asks UHD for these, so a
+// device UHD finds only with them (a frontend plugin, a USRP on a network the broadcast does not reach) is listed. "" = none.
+void setUhdExtraArgs(const std::string& args);
+std::string uhdExtraArgs();
 // The SoapySDR enumerate arguments for one module while network discovery is off: "" = skip the module (it searches the network), else the
 // arguments that keep it to local devices ("driver=uhd,type=b200": USB USRPs only)
 std::string soapyLocalEnumerateArgs(const std::string& module);

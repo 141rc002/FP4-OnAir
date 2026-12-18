@@ -306,7 +306,7 @@ void editor() {
     }
 
     if (typo::collapsingHeader(trw("Mouse wheel"), ImGuiTreeNodeFlags_DefaultOpen)) {
-        hint(tr("By default the wheel zooms the frequency and the dB range together (Ctrl: frequency only, Shift: dB only). Pick Zoom the frequency only on the plain wheel to leave the dB range alone."));
+        hint(tr("By default the wheel over the spectrum zooms the frequency only, so the dB range you set stays (Ctrl: frequency and dB together, Alt: dB only)."));
         if (ImGui::BeginTable("##whl", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
             ImGui::TableSetupColumn(tr("Keys held"), ImGuiTableColumnFlags_WidthFixed, 150 * gUi);
             ImGui::TableSetupColumn(tr("Over the spectrum"));

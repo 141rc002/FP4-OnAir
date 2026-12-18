@@ -8,6 +8,7 @@
 #include "dect2/common/diag.h"
 #include "native_common.h"
 #include "dect2/source/hw_time.h"
+#include <algorithm>
 #include <map>
 
 namespace dect2 {
@@ -683,16 +684,23 @@ std::unique_ptr<TxSink> makeUsrpTx(const DeviceInfo& d) { return std::make_uniqu
 
 void listUsrp(std::vector<DeviceInfo>& out) {
     if (!uhd().ok) return;
+    // without network discovery (#215) the hint keeps UHD to the USB B2xx family: an empty hint broadcasts for N/X-series USRPs on every network.
+    // #946: the device arguments the user typed are asked for too (a frontend plugin's "type=...", a USRP at an address)
+    std::vector<std::string> hints = {networkDiscovery() ? "" : "type=b200"};
+    if (const std::string extra = uhdExtraArgs(); !extra.empty() && extra != hints[0]) hints.push_back(extra);
+    std::vector<std::string> seen;
+    for (const std::string& hint : hints) {
     UhdApi::strvec_t* v = nullptr;
     if (uhd().strvec_make(&v) != 0 || !v) return;
-    // without network discovery (#215) the hint keeps UHD to the USB B2xx family: an empty hint broadcasts for N/X-series USRPs on every network
-    if (uhd().find(networkDiscovery() ? "" : "type=b200", &v) == 0) {
+    if (uhd().find(hint.c_str(), &v) == 0) {
         size_t n = 0;
         uhd().strvec_size(v, &n);
         for (size_t i = 0; i < n && i < 16; i++) {
             char buf[512] = {0};
             if (uhd().strvec_at(v, i, buf, sizeof buf) != 0) continue;
             const std::string args = buf;   // e.g. "type=b200,name=,serial=30C6...,product=B200"
+            if (std::find(seen.begin(), seen.end(), args) != seen.end()) continue;   // found by both hints
+            seen.push_back(args);
             auto field = [&](const std::string& k) { const size_t p = args.find(k + "="); if (p == std::string::npos) return std::string(); const size_t e = args.find(',', p); return args.substr(p + k.size() + 1, e == std::string::npos ? std::string::npos : e - p - k.size() - 1); };
             std::string prod = field("product");
             if (prod.empty()) prod = field("type");
@@ -772,6 +780,7 @@ void listUsrp(std::vector<DeviceInfo>& out) {
         }
     }
     uhd().strvec_free(&v);
+    }
 }
 
 std::unique_ptr<IqSource> makeUsrp(const DeviceInfo& d) {

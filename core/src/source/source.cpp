@@ -655,6 +655,11 @@ static std::atomic<bool> gNetDiscovery{false};
 void setNetworkDiscovery(bool on) { gNetDiscovery = on; }
 bool networkDiscovery() { return gNetDiscovery.load(); }
 
+static std::mutex gUhdArgsMu;
+static std::string gUhdArgs;
+void setUhdExtraArgs(const std::string& args) { std::lock_guard<std::mutex> lk(gUhdArgsMu); gUhdArgs = args; }
+std::string uhdExtraArgs() { std::lock_guard<std::mutex> lk(gUhdArgsMu); return gUhdArgs; }
+
 std::string soapyLocalEnumerateArgs(const std::string& module) {
     // modules whose find() contacts the network: SoapyRemote (SSDP / mDNS server search, then every server's radios), SoapyPlutoSDR (libiio's
     // "ip" scan and ip:pluto.local; the native PlutoSDR driver lists the USB boards), SoapyRedPitaya (connects to its default address),

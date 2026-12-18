@@ -20,6 +20,7 @@
 #include "state/recdir.h"
 #include "voice/voice_clips_ui.h"
 #include <memory>
+#include <map>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -31,9 +32,27 @@
 
 namespace {
 
+// #844: "MXP  Milan Malpensa International Airport" for a label that starts with an airport's code ("LIMC Tower"); "" when it does not.
+// The database lookup is kept per label, since the table draws every row each frame.
+std::string airportOfLabel(const std::string& label) {
+    static std::map<std::string, std::string> memo;
+    const std::string code = label.substr(0, label.find(' '));
+    if (code.size() < 3 || code.size() > 4) return "";
+    auto it = memo.find(code);
+    if (it != memo.end()) return it->second;
+    std::string out;
+    if (const dect2::Airport* ap = airportDb().find(code); ap && ap->icao == code)
+        out = (ap->iata.empty() ? std::string() : ap->iata + "  ") + ap->name;
+    return memo[code] = out;
+}
+
 struct State {
     bool loaded = false;
     std::vector<dect2::AirbandChannel> chans;
+    std::vector<dect2::AirbandChannel> before;   // the list before the last Load replaced it (#959: one click undoes it)
+    std::vector<std::pair<std::string, std::string>> lists;   // #959: saved channel lists, name and encoded channels
+    bool listsLoaded = false;
+    char listName[64] = "";
     float squelch = 6, hang = 0.5f;
     bool scan = false, hold = false;
     bool autoOn = true, hopOn = true;    // 4.5: open what keys up by itself, hop across the whole band (no list needed)
@@ -197,6 +216,80 @@ void controls(App& a) {
 
 void applyChannels(const std::vector<dect2::AirbandChannel>& ch, bool replace);   // below
 
+// #959: named channel lists. Kept in the settings as airLists = count, airList.N.name / airList.N.chans.
+void listsLoad() {
+    if (S.listsLoaded) return;
+    S.listsLoaded = true;
+    plat::Prefs& d = plat::prefs();
+    const long n = d.getI("airLists", 0);
+    for (long i = 0; i < n; i++) {
+        const std::string k = "airList." + std::to_string(i);
+        S.lists.emplace_back(d.getS((k + ".name").c_str(), ""), d.getS((k + ".chans").c_str(), ""));
+    }
+}
+
+void listsSave() {
+    plat::Prefs& d = plat::prefs();
+    d.setI("airLists", (long)S.lists.size());
+    for (size_t i = 0; i < S.lists.size(); i++) {
+        const std::string k = "airList." + std::to_string(i);
+        d.setS((k + ".name").c_str(), S.lists[i].first);
+        d.setS((k + ".chans").c_str(), S.lists[i].second);
+    }
+    d.flush();
+}
+
+void channelListsButton() {
+    listsLoad();
+    if (ImGui::Button(tr("Lists##airlists"))) ImGui::OpenPopup("##airlistspop");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Save the channel list under a name and load it again later"));
+    if (!ImGui::BeginPopup("##airlistspop")) return;
+    ImGui::TextDisabled("%s", tr("Save this list as"));
+    ImGui::SetNextItemWidth(200 * gUi);
+    const bool enter = ImGui::InputText("##airlistname", S.listName, sizeof S.listName, ImGuiInputTextFlags_EnterReturnsTrue);
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!S.listName[0] || S.chans.empty());
+    if (ImGui::Button(tr("Save##airlistsave")) || (enter && S.listName[0] && !S.chans.empty())) {
+        bool found = false;   // the same name: the list is replaced
+        for (auto& l : S.lists) if (l.first == S.listName) { l.second = dect2::airbandEncode(S.chans); found = true; }
+        if (!found) S.lists.emplace_back(S.listName, dect2::airbandEncode(S.chans));
+        listsSave();
+        S.listName[0] = 0;
+    }
+    ImGui::EndDisabled();
+    if (!S.lists.empty()) ImGui::Separator();
+    int drop = -1;
+    for (size_t i = 0; i < S.lists.size(); i++) {
+        ImGui::PushID((int)i);
+        const auto ch = dect2::airbandDecode(S.lists[i].second);
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("%s", S.lists[i].first.c_str());
+        ImGui::SameLine(); ImGui::TextDisabled(tr("%zu channels"), ch.size());
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Load"))) { applyChannels(ch, true); S.editing = -1; save(); }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Replace the channel list with this one"));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Add"))) { applyChannels(ch, false); S.editing = -1; save(); }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Add the channels that are not in the list yet"));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Delete"))) drop = (int)i;
+        ImGui::PopID();
+    }
+    if (drop >= 0) {
+        plat::Prefs& d = plat::prefs();
+        const std::string k = "airList." + std::to_string(S.lists.size() - 1);   // the last slot is freed; the others are rewritten
+        d.setS((k + ".name").c_str(), ""); d.setS((k + ".chans").c_str(), "");
+        S.lists.erase(S.lists.begin() + drop);
+        listsSave();
+    }
+    if (!S.before.empty()) {
+        ImGui::Separator();
+        if (ImGui::Button(tr("Bring back the list before the last Load##airundo"))) { std::swap(S.chans, S.before); S.editing = -1; save(); }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("%zu channels, as they were before Load replaced them"), S.before.size());
+    }
+    ImGui::EndPopup();
+}
+
 void addRow(App& a) {
     ImGui::SetNextItemWidth(90 * gUi);
     const bool enter = ImGui::InputTextWithHint("##airadd", "118.005", S.addName, sizeof S.addName, ImGuiInputTextFlags_EnterReturnsTrue);
@@ -223,7 +316,7 @@ void addRow(App& a) {
         }
     }
     flowNext(12 * gUi);
-    if (ImGui::Button("Test channels")) { S.chans = dect2::airbandChannelsFor(dect2::airbandTestLayout(), a.freqMhz * 1e6); S.editing = -1; save(); }
+    if (ImGui::Button("Test channels")) { applyChannels(dect2::airbandChannelsFor(dect2::airbandTestLayout(), a.freqMhz * 1e6), true); S.editing = -1; save(); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("The channels of the built-in test signal around the frequency tuned now.");
     flowNext(6 * gUi);
     if (ImGui::Button(tr("Military UHF##airmil"))) {
@@ -231,6 +324,8 @@ void addRow(App& a) {
         if (!dect2::airbandIsMilUhf(a.freqMhz * 1e6)) tuneDialTo(a, 243.000e6);
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Adds the published common channels of the military UHF air band (225 - 400 MHz AM, 25 kHz): 243.000 guard (priority)\nand 282.800 NATO on-scene SAR, and tunes to 243.000. Other channels are assigned per base: add them by hand,\nfrom On the air, or find them with the fast scan profile \"Military UHF air 225-400\"."));
+    flowNext(6 * gUi);
+    channelListsButton();
     flowEnd();
     if (!S.addErr.empty()) ImGui::TextColored(pal::warnAmber(), "%s", S.addErr.c_str());
 }
@@ -239,6 +334,7 @@ void addRow(App& a) {
 
 // the channels of an airport (or of the band watch) into the list: replace it, or add what is not there yet; sorted by frequency
 void applyChannels(const std::vector<dect2::AirbandChannel>& ch, bool replace) {
+    if (replace && !S.chans.empty()) S.before = S.chans;
     if (replace) S.chans = ch;
     else for (const auto& c : ch) {
         bool dup = false;
@@ -364,10 +460,10 @@ void channelView(App& a) {
         if (on.empty() && idle.empty()) ImGui::TextDisabled("%s", tr("Auto: waiting for a carrier to key up."));
         if (tel.hopOn && tel.hopGroups > 1 && S.chans.empty()) ImGui::TextDisabled(tr("Scanning the band in %d captures, now %d."), tel.hopGroups, tel.hopGroup + 1);
     }
-    const int nc = 11;
+    const int nc = 12;
     if (!ImGui::BeginTable("##airch", nc, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollX, ImVec2(0, ImGui::GetContentRegionAvail().y - ImGui::GetFrameHeightWithSpacing()))) return;
     ImGui::TableSetupScrollFreeze(1, 1);
-    ImGui::TableSetupColumn("Channel"); ImGui::TableSetupColumn("Name"); ImGui::TableSetupColumn("Level", ImGuiTableColumnFlags_WidthFixed, 110 * gUi);
+    ImGui::TableSetupColumn("Channel"); ImGui::TableSetupColumn("Name"); ImGui::TableSetupColumn("Airport"); ImGui::TableSetupColumn("Level", ImGuiTableColumnFlags_WidthFixed, 110 * gUi);
     ImGui::TableSetupColumn("Sq"); ImGui::TableSetupColumn("State"); ImGui::TableSetupColumn("Carrier"); ImGui::TableSetupColumn("Heard");
     ImGui::TableSetupColumn("Listen"); ImGui::TableSetupColumn("M"); ImGui::TableSetupColumn("S"); ImGui::TableSetupColumn("P");
     ImGui::TableHeadersRow();
@@ -390,6 +486,12 @@ void channelView(App& a) {
             case airui::NameAct::Remove: remove = (int)i; break;
             case airui::NameAct::Renamed: save(); break;
             case airui::NameAct::None: break;
+        }
+        ImGui::TableNextColumn();
+        {   // #844: a channel loaded from an airport starts with its ICAO code ("LIMC Tower"): the IATA code and the airport's name
+            const std::string ap = airportOfLabel(c.label);
+            if (ap.empty()) ImGui::TextDisabled("-");
+            else { ImGui::TextUnformatted(ap.c_str()); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", ap.c_str()); }
         }
         ImGui::TableNextColumn();
         {
