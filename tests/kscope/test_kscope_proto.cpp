@@ -20,18 +20,23 @@ using namespace dect2::kscope;
 using Bytes = std::vector<uint8_t>;
 
 namespace {
-// the radio side: what OnAir wrote, and bytes queued for OnAir to read
-struct FakePort : esp32::SerialPort {
+// the radio side: what OnAir wrote, and bytes queued for OnAir to read. Shared, because Scope::close() destroys the port it owns and the
+// test reads what was written after that.
+struct Wire {
     std::mutex mu; Bytes written; std::deque<uint8_t> toRead;
-    bool write(const uint8_t* p, size_t n) override { std::lock_guard<std::mutex> lk(mu); written.insert(written.end(), p, p + n); return true; }
+    void push(const Bytes& b) { std::lock_guard<std::mutex> lk(mu); toRead.insert(toRead.end(), b.begin(), b.end()); }
+};
+struct FakePort : esp32::SerialPort {
+    std::shared_ptr<Wire> w;
+    explicit FakePort(std::shared_ptr<Wire> wire) : w(std::move(wire)) {}
+    bool write(const uint8_t* p, size_t n) override { std::lock_guard<std::mutex> lk(w->mu); w->written.insert(w->written.end(), p, p + n); return true; }
     int read(uint8_t* p, size_t n, int timeoutMs) override {
-        { std::lock_guard<std::mutex> lk(mu); if (!toRead.empty()) { size_t k = 0; while (k < n && !toRead.empty()) { p[k++] = toRead.front(); toRead.pop_front(); } return (int)k; } }
+        { std::lock_guard<std::mutex> lk(w->mu); if (!w->toRead.empty()) { size_t k = 0; while (k < n && !w->toRead.empty()) { p[k++] = w->toRead.front(); w->toRead.pop_front(); } return (int)k; } }
         std::this_thread::sleep_for(std::chrono::milliseconds(std::min(timeoutMs, 5)));
         return 0;
     }
     void close() override {}
     std::string name() const override { return "fake"; }
-    void push(const Bytes& b) { std::lock_guard<std::mutex> lk(mu); toRead.insert(toRead.end(), b.begin(), b.end()); }
 };
 }  // namespace
 
@@ -74,10 +79,9 @@ int main() {
 
     // ---- the Scope over a fake radio
     {
-        auto fp = std::make_unique<FakePort>();
-        FakePort* r = fp.get();
+        auto r = std::make_shared<Wire>();
         Scope sc;
-        CHECK(sc.open(std::move(fp)), "opens over the fake port");
+        CHECK(sc.open(std::make_unique<FakePort>(r)), "opens over the fake port");
         CHECK(sc.setRange(144e6, 146e6, 25000, Normal), "asks for 144 - 146 MHz in 25 kHz");
         CHECK(sc.sweep().dbm.size() == 81, "81 channels");
         r->push(frame(Points, {0x00, 0x00, 0x00, 0x02, 60, 61}));
