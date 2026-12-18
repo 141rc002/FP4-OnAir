@@ -25,7 +25,8 @@
 #include <functional>
 #include <random>
 #if defined(__linux__) || defined(__ANDROID__)
-#include <sys/random.h>
+#include <sys/syscall.h>   // the getrandom system call by number: <sys/random.h> is missing before glibc 2.25 (older Linux systems)
+#include <unistd.h>
 #endif
 #include <thread>
 #ifndef _WIN32
@@ -52,11 +53,13 @@ static bool osRandom(unsigned char* b, size_t n) {
     return true;
 #elif defined(__linux__) || defined(__ANDROID__)
     size_t got = 0;
+#ifdef SYS_getrandom
     while (got < n) {
-        const long k = (long)getrandom(b + got, n - got, 0);
-        if (k < 0) { if (errno == EINTR) continue; break; }
+        const long k = (long)syscall(SYS_getrandom, b + got, n - got, 0);
+        if (k < 0) { if (errno == EINTR) continue; break; }   // ENOSYS on a kernel older than 3.17: /dev/urandom below
         got += (size_t)k;
     }
+#endif
     if (got == n) return true;
     FILE* f = fopen("/dev/urandom", "rb");
     if (!f) return false;
