@@ -112,7 +112,7 @@ static bool flipped(const DecRun& r) { for (const auto& l : r.log) if (l.find("t
 int main(int argc, char** argv) {
     std::vector<std::string> only;
     if (argc > 1) { std::string a = argv[1]; size_t p = 0; while (true) { const size_t q = a.find('|', p); only.push_back(a.substr(p, q - p)); if (q == std::string::npos) break; p = q + 1; } }
-    auto want = [&](const char* n) { if (only.empty()) return true; for (const auto& o : only) if (strstr(n, o)) return true; return false; };
+    auto want = [&](const char* n) { if (only.empty()) return true; for (const auto& o : only) if (strstr(n, o.c_str())) return true; return false; };
 
     if (want("raster")) {   // line counts and rates no named system has, scanned across as TV is, in AM and FM
         CHECK(nbtvMechanical(819, 2).lines == 819 && nbtvMechanical(819, 2).valid(), "819 lines is not a valid raster");
