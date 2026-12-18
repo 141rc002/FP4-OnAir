@@ -519,15 +519,20 @@ void fmRadioPanel(App& a) {
                 if (c.synced && !t.empty()) row(Ic::Wave, tr("RDS2 text"), "%s", t.c_str());
             }
             for (const auto& f : fm.sub.files) if (!f.data && f.size) row(Ic::Wave, tr("Station logo"), tr("receiving, %d %%"), (int)(100 * f.received / f.size));
-            if (fm.sub.sca[0].present || fm.sub.sca[1].present || scaSel >= 0) {
+            {   // always offered: a weak SCA the detector does not mark as heard can still be listened to (sugusly)
                 row(Ic::Speaker, tr("Listen to"), "%s", "");
                 ImGui::SameLine();
-                static const char* scaNames[] = {N_("the programme"), "SCA 67 kHz", "SCA 92 kHz"};
-                ImGui::SetNextItemWidth(140 * gUi);
-                if (ImGui::BeginCombo("##fmsca", scaSel < 0 ? tr(scaNames[0]) : scaNames[scaSel + 1])) {
-                    for (int i = -1; i < 2; i++) if (ImGui::Selectable(i < 0 ? tr(scaNames[0]) : scaNames[i + 1], scaSel == i)) { scaSel = i; a.engine.fm().setScaListen(i); }
+                auto scaName = [&](int i) {
+                    if (i < 0) return std::string(tr("the programme"));
+                    char b[64]; snprintf(b, sizeof b, "SCA %d kHz%s", i == 0 ? 67 : 92, fm.sub.sca[i].present ? tr(" (heard)") : "");
+                    return std::string(b);
+                };
+                ImGui::SetNextItemWidth(160 * gUi);
+                if (ImGui::BeginCombo("##fmsca", scaName(scaSel).c_str())) {
+                    for (int i = -1; i < 2; i++) if (ImGui::Selectable(scaName(i).c_str(), scaSel == i)) { scaSel = i; a.engine.fm().setScaListen(i); }
                     ImGui::EndCombo();
                 }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("SCA: hidden audio channels some FM stations send at 67 or 92 kHz above the carrier (background music, reading services). Heard: the subcarrier is there."));
             }
         }
         if (live && fm.equaliser) row(Ic::Wave, tr("Multipath"), "%s", tr("echo found, equaliser on"));
