@@ -442,6 +442,8 @@ static void toolMenuItem(App& a, const menugroups::ToolItem& it) {
         case T::Generators: group(WinGroup::Generators);
             tip(tr("Make a transmit signal as a file, or an MPEG transport stream from a camera, picture or video. No radio, nothing is transmitted.")); break;
         case T::Esp32: ImGui::MenuItem(lab, nullptr, &a.esp32Open); break;
+        case T::Kscope: ImGui::MenuItem(lab, nullptr, &a.kscopeOpen);
+            tip(tr("A Quansheng UV-K1 or UV-K5 V3 (F4HWN firmware, KScope app) as a level scanner over its USB cable")); break;
         case T::Plugins: ImGui::MenuItem(lab, nullptr, &a.pluginsOpen); break;
         case T::Count: break;
     }

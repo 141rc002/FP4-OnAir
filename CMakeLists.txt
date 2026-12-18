@@ -387,6 +387,7 @@ list(APPEND DECT2_MODES pactor)   # PACTOR-I monitor (family 203): core/src/pact
   list(APPEND DECT2_MODES fbr)   # Fleet Broadcast, UHF SATCOM 16 x 75 Bd (family 870, docs/FBR-3.9.md): core/src/fbr, app/fbr, tests/fbr
   list(APPEND DECT2_MODES dvbc2)   # DVB-C2 (family 741, docs/DVBC2-3.9.md): core/src/dvbc2, tests/dvbc2
   list(APPEND DECT2_MODES roshf ssdv ebicab nrf24 atis selcal umts)   # ROS (HF) detector (family 205), SSDV pictures (206), EBICab / Eurobalise up-link (207): core/src/<mode>, app/<mode>, tests/<mode>
+  list(APPEND DECT2_MODES kscope)   # Quansheng UV-K1 / K5 V3 level scanner over USB serial (5.4): core/src/kscope, app/kscope, tests/kscope
   list(APPEND DECT2_MODES esp32)   # ESP32 / nRF24 module radio over USB serial (3.7): core/src/esp32, app/esp32, tests/esp32, firmware/esp32, docs/ESP32-NRF24-DESIGN.md
   list(APPEND DECT2_MODES w1a)   # HF packet 300 Bd (family 800), voice inversion scrambler (801), ELT 121.5 MHz (802), docs/W1A-3.9.md: core/src/w1a, app/w1a, tests/w1a
   list(APPEND DECT2_MODES cishf)   # CIS HF modes (families 620 - 626, docs/CIS-HF-3.9.md): core/src/cishf, app/cishf, tests/cishf

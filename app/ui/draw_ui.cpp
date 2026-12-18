@@ -160,6 +160,7 @@ static void floatingWindows(App& a, ImVec2 disp) {
     protolabWindow(a);
     signallabWindow(a);
     esp32Window(a);
+    kscopeWindow(a);
     modeBuilderFrame(a);
     modeBuilderWindow(a);
     txStudioWindow(a);

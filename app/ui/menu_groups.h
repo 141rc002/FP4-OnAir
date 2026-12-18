@@ -22,7 +22,7 @@ enum class Tool {
     Map, Messages, Transcripts, InView, VoiceKeys, Recordings, Alerts, Data,
     SignalLab, ModeBuilder, Df, PassiveRadar, Rfi, Propagation, AntDesigner, Rotator, Calibrate,
     Feeds, EchoLink, Swarm,
-    Transmit, Generators, Esp32, Plugins,
+    Transmit, Generators, Esp32, Kscope, Plugins,
     Count
 };
 enum class Menu { Receive, Decode, Analyse, Server, Advanced };
@@ -53,7 +53,8 @@ inline const ToolItem* toolItems(int& n) {
         {Tool::Calibrate, N_("Calibrate frequency"), M::Analyse},
         {Tool::Feeds, N_("Data feeds"), M::Server}, {Tool::EchoLink, N_("EchoLink"), M::Server}, {Tool::Swarm, N_("LAN swarm"), M::Server},
         {Tool::Transmit, N_("Transmit"), M::Advanced}, {Tool::Generators, N_("Signal generators"), M::Advanced},
-        {Tool::Esp32, N_("nRF24 / ESP32 radio"), M::Advanced}, {Tool::Plugins, N_("Plugins"), M::Advanced},
+        {Tool::Esp32, N_("nRF24 / ESP32 radio"), M::Advanced},
+        {Tool::Kscope, N_("Quansheng scope"), M::Advanced}, {Tool::Plugins, N_("Plugins"), M::Advanced},
     };
     n = (int)(sizeof items / sizeof items[0]);
     return items;
