@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // DMR screens: the two time slots and the call log, the symbol plots, the receiver counters and the options of the test signal.
+#include "dect2/dmr/dmr_fleet.h"
 #include "call_filter.h"
 #include "ui/kit/export.h"
 #include "app.h"
@@ -82,9 +83,18 @@ const char* kindName(int k) {
     return k >= 0 && k < 5 ? n[k] : "?";
 }
 
+// #949: radio IDs and talkgroups also as Tier III fleet numbers ("328-20-223 (1048600)"), for networks whose radios are programmed that way
+bool& fleetIds() { static bool on = plat::prefs().getB("dmr.fleetIds", false); return on; }
+std::string withFleet(uint32_t id, bool group) {
+    char b[48];
+    const std::string f = fleetIds() ? dect2::dmrFleetText(id, group) : std::string();
+    if (f.empty()) snprintf(b, sizeof b, "%u", id); else snprintf(b, sizeof b, "%s (%u)", f.c_str(), id);
+    return b;
+}
+
 std::string idText(uint32_t id, bool known) {
     if (!known || id == 0) return "-";
-    char b[16]; snprintf(b, sizeof b, "%u", id);
+    char b[48]; snprintf(b, sizeof b, "%s", withFleet(id, false).c_str());
     return radioidui::withName(dect2::RadioIdKind::Dmr, b, id);   // "1234567  W1ABC Joe Smith" when a radio ID list is loaded
 }
 
@@ -92,7 +102,7 @@ std::string idText(uint32_t id, bool known) {
 std::string targetText(const DmrCall& c) {
     if (!c.idsKnown || c.dst == 0) return "-";
     if (c.kind == 2 || c.dst == 0xFFFFFF) return "all";
-    char b[24]; snprintf(b, sizeof b, c.kind == 0 ? "TG %u" : "%u", c.dst);
+    char b[64]; snprintf(b, sizeof b, c.kind == 0 ? "TG %s" : "%s", withFleet(c.dst, c.kind == 0).c_str());
     return c.kind == 0 ? tgdirui::withName(dect2::TgKind::Dmr, b, c.dst) : std::string(b);   // the talkgroup directory's name beside the number
 }
 
@@ -261,7 +271,7 @@ void messageTable(App& a, float h) {
         resexp::Table x; x.cols = {"time_s", "slot", "from", "to", "format", "crc_ok", "text"};
         if (on) for (size_t i = t.messages.size(); i-- > 0;) {
             const DmrMessage& m = t.messages[i];
-            x.add({resexp::num(m.sec, 1), m.slot ? std::to_string(m.slot) : "", idText(m.src, true), (m.group ? "TG " : "") + std::to_string(m.dst), m.format, m.crcOk ? "1" : "0", m.text});
+            x.add({resexp::num(m.sec, 1), m.slot ? std::to_string(m.slot) : "", idText(m.src, true), (m.group ? "TG " : "") + withFleet(m.dst, m.group), m.format, m.crcOk ? "1" : "0", m.text});
         }
         kit::exportBar(x, "dmr_msgs", note, "dmrxm");
         h = std::max(40.f * gUi, h - ImGui::GetFrameHeightWithSpacing());
@@ -285,7 +295,7 @@ void messageTable(App& a, float h) {
             ImGui::TableNextColumn(); ImGui::TextUnformatted(clockText(m.sec).c_str());
             ImGui::TableNextColumn(); if (m.slot) ImGui::Text("%d", m.slot); else ImGui::TextUnformatted("-");
             ImGui::TableNextColumn(); ImGui::TextUnformatted(idText(m.src, true).c_str());
-            ImGui::TableNextColumn(); { char b[24]; snprintf(b, sizeof b, m.group ? "TG %u" : "%u", m.dst); ImGui::TextUnformatted(b); }
+            ImGui::TableNextColumn(); { char b[64]; snprintf(b, sizeof b, m.group ? "TG %s" : "%s", withFleet(m.dst, m.group).c_str()); ImGui::TextUnformatted(b); }
             ImGui::TableNextColumn(); ImGui::TextUnformatted(m.format.c_str());
             ImGui::TableNextColumn(); if (m.crcOk) ImGui::TextColored(pal::okGreen(), "ok"); else ImGui::TextColored(pal::badRed(), "bad");
             ImGui::TableNextColumn(); ImGui::TextUnformatted(m.text.c_str());
@@ -466,6 +476,8 @@ void tab(App& a) {
     if (S.view == 3) { kit::sessionItems(9, 1, "dmr"); return; }
     if (S.view == 1) { dmrMap(a); return; }
     if (S.view == 2) { dmrTable(a); return; }
+    if (ImGui::Checkbox(tr("Fleet numbers"), &fleetIds())) { plat::prefs().setB("dmr.fleetIds", fleetIds()); plat::prefs().flush(); }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Show radio IDs and talkgroups also as Tier III fleet numbers (prefix-fleet-number, as some\nprogramming software shows them: 328-20-223). The exported tables carry them too."));
     callsView(a);
 }
 
