@@ -324,8 +324,22 @@ struct App {
     int isdbtBwMhz = 0;       // ISDB-T channel width: 6 MHz (Japan, the Americas), 7, 8 MHz (the Maldives); 0 = automatic
     bool atvFm = false;       // analog TV is FM video as analog FPV links send it (20 Msps), not amplitude-modulated broadcast
     int atvNbtv = 0;          // analog TV: 0 television, 1 NBTV / mechanical TV on AM, 2 the same on narrow FM (the audio is the picture)
-    int atvNbtvLines = 32;    // NBTV / mechanical: lines (24 .. 300) and pictures a second; 32 at 12.5 is the NBTVA standard
+    int atvNbtvLines = 32;    // NBTV / mechanical / any raster: lines (24 .. 1000) and pictures a second; 32 at 12.5 is the NBTVA standard
     float atvNbtvFps = 12.5f;
+    // any raster (atvNbtv 1 and 2): the modulation on the AM side, the shape of the lines, the radio's filters and the decoder's settings by hand
+    int atvRasterMod = 0;           // atvNbtv 1: 0 AM, 2 USB, 3 LSB, 4 VSB (dect2::NbtvMod)
+    bool atvRasterAcross = false;   // the lines run across, as television scans (false: down, as NBTV)
+    float atvRasterAspect = 0.f;    // picture width / height; 0: 2:3 down, 4:3 across
+    float atvRasterSyncPct = 6.f;   // the line sync pulse, % of the line
+    float atvRasterBlackPct = 30.f; // black, % of the way from the sync tip to white
+    float atvRasterBfoHz = 0.f;     // USB, LSB, VSB: the carrier this far from the centre (-2000 .. 2000)
+    float atvRasterInKhz = 0.f;     // the filter on the kept sideband, kHz; 0 the video bandwidth
+    float atvRasterOppKhz = -1.f;   // the filter on the other sideband, kHz; < 0 by modulation
+    float atvRasterDevKhz = 5.f;    // FM: peak deviation
+    bool atvManHSync = true, atvManVSync = true, atvManHalf = false;
+    int atvManPol = 0;              // 0 automatic, 1 as received, -1 inverted
+    float atvManSyncLevel = -1.f;   // the slicer, % from the sync tips; < 0 automatic
+    float atvManTrimPpm = 0.f;      // line length trim, ppm
     bool identifyTool = false;   // the Identify tool (key I): a click or a drag on the spectrum identifies the signal instead of tuning (never saved)
     bool wideFollow = false;  // a trunking follower runs the whole-span bank for its granted channels only (Engine::setWideFollow); the mode sets it every frame
     bool wideDecode = false;  // "Whole span": decode every carrier in the visible span, not only the tuned one (only for modes that opt in: modeSupportsWide)
@@ -380,6 +394,7 @@ struct App {
     dect2::PskReporterConfig pskr;   // PSK Reporter spots (off by default; feeds_ui.cpp), saved with the preferences
     dect2::WsprNetConfig wsprNet;    // WSPRnet spots (off by default; feeds_ui.cpp), saved with the preferences
     bool highContrast = false; // View > Brightness > High contrast: black, white and yellow, thick outlines, dim text lifted to 7:1 (ui2.cpp, main.cpp); wins over lightUi
+    int uiBgTone = 32;        // View > Brightness > Background: the window's grey, 8 (near black) to 48; 32 graphite (uipal::toned)
     bool lightUi = false;     // View > Light: every colour drawn with its lightness turned over (dark on white), hues kept (main.cpp)
     int family = 68;           // 68 DVB, 1 ATSC, 2 DAB, 3 ATSC 3.68, 4 ISDB-T, 5 FM, 6 DVB-S/S2, 7 DTMB, 8 analog TV, 9 DMR, 168 DRM, 11 ADS-B, 12 GNSS, 13 radiosonde, 14 AIS, 15 marine, 16 ACARS, 17 Inmarsat-C, 18 Inmarsat Aero, 19 Iridium, 268 mesh, 21 HD Radio, 22 CDR, 23 pagers, 24 APRS / packet, 25 HF digital, 26 airband, 27 VDL Mode 2, 28 ISM sensors, 368 VOR / ILS, 31 M17, 33 D-STAR, 34 CW, 35 HFDL, 36 PSK31, 37 JS8Call, 42 spectrum analyser, 38 NXDN, 468 DVB-C, 45 dPMR, 44 Orbcomm, 43 Mode S uplink, 46 TETRA, 49 HF ALE, 47 MAC, 48 radio astronomy, 568 P25, 51 Bluetooth LE, 52 ionospheric sounders, 53 QO-16868, 54 Wi-Fi networks, 55 general receiver, 61 CubeSat telemetry, 64 HRPT / AHRPT (6 and up: see ModeUi; engine standard code = family + 2)
     int sub = 0;              // 1 .. kNumSubModes: the protocol entry (dect2::subModes() index + 1) of HF digital, mesh, pagers, marine or VOR / ILS; 0 none
@@ -973,6 +988,10 @@ void netRadioWindow(App& a);
 void synthGroupWindow(App& a);   // the "Group radios" window: define, save and watch synthetic wideband groups (synth_group_ui.cpp)   // the "Add network radio" window (toolbar_rig.cpp)
 void hamlibRigWindow(App& a);  // the "Add Hamlib rig" window (toolbar_rig.cpp)
 void applyBandwidth(App& a);
+namespace dect2 { struct NbtvFormat; struct NbtvRadioOpts; struct NbtvManual; }
+dect2::NbtvFormat atvRasterFormat(const App& a);     // any raster: the format, radio settings and manual settings the panel sets (atv/atv_ui.cpp)
+dect2::NbtvRadioOpts atvRasterOpts(const App& a);
+dect2::NbtvManual atvRasterManual(const App& a);
 void atvFollowSynth(App& a);      // analog TV on the test signal: the receiver's modulation, line count and system E follow the signal's system (atv/atv_ui.cpp)
 double halowWantedRateHz();       // Wi-Fi HaLow (halow/halow_ui.cpp): the radio rate the chosen receive width needs (4 / 20 Msps for Auto, else the width's own)
 double halowWantedWidthMhz();     // and the widest channel it means, for the spectrum's channel marker

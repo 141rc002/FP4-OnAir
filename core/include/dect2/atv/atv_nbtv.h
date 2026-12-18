@@ -99,7 +99,11 @@ public:
     float at(double t) const;
     // a live picture (camera, file) in place of the test picture; the same source as AtvGenConfig::pullVideo, its middle is cut to the tall frame
     void setSource(std::function<bool(double t, int w, int h, float* y, float* u, float* v)> pull, std::function<double()> aspect) { pull_ = std::move(pull); aspect_ = std::move(aspect); }
+    // a line of text (a callsign) in white on a black band near the bottom of the picture, over the test picture or the live one; empty: none
+    void setText(const std::string& t) { text_ = t.substr(0, 24); }
 private:
+    float textAt(double px, double py, float Y) const;
+    std::string text_;
     void grab(int64_t frame);
     std::function<bool(double, int, int, float*, float*, float*)> pull_;
     std::function<double()> aspect_;
@@ -127,6 +131,7 @@ struct NbtvRfConfig {
     uint64_t seed = 1;
     std::function<bool(double t, int w, int h, float* y, float* u, float* v)> pullVideo;   // a live picture; empty: the test picture
     std::function<double()> pullAspect;
+    std::string text;             // a line of text over the picture (AtvNbtvGen::setText)
 };
 class AtvNbtvRfGen {
 public:

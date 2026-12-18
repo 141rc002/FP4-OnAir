@@ -13,7 +13,8 @@
 //   echoDb     0 = no ghost, otherwise a ghost this many dB below the signal; delay modeVal[2] us (default 1.5), carrier phase modeVal[3] degrees
 //   modeOpt[0] system: 0 B/G (8 MHz channel), 1 B (7 MHz), 2 I, 3 D/K, 4 M, 5 N, 6 A (405 lines), 7 C, 8 E (819 lines: 20 Msps), 9 H, 10 K', 11 L,
 //              12 L'; 13 NBTV / mechanical television on AM, 14 the same on narrow FM (atv_nbtv.h): then modeOpt[1] is the line count (0 = 32),
-//              modeVal[0] the pictures a second (0 = 12.5), modeOpt[2] the picture; the carrier is at the centre plus cfoHz
+//              modeVal[0] the pictures a second (0 = 12.5), modeOpt[2] the picture (0 .. 4, nbtvTestPicture); the carrier is at the centre plus
+//              cfoHz. With 13: modeOpt[8] the modulation (0 AM, 2 USB, 3 LSB, 4 VSB: NbtvMod), modeOpt[9] 1 = lines across at 4:3 (any raster)
 //   modeOpt[1] colour: 0 the usual one for the system (PAL, NTSC for M), 1 PAL, 2 NTSC, 3 SECAM, 4 none (monochrome)
 //   modeOpt[2] picture: 0 test card, 1 colour bars, 2 grey ramp
 //   modeOpt[3] sound: 0 1 kHz tone with short interruptions, 1 melody, 2 unmodulated carrier, 3 no sound carrier, 4 continuous 1 kHz tone;
@@ -57,7 +58,9 @@ struct AtvGenConfig {
     double fmDevMhz = 8;
     double fmSoundMhz = 0;        // FM-ATV: the FM sound subcarrier in the video (5.5, 6.0, 6.5 MHz ...); 0: none. `sound` and pullAudio are its programme
     double fmSoundDevKhz = 50;    // its peak deviation
-    bool fmEmphasis = false;      // FM-ATV: video pre-emphasis (atv_emph.h)
+    bool fmEmphasis = false;
+    double nbtvDevKhz = 0;        // NBTV on FM: peak deviation, kHz (0: 5)
+    double nbtvOppKhz = -1;       // NBTV / any raster (system options 13, 14): the other sideband kept up to this, kHz (< 0 by modulation); `ident` is the text on the picture      // FM-ATV: video pre-emphasis (atv_emph.h)
     std::string ident;            // text on the test card; empty: ONAIR TEST
     // 48 kHz interleaved stereo for the sound carrier (mic / file). Empty: the built-in tone / melody of `sound`.
     std::function<int(float* stereo, int frames)> pullAudio;

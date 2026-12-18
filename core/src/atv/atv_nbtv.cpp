@@ -5,6 +5,7 @@
 #include "dect2/atv/atv_nbtv.h"
 #include "dect2/atv/atv_std.h"
 #include "atv_dsp.h"
+#include "atv_font.h"
 #include "dect2/dsp/dsp_compat.h"
 #include "dect2/dsp/resampler.h"
 #include "dect2/common/diag.h"
@@ -160,7 +161,22 @@ float AtvNbtvGen::at(double t) const {
         const int ix = std::min(w - 1, std::max(0, (int)(px * w))), iy = std::min(h - 1, std::max(0, (int)(py * h)));
         Y = std::min(1.f, std::max(0.f, picY_[(size_t)iy * (size_t)picW_ + (size_t)(x0 + ix)]));
     } else Y = nbtvTestPicture(pattern_, px, py);
+    if (!text_.empty()) Y = textAt(px, py, Y);
     return (float)(F.blackLevel + (1.0 - F.blackLevel) * Y);
+}
+
+// the text band: 5 x 7 characters with a pixel of space, square pixels, across 90 % of the width (at most a quarter of the height)
+float AtvNbtvGen::textAt(double px, double py, float Y) const {
+    const int n = (int)text_.size();
+    double pw = 0.9 / (6.0 * n), ph = pw * f_.aspect;
+    if (9 * ph > 0.25) { ph = 0.25 / 9; pw = ph / f_.aspect; }
+    const double x0 = 0.5 - 0.5 * pw * (6 * n - 1), y0 = 0.86 - 4.5 * ph;
+    const double gx = (px - x0) / pw + 1, gy = (py - y0) / ph;   // the band has a pixel of black around the characters
+    if (gx < 0 || gx >= 6 * n + 1 || gy < 0 || gy >= 9) return Y;
+    const int cx = (int)gx - 1, cy = (int)gy - 1;
+    if (cx < 0 || cy < 0 || cy >= 7 || cx % 6 == 5 || cx >= 6 * n) return 0.f;
+    const uint8_t row = atvGlyph(text_[(size_t)(cx / 6)])[cy];
+    return (row >> (4 - cx % 6)) & 1 ? 1.f : 0.f;
 }
 
 // the picture of one frame, taken when the frame starts
@@ -203,6 +219,7 @@ struct AtvNbtvRfGen::Impl {
     explicit Impl(const NbtvRfConfig& cc) : c(cc), gen(cc.fmt, cc.rate, cc.pattern), noise(cc.seed) {
         mod = c.mod >= 0 && c.mod < kNbtvModCount ? c.mod : c.fm ? kNbtvFm : kNbtvAm;
         if (c.pullVideo) gen.setSource(c.pullVideo, c.pullAspect);
+        gen.setText(c.text);
         const double vbw = c.fmt.videoBwHz();
         side = mod == kNbtvUsb || mod == kNbtvLsb || mod == kNbtvVsb || (mod == kNbtvAm && c.oppBandHz >= 0 && c.oppBandHz < vbw);
         if (!side) return;
@@ -210,6 +227,7 @@ struct AtvNbtvRfGen::Impl {
         r0 = c.rate / D;
         gen0 = std::make_unique<AtvNbtvGen>(c.fmt, r0, c.pattern);
         if (c.pullVideo) gen0->setSource(c.pullVideo, c.pullAspect);
+        gen0->setText(c.text);
         const double opp = c.oppBandHz >= 0 ? std::min(c.oppBandHz, vbw) : oppDefault(mod, vbw);
         sf.design(opp, vbw, std::max(0.5 * opp, 0.03 * vbw), r0);   // the kept side flat to the video bandwidth, the other to opp
         up.configure(r0, c.rate);

@@ -717,12 +717,18 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         extra.aspect = std::max(0, std::min(2, (int)std::lround(r.o("atv.aspect", 0))));   // picture format: Auto, 4:3, 16:9 (atv_aspect.h)
         SynthConfig sv = s;
         if (m.id && !strcmp(m.id, "hamtv")) {   // amateur television: FM with a sound subcarrier, AM in a broadcast channel layout, or NBTV
-            const int sig = std::max(0, std::min(3, (int)std::lround(r.o("hamtv.signal", 0))));
+            const int sig = std::max(0, std::min(6, (int)std::lround(r.o("hamtv.signal", 0))));
             const bool l525 = r.o("hamtv.lines", 0) > 0.5, colour = r.o("hamtv.colour", 1) > 0.5;
             sv.modeVal[0] = sv.modeVal[1] = 0; sv.modeOpt[4] = sv.modeOpt[5] = sv.modeOpt[6] = sv.modeOpt[7] = 0;
             if (sig >= 2) {
                 const NbtvFormat f = txNarrowTvFormat(r);
-                sv.modeOpt[0] = sig == 2 ? 13 : 14; sv.modeOpt[1] = f.lines; sv.modeVal[0] = f.frameHz;
+                sv.modeOpt[0] = sig == 3 ? 14 : 13; sv.modeOpt[1] = f.lines; sv.modeVal[0] = f.frameHz;
+                sv.modeOpt[2] = std::max(0, std::min(4, (int)std::lround(r.o("hamtv.nbPicture", 0))));
+                sv.modeOpt[8] = sig >= 4 ? sig - 2 : 0;   // NbtvMod: USB 2, LSB 3, VSB 4
+                sv.modeOpt[9] = f.vertical ? 0 : 1;
+                if (r.o("hamtv.nbText", 1) < 0.5) extra.ident.clear();
+                extra.nbtvOppKhz = r.o("hamtv.nbOppKhz", -1);
+                extra.nbtvDevKhz = r.o("hamtv.nbDevKhz", 5);
             }
             else {
                 sv.modeOpt[0] = sig == 0 ? 15 : l525 ? 4 : 0;

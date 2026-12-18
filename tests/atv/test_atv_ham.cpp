@@ -4,6 +4,7 @@
 // Amateur television, transmitter to receiver: the transmit mode "hamtv" (FM-ATV with its sound subcarrier and pre-emphasis, AM-TV, narrow band TV)
 // goes into the analog TV receiver, which must give back the picture and the sound. The pre-emphasis is checked against the ITU-R F.405 formula.
 #include "dect2/atv/atv_emph.h"
+#include "dect2/atv/atv_nbtv.h"
 #include "dect2/atv/atv_testkit.h"
 #include "dect2/tx/tx.h"
 #include "dect2/tx/tx_params.h"
@@ -174,6 +175,44 @@ int main() {
         const double a = luma(*g.frame, 0.25, 0.5), b = luma(*g.frame, 0.75, 0.5);
         printf("NBTV %d, %d lines, %g/s at %.0f kHz: %d x %d, left %.0f, right %.0f\n", z.sig, z.lines, z.fps, z.rate / 1e3, g.frame->width, g.frame->height, a, b);
         CHECK(a > 180 && b < 60, "NBTV %d lines: left %.0f, right %.0f", z.lines, a, b);
+    }
+    // narrow band TV on USB, LSB and VSB (hamtv.signal 4, 5, 6), and lines across as television (hamtv.nbScan 1)
+    struct Side { int sig, scan, lines; double fps; };
+    for (const Side& z : {Side{4, 0, 60, 5}, Side{5, 0, 60, 5}, Side{6, 0, 60, 5}, Side{2, 1, 120, 5}, Side{4, 1, 120, 5}}) {
+        TxRequest l = r;
+        l.videoSrc = 2;
+        l.pullVideo = [](double, int w, int h, float* y, float* u, float* v) {
+            for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { y[j * w + i] = i < w / 2 ? 1.f : 0.f; u[j * w + i] = v[j * w + i] = 0; }
+            return true;
+        };
+        const Got g = pass({{"hamtv.signal", (double)z.sig}, {"hamtv.nbScan", (double)z.scan}, {"hamtv.nbText", 0}, {"hamtv.nbLines", (double)z.lines}, {"hamtv.nbFps", z.fps}}, l, 2e6, 4,
+                           [&z](AtvReceiver& rx) {
+                               NbtvRadioOpts o; o.mod = z.sig == 4 ? kNbtvUsb : z.sig == 5 ? kNbtvLsb : z.sig == 6 ? kNbtvVsb : kNbtvAm;
+                               rx.setNbtvRadio(o);
+                               if (z.scan) rx.setRaster(6, 30, 4.0 / 3);
+                               rx.setModulation(2); rx.setNbtv(z.lines, z.fps, 5, z.scan == 0);
+                           });
+        CHECK(g.tel.state == 2 && g.tel.lines == z.lines && g.frame, "NBTV signal %d scan %d: state %d, %d lines", z.sig, z.scan, g.tel.state, g.tel.lines);
+        if (!g.frame) continue;
+        const double a = luma(*g.frame, 0.25, 0.5), b = luma(*g.frame, 0.75, 0.5);
+        printf("NBTV signal %d scan %d, %d lines: %d x %d, left %.0f, right %.0f\n", z.sig, z.scan, z.lines, g.frame->width, g.frame->height, a, b);
+        CHECK(a > 170 && b < 70, "NBTV signal %d scan %d: left %.0f, right %.0f", z.sig, z.scan, a, b);
+    }
+    // the callsign over the picture: a black band with white letters near the bottom of an all-white picture
+    {
+        TxRequest l = r;
+        l.videoSrc = 2; l.callsign = "LY1ABC"; l.name.clear();
+        l.pullVideo = [](double, int w, int h, float* y, float* u, float* v) { for (int j = 0; j < w * h; j++) { y[j] = 1.f; u[j] = v[j] = 0; } return true; };
+        const Got g = pass({{"hamtv.signal", 2}, {"hamtv.nbScan", 1}, {"hamtv.nbLines", 200}, {"hamtv.nbFps", 5}}, l, 2e6, 4,
+                           [](AtvReceiver& rx) { rx.setRaster(6, 30, 4.0 / 3); rx.setModulation(2); rx.setNbtv(200, 5, 5, false); });
+        CHECK(g.frame, "NBTV callsign: no picture");
+        if (g.frame) {
+            double lo = 255;
+            for (double x = 0.1; x < 0.9; x += 0.01) lo = std::min(lo, luma(*g.frame, x, 0.86));
+            const double top = luma(*g.frame, 0.5, 0.3);
+            printf("NBTV callsign: darkest in the band %.0f, picture %.0f\n", lo, top);
+            CHECK(lo < 60 && top > 200, "NBTV callsign: band %.0f, picture %.0f", lo, top);
+        }
     }
     // one brightness all over: no line has anything but its sync pulse to go by, and the picture must not be taken for one turned over
     for (const float level : {1.f, 0.f}) {

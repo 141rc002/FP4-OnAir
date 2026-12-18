@@ -1103,15 +1103,27 @@ std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxReques
 }
 
 NbtvFormat txNarrowTvFormat(const TxRequest& r) {
-    const int lines = std::max(24, std::min(300, (int)std::lround(r.o("hamtv.nbLines", 32))));
+    const int lines = std::max(24, std::min(kNbtvMaxLines, (int)std::lround(r.o("hamtv.nbLines", 32))));
     const double fps = std::max(1.0, std::min(30.0, r.o("hamtv.nbFps", 12.5)));
-    return lines == 32 && fps == 12.5 ? nbtvStandard() : nbtvMechanical(lines, fps);
+    const bool across = r.o("hamtv.nbScan", 0) > 0.5;
+    NbtvFormat f = lines == 32 && fps == 12.5 && !across ? nbtvStandard() : nbtvMechanical(lines, fps);
+    if (across) { f.vertical = false; f.aspect = 4.0 / 3; }
+    return f;
+}
+
+// narrow band TV: hamtv.signal 2 AM, 3 FM, 4 USB, 5 LSB, 6 VSB
+static int txNarrowTvMod(double sig) {
+    const int s = (int)std::lround(sig);
+    return s == 3 ? kNbtvFm : s == 4 ? kNbtvUsb : s == 5 ? kNbtvLsb : s == 6 ? kNbtvVsb : kNbtvAm;
 }
 
 double txNarrowTvWidthHz(const TxRequest& r) {
     const double sig = r.modeId == "hamtv" ? r.o("hamtv.signal", 0) : 0;
     if (sig < 1.5) return 0;
-    return nbtvWidthHz(txNarrowTvFormat(r), sig > 2.5);
+    NbtvRadioOpts o; o.mod = txNarrowTvMod(sig); o.devHz = 1e3 * r.o("hamtv.nbDevKhz", 5);
+    const double opp = r.o("hamtv.nbOppKhz", -1);
+    if (opp >= 0) o.oppBandHz = 1e3 * opp;
+    return nbtvWidthHz(txNarrowTvFormat(r), o);
 }
 
 double txRequestRate(const TxModeSpec& m, const TxRequest& r, const TxRateLimits& lim) {

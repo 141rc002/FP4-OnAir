@@ -19,6 +19,7 @@
 #include <string>
 
 namespace dect2 {
+struct NbtvRadioOpts; struct NbtvManual;   // atv_nbtv.h
 
 class AtvReceiver {
 public:

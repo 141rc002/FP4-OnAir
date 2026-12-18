@@ -52,6 +52,8 @@ struct State {
     int denoise = -1;                           // temporal noise reduction: -1 automatic (slows the drawing of a still picture), 0 off, 1 light, 2 medium, 3 strong
     int pushedDenoise = -9;
     int pushedSnow = -1, pushedSoundSys = -1, pushedDualCh = -1;
+    std::string pushedRaster;                   // any raster: the settings last sent (atvRasterFormat / Opts / Manual as text)
+    bool rasterPopup = false;
     int pushedDeint = -1, pushedSys = -2, pushedCol = -2, pushedDet = -1, pushedMod = -1, pushedLines = -1;
     float pushedFps = -1.f;
     bool pushedColourOn = true;
@@ -127,7 +129,21 @@ void pushControls(App& a) {
     if (S.pushedFmSnd != S.fmSnd) { rx.setFmSound(S.fmSnd); S.pushedFmSnd = S.fmSnd; }
     if (S.pushedFmEmph != S.fmEmph) { rx.setFmEmphasis(S.fmEmph); S.pushedFmEmph = S.fmEmph; }
     if (S.pushedDualCh != S.dualCh) { rx.setDualSound(S.dualCh); S.pushedDualCh = S.dualCh; }
-    if (S.pushedLines != a.atvNbtvLines || S.pushedFps != a.atvNbtvFps) { rx.setNbtv(a.atvNbtvLines, a.atvNbtvFps); S.pushedLines = a.atvNbtvLines; S.pushedFps = a.atvNbtvFps; }
+    {   // NBTV and any raster: the format, the radio and the settings by hand, sent when one of them changes
+        const NbtvFormat f = atvRasterFormat(a);
+        const NbtvRadioOpts o = atvRasterOpts(a);
+        const NbtvManual m = atvRasterManual(a);
+        char k[320];
+        snprintf(k, sizeof k, "%d %.4f %d %.4f %.4f %.4f|%d %.1f %.1f %.1f %.1f|%d %d %d %.3f %.1f %d", f.lines, f.frameHz, (int)f.vertical, f.aspect, f.syncFrac, f.blackLevel,
+                 o.mod, o.devHz, o.bfoHz, o.inBandHz, o.oppBandHz, (int)m.hSync, (int)m.vSync, m.polarity, m.syncLevel, m.lineTrimPpm, (int)m.halfFrames);
+        if (S.pushedRaster != k) {
+            rx.setRaster(f.syncFrac * 100, f.blackLevel * 100, f.aspect);
+            rx.setNbtv(f.lines, f.frameHz, o.devHz / 1e3, f.vertical);
+            rx.setNbtvRadio(o);
+            rx.setNbtvManual(m);
+            S.pushedRaster = k; S.pushedLines = f.lines; S.pushedFps = (float)f.frameHz;
+        }
+    }
     const int mod = a.atvNbtv ? 1 + a.atvNbtv : a.atvFm ? 1 : 0;
     if (S.pushedMod != mod) { rx.setModulation(mod); S.pushedMod = mod; }
 }
@@ -139,7 +155,7 @@ void tick(App& a) {
     if (run) {
         if (!S.wasRunning) {   // a new run: send everything again
             S.pushedDeint = -1; S.pushedSys = -2; S.pushedCol = -2; S.pushedDet = -1; S.pushedMod = -1; S.pushedSat = -1.f; S.pushedHue = -999.f; S.pushedVol = -1.f;
-            S.pushedLines = -1; S.pushedFps = -1.f; S.pushedSnow = S.pushedSoundSys = S.pushedDualCh = S.pushedSndGate = S.pushedSndPll = S.pushedFmEmph = -1; S.pushedDenoise = S.pushedFmSnd = -9;
+            S.pushedLines = -1; S.pushedFps = -1.f; S.pushedRaster.clear(); S.pushedSnow = S.pushedSoundSys = S.pushedDualCh = S.pushedSndGate = S.pushedSndPll = S.pushedFmEmph = -1; S.pushedDenoise = S.pushedFmSnd = -9;
             S.pushedColourOn = !S.colourOn;
             S.pushedComb3d = !S.comb3d;
         }
@@ -616,20 +632,80 @@ void nextIf(float w) { sameLineIf(w * gUi, 8 * gUi); }   // (it tested the room 
 // the width of a control that follows a label: wanted, but never wider than what is left
 float fit(float want) { return std::max(40.f * gUi, std::min(want * gUi, ImGui::GetContentRegionAvail().x - 6 * gUi)); }
 
+// Raster and sync: the settings of the any-raster receiver that are not in the row (atv_nbtv.h NbtvFormat, NbtvRadioOpts, NbtvManual)
+void rasterWindow(App& a) {
+    if (!S.rasterPopup) return;
+    ImGui::SetNextWindowSize(ImVec2(380 * gUi, 0), ImGuiCond_Appearing);
+    if (!ImGui::Begin(tr("Raster and sync"), &S.rasterPopup, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) { ImGui::End(); return; }
+    bool ch = false;
+    auto label = [](const char* t, const char* tip) { ImGui::TextUnformatted(t); if (tip && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip); ImGui::SameLine(150 * gUi); ImGui::SetNextItemWidth(200 * gUi); };
+    const bool fm = a.atvNbtv == 2, side = a.atvNbtv == 1 && a.atvRasterMod >= 2;
+    ImGui::SeparatorText(tr("Lines"));
+    label(tr("Sync pulse"), tr("The line sync pulse as a share of the line"));
+    ch |= ImGui::SliderFloat("##rsync", &a.atvRasterSyncPct, 1.f, 30.f, "%.1f %%");
+    label(tr("Black level"), tr("Black, as a share of the way from the sync tip to white"));
+    ch |= ImGui::SliderFloat("##rblack", &a.atvRasterBlackPct, 5.f, 60.f, "%.0f %%");
+    label(tr("Picture shape"), tr("Width / height of the picture; Automatic: 2:3 for lines down, 4:3 across"));
+    ch |= ImGui::SliderFloat("##raspect", &a.atvRasterAspect, 0.f, 4.f, a.atvRasterAspect <= 0.f ? tr("Automatic") : "%.2f");
+    ImGui::SeparatorText(tr("Radio"));
+    if (fm) {
+        label(tr("FM deviation"), tr("The transmitter's peak deviation"));
+        ch |= ImGui::SliderFloat("##rdev", &a.atvRasterDevKhz, 1.f, 5000.f, "%.1f kHz", ImGuiSliderFlags_Logarithmic);
+    } else {
+        if (side) {
+            label(tr("Fine tune (BFO)"), tr("Moves the receiver's carrier to the transmitter's: tune until the lock reads near 1"));
+            ch |= ImGui::SliderFloat("##rbfo", &a.atvRasterBfoHz, -2000.f, 2000.f, "%+.0f Hz");
+            const float lk = a.rx.atv.bfoLock;
+            ImGui::TextDisabled("%s", tr("Carrier lock")); ImGui::SameLine(150 * gUi);
+            ImGui::ProgressBar(lk < 0 ? 0.f : lk, ImVec2(200 * gUi, 0), lk < 0 ? tr("not running") : lk >= 0.5f ? tr("locked") : tr("tune the BFO"));
+        }
+        label(tr("Kept sideband"), tr("The filter on the sideband the picture is on; Automatic: the picture's bandwidth"));
+        ch |= ImGui::SliderFloat("##rin", &a.atvRasterInKhz, 0.f, 10000.f, a.atvRasterInKhz <= 0.f ? tr("Automatic") : "%.1f kHz", ImGuiSliderFlags_Logarithmic);
+        label(tr("Other sideband"), tr("The filter on the other side of the carrier: narrower than the kept side cuts it (the asymmetric filter); Automatic by the modulation"));
+        ch |= ImGui::SliderFloat("##ropp", &a.atvRasterOppKhz, -1.f, 10000.f, a.atvRasterOppKhz < 0.f ? tr("Automatic") : "%.1f kHz", ImGuiSliderFlags_Logarithmic);
+    }
+    ImGui::SeparatorText(tr("Sync by hand"));
+    ch |= ImGui::Checkbox(tr("Line sync"), &a.atvManHSync);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Off: the lines run free at the set rate (use the line length to stop the picture drifting)"));
+    ImGui::SameLine(150 * gUi);
+    ch |= ImGui::Checkbox(tr("Picture sync"), &a.atvManVSync);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Off: the picture starts again after every full set of lines"));
+    label(tr("Video"), nullptr);
+    const char* pol[] = {tr("Automatic"), tr("Normal"), tr("Inverted")};
+    int pi = a.atvManPol == 0 ? 0 : a.atvManPol > 0 ? 1 : 2;
+    if (ImGui::Combo("##rpol", &pi, pol, 3)) { a.atvManPol = pi == 0 ? 0 : pi == 1 ? 1 : -1; ch = true; }
+    label(tr("Sync level"), tr("Where the sync pulses are cut from the picture, from the sync tip up; Automatic: 15 %"));
+    ch |= ImGui::SliderFloat("##rlevel", &a.atvManSyncLevel, -1.f, 90.f, a.atvManSyncLevel < 0.f ? tr("Automatic") : "%.0f %%");
+    label(tr("Line length"), tr("Makes each line this much longer or shorter than the set rate gives"));
+    ch |= ImGui::SliderFloat("##rtrim", &a.atvManTrimPpm, -50000.f, 50000.f, "%+.0f ppm");
+    ch |= ImGui::Checkbox(tr("Half frames"), &a.atvManHalf);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Show every other picture: less work for a slow computer or phone"));
+    if (ImGui::Button(tr("Back to automatic"))) {
+        a.atvRasterSyncPct = 6.f; a.atvRasterBlackPct = 30.f; a.atvRasterAspect = 0.f; a.atvRasterBfoHz = 0.f; a.atvRasterInKhz = 0.f; a.atvRasterOppKhz = -1.f;
+        a.atvManHSync = a.atvManVSync = true; a.atvManHalf = false; a.atvManPol = 0; a.atvManSyncLevel = -1.f; a.atvManTrimPpm = 0.f; ch = true;
+    }
+    if (ch) savePrefs(a);
+    ImGui::End();
+}
+
 void tuner(App& a, bool& retune) {
     loadState();
     ImGui::TextDisabled("Modulation"); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(fit(130));
-    static const char* const kModNames[] = {"AM (broadcast)", "FM video (FM-ATV, FPV)", "NBTV / mechanical, AM", "NBTV / mechanical, FM"};
-    const int curMod = a.atvNbtv ? 1 + a.atvNbtv : a.atvFm ? 1 : 0;
+    static const char* const kModNames[] = {"AM (broadcast)", "FM video (FM-ATV, FPV)", "NBTV / any raster, AM", "NBTV / any raster, FM",
+                                            "Any raster, USB", "Any raster, LSB", "Any raster, VSB"};
+    const int curMod = a.atvNbtv == 2 ? 3 : a.atvNbtv == 1 ? (a.atvRasterMod >= 2 && a.atvRasterMod <= 4 ? a.atvRasterMod + 2 : 2) : a.atvFm ? 1 : 0;
     if (ImGui::BeginCombo("##atvmod", kModNames[curMod])) {
         bool chg = false;
-        for (int m = 0; m < 4; m++)
+        for (int m = 0; m < 7; m++)
             if (ImGui::Selectable(kModNames[m], curMod == m) && curMod != m) {
-                a.atvFm = m == 1; a.atvNbtv = m >= 2 ? m - 1 : 0; chg = true;
+                a.atvFm = m == 1; a.atvNbtv = m == 3 ? 2 : m >= 2 ? 1 : 0; chg = true;
+                if (m == 2 || m >= 4) a.atvRasterMod = m >= 4 ? m - 2 : 0;
                 if (a.devices[a.devIdx].kind == DeviceInfo::Synthetic) {   // on the test signal the signal and the receiver stay together
                     int& so = a.tune.synth.modeOpt[0];
-                    so = m == 1 ? 15 : m == 2 ? 13 : m == 3 ? 14 : (so >= 13 ? 0 : so);
+                    so = m == 1 ? 15 : m == 3 ? 14 : m == 2 || m >= 4 ? 13 : (so >= 13 ? 0 : so);
+                    a.tune.synth.modeOpt[8] = m >= 4 ? m - 2 : 0;
+                    a.tune.synth.modeOpt[9] = a.atvRasterAcross ? 1 : 0;
                 }
             }
         ImGui::EndCombo();
@@ -638,7 +714,7 @@ void tuner(App& a, bool& retune) {
             if (a.engine.running()) startReceiver(a); else applyBandwidth(a);
         }
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("AM: broadcast TV, a vision carrier with a sound carrier (PAL, SECAM, NTSC), negative or positive modulation.\nFM video: amateur TV (23 cm and above), analog FPV and video links (5.8 GHz, 1.2 GHz): the picture is the frequency of the carrier.\nNeeds 20 Msps, 17 MHz of the radio's band; the polarity is found by itself.\nNBTV / mechanical: Narrow Bandwidth Television (32 lines, 12.5 pictures a second) or another mechanical line count,\nsent as the audio of an AM or narrow FM transmitter: tune the transmitter to the centre (within 50 kHz).");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("AM: broadcast TV, a vision carrier with a sound carrier (PAL, SECAM, NTSC), negative or positive modulation.\nFM video: amateur TV (23 cm and above), analog FPV and video links (5.8 GHz, 1.2 GHz): the picture is the frequency of the carrier.\nNeeds 20 Msps, 17 MHz of the radio's band; the polarity is found by itself.\nNBTV / mechanical: Narrow Bandwidth Television (32 lines, 12.5 pictures a second) or another mechanical line count,\nsent as the audio of an AM or narrow FM transmitter: tune the transmitter to the centre (within 50 kHz).\nNBTV / any raster: any line count (24 to 1000) and rate (1 to 30 a second) on AM, FM, USB, LSB or VSB; Raster and sync has the settings by hand.");
     if (!a.atvFm && !a.atvNbtv) { nextIf(150); if (tvChannelCombo(a)) retune = true; }   // the analog channels of the region (the centre of the channel is tuned)
     if (a.atvNbtv) {
         nextIf(240);
@@ -660,13 +736,27 @@ void tuner(App& a, bool& retune) {
             ImGui::TextDisabled("Lines"); ImGui::SameLine(0, 5 * gUi);
             ImGui::SetNextItemWidth(fit(90));
             int ln = a.atvNbtvLines;
-            if (ImGui::SliderInt("##nbtvlines", &ln, 24, 300)) { a.atvNbtvLines = ln; savePrefs(a); }
+            if (ImGui::SliderInt("##nbtvlines", &ln, 24, dect2::kNbtvMaxLines)) { a.atvNbtvLines = ln; savePrefs(a); }
             nextIf(200);
             ImGui::TextDisabled("Pictures/s"); ImGui::SameLine(0, 5 * gUi);
             ImGui::SetNextItemWidth(fit(90));
             float fp = a.atvNbtvFps;
             if (ImGui::SliderFloat("##nbtvfps", &fp, 1.f, 30.f, "%.2f")) { a.atvNbtvFps = fp; savePrefs(a); }
+            nextIf(200);
+            ImGui::TextDisabled("Scan"); ImGui::SameLine(0, 5 * gUi);
+            ImGui::SetNextItemWidth(fit(110));
+            int sc = a.atvRasterAcross ? 1 : 0;
+            const char* scn[] = {tr("Down (NBTV)"), tr("Across (TV)")};
+            if (ImGui::Combo("##nbtvscan", &sc, scn, 2)) {
+                a.atvRasterAcross = sc == 1; a.atvRasterAspect = 0; savePrefs(a);
+                if (a.devices[a.devIdx].kind == DeviceInfo::Synthetic) a.tune.synth.modeOpt[9] = sc;
+            }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Down: the lines run top to bottom, side by side, as mechanical television scanned. Across: left to right, one under the other, as television does."));
         }
+        nextIf(150);
+        if (ImGui::Button(tr("Raster and sync..."))) S.rasterPopup = true;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The shape of the lines, the filters, the fine tune of USB / LSB / VSB, and the sync by hand for a signal the automatic sync cannot hold."));
+        rasterWindow(a);
         return;
     }
     if (a.atvFm) {
@@ -899,11 +989,38 @@ void meters(const App& a, std::vector<ModeMeter>& out) {
 
 } // namespace
 
+dect2::NbtvFormat atvRasterFormat(const App& a) {
+    const bool std32 = a.atvNbtvLines == 32 && std::fabs(a.atvNbtvFps - 12.5f) < 1e-4f && !a.atvRasterAcross;
+    dect2::NbtvFormat f = std32 ? dect2::nbtvStandard() : dect2::nbtvMechanical(a.atvNbtvLines, a.atvNbtvFps);
+    f.vertical = !a.atvRasterAcross;
+    f.aspect = a.atvRasterAspect > 0 ? a.atvRasterAspect : a.atvRasterAcross ? 4.0 / 3 : f.aspect;
+    f.syncFrac = std::min(30.f, std::max(1.f, a.atvRasterSyncPct)) / 100.0;
+    f.blackLevel = std::min(60.f, std::max(5.f, a.atvRasterBlackPct)) / 100.0;
+    return f;
+}
+dect2::NbtvRadioOpts atvRasterOpts(const App& a) {
+    dect2::NbtvRadioOpts o;
+    o.mod = a.atvNbtv == 2 ? dect2::kNbtvFm : a.atvRasterMod >= 2 && a.atvRasterMod <= 4 ? a.atvRasterMod : dect2::kNbtvAm;
+    o.devHz = std::max(1.f, a.atvRasterDevKhz) * 1e3;
+    o.bfoHz = a.atvRasterBfoHz;
+    o.inBandHz = a.atvRasterInKhz > 0 ? a.atvRasterInKhz * 1e3 : 0;
+    o.oppBandHz = a.atvRasterOppKhz >= 0 ? a.atvRasterOppKhz * 1e3 : -1;
+    return o;
+}
+dect2::NbtvManual atvRasterManual(const App& a) {
+    dect2::NbtvManual m;
+    m.hSync = a.atvManHSync; m.vSync = a.atvManVSync; m.halfFrames = a.atvManHalf;
+    m.polarity = a.atvManPol;
+    m.syncLevel = a.atvManSyncLevel < 0 ? -1.f : a.atvManSyncLevel / 100.f;
+    m.lineTrimPpm = a.atvManTrimPpm;
+    return m;
+}
+
 void atvFollowSynth(App& a) {
     if (a.devices.empty() || a.devIdx < 0 || a.devIdx >= (int)a.devices.size() || a.devices[a.devIdx].kind != DeviceInfo::Synthetic) return;   // only the test signal
     const AtvSynthRx r = atvRxForSynth(a.tune.synth);
     a.atvFm = r.fm; a.atvNbtv = r.nbtv; a.atvWide = r.wide;
-    if (r.nbtv) { a.atvNbtvLines = r.lines; a.atvNbtvFps = r.fps; }
+    if (r.nbtv) { a.atvNbtvLines = r.lines; a.atvNbtvFps = r.fps; a.atvRasterMod = r.rasterMod; a.atvRasterAcross = r.across; if (r.across) a.atvRasterAspect = 0; }
 }
 
 // The video-only view (double-click, F) draws instead of the tab, so it takes the new frames itself: without this the picture, and the

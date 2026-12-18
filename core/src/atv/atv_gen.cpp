@@ -1025,7 +1025,8 @@ public:
     bool configure(const SynthConfig& s) override {
         NbtvRfConfig c;
         if (!fromSynth(s, c_.rate, c)) return false;
-        return c.fm == c_.fm && c.fmt.lines == c_.fmt.lines && c.fmt.frameHz == c_.fmt.frameHz && c.pattern == c_.pattern && c.cfoHz == c_.cfoHz && c.cnrDb == c_.cnrDb;
+        return c.fm == c_.fm && c.mod == c_.mod && c.fmt.lines == c_.fmt.lines && c.fmt.frameHz == c_.fmt.frameHz && c.fmt.vertical == c_.fmt.vertical &&
+               c.pattern == c_.pattern && c.cfoHz == c_.cfoHz && c.cnrDb == c_.cnrDb;
     }
     static bool fromSynth(const SynthConfig& s, double rate, NbtvRfConfig& c) {
         if (s.modeOpt[0] != 13 && s.modeOpt[0] != 14) return false;
@@ -1033,8 +1034,10 @@ public:
         const int lines = s.modeOpt[1] > 0 ? s.modeOpt[1] : 32;
         const double fps = s.modeVal[0] > 0 ? s.modeVal[0] : 12.5;
         c.fmt = lines == 32 && fps == 12.5 ? nbtvStandard() : nbtvMechanical(lines, fps);
+        if (s.modeOpt[9] == 1) { c.fmt.vertical = false; c.fmt.aspect = 4.0 / 3; }   // any raster: across, as television
         if (!c.fmt.valid()) return false;
-        c.rate = rate; c.cfoHz = s.cfoHz; c.cnrDb = s.snrDb; c.pattern = std::min(2, std::max(0, s.modeOpt[2]));
+        c.mod = c.fm ? kNbtvFm : (s.modeOpt[8] >= kNbtvUsb && s.modeOpt[8] < kNbtvModCount ? s.modeOpt[8] : kNbtvAm);
+        c.rate = rate; c.cfoHz = s.cfoHz; c.cnrDb = s.snrDb; c.pattern = std::min(4, std::max(0, s.modeOpt[2]));
         return true;
     }
 private:
@@ -1051,7 +1054,9 @@ std::unique_ptr<ModeSynth> makeAtvSynth(const SynthConfig& cfg, double sampleRat
     {
         NbtvRfConfig n;
         if (NbtvSynth::fromSynth(cfg, sampleRate, n)) {
-            n.pullVideo = extra.pullVideo; n.pullAspect = extra.pullAspect;
+            n.pullVideo = extra.pullVideo; n.pullAspect = extra.pullAspect; n.text = extra.ident;
+            if (extra.nbtvOppKhz >= 0) n.oppBandHz = extra.nbtvOppKhz * 1e3;
+            if (extra.nbtvDevKhz > 0) n.devHz = extra.nbtvDevKhz * 1e3;
             return std::make_unique<NbtvSynth>(n);
         }
     }
