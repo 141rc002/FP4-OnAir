@@ -71,6 +71,21 @@ size_t SaStitcher::covered() const {
     return c;
 }
 
+std::vector<double> saStepOrder(const std::vector<double>& lin, double reach) {
+    std::vector<double> out;
+    out.reserve(lin.size());
+    for (size_t i = 0; i < lin.size();) {
+        size_t a = i;                                                  // the window's first tune: the highest step within reach of its lowest
+        while (a + 1 < lin.size() && lin[a + 1] - lin[i] <= reach) a++;
+        size_t e = a;                                                  // the window's last step: the highest within reach of the first tune
+        while (e + 1 < lin.size() && lin[e + 1] - lin[a] <= reach) e++;
+        out.push_back(lin[a]);
+        for (size_t k = i; k <= e; k++) if (k != a) out.push_back(lin[k]);
+        i = e + 1;
+    }
+    return out;
+}
+
 int saRemoveSpurs(std::vector<float>& db, const SaGrid& g, const std::vector<double>& los, double widthHz, double thr) {
     int changed = 0;
     const long w = std::max(1L, (long)std::ceil(widthHz / g.binHz));

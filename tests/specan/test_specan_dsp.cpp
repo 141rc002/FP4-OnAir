@@ -7,10 +7,12 @@
 #include "dect2/common/stable_random.h"
 #include "dect2/specan/specan_rx.h"
 #include "dect2/specan/specan_tel.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <random>
 #include <string>
+#include <vector>
 using namespace dect2;
 #include "../common/test_util.h"
 
@@ -151,6 +153,26 @@ int main() {
             CHECK(std::fabs(t.peakHz - 101.3e6) < 2e4, "peak at %.0f", t.peakHz);
             CHECK(t.blocksBad == 0, "gaps");
         }
+    }
+    {   // the step order (saStepOrder): every step once, and within a window every tune stays within reach of the window's first, so a radio
+        // that calibrates whenever it tunes more than 100 MHz from its last calibration (an AD9361) does so once a window
+        auto calibrations = [](const std::vector<double>& v) {
+            int n = 0;
+            double cal = -1e12;
+            for (double f : v) if (std::fabs(f - cal) > 100e6) { n++; cal = f; }
+            return n;
+        };
+        std::vector<double> lin;
+        for (double c = 1e6 + 7.5e6; c - 7.5e6 < 6000e6; c += 15e6) lin.push_back(c);   // 20 Msps: 15 MHz steps over 1 - 6000 MHz
+        const std::vector<double> o = saStepOrder(lin);
+        std::vector<double> s = o;
+        std::sort(s.begin(), s.end());
+        CHECK(s == lin, "the order is a permutation (%zu of %zu steps)", o.size(), lin.size());
+        const int a = calibrations(lin), b = calibrations(o);
+        CHECK(a >= 55 && b <= 32, "calibrations: in frequency order %d, in step order %d", a, b);
+        CHECK(saStepOrder({}).empty() && saStepOrder({5e6}) == std::vector<double>{5e6}, "no step / one step");
+        CHECK(saStepOrder({100e6, 300e6}) == (std::vector<double>{100e6, 300e6}), "steps far apart keep their order");
+        CHECK(saStepOrder({100e6, 150e6, 190e6, 250e6}) == (std::vector<double>{190e6, 100e6, 150e6, 250e6}), "a window starts at its highest step within reach");
     }
     printf(fails ? "specan dsp: %d FAILED\n" : "specan dsp: all passed\n", fails);
     return fails ? 1 : 0;

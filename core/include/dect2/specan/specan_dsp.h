@@ -44,6 +44,11 @@ private:
 
 // The radio's own artefacts at each step centre (the DC spike / LO leak): a bin within widthHz of a step centre that stands more than
 // thresholdDb over the median of its neighbours just outside that width is set to that median. Returns the bins changed.
+// The order a stepped sweep visits its centres (given sorted, returned as a permutation of them): in windows, each tuned first at the
+// step reachHz above the window's lowest, then at every other step within reachHz of that one. An AD9361 (USRP B2xx) calibrates again
+// for 100-200 ms whenever it tunes more than 100 MHz from where it last calibrated; in this order that happens once a window (about
+// 2 x reachHz) instead of once every 100 MHz, which halves the calibrations of a wide sweep. Other radios do not mind the order
+std::vector<double> saStepOrder(const std::vector<double>& sorted, double reachHz = 95e6);
 int saRemoveSpurs(std::vector<float>& db, const SaGrid& g, const std::vector<double>& stepLos, double widthHz, double thresholdDb = 3);
 
 // Live, peak-hold and averaged traces (dB in, dB out; the average is taken in power). avgN 1 = no averaging.
