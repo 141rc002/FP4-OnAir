@@ -6,6 +6,7 @@
 // Each line of the bar is one function: lamps, state and mode readouts, numbers, gauges, notes.
 #include "streamer.h"
 #include "../app.h"
+#include "theme.h"
 #include "dect2/engine/rate_choice.h"
 #include "dect2/source/antenna_ports.h"
 #include "dect2/hdr/hdr_rx.h"
@@ -86,6 +87,10 @@ static void statusState(App& a, bool run, const RxTelemetry& rx) {
     auto ro = [&](const char* label, const std::string& val, ImVec4 col = ImVec4(0.93f, 0.95f, 0.97f, 1)) { statusReadout(a, label, val, col); };
     char b[96];
     if (!run) ro(N_("State"), a.scanner.progress().running ? tr("channel scan has the radio") : tr("stopped"), ImVec4(0.6f, 0.64f, 0.68f, 1));
+    else if (const auto rc = a.engine.remote()) {   // an OnAir server: the link, not a lock (its receiver's results stay on the server)
+        if (rc->connected()) { snprintf(b, sizeof b, "%s, %.0f kbit/s", tr("OnAir server"), rc->kbitPerSec()); ro("State", b, pal::okGreen()); }
+        else ro("State", rc->lastError().empty() ? std::string(tr("connecting to the OnAir server")) : rc->lastError(), pal::warnAmber());
+    }
     else if (a.engine.radioLost()) ro("State", tr("radio disconnected"), ImVec4(0.95f, 0.35f, 0.3f, 1));
     else if (rx.state == 2) ro("State", tr("Locked"), ImVec4(0.35f, 0.90f, 0.45f, 1));
     else if (rx.state == 1) ro("State", tr("syncing"), ImVec4(0.95f, 0.75f, 0.2f, 1));

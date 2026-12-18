@@ -209,6 +209,15 @@ void Engine::stop() {
     monitor_.stop();   // the audio goes quiet with the radio (the setting stays; the next start brings it back)
     stopSecondary();   // stays asked for: the next start() brings it back
     player_.select(-1);
+    if (remote_) {   // an OnAir server: disconnect; its receiver goes on for its other listeners and its own jobs
+        remoteOn_ = false;
+        running_ = false;
+        std::shared_ptr<OnAirClient> c;
+        { std::lock_guard<std::mutex> lk(remoteMu_); c.swap(remote_); }
+        c->stop();   // a reader still holding it only sees an idle client
+        remoteCentreHz_ = 0;
+        return;
+    }
     if (!running_ && !src_) return;
     stopReq_ = true;
     if (th_.joinable()) th_.join();

@@ -8,6 +8,7 @@
 #include "dect2/net/net_proto.h"
 #include "dect2/net/kiwisdr.h"
 #include "dect2/net/openwebrx.h"
+#include "dect2/net/onair_client.h"
 #include <algorithm>
 #include <cstring>
 #include <chrono>
@@ -235,6 +236,22 @@ std::string soapyRemoteFailureHelp(const std::string& args) {
 
 std::string netRadioHostPort(const NetRadio& r) { return hostPort(cleanHost(r.host), netRadioPort(r)); }
 
+// An OnAir server: the engine runs onair_client.h in place of a radio (Engine::start, board "onair-server"); the server's own radio decides
+// the ranges, so they are wide here, and the gain goes over as asked.
+static DeviceInfo onairServerDevice(const std::string& host, int port) {
+    DeviceInfo d;
+    d.kind = DeviceInfo::Native;
+    d.board = "onair-server";
+    d.nativeArgs = hostPort(host, port);
+    d.serial = d.nativeArgs;
+    d.name = "OnAir server " + d.nativeArgs + " (network, no IQ)";
+    d.minRateHz = 1e3; d.maxRateHz = 120e6;
+    d.minFreqHz = 0; d.maxFreqHz = 7.25e9;
+    d.gainMinDb = 0; d.gainMaxDb = 116;
+    d.gainNote = "sent to the server, which applies it to its own radio";
+    return d;
+}
+
 std::string netRadioDeviceName(const NetRadio& r) {
     switch (r.type) {
     case NetRadio::Pluto: return native::plutoDevice(plutoUri(r)).name;
@@ -247,6 +264,7 @@ std::string netRadioDeviceName(const NetRadio& r) {
     case NetRadio::NrspSt: return native::nrspStDevice(cleanHost(r.host), netRadioPort(r)).name;
     case NetRadio::KiwiSdr: return native::kiwiSdrDevice(cleanHost(r.host), netRadioPort(r)).name;
     case NetRadio::OpenWebRx: return native::openWebRxDevice(cleanHost(r.host), netRadioPort(r)).name;
+    case NetRadio::OnAirServer: return onairServerDevice(cleanHost(r.host), netRadioPort(r)).name;
     case NetRadio::IqStream: return native::iqStreamDevice(cleanHost(r.host), netRadioPort(r), false, r.remote).name;
     case NetRadio::IqStreamUdp: return native::iqStreamDevice(cleanHost(r.host), netRadioPort(r), true, r.remote).name;
     case NetRadio::SoapyArgs: return "SoapySDR " + r.remote;
@@ -326,6 +344,12 @@ std::vector<DeviceInfo> netRadioDevices(const std::vector<NetRadio>& v) {
         case NetRadio::SdrppServer: out.push_back(native::sdrppDevice(cleanHost(r.host), netRadioPort(r))); break;
         case NetRadio::NrspSt: out.push_back(native::nrspStDevice(cleanHost(r.host), netRadioPort(r))); break;
         case NetRadio::Tci: out.push_back(native::tciDevice(cleanHost(r.host), netRadioPort(r))); break;
+        case NetRadio::OnAirServer: {
+            const auto d = onairServerDevice(cleanHost(r.host), netRadioPort(r));
+            onairSetToken(d.nativeArgs, r.remote);   // for the engine; not in the device entry
+            out.push_back(d);
+            break;
+        }
         case NetRadio::OpenWebRx: {
             const auto d = native::openWebRxDevice(cleanHost(r.host), netRadioPort(r));
             openWebRxSetPath(d.nativeArgs, r.remote);   // for the source; not in the device entry
@@ -407,6 +431,7 @@ bool probeNetRadio(const NetRadio& r, int timeoutMs, std::string& err) {
     if (r.type == NetRadio::Hpsdr2) return native::hpsdr2Probe(host, netRadioPort(r), timeoutMs, err);   // UDP: a Protocol 2 discovery to it
     if (r.type == NetRadio::KiwiSdr) { kiwiSetPassword(hostPort(host, netRadioPort(r)), r.remote); return native::kiwiProbe(host, netRadioPort(r), timeoutMs, err); }   // upgrade, auth, sample_rate; then the slot is given back
     if (r.type == NetRadio::OpenWebRx) { openWebRxSetPath(hostPort(host, netRadioPort(r)), r.remote); return native::openWebRxProbe(host, netRadioPort(r), timeoutMs, err); }
+    if (r.type == NetRadio::OnAirServer) return onairServerProbe(host, netRadioPort(r), r.remote, timeoutMs, err);   // its status, with the token
     if (r.type == NetRadio::Tci) return native::tciProbe(host, netRadioPort(r), timeoutMs, err);   // WebSocket upgrade, then the server's "ready;"
     if (r.type == NetRadio::NrspSt) return native::nrspStProbe(host, netRadioPort(r), timeoutMs, err);   // WebSocket upgrade, then api_version
     if (r.type == NetRadio::SdrppServer) return native::sdrppProbe(host, netRadioPort(r), timeoutMs, err);   // GET_UI, then its menu

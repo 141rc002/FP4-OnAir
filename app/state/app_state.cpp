@@ -598,7 +598,36 @@ static void zoomIngest(App& a, double now, float dt) {
     a.zd.fitRange(a.wf.autoTrack, a.wf.minDb, a.wf.maxDb, a.wf.autoBelow, a.wf.autoSpan, lo, hi, now);
 }
 
+// An OnAir server as the radio (Engine::remoteActive): the app is the one that decides. Its mode and frequency go over the moment they change,
+// and again when the server's own status differs for a few seconds (a mode change there sets that mode's default frequency; another
+// listener may have tuned it).
+static void remoteSync(App& a) {
+    const std::shared_ptr<OnAirClient> rc = a.engine.remote();
+    static uint64_t epoch = 0;
+    static double sentHz = -1, tF = -10, tM = -10;
+    static int sentStd = -1;
+    static std::string sentSub;
+    if (!rc) return;
+    if (a.engine.startEpoch() != epoch) { epoch = a.engine.startEpoch(); sentHz = -1; sentStd = -1; sentSub.clear(); }   // a new connection
+    const double now = glfwGetTime();
+    const onairc::Status st = rc->status();
+    const int std_ = engineStd(a);
+    const SubMode* sm = curSub(a);
+    const std::string sub = sm ? sm->id : "";
+    if (std_ != sentStd || sub != sentSub || (st.valid && (st.family != std_ || st.sub != sub) && now - tM > 3)) {
+        rc->setMode(std_, sub);
+        sentStd = std_; sentSub = sub; tM = now;
+        sentHz = -1;   // the frequency goes again after the mode
+    }
+    const double want = a.freqMhz * 1e6;
+    if ((std::fabs(want - sentHz) > 0.5 && now - tF > 0.1) || (st.valid && std::fabs(st.freqHz - want) > 1 && now - tF > 3)) {
+        rc->setFrequency(want);
+        sentHz = want; tF = now;
+    }
+}
+
 void ingestSpectrum(App& a) {
+    remoteSync(a);
     syncSpectrumEngine(a);
     ghostTick(a);
     static const bool legacy = getenv("DECT2_SPEC_LEGACY") != nullptr;   // the pre-3.0 pipeline, for CPU comparisons (core spectrum.cpp too)
@@ -833,6 +862,7 @@ void fileStartPrep(App& a) {
 }
 
 double radioCenterMhz(const App& a) {
+    if (a.engine.remoteActive() && a.engine.remoteCentreHz() > 0) return a.engine.remoteCentreHz() / 1e6;   // an OnAir server: its capture
     if (fileVfoActive(a)) return a.engine.fileCentreHz() / 1e6;   // a recording: the axis never moves
     const ModeTuning* mt = a.family >= 6 ? modeTuning(a.family + 2) : nullptr;
     const bool file = !a.devices.empty() && a.devIdx >= 0 && a.devIdx < (int)a.devices.size() &&

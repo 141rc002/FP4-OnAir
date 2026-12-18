@@ -43,6 +43,7 @@
 #include "wide_session.h"
 #include "vfo.h"
 #include "dect2/audio/audioout.h"
+#include "dect2/net/onair_client.h"
 #include "dect2/drm/drm_rx.h"
 #include "dect2/adsb/adsb_rx.h"
 #include "dect2/gnss/gnss_rx.h"
@@ -334,6 +335,11 @@ public:
     bool retuneReset(const TuneSettings& tune);
     uint64_t resetCount() const { return resets_.load(); }
     bool running() const { return running_; }
+    // An OnAir server as the radio (dect2/net/onair_client.h, 5.4): the server runs the receiver; this engine only passes the frequency,
+    // mode, gain and rate on and shows the spectrum and sound it sends back (no IQ, no decoder here). remote(): null when not.
+    bool remoteActive() const { return remoteOn_.load(); }
+    std::shared_ptr<OnAirClient> remote() const { std::lock_guard<std::mutex> lk(remoteMu_); return remoteOn_.load() ? remote_ : nullptr; }
+    double remoteCentreHz() const { return remoteCentreHz_.load(); }   // the server's capture centre, from its newest spectrum
     uint64_t startEpoch() const { return startEpoch_.load(); }   // grows at each successful start (map send: ignore leftover lists)
     bool syntheticSource() const;   // last start was the built-in test signal (never posted to the public map)
     // What the radio's driver said without failing: at the last retune (a frequency outside what the radio covers, ...) or else at the start
@@ -1386,6 +1392,11 @@ private:
     std::unique_ptr<power::ReceivingActivity> nap_;   // held while this engine receives: keeps macOS App Nap off only then (power/power.h)
     std::atomic<bool> running_{false}, stopReq_{false};
     std::atomic<uint64_t> startEpoch_{0};
+    std::shared_ptr<OnAirClient> remote_;   // set and cleared on the control thread (engineControlMutex), read anywhere through remote()
+    mutable std::mutex remoteMu_;
+    std::atomic<bool> remoteOn_{false};
+    std::atomic<double> remoteCentreHz_{0};
+    bool startRemote(const DeviceInfo& dev, const TuneSettings& tune);
     void watchRadio();
     std::atomic<bool> radioLost_{false};
     TuneSettings hwTune(const TuneSettings& t) const;      // radioTune() through the converter (converter.h): what the radio itself is tuned to

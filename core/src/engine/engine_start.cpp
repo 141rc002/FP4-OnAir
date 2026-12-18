@@ -36,10 +36,42 @@
 
 namespace dect2 {
 
+// An OnAir server: the address and the token, a check of both, then the client's threads; the app keeps the server's frequency and mode in
+// step with its own (app_state.cpp remoteSync). The receiver stays the server's: stopping here only disconnects.
+bool Engine::startRemote(const DeviceInfo& dev, const TuneSettings& tune) {
+    std::string host;
+    int port = 0;
+    if (!onairc::splitAddress(dev.nativeArgs, host, port)) {
+        std::lock_guard<std::mutex> lk(noteMu_); startErr_ = "the server's address is not valid";
+        return false;
+    }
+    auto c = std::make_shared<OnAirClient>(host, port, onairToken(dev.nativeArgs));
+    std::string err;
+    if (!c->start(err)) {
+        log("OnAir server " + dev.nativeArgs + ": " + err);
+        DIAG_ERROR(283597, "The OnAir server %s could not be used (%s), so the receiver stays stopped.", dev.nativeArgs.c_str(), err.c_str());
+        std::lock_guard<std::mutex> lk(noteMu_); startErr_ = err;
+        return false;
+    }
+    c->setGain(tune.gainDb);
+    if (tune.rateChosen) c->setSampleRate(tune.sampleRate);
+    c->run(true);
+    { std::lock_guard<std::mutex> lk(remoteMu_); remote_ = std::move(c); }
+    remoteCentreHz_ = 0;
+    rate_ = tune.sampleRate;
+    { std::lock_guard<std::mutex> lk(noteMu_); startErr_.clear(); note_ = "the OnAir server runs the receiver; this computer shows its spectrum and plays its sound"; retuneNote_.clear(); }
+    log("connected to the OnAir server " + dev.nativeArgs);
+    startEpoch_++;
+    remoteOn_ = true;
+    running_ = true;
+    return true;
+}
+
 bool Engine::start(const DeviceInfo& dev, const TuneSettings& tune, const FileOptions& file) {
     std::lock_guard<std::recursive_mutex> ctl(engineControlMutex());
     stop();
     { std::lock_guard<std::mutex> lk(rxMu_); rxTel_ = RxTelemetry(); }   // the last report of the previous mode must not be shown as this mode's (its seq stays below rxPub_)
+    if (dev.kind == DeviceInfo::Native && dev.board == "onair-server") return startRemote(dev, tune);
     cpuAccounts();   // the receiver's CPU accounts (its number may have changed since the last start)
     noTuneOffset_ = dev.tunesAtDial();   // a sound card or a Hamlib rig's audio has no DC spike to tune off: the signal is where the IF centre puts it (0 Hz)
     radioMissing_ = 0; radioMissEvents_ = 0; cpuDropEvents_ = 0; ringDroppedSeen_ = 0; srcLostEvents_ = 0; ringLostSeen_ = 0; lastSrcLostNs_ = 0; cpuCause_ = 0; loopMarks_.clear();

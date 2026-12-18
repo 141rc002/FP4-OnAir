@@ -79,6 +79,11 @@ void Engine::followRetune(const TuneSettings& tune, bool moved) {
 
 bool Engine::retune(const TuneSettings& tune) {
     std::lock_guard<std::recursive_mutex> ctl(engineControlMutex());   // the tuning thread and the UI's start / stop take turns
+    if (remote_) {   // an OnAir server: the gain and a chosen rate go over; the frequency and the mode follow the app (remoteSync)
+        remote_->setGain(tune.gainDb);
+        if (tune.rateChosen) remote_->setSampleRate(tune.sampleRate);
+        return true;
+    }
     if (!src_) { DIAG_DEBUG(913103, "A retune was requested while no radio is open, so it is ignored."); return false; }
     std::string err;
     holdDelivery(300);

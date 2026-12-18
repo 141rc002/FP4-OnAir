@@ -434,6 +434,7 @@ target_sources(dect2core PRIVATE core/src/tv/ttx_font.cpp)   # the teletext dot-
 target_sources(dect2core PRIVATE core/src/files/files_proto_rs.cpp)   # CSV, SigMF, WAV, TLE, SQLite pages, results container (the Rust crate onair_files)
 target_sources(dect2core PRIVATE core/src/engine/incognito.cpp)   # incognito: the throwaway folder
 target_sources(dect2core PRIVATE core/src/net/net_proto_rs.cpp)   # remote API HTTP / WebSocket text, rtl_tcp, SpyServer, SDR++ server and network radio list parsing (the Rust crate onair_net)
+target_sources(dect2core PRIVATE core/src/net/onair_client.cpp)   # OnAir SDR as a client of onair-server: spectrum, audio and control, no IQ (onair_client.h)
 option(DECT2_RUST_VITERBI "Use the Rust NEON Viterbi decoder of onair_fec on aarch64 (about 4% slower than the C++ NEON one, so off by default)" OFF)
 if(DECT2_RUST_VITERBI)
   target_compile_definitions(dect2core PRIVATE ONAIR_RUST_VITERBI)
@@ -3190,6 +3191,9 @@ if(DECT2_BUILD_TESTS)
     target_compile_definitions(test_remote_api PRIVATE DECT2_TLS)
   endif()
   add_test(NAME remote_api COMMAND test_remote_api)
+  add_executable(test_onair_client tests/net/test_onair_client.cpp)   # the desktop as a client of onair-server, against the real API server
+  target_link_libraries(test_onair_client PRIVATE dect2core)
+  add_test(NAME onair_client COMMAND test_onair_client)
   add_executable(test_share_server tests/net/test_share_server.cpp)   # share server: client cap, high descriptors, the LAN token
   target_link_libraries(test_share_server PRIVATE dect2core)
   add_test(NAME share_server COMMAND test_share_server)

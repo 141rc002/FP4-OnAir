@@ -109,7 +109,7 @@ The server looks for accepted plug-ins at start and again every 10 s, so a file 
 * **Control:** any program that speaks the remote-control API (`/api/v1/status`, `/devices`, `/modes`, `/start`, `/stop`, `/mode`, `/frequency`, `/samplerate`, `/gain`, `/ws`; see the README) can drive the server with the token. The server adds `GET /api/v1/x/server`, `POST /api/v1/x/demod` and `POST /api/v1/x/autostart`.
 * **Samples:** start the server with `--share-rtltcp` and add it in OnAir (or SDR++, SDR#) as an rtl_tcp network radio with the **share port (1234 unless `share_port` says otherwise), not 8765** (8765 is the web page and remote control; it answers HTTP, not rtl_tcp, and needs the token; the rtl_tcp share needs no token): you get the samples at the server's own rate as 8-bit IQ, and the desktop app does the decoding. The server then must run in a mode where the radio is open (receiver started).
 
-The desktop app has no "remote server" screen of its own yet.
+* **The desktop app as the screen (5.4):** in OnAir SDR, Radio > Add network radio > **OnAir server (no IQ)**, paste the link the server prints (`http://<address>:8765/?token=<token>`) or type the address and the token, then pick it in the Radio list and press Start. The server keeps the radio and the receiver; the app sends the frequency, mode and gain and shows the server's spectrum and waterfall and plays its sound. No IQ crosses the link: about 0.5 Mbit/s (spectrum 15 times a second, 16 kHz sound), so mobile data is enough. Stop only disconnects; the server goes on. The mode's own tables and screens (service lists, maps, decoded text) are not sent over this link.
 
 ## Many listeners: OnAir Web
 
