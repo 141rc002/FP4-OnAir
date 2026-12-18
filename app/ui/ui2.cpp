@@ -179,8 +179,11 @@ void drawShell2(App& a, ImVec2 disp) {
     ImGui::SetNextWindowSize(ImVec2(disp.x, disp.y - menuH));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     const ImGuiWindowFlags cleared = a.lightUi || a.highContrast ? 0 : ImGuiWindowFlags_NoBackground;   // main.cpp cleared the picture to this colour
-    ImGui::Begin("##root", nullptr, cleared | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoSavedSettings);
+    // the window is the screen: it never scrolls. A few pixels past the status line, or the wheel handed on by a list at its end, moved the whole
+    // interface up and off the screen.
+    ImGui::Begin("##root", nullptr, cleared | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse);
     ImGui::PopStyleVar();
+    if (ImGui::GetScrollY() != 0.f) ImGui::SetScrollY(0.f);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 0));   // the rows touch: their 1 px rules are the gaps
     if (tx) txTopBar(a, disp);   // the transmitter has its own control row (the same frequency digits)
     else if (!ham && !scan) topBar(a, disp);
