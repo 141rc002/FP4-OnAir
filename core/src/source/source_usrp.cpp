@@ -9,6 +9,7 @@
 #include "native_common.h"
 #include "dect2/source/hw_time.h"
 #include <map>
+#include <set>
 
 namespace dect2 {
 namespace native {
@@ -225,12 +226,18 @@ bool usrpAcquire(const std::string& dargs, UhdApi::usrp_t** out) {
     *out = d;
     return true;
 }
+std::set<UhdApi::usrp_t*> gSweepClock;   // handles a stepped sweep raised the master clock of (above what UHD itself picks)
+int usrpUsers(UhdApi::usrp_t* dev) {   // the receivers and transmitters that hold this handle
+    std::lock_guard<std::mutex> lk(gDevMu);
+    for (const auto& d : gDevs) if (d.second.first == dev) return d.second.second;
+    return 0;
+}
 void usrpRelease(UhdApi::usrp_t** dev) {
     if (!*dev) return;
     std::lock_guard<std::mutex> lk(gDevMu);
     for (auto it = gDevs.begin(); it != gDevs.end(); ++it)
         if (it->second.first == *dev) {
-            if (--it->second.second <= 0) { UhdApi::usrp_t* d = *dev; uhd().free_(&d); gDevs.erase(it); }
+            if (--it->second.second <= 0) { UhdApi::usrp_t* d = *dev; gSweepClock.erase(d); uhd().free_(&d); gDevs.erase(it); }
             break;
         }
     *dev = nullptr;
@@ -348,9 +355,16 @@ protected:
             const double want = s.rateChosen && s.sampleRate > 0 ? s.sampleRate : std::max(s.sampleRate > 0 ? s.sampleRate : 10e6, lo);   // (3.4: a chosen rate goes to UHD as it is)
             // #880: a B2xx divides its master clock by the decimation; an odd one (0.96 Msps from 32 MHz = 33) leaves the CIC roll-off in the
             // spectrum and a rate off by 1 %. The clock is set to the rate times a power of two (0.96 Msps: 30.72 MHz, decimation 32), within
-            // the 30.72 MHz both channels of a B210 can share
-            if (const double mcr = contains(args_, "type=b200") && uhd().set_master_clock_rate ? usrpB2xxMasterClock(want) : 0; mcr > 0) {
+            // the 30.72 MHz both channels of a B210 can share. A stepped sweep on a radio nothing else holds goes up to 61.44 MHz (20 Msps: 40 MHz,
+            // 30 Msps: 60 MHz): a far retune recalibrates the AD9361, and at 20 MHz that takes about 190 ms, at 60 MHz 88 ms (B210)
+            const bool sweepClock = s.stepSweep && usrpUsers(dev_) == 1;
+            if (const double mcr = contains(args_, "type=b200") && uhd().set_master_clock_rate ? usrpB2xxMasterClock(want, sweepClock ? 61.44e6 : 30.72e6) : 0; mcr > 0) {
                 if (uhd().set_master_clock_rate(dev_, mcr, 0) != 0) DIAG_DEBUG(503917, "The USRP refused a master clock of %.0f Hz; UHD picks its own.", mcr);
+                else if (sweepClock) { DIAG_DEBUG(731406, "The USRP sweeps with a %.2f MHz master clock, so a far retune recalibrates sooner.", mcr / 1e6); std::lock_guard<std::mutex> lk(gDevMu); gSweepClock.insert(dev_); }
+            } else if (bool raised = false; contains(args_, "type=b200") && uhd().set_master_clock_rate && want <= 61.44e6 + 1) {
+                // a handle a sweep raised the clock of (a transmitter kept it open since): the clock UHD would pick, the rate itself
+                { std::lock_guard<std::mutex> lk(gDevMu); raised = gSweepClock.erase(dev_) > 0; }
+                if (raised && uhd().set_master_clock_rate(dev_, want, 0) != 0) DIAG_DEBUG(286537, "The USRP refused a master clock of %.0f Hz after a sweep; UHD picks its own.", want);
             }
             if (uhd().set_rx_rate(dev_, want, ch) != 0 && (want <= hi || uhd().set_rx_rate(dev_, hi, ch) != 0)) { DIAG_ERROR(858894, "The USRP refused a receive sample rate of %.0f Hz (UHD: %s), so the radio is not started.", (double)want, uhd().text(dev_).c_str()); err = "USRP: the sample rate was refused: " + uhd().text(dev_); return false; }
             double actual = std::min(want, hi);

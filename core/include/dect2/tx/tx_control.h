@@ -121,8 +121,9 @@ TxHwPlan usrpTxPlan(const TxTune& t, double runRateHz, TxHwRange gain);
 double usrpSharedTxRate(double askedHz, double rxRunHz, bool coupledClock);
 // #880: the B2xx master clock for a sample rate: the rate times the largest power of two that stays within 30.72 MHz (what both B210 channels
 // share), so the decimation is even and the halfband filters run (0.96 Msps from 32 MHz was decimation 33: CIC roll-off, 0.9697 Msps).
-// 0 when the rate is above 15.36 MHz (UHD picks the clock).
-double usrpB2xxMasterClock(double rateHz);
+// 0 when the rate is above half the limit (UHD picks the clock). A stepped sweep on a radio no other receiver or transmitter shares
+// raises the limit to the AD9361's 61.44 MHz: a tune 100 MHz or more away recalibrates, and that takes 88 ms at 60 MHz against 190 ms at 20.
+double usrpB2xxMasterClock(double rateHz, double maxClockHz = 30.72e6);
 // SoapySDR (LimeSDR, bladeRF, USRP, XTRX, ... through SoapySDR): the overall gain clamped to its range, then the typed stages clamped to theirs
 TxHwPlan soapyTxPlan(const TxTune& t, double runRateHz, TxHwRange gain, const std::map<std::string, TxHwRange>& stages);
 
