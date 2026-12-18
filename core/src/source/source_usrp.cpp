@@ -389,27 +389,41 @@ protected:
         if (onTxRx_) { rxTxRx(dargsKept_, -1); onTxRx_ = false; }
         usrpRelease(&dev_);
     }
+    void restartStream() {
+        UhdApi::stream_cmd_t cmd{UhdApi::kStartContinuous, 0, true, 0, 0.0};
+        const int r = uhd().rx_streamer_issue_stream_cmd(streamer_, &cmd);
+        restarts_++;
+        DIAG_DEBUG(418273, "The USRP sent nothing after an overflow or for a second, so its stream is started again (UHD: %d, %d times so far).", r, restarts_);
+    }
+    int restarts_ = 0;
     void streamLoop() override {
         size_t maxN = 0;
         uhd().rx_streamer_max_num_samps(streamer_, &maxN);
         const size_t N = std::min<size_t>(maxN > 0 ? maxN : 16384, 65536);
         conv_.resize(N);
         int failures = 0, timeouts = 0;
+        bool overflowed = false;   // the last read reported an overflow
         while (run_) {
             void* bufs[1] = {conv_.data()};
             size_t got = 0;
-            const int e = uhd().rx_streamer_recv(streamer_, bufs, N, &md_, 1.0, false, &got);
+            // after an overflow a shorter wait (longer than an AD9361 calibration, up to 0.19 s): the stream may not come back by itself (below)
+            const int e = uhd().rx_streamer_recv(streamer_, bufs, N, &md_, overflowed ? 0.3 : 1.0, false, &got);
             int code = 0;
             if (e == 0) uhd().rx_metadata_error_code(md_, &code);
             if (e == 0 && (code == UhdApi::kErrNone || code == UhdApi::kRxOverflow) && got > 0) {
                 if (ppsTime_ && std::chrono::steady_clock::now() >= ppsFrom_) publishHardwareTime();
                 written_ += got;
                 push(conv_.data(), got); failures = timeouts = 0;
+                overflowed = false;
             }
             // an overflow means samples were lost, not that the stream ended: continuous streaming goes on (rx_metadata_t::ERROR_CODE_OVERFLOW)
-            else if (e == 0 && code == UhdApi::kRxOverflow) continue;
+            else if (e == 0 && code == UhdApi::kRxOverflow) { overflowed = true; continue; }
+            // UHD starts a continuous stream again after an overflow, but a B210 (UHD 4.0, Windows) stayed silent after every overflow it
+            // was made to have, until the source gave up and opened it again (5 s and a reopen). Silence is answered by starting the
+            // stream again: 0.3 s after an overflow, then on every silent second
+            else if (e == 0 && code == UhdApi::kRxTimeout && run_ && overflowed) { overflowed = false; restartStream(); }
             // nothing for kStallS seconds (a network USRP whose cable was pulled only times out): treated as lost, so that it is opened again
-            else if (e == 0 && code == UhdApi::kRxTimeout) { if (run_ && ++timeouts >= kStallS) { DIAG(997092, "The USRP delivered no samples for %d seconds, so the source stops.", kStallS); fprintf(stderr, "USRP: no samples for %d s, stopping the source\n", kStallS); break; } }
+            else if (e == 0 && code == UhdApi::kRxTimeout) { if (run_) restartStream(); if (run_ && ++timeouts >= kStallS) { DIAG(997092, "The USRP delivered no samples for %d seconds, so the source stops.", kStallS); fprintf(stderr, "USRP: no samples for %d s, stopping the source\n", kStallS); break; } }
             else if (++failures > 20) { DIAG(655775, "The USRP receive stream failed more than 20 times in a row (error %d, code %d), so the source stops.", (int)e, (int)code); fprintf(stderr, "USRP: stream error %d / %d, stopping the source\n", e, code); break; }
         }
     }
