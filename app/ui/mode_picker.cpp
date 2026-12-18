@@ -204,8 +204,10 @@ void modePicker(App& a) {
 
     const ImVec2 disp = io.DisplaySize;
     const float railW = std::floor(188 * gUi);   // the groups, left of the list
-    const bool full = a.touchUi || disp.x < 700 * gUi;
-    const ImVec2 sz = full ? disp : ImVec2(std::floor(std::min(disp.x - 16 * gUi, 920 * gUi)), std::floor(std::min(disp.y - 16 * gUi, 360 * gUi)));
+    const bool phone = a.touchUi || disp.x < 700 * gUi;
+    const bool big = plat::prefs().getI("modePickerStyle", 0) == 1;   // the large window with the mode cards instead of the list under the button
+    const bool full = phone || big;
+    const ImVec2 sz = phone ? disp : big ? ImVec2(std::floor(std::min(disp.x, std::max(disp.x * 0.8f, 640 * gUi))), std::floor(std::min(disp.y, std::max(disp.y * 0.8f, 420 * gUi)))) : ImVec2(std::floor(std::min(disp.x - 16 * gUi, 920 * gUi)), std::floor(std::min(disp.y - 16 * gUi, 360 * gUi)));
     bool openFlag = true;
     if (!full) {   // under the mode button (opened by its key where there is no button: at the top of the window)
         const bool at = ImGui::GetFrameCount() - S.anchorFrame < 100000 && S.anchorFrame >= 0;
@@ -218,7 +220,7 @@ void modePicker(App& a) {
         if (!shown) { S.open = false; return; }
     } else {
     ImGui::SetNextWindowSize(sz, ImGuiCond_Always);
-    ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
+    ImGui::SetNextWindowPos(phone ? ImVec2(0, 0) : ImVec2(std::floor((disp.x - sz.x) * 0.5f), std::floor((disp.y - sz.y) * 0.5f)), ImGuiCond_Always);
     if (!ImGui::BeginPopupModal(title.c_str(), &openFlag, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings)) { S.open = false; return; }
     if (!openFlag) { closeIt(); ImGui::EndPopup(); return; }
     }
@@ -306,6 +308,8 @@ void modePicker(App& a) {
             ImGui::Checkbox(tr("Show hidden"), &S.showHidden);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("List the modes you hid in Modes shown (a search finds them anyway)"));
             if (ImGui::Button(tr("Modes shown..."))) { a.modeVisOpen = true; closeIt(); }
+            if (ImGui::Button(tr("Use the large window"))) plat::prefs().setI("modePickerStyle", 1);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Choose modes in a large window with a card for each mode, as before, instead of this list"));
             ImGui::Separator();
             tagChips(ImGui::GetWindowPos().x + 370 * gUi);
             ImGui::EndPopup();
@@ -334,6 +338,11 @@ void modePicker(App& a) {
     }
     {   // #651: choose the decoder for the signal you are on, without the radio jumping to the mode's usual frequency; #868: nor to another radio
         modeKeepChecks(true);
+    }
+    if (!phone) {   // back to the list under the mode button
+        ImGui::SameLine(0, 12 * gUi);
+        if (ImGui::SmallButton(tr("Use the list"))) plat::prefs().setI("modePickerStyle", 0);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Choose modes in a list under the mode button instead of this window"));
     }
 
     // ---- tabs ----

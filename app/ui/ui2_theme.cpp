@@ -89,6 +89,14 @@ void themeChoice(App& a, bool menu) {
         const bool hit = menu ? ImGui::MenuItem(tr(names[i]), nullptr, cur == i) : ImGui::RadioButton(tr(names[i]), cur == i);
         if (hit && i != cur) { a.lightUi = i == 1; a.highContrast = i == 2; savePrefs(a); }
     }
+    if (a.highContrast) return;
+    ImGui::TextDisabled("%s", tr("Background"));
+    ImGui::SetNextItemWidth(160 * gUi);
+    int t = a.uiBgTone;
+    if (ImGui::SliderInt("##bgtone", &t, uipal::kToneMin, uipal::kToneMax, t == uipal::kGraphite ? tr("Graphite") : t <= 14 ? tr("Near black") : "%d")) a.uiBgTone = t;
+    if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("How light the grey of the windows and panels is. Text stays readable at every setting."));
+    if (a.uiBgTone != uipal::kGraphite) { ImGui::SameLine(); if (ImGui::SmallButton(tr("Graphite"))) { a.uiBgTone = uipal::kGraphite; savePrefs(a); } }
 }
 
 }  // namespace ui2
@@ -140,7 +148,8 @@ static void applyUiThemeBase(App& a) {
     // the window went to a monitor with another display scale: main.cpp has just reset the style at that scale, and the look is applied
     // again with its sizes at the new one
     if (gUi != scale || epoch != gStyleEpoch) { base = ImGui::GetStyle(); basePlot.Scale = gUi; scale = gUi; epoch = gStyleEpoch; key = -1; }
-    const int want = a.highContrast ? 1 : 0;   // High contrast draws over this: leaving it puts the colours back
+    const int want = (a.highContrast ? 1 : 0) + 2 * a.uiBgTone;   // High contrast draws over this: leaving it puts the colours back
+    if (want != key) uipal::setTone(a.uiBgTone);
     if (want == key) return;
     key = want;
     ImGui::GetStyle() = base;

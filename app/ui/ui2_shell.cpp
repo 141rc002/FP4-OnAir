@@ -654,6 +654,10 @@ static void fullMenus(App& a) {
         toolMenu(a, menugroups::Menu::Advanced);
         ImGui::Separator();
         if (ImGui::MenuItem(tr("Browse all modes..."), "M")) modePickerOpen(a);
+        {   // the list under the mode button, or the large window with a card for each mode
+            const bool big = plat::prefs().getI("modePickerStyle", 0) == 1;
+            if (ImGui::MenuItem(tr("Modes in a large window"), nullptr, big)) plat::prefs().setI("modePickerStyle", big ? 0 : 1);
+        }
         if (ImGui::MenuItem(tr("Modes shown..."))) a.modeVisOpen = true;
         ImGui::EndMenu();
     }

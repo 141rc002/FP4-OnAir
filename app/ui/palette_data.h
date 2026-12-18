@@ -29,7 +29,6 @@ struct Palette {
     C plotBg = c8(16, 16, 16);
     C ok = c8(90, 164, 105), warn = c8(217, 164, 65), error = c8(224, 86, 76);   // status only
 };
-inline const Palette& palette() { static const Palette p; return p; }
 
 // WCAG 2.x contrast of two sRGB colours
 inline float lum(const C& c) {
@@ -38,5 +37,28 @@ inline float lum(const C& c) {
 }
 inline float ratio(const C& a, const C& b) { const float x = lum(a), y = lum(b); return (std::max(x, y) + 0.05f) / (std::min(x, y) + 0.05f); }
 constexpr float kTextMinRatio = 4.5f;   // WCAG AA for text, on every surface text is drawn on
+
+// The background brightness (View > Brightness): the window's grey from 8 (near black) to 48; 22 is the original dark, kGraphite the default.
+// Every surface moves with it and takes a slight cool tint above 22; a text colour that would fall under 4.5:1 on the lightest surface it is
+// drawn on is lifted toward white until it passes.
+constexpr int kToneMin = 8, kToneMax = 48, kToneOriginal = 22, kGraphite = 32;
+inline Palette toned(int tone) {
+    Palette p;
+    tone = std::min(kToneMax, std::max(kToneMin, tone));
+    const float d = (tone - kToneOriginal) / 255.f, tint = tone > kToneOriginal ? std::min(1.f, (tone - kToneOriginal) / 10.f) : 0.f;
+    auto sh = [&](C& c) { c.r = std::min(1.f, std::max(0.f, c.r + d)); c.g = std::min(1.f, std::max(0.f, c.g + d + tint / 255.f)); c.b = std::min(1.f, std::max(0.f, c.b + d + 3 * tint / 255.f)); };
+    for (C* c : {&p.bg, &p.rail, &p.head, &p.edge, &p.ctlEdge, &p.frame, &p.button, &p.plotBg}) sh(*c);
+    const C surf[] = {p.bg, p.rail, p.head, p.frame, p.plotBg, p.button, p.select};
+    for (C* t : {&p.text, &p.dim, &p.bright, &p.accent, &p.ok, &p.warn}) {
+        const bool onAll = t == &p.text || t == &p.bright;   // control labels sit on buttons and selected rows too
+        auto worst = [&] { float w = 99; for (size_t i = 0; i < (onAll ? 7u : 5u); i++) w = std::min(w, ratio(*t, surf[i])); return w; };
+        for (int k = 0; k < 40 && worst() < kTextMinRatio + 0.05f; k++) { t->r += (1 - t->r) * 0.06f; t->g += (1 - t->g) * 0.06f; t->b += (1 - t->b) * 0.06f; }
+    }
+    return p;
+}
+// the palette in use: graphite until setTone picks another background
+inline Palette& paletteMut() { static Palette p = toned(kGraphite); return p; }
+inline const Palette& palette() { return paletteMut(); }
+inline void setTone(int tone) { paletteMut() = toned(tone); }
 
 }   // namespace uipal
