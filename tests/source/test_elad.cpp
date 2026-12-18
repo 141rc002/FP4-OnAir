@@ -90,6 +90,23 @@ int main() {
     h.feed(w.data() + 4, 8, out);   // after reset: Q-looking word is now an I, the next is its Q
     CHECK(out.size() == 1);
 
+    // ---- FDM-S2 (gr-elad's S2 path): its id, the direct tune request, the band filter byte and the 16-bit samples of 6144 kHz
+    CHECK(isS2(0x1721, 0x061c) && !isS2(0x1721, 0x061a) && isElad(0x1721, 0x061c) && isElad(0x1721, 0x061a) && !isElad(0x1721, 0x0611));
+    {
+        const S2Tune t = s2TuneRequest(0x12345678u);
+        CHECK(t.value == 0x5678 && t.index == 0x1234 && t.data[0] == 0x34 && t.data[1] == 0);
+    }
+    CHECK(s2FilterByte(7.1e6, false) == 0x03 && s2FilterByte(100e6, false) == 0x02 && s2FilterByte(145e6, false) == 0x04);
+    CHECK(s2FilterByte(7.1e6, true) == 0x0B);
+    CHECK(s2SampleBytes(192000) == 4 && s2SampleBytes(3072000) == 4 && s2SampleBytes(6144000) == 2);
+    {
+        Unpacker u16; u16.setBytes(2);
+        const uint8_t b16[] = {0x00, 0x40, 0x00, 0xC0};   // I +0.5, Q -0.5
+        std::vector<std::complex<float>> o16;
+        u16.feed(b16, 3, o16); u16.feed(b16 + 3, 1, o16);   // split inside a sample
+        CHECK(o16.size() == 1 && std::fabs(o16[0].real() - 0.5f) < 1e-6f && std::fabs(o16[0].imag() + 0.5f) < 1e-6f);
+    }
+
     if (failures) { printf("%d failure(s)\n", failures); return 1; }
     printf("elad: ok\n");
     return 0;

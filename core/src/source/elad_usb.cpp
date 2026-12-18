@@ -38,7 +38,7 @@ libusb_context* acquireContext() {
 
 class EladSource : public IqSource {
 public:
-    explicit EladSource(std::string where) : where_(std::move(where)) {}
+    EladSource(std::string where, bool s2) : where_(std::move(where)), s2_(s2) {}
     ~EladSource() override { stop(); }
 
     bool start(const TuneSettings& s, IqRing& ring, std::string& err) override {
@@ -48,6 +48,8 @@ public:
         if (!open(err)) return false;
         ring_ = &ring;
         readCalibration();
+        if (s2_) return startS2(s, err);
+        unpack_.setBytes(4);
         unpack_.setScale(elad::sampleScale(globalDb_));
         unpack_.reset();
         // the order matters: stop, initialise the FIFO, tune, then start (gr-elad)
@@ -66,7 +68,7 @@ public:
     }
     void stop() override { if (h_ || events_.joinable()) finish(); }
     bool retune(const TuneSettings& s, std::string& err) override { return h_ ? tune(s, err) : false; }
-    double sampleRate() const override { return elad::kRateHz; }
+    double sampleRate() const override { return s2_ ? rate_ : elad::kRateHz; }
     bool realtimeHardware() const override { return true; }
 
 private:
@@ -74,8 +76,35 @@ private:
         uint8_t b[1];
         return libusb_control_transfer(h_, elad::kReqTypeIn, elad::kReqGateway, value, elad::gatewayIndex(sub), b, 1, kCtrlTimeoutMs);
     }
+    // FDM-S2: the rate is the FPGA image's (the user picks the matching one), tune, its band filter and attenuator, then start (gr-elad's S2 path)
+    bool startS2(const TuneSettings& s, std::string& err) {
+        rate_ = elad::kS2Rates[0];
+        for (double r : elad::kS2Rates) if (std::fabs(r - s.sampleRate) < std::fabs(rate_ - s.sampleRate)) rate_ = r;
+        unpack_.setBytes(elad::s2SampleBytes(rate_));
+        unpack_.setScale(std::pow(10.0f, globalDb_ / 20.0f));
+        unpack_.reset();
+        if (!tune(s, err)) { finish(); return false; }
+        uint8_t ack[1] = {0};
+        const int r = libusb_control_transfer(h_, elad::kReqTypeIn, elad::kReqS2Run, 1, 0, ack, 1, kCtrlTimeoutMs);
+        if (r < 1 || ack[0] != elad::kReqS2Run) {
+            err = DIAG_TEXT(251007, "The ELAD FDM-S2 did not start its sample stream (%s). It needs its FPGA image loaded by ELAD's software first; this driver is untested on the radio.", r < 0 ? usbErrorText(r).c_str() : "no answer");
+            finish();
+            return false;
+        }
+        if (!startStream(err)) { finish(); return false; }
+        return true;
+    }
     bool tune(const TuneSettings& s, std::string& err) {
         const double hz = std::max(ppmCorrectedHz(s.centerHz, radioPpm(s)), 0.0);
+        if (s2_) {
+            const elad::S2Tune t = elad::s2TuneRequest(elad::tuningWord(hz, elad::kClockHz + clockCorrectionHz_));
+            uint8_t d[2] = {t.data[0], t.data[1]};
+            const int r = libusb_control_transfer(h_, elad::kReqTypeOut, elad::kReqS2Tune, t.value, t.index, d, 2, kCtrlTimeoutMs);
+            if (r < 0) { err = DIAG_TEXT(251008, "The ELAD FDM-S2 refused the tuning word (%s).", usbErrorText(r).c_str()); return false; }
+            uint8_t b[1];
+            libusb_control_transfer(h_, elad::kReqTypeIn, elad::kReqS2Filter, elad::s2FilterByte(hz, radioFlag(s, "att")), elad::kS2FilterIndex, b, 1, kCtrlTimeoutMs);   // best effort
+            return true;
+        }
         const elad::TuneRequest t = elad::tuneRequest(elad::tuningWord(hz, elad::kClockHz + clockCorrectionHz_));
         uint8_t d[2] = {t.data[0], t.data[1]};
         const int r = libusb_control_transfer(h_, elad::kReqTypeOut, elad::kReqGateway, t.value, t.index, d, 2, kCtrlTimeoutMs);
@@ -95,17 +124,17 @@ private:
         libusb_device* pick = nullptr;
         for (ssize_t i = 0; i < n && !pick; i++) {
             libusb_device_descriptor d{};
-            if (libusb_get_device_descriptor(list[i], &d) != 0 || !elad::isDuo(d.idVendor, d.idProduct)) continue;
+            if (libusb_get_device_descriptor(list[i], &d) != 0 || !(s2_ ? elad::isS2(d.idVendor, d.idProduct) : elad::isDuo(d.idVendor, d.idProduct))) continue;
             char key[32];
             std::snprintf(key, sizeof key, "usb:%u-%u", (unsigned)libusb_get_bus_number(list[i]), (unsigned)libusb_get_device_address(list[i]));
             if (where_ == key) pick = list[i];
         }
-        for (ssize_t i = 0; i < n && !pick; i++) {   // replugged: the first FDM-DUO
+        for (ssize_t i = 0; i < n && !pick; i++) {   // replugged: the first of the same model
             libusb_device_descriptor d{};
-            if (libusb_get_device_descriptor(list[i], &d) == 0 && elad::isDuo(d.idVendor, d.idProduct)) pick = list[i];
+            if (libusb_get_device_descriptor(list[i], &d) == 0 && (s2_ ? elad::isS2(d.idVendor, d.idProduct) : elad::isDuo(d.idVendor, d.idProduct))) pick = list[i];
         }
         bool ok = false;
-        if (!pick) err = DIAG_TEXT(251004, "No ELAD FDM-DUO was found on USB, so nothing was opened.");
+        if (!pick) err = DIAG_TEXT(251004, "No ELAD %s was found on USB, so nothing was opened.", s2_ ? "FDM-S2" : "FDM-DUO");
         else {
             const int r = libusb_open(pick, &h_);
             if (r != 0) {
@@ -179,7 +208,8 @@ private:
     void finish() {
         stopStream();
         if (h_) {
-            gateway(elad::kSubFifoRun, 0);   // do not leave the radio pushing samples at nobody
+            if (s2_) { uint8_t b[1]; libusb_control_transfer(h_, elad::kReqTypeIn, elad::kReqS2Run, 0, 0, b, 1, kCtrlTimeoutMs); }
+            else gateway(elad::kSubFifoRun, 0);   // do not leave the radio pushing samples at nobody
             libusb_release_interface(h_, 0);
             libusb_close(h_);
             h_ = nullptr;
@@ -188,6 +218,8 @@ private:
     }
 
     std::string where_;
+    bool s2_ = false;
+    double rate_ = 192000;
     libusb_context* ctx_ = nullptr;
     libusb_device_handle* h_ = nullptr;
     IqRing* ring_ = nullptr;
@@ -212,7 +244,8 @@ void listElad(std::vector<DeviceInfo>& out) {
     const ssize_t n = libusb_get_device_list(ctx, &list);
     for (ssize_t i = 0; i < n; i++) {
         libusb_device_descriptor d{};
-        if (libusb_get_device_descriptor(list[i], &d) != 0 || !elad::isDuo(d.idVendor, d.idProduct)) continue;
+        if (libusb_get_device_descriptor(list[i], &d) != 0 || !elad::isElad(d.idVendor, d.idProduct)) continue;
+        const bool s2 = elad::isS2(d.idVendor, d.idProduct);
         char key[32];
         std::snprintf(key, sizeof key, "usb:%u-%u", (unsigned)libusb_get_bus_number(list[i]), (unsigned)libusb_get_device_address(list[i]));
         DeviceInfo di;
@@ -226,12 +259,22 @@ void listElad(std::vector<DeviceInfo>& out) {
         di.gainNote = "no gain control: the radio's receiver has a fixed gain (use its own attenuator and filters)";
         di.minFreqHz = elad::kMinFreqHz; di.maxFreqHz = elad::kMaxFreqHz;
         di.settings = {ppmSetting(0.1)};
+        if (s2) {
+            di.board = "elad-s2";
+            di.name = "ELAD FDM-S2 (untested on hardware)";
+            di.rateRanges.clear();
+            for (double r : elad::kS2Rates) di.rateRanges.push_back({r, r});
+            di.minRateHz = elad::kS2Rates[0]; di.maxRateHz = elad::kS2Rates[5];
+            di.maxFreqHz = elad::kS2MaxFreqHz;
+            di.gainNote = "no gain control; pick the rate ELAD's software set for the radio (it has no rate command)";
+            di.settings.push_back(boolSetting("att", "Attenuator", "The radio's input attenuator"));
+        }
         out.push_back(di);
     }
     if (n >= 0) libusb_free_device_list(list, 1);
 }
 
-std::unique_ptr<IqSource> makeElad(const DeviceInfo& d) { return std::make_unique<EladSource>(d.nativeArgs); }
+std::unique_ptr<IqSource> makeElad(const DeviceInfo& d) { return std::make_unique<EladSource>(d.nativeArgs, d.board == "elad-s2"); }
 
 } // namespace native
 } // namespace dect2

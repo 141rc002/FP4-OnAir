@@ -157,7 +157,7 @@ std::unique_ptr<IqSource> makeNativeSource(const DeviceInfo& d) {
     if (d.board == "rsa") return native::makeRsa(d);             // ---- rsa
     if (d.board == "signalhound") return native::makeSignalHound(d);   // ---- signalhound
     if (d.board == "mirics") return native::makeMirics(d);       // ---- mirics
-    if (d.board == "elad") return native::makeElad(d);           // ---- elad
+    if (d.board == "elad" || d.board == "elad-s2") return native::makeElad(d);           // ---- elad
 #ifdef DECT2_HAVE_RFNM
     if (d.board == "rfnm") return native::makeRfnm(d);           // ---- rfnm
 #endif
