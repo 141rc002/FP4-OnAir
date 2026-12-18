@@ -580,6 +580,11 @@ void Engine::configureDecoderReceivers(const DeviceInfo& dev, const TuneSettings
             return ok;
         });
     else if (wants(rxSpecan_)) rxSpecan_.setRetuneCallback(nullptr);
+    // the steps stay where the radio tunes (behind a converter the radio's range is not the antenna's: not known)
+    if (wants(rxSpecan_)) {
+        const bool conv = converterFromRadio(tune.radio).active;
+        rxSpecan_.setTuneRange(conv ? 0 : dev.minFreqHz, conv ? 0 : dev.maxFreqHz);
+    }
     if (wants(rxAstro_)) rxAstro_.configure(rate_);
     if (wants(rxAstro_)) rxAstro_.setLogCallback([this](const std::string& s) { rxLog(s); });
     // frequency switching retunes the radio straight from the receiver (it skips the settling samples itself); a file or the test signal cannot

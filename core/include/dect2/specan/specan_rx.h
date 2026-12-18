@@ -35,6 +35,8 @@ public:
     void setSilent(bool) {}
 
     void setRange(double loHz, double hiHz);
+    // What the radio tunes to (0 = not known): the stepped sweep keeps its steps inside it and leaves the bins beyond empty (saStepPlan)
+    void setTuneRange(double loHz, double hiHz);
     void range(double& loHz, double& hiHz) const;
     void setBinHz(double hz);                // resolution: the FFT bin width (the grid follows)
     void setAveraging(int n);                // sweeps in the averaged trace

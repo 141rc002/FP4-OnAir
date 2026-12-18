@@ -700,7 +700,8 @@ EXPORT int uhd_usrp_get_mboard_sensor(void*, const char* name, size_t, uhd_senso
 EXPORT int uhd_sensor_value_to_bool(uhd_sensor* h, bool* out) { *out = h->v; return 0; }
 EXPORT int uhd_get_last_error(char* out, size_t len) { snprintf(out, len, "%s", "fake UHD error"); return 0; }
 EXPORT int uhd_usrp_last_error(void*, char* out, size_t len) { snprintf(out, len, "%s", "fake USRP error"); return 0; }
-EXPORT int uhd_usrp_get_rx_freq_range(void*, size_t, uhd_range* r) { r->lo = 70e6; r->hi = 6e9; return 0; }
+EXPORT int uhd_usrp_get_rx_freq_range(void*, size_t, uhd_range* r) { r->lo = 42e6; r->hi = 6008e6; return 0; }      // a B210: the LO's range widened by the DSP shift
+EXPORT int uhd_usrp_get_fe_rx_freq_range(void*, size_t, uhd_range* r) { r->lo = 50e6; r->hi = 6e9; return 0; }      // ... and the LO's own
 // the inputs of a B200 / B210 as UHD lists them (b200_impl: TX/RX, RX2 on each channel); usrp.antenna: 1 = RX2, 2 = TX/RX
 EXPORT int uhd_usrp_get_rx_num_channels(void*, size_t* n) { *n = fake_state("usrp.b210") == 1 ? 2 : 1; return 0; }
 EXPORT int uhd_usrp_get_rx_antennas(void*, size_t, strvec** h) { (*h)->v = {"TX/RX", "RX2"}; return 0; }
