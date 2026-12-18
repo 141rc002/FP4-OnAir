@@ -636,7 +636,7 @@ float fit(float want) { return std::max(40.f * gUi, std::min(want * gUi, ImGui::
 void rasterWindow(App& a) {
     if (!S.rasterPopup) return;
     ImGui::SetNextWindowSize(ImVec2(380 * gUi, 0), ImGuiCond_Appearing);
-    if (!ImGui::Begin(tr("Raster and sync"), &S.rasterPopup, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) { ImGui::End(); return; }
+    if (!ImGui::Begin(trw("Raster and sync"), &S.rasterPopup, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) { ImGui::End(); return; }
     bool ch = false;
     auto label = [](const char* t, const char* tip) { ImGui::TextUnformatted(t); if (tip && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip); ImGui::SameLine(150 * gUi); ImGui::SetNextItemWidth(200 * gUi); };
     const bool fm = a.atvNbtv == 2, side = a.atvNbtv == 1 && a.atvRasterMod >= 2;
