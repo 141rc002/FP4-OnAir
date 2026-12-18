@@ -823,7 +823,7 @@ std::vector<unsigned char> hpsdr2DiscoveryPacket();
 bool hpsdr2ParseDiscovery(const unsigned char* b, size_t n, Hpsdr2Info& out);
 const char* hpsdr2BoardName(int board);
 std::string hpsdr2Detail(const Hpsdr2Info& i);
-std::vector<unsigned char> hpsdr2GeneralPacket(uint32_t seq, int basePort, int statusPort, int ddcPort);
+std::vector<unsigned char> hpsdr2GeneralPacket(uint32_t seq);   // the port fields left at the radio's defaults
 std::vector<unsigned char> hpsdr2DdcSpecificPacket(uint32_t seq, int adcs, unsigned ddcMask, int rateKhz);
 std::vector<unsigned char> hpsdr2HighPriorityPacket(uint32_t seq, bool run, double ddc0Hz, int attenuationDb);
 uint32_t hpsdr2PhaseWord(double hz);
