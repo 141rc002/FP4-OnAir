@@ -173,6 +173,7 @@ int main() {
         CHECK(saStepOrder({}).empty() && saStepOrder({5e6}) == std::vector<double>{5e6}, "no step / one step");
         CHECK(saStepOrder({100e6, 300e6}) == (std::vector<double>{100e6, 300e6}), "steps far apart keep their order");
         CHECK(saStepOrder({100e6, 150e6, 190e6, 250e6}) == (std::vector<double>{190e6, 100e6, 150e6, 250e6}), "a window starts at its highest step within reach");
+    }
     {   // the step plan inside what the radio tunes to (a B210's LO: 50-6000 MHz); 20 Msps steps of 15 MHz over 1-6000 MHz
         double a = 0, b = 0;
         std::vector<double> p = saStepPlan(1e6, 6000e6, 15e6, 0, 0, &a, &b);
@@ -222,6 +223,7 @@ int main() {
             CHECK(std::fabs(at(104.2e6) + 20) < 3, "tone %.1f", at(104.2e6));
             CHECK(t.blocksBad == 0, "the unreachable bins are not counted as gaps");
         }
+    }
     {   // the settling after a retune: 4 ms and 32768 samples unless the radio says how long it is (IqSource::retuneSettleSeconds)
         auto samplesPerSweep = [](double settleSec) {
             SpecanReceiver rx;
