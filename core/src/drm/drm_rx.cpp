@@ -56,6 +56,8 @@ int ceilDiv(int a, int b) { return -floorDiv(-a, b); }
 double besselI0(double x) { return dect2::window::besselI0(x, 50, 0.0); }
 }
 
+double drmChannelMhz(double freqMhz) { return freqMhz >= 30.0 ? 0.1 : 0.02; }
+
 ModeTuning drmTuning() {
     ModeTuning t;
     t.stdMode = 12; t.id = "drm"; t.name = "DRM";

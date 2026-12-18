@@ -57,5 +57,9 @@ private:
 };
 
 ModeTuning drmTuning();
+// The channel width DRM is given at a frequency: DRM+ (mode E, 100 kHz) above 30 MHz, DRM30 (up to 20 kHz) below. The engine places the
+// offset tuning by this width, so a 20 kHz width at VHF put the radio's DC spike inside the DRM+ channel ("only 10 and 20 kHz", 5.4).
+double drmChannelMhz(double freqMhz);
+constexpr double kDrmPlusMinRateHz = 192000;   // the least radio rate DRM+ is asked for on a radio with a fixed set of rates
 
 } // namespace dect2
