@@ -1,0 +1,45 @@
+# OnAir SDR 5.4
+
+5.4 brings much more control to analog TV, a number of requested features, and fixes.
+
+## Analog TV
+
+- Any raster: set the lines, the frame rate and the aspect yourself, or pick a preset.
+- Manual sync: set the line and frame sync by hand when the automatic lock cannot find it, and set the picture polarity yourself. A polarity set by hand now stays as you set it.
+- USB, LSB and VSB reception, each with a BFO and its own filters.
+- Analog TV transmit, including narrow band TV on USB, LSB and VSB.
+
+## New
+
+- Background brightness: choose how light or dark the background is. Graphite is the new default.
+- The large "Choose a mode" window is back as an option, next to the compact mode picker.
+- The show-spectrum button sits in the title bar of the mode window.
+- Memories:
+  - A "Save changes" button puts the current settings into the selected memory and keeps its name, group and notes.
+  - A memory also keeps the spectrum and waterfall view: the frequency span and both dB ranges.
+  - Shift+click on a group, or its right-click menu, folds or opens every group.
+  - Memory names are shown next to calls in the DMR, TETRA and wide tables.
+- Mouse wheel over the spectrum zooms the frequency only. Ctrl zooms both, Alt zooms the level.
+- DMR: IDs and talkgroups can be shown as Tier III fleet numbers (328-20-223).
+- DVB-T and DVB-T2: channel widths down to 125 kHz (1 MHz, 500, 333, 250 and 125 kHz).
+- Airband: an Airport column, and channel lists you can save, load and bring back.
+- Channelised voice: right-click a channel to ignore it.
+- ADS-B map: a helicopter icon.
+- Map: the info box of a station has a Track choice: normal, highlighted with each report and its length, or hidden.
+- FM: listening to the SCA audio subcarriers (67 and 92 kHz) is offered on every station, each marked when it is heard.
+- Quansheng UV-K1 / UV-K5 V3 with the KScope app on the F4HWN firmware: Advanced > Quansheng scope shows the levels the radio sweeps over its USB cable, and a click makes the radio listen there (Mac and Linux).
+- USRP: a field for UHD device arguments, and `--args` on the command line.
+- Airspy: 12-bit sample packing can be switched on.
+- Sample rates of 12, 13, 14 and 15 Msps.
+- Keys for volume, the listening filter and transmit.
+- Android: the HackRF RF amplifier, LNA and VGA can each be set in the radio settings, and the gain slider covers the full range again.
+
+## Fixed
+
+- DRM+: in the VHF bands DRM now gets its 100 kHz width, so the radio's DC spike no longer lands inside the DRM+ channel.
+- Building from source on older Linux systems (glibc before 2.25) failed on a missing header.
+- The analog TV raster window kept its place in every language.
+
+## Thanks
+
+venglin for the spectrum analyser and USRP fixes, and everyone who reported bugs and asked for features on GitHub and Discord.
