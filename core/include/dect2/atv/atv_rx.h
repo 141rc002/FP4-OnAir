@@ -69,9 +69,14 @@ public:
     void setFmEmphasis(int mode);
     // FM video: the sound subcarrier in kHz (5500, 6000, 6500 ...), -1 found by itself, 0 no sound (default)
     void setFmSound(int khz);
-    // NBTV and mechanical television: lines (24 .. 240; 32 at 12.5 pictures a second is the NBTVA standard), pictures a second, the FM
+    // NBTV and mechanical television: lines (24 .. 1000; 32 at 12.5 pictures a second is the NBTVA standard), pictures a second, the FM
     // deviation (kHz) and the scan direction (vertical: lines run top to bottom)
     void setNbtv(int lines, double frameHz, double devKhz = 5, bool vertical = true);
+    // Any raster (modulation 2 and 3): the shape of the lines and the black level (setNbtv sets the line count and rate; these the rest),
+    // the radio's modulation and filters (modulation 3 is always FM; 2 takes AM, USB, LSB or VSB from here), and the decoder's manual settings.
+    void setRaster(double syncPct, double blackPct, double aspect);   // the sync pulse as a share of the line (%), black (% of sync to white), width / height
+    void setNbtvRadio(const NbtvRadioOpts& o);
+    void setNbtvManual(const NbtvManual& m);
 
 private:
     struct Impl;

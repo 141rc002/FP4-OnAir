@@ -63,6 +63,10 @@ struct AtvReceiver::Impl {
     std::mutex nbtvMu;
     NbtvFormat nbtvAsk;                 // what setNbtv asked for (under nbtvMu)
     double nbtvDevAsk = 5000;
+    NbtvRadioOpts nbtvOptsAsk;          // setNbtvRadio (under nbtvMu)
+    NbtvManual nbtvManAsk;              // setNbtvManual (under nbtvMu)
+    double rasterSync = -1, rasterBlack = -1, rasterAspect = -1;   // setRaster (under nbtvMu): < 0 the format's own
+    NbtvRadioOpts nbtvOpts;
     std::atomic<bool> nbtvDirty{false};
     NbtvFormat nbtvFmt;
     double nbtvDev = 5000;
@@ -227,12 +231,16 @@ struct AtvReceiver::Impl {
         {
             std::lock_guard<std::mutex> lk(nbtvMu);
             nbtvFmt = nbtvAsk; nbtvDev = nbtvDevAsk;
+            nbtvOpts = nbtvOptsAsk;
+            nbtvOpts.mod = active == 3 ? kNbtvFm : nbtvOpts.mod == kNbtvFm ? kNbtvAm : nbtvOpts.mod;
+            nbtvOpts.devHz = nbtvDev;
+            nbtv.decoder().setManual(nbtvManAsk);
         }
-        nbtv.configure(fs, nbtvFmt, active == 3, nbtvDev);
+        nbtv.configure(fs, nbtvFmt, nbtvOpts);
         nbtv.decoder().frameReady = [this](std::shared_ptr<const AtvFrame> f) { publishFrame(std::move(f)); };
         nbtv.decoder().log = [this](const std::string& s) { log(s); };
         char b[160];
-        snprintf(b, sizeof b, "analog TV: %s from %s, audio at %.1f kHz", nbtvFmt.name().c_str(), active == 3 ? "narrow FM" : "AM", nbtv.audioRate() / 1e3);
+        snprintf(b, sizeof b, "analog TV: %s from %s, video at %.1f kHz", nbtvFmt.name().c_str(), nbtvModName(nbtvOpts.mod), nbtv.audioRate() / 1e3);
         log(b);
     }
 
@@ -738,6 +746,7 @@ struct AtvReceiver::Impl {
         t.syncQuality = s.syncQuality; t.lineCount = s.lines; t.frameCount = s.frames; t.fieldCount = s.frames;
         t.snrDb = s.snrDb; t.lineWave = s.lineWave;
         t.carrierDbfs = nbtv.carrierDbfs();
+        if (nbtvOpts.mod >= kNbtvUsb) t.bfoLock = nbtv.bfoLock();
         t.state = s.frameLocked ? 2 : s.lineLocked ? 1 : 0;
         t.dataValid = t.state == 2;
         t.blocksOk = s.frames;
@@ -820,7 +829,9 @@ bool AtvReceiver::ready() const {
     const int m = p_->modulation.load();
     if (m < 2) return p_->fs >= atvTuning().minSampleRate - 1;
     std::lock_guard<std::mutex> lk(p_->nbtvMu);
-    return p_->fs >= nbtvWidthHz(p_->nbtvAsk, m == 3, p_->nbtvDevAsk);
+    NbtvRadioOpts o = p_->nbtvOptsAsk;
+    o.mod = m == 3 ? kNbtvFm : o.mod == kNbtvFm ? kNbtvAm : o.mod; o.devHz = p_->nbtvDevAsk;
+    return p_->fs >= nbtvWidthHz(p_->nbtvAsk, o);
 }
 void AtvReceiver::reset() { p_->resetAll(); }
 void AtvReceiver::feed(const cf32* x, size_t n) { p_->feed(x, n); }
@@ -865,11 +876,27 @@ void AtvReceiver::setNbtv(int lines, double frameHz, double devKhz, bool vertica
     f.vertical = vertical;
     {
         std::lock_guard<std::mutex> lk(p_->nbtvMu);
+        if (p_->rasterSync > 0) f.syncFrac = p_->rasterSync / 100;
+        if (p_->rasterBlack > 0) f.blackLevel = p_->rasterBlack / 100;
+        if (p_->rasterAspect > 0) f.aspect = p_->rasterAspect;
         p_->nbtvAsk = f; p_->nbtvDevAsk = devKhz > 0 ? devKhz * 1e3 : 5000;
     }
     p_->nbtvDirty = true;
 }
 void AtvReceiver::setChannelWidth(int mhz) { p_->chanWidthMhz = mhz; }
+void AtvReceiver::setRaster(double syncPct, double blackPct, double aspect) {
+    NbtvFormat f;
+    {
+        std::lock_guard<std::mutex> lk(p_->nbtvMu);
+        p_->rasterSync = syncPct > 0 ? std::min(30.0, std::max(1.0, syncPct)) : -1;
+        p_->rasterBlack = blackPct > 0 ? std::min(60.0, std::max(5.0, blackPct)) : -1;
+        p_->rasterAspect = aspect > 0 ? std::min(4.0, std::max(0.25, aspect)) : -1;
+        f = p_->nbtvAsk;
+    }
+    setNbtv(f.lines, f.frameHz, p_->nbtvDevAsk / 1e3, f.vertical);   // the format again, with these
+}
+void AtvReceiver::setNbtvRadio(const NbtvRadioOpts& o) { { std::lock_guard<std::mutex> lk(p_->nbtvMu); p_->nbtvOptsAsk = o; } p_->nbtvDirty = true; }
+void AtvReceiver::setNbtvManual(const NbtvManual& m) { { std::lock_guard<std::mutex> lk(p_->nbtvMu); p_->nbtvManAsk = m; } p_->nbtvDirty = true; }
 
 ModeTuning atvTuning() {
     ModeTuning t;
