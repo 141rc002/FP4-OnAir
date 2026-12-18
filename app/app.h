@@ -1404,6 +1404,7 @@ void plotInfoLine(App& a, float foldW);   // the line over the spectrum: span, R
 void spectrumWaterfall(App& a, float& frac, bool drag);   // the spectrum on top of the waterfall, one panel
 void specFreqViewUpdate(const App& a);                                     // plots.cpp: keep linked frequency pan/zoom in sync with the radio
 void specFreqViewGet(double& loMhz, double& hiMhz);
+void specFreqViewRequestSpan(double spanMhz);   // plots.cpp: a recalled memory's frequency span, put back around the tuned frequency
 void specFreqViewShift(double deltaMHz);
 void specFreqViewWheel(App& a, float mouseNorm, float wheel, double& loMhz, double& hiMhz);
 bool specDbRangeKeys(App& a);                                              // Ctrl+arrows dB range (3D view has no spectrum plot hover)

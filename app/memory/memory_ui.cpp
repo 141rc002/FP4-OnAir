@@ -67,6 +67,19 @@ void storeCurrent(App& a) {
     memui::openEdit(m, true);
 }
 
+// "Save changes" (dl9ndw): the receiver as it is now into a memory that exists, so one memory follows the settings instead of a new one per
+// change. The name, group, tags, notes, colour, star, scan and dwell stay as the user set them.
+void saveCurrentInto(App& a, uint64_t id) {
+    MemoryBank& b = memoryBank();
+    const Memory* old = b.find(id);
+    if (!old) return;
+    Memory m = memoryCapture(*targetApp(a));
+    m.name = old->name; m.group = old->group; m.tags = old->tags; m.notes = old->notes; m.colour = old->colour;
+    m.favourite = old->favourite; m.scan = old->scan; m.dwellSec = old->dwellSec; m.lastUsed = old->lastUsed;
+    const std::string title = memui::memoryTitle(*old);
+    if (b.update(id, m)) { memoryChanged(); say(std::string(tr("Saved the current settings into ")) + title + "."); }
+}
+
 }  // namespace
 
 // The star at the top bar: one press stores, the next removes; the name is the station's or the band's, no dialog.
@@ -176,6 +189,7 @@ void row(App& a, MemoryBank& b, size_t idx, bool allowDrag, int& dragFrom, int& 
         if (ImGui::MenuItem(tr("Recall frequency only"))) recall(a, m.id, false);
         if (ImGui::MenuItem(tr("Listen to this too"))) vfoAddAt(a, m.freqHz / 1e6);
         if (ImGui::MenuItem(tr("Edit..."))) memui::openEdit(m, false);
+        if (ImGui::MenuItem(tr("Save current settings here"))) saveCurrentInto(a, m.id);
         if (ImGui::MenuItem(tr("Include in the memory scan"), nullptr, m.scan)) { Memory c = m; c.scan = !m.scan; b.update(m.id, c); memoryChanged(); }
         if (ImGui::MenuItem(tr("Delete"))) u.pendingDel = m.id;
         ImGui::EndPopup();
@@ -303,6 +317,9 @@ void panelBody(App& a, bool inWindow) {
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("Tunes to the frequency and keeps the mode as it is"));
     ImGui::SameLine();
     if (ImGui::Button(tr("Edit..."))) memui::openEdit(*sel, false);
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Save changes"))) saveCurrentInto(a, u.sel);
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) wrapTooltip(380 * gUi, tr("Puts this receiver's frequency, mode, gains, options and view (span and dB ranges) into the selected memory. Its name, group, notes and tags stay."));
     ImGui::SameLine();
     if (ImGui::Button(tr("Delete"))) { u.undo = *sel; u.haveUndo = b.remove(u.sel, &u.undo, &u.undoPos); u.undoT = ImGui::GetTime(); memoryChanged(); }
     ImGui::EndDisabled();

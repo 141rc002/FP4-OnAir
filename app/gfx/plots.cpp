@@ -169,6 +169,7 @@ double clickTuneMhz(const App& a, double mhz, bool snap) {
 
 bool hfdigKbdSpectrumClick(App& a, double& absMhz);   // hfdig_kbd_ui.cpp
 static double gXLo = 0, gXHi = 0;   // the frequency view the spectrum and the waterfall share
+static double gPendSpanMhz = 0, gPendUntil = 0;   // a span a recalled memory asked for, put back around the tuned frequency once the radio has settled
 
 // ---- drag to tune (drag_tune.h): a left press tunes there and the held drag keeps tuning, snapped; Shift or Ctrl: fine steps
 static struct { int plot = -1; bool moved = false, centreDefer = false, touch = false; double lastMhz = NAN, pressMhz = NAN; ImVec2 p0; } gDT;
@@ -810,6 +811,14 @@ static void setupFreqAxis(const App& a) {
         lo = std::max(bLo, std::min(lo, bHi - span));
         gXLo = lo; gXHi = lo + span;
     }
+    if (gPendSpanMhz > 0) {   // a memory's span: put back while the recall retunes and restarts the radio, then left to the user
+        static double appliedC = 0, appliedFs = 0;
+        if (ImGui::GetTime() > gPendUntil) { gPendSpanMhz = 0; appliedC = appliedFs = 0; }
+        else if (appliedC != rc || appliedFs != fs) {
+            const viewspan::View v = viewspan::zoomAround(listenMhz(a), std::min(fs, gPendSpanMhz), bLo, bHi);
+            gXLo = v.lo; gXHi = v.hi; appliedC = rc; appliedFs = fs;
+        }
+    }
     lastC = rc; lastFs = fs;
     plt::SetupAxisLimits(plt::X1, rc - fs / 2, rc + fs / 2, plt::Cond_Once);
     plt::SetupAxisLinks(plt::X1, &gXLo, &gXHi);
@@ -1004,6 +1013,12 @@ void specFreqViewShift(double deltaMHz) {
     if (!std::isfinite(deltaMHz) || !(gXHi > gXLo)) return;
     gXLo += deltaMHz;
     gXHi += deltaMHz;
+}
+
+void specFreqViewRequestSpan(double spanMhz) {
+    if (!(spanMhz > 0) || !std::isfinite(spanMhz)) return;
+    gPendSpanMhz = spanMhz;
+    gPendUntil = ImGui::GetTime() + 3.0;
 }
 
 void specFreqViewGet(double& loMhz, double& hiMhz) {
