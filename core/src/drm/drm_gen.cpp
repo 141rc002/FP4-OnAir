@@ -8,6 +8,7 @@
 #include "dect2/drm/drm_fec.h"
 #include "dect2/drm/drm_fft.h"
 #include "dect2/dsp/exact_resampler.h"
+#include "dect2/tx/tx_station.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -127,6 +128,19 @@ struct DrmTransmitter::Impl {
     std::vector<std::vector<cf32>> hist;      // previous multiplex frames z (before the cell interleaver), most recent first
     int depth = 1;
     TextEncoder text;
+    uint64_t stVer = ~0ull;                   // the station snapshot the text message was made from
+    std::string stLine;
+    // The station's text line, once per super frame: a changed line is the new text message (its toggle flips); the transmitter's own text when it is empty
+    void checkStation() {
+        if (!cfg.station || !cfg.textMessage) return;
+        const std::shared_ptr<const TxLive> st = cfg.station();
+        if (!st || st->version == stVer) return;
+        stVer = st->version;
+        const std::string line = st->line().empty() ? cfg.text : st->line();
+        if (line == stLine) return;
+        stLine = line;
+        text.set(line);
+    }
     uint64_t sf = 0;                          // super frames generated
     int nMuxFrames = 0;
     int entityRotation = 0;
@@ -225,6 +239,7 @@ struct DrmTransmitter::Impl {
         pw /= nsym;
         scale = 1.0 / std::sqrt(pw);
         valid = true;
+        checkStation();
         // pre-roll: the cell interleaver needs the previous multiplex frames
         hist.clear();
         for (int j = 0; j < depth - 1; j++) {
@@ -411,6 +426,7 @@ struct DrmTransmitter::Impl {
     }
 
     void superFrame(std::vector<cf32>& out) {
+        checkStation();
         const ModeParams& mp = modeParams(cfg.mode);
         const int W = L->width(), nsym = L->symbols();
         grid.assign((size_t)nsym * (size_t)W, cf32(0, 0));

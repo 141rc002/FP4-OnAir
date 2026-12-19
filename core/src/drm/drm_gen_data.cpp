@@ -5,6 +5,7 @@
 // Written from the standards, not from the receiver's MotDecoder.
 #include "dect2/drm/drm_gen.h"
 #include "dect2/dab/dab.h"
+#include "dect2/tx/tx_station.h"
 #include <algorithm>
 #include <cstring>
 #include "dect2/common/crc.h"
@@ -45,6 +46,7 @@ std::vector<uint8_t> withCharset(const std::string& s) {   // character set 15 (
 class MotSource : public DrmDataSource {
 public:
     MotSource(const std::vector<DrmMotObject>& objs, int segSize, bool dir, uint16_t firstTid) : objs_(objs), seg_(std::max(8, segSize)), dir_(dir), tid0_(firstTid) { build(); }
+    size_t size() const { return units_.size(); }
     std::vector<uint8_t> nextUnit() override {
         if (units_.empty()) return {};
         const std::vector<uint8_t>& u = units_[pos_];
@@ -100,7 +102,48 @@ private:
     size_t pos_ = 0;
     uint32_t cont_ = 0;
 };
+
+class StationMotSource : public DrmDataSource {
+public:
+    explicit StationMotSource(std::function<std::shared_ptr<const TxLive>()> st) : st_(std::move(st)) {}
+    std::vector<uint8_t> nextUnit() override {
+        if (left_ == 0) refresh();
+        if (!inner_) return {};
+        left_--;
+        return inner_->nextUnit();
+    }
+private:
+    void refresh() {   // between two rounds of the carousel
+        const std::shared_ptr<const TxLive> live = st_ ? st_() : nullptr;
+        if (live && (!seen_ || live->version != version_)) {
+            seen_ = true; version_ = live->version;
+            const char* kind = txPictureKind(live->picture.data(), live->picture.size());
+            if (*kind && live->picture != picture_) {
+                picture_ = live->picture;
+                DrmMotObject o;
+                const bool png = std::string(kind) == "png";
+                o.name = png ? "slide.png" : "slide.jpg";
+                o.contentType = 2; o.subtype = png ? 3 : 1;
+                o.body = picture_;
+                inner_ = o.body.size() <= 50 * 1024 ? std::make_shared<MotSource>(std::vector<DrmMotObject>{o}, 1024, false, tid_) : nullptr;
+                tid_ = (uint16_t)(tid_ + 1);
+            } else if (!*kind) { picture_.clear(); inner_.reset(); }
+        }
+        left_ = inner_ ? inner_->size() : 0;
+    }
+    std::function<std::shared_ptr<const TxLive>()> st_;
+    std::shared_ptr<MotSource> inner_;
+    std::vector<uint8_t> picture_;
+    uint64_t version_ = 0;
+    bool seen_ = false;
+    uint16_t tid_ = 1;
+    size_t left_ = 0;
+};
 } // namespace
+
+std::shared_ptr<DrmDataSource> makeDrmStationSource(std::function<std::shared_ptr<const TxLive>()> station) {
+    return std::make_shared<StationMotSource>(std::move(station));
+}
 
 std::vector<uint8_t> drmGenPng(int w, int h, int seed) {
     std::vector<uint8_t> png = {137, 80, 78, 71, 13, 10, 26, 10};

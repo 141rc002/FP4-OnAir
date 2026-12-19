@@ -51,6 +51,10 @@ struct DrmMotObject {
 // The MOT carousel: every object in turn, as a header and body segments of `segSize` bytes each (header mode), or the directory first and then the bodies
 // (directory mode). Transport ids count up from firstTid.
 std::shared_ptr<DrmDataSource> makeDrmMotSource(const std::vector<DrmMotObject>& objects, int segSize, bool directoryMode, uint16_t firstTid = 1);
+// The station's slide (TxLive::picture) as a MOT carousel of one object: re-read between two rounds of the carousel, and a new picture goes out under a new
+// transport id. Empty units while the station has no picture (or one above 50 KB).
+struct TxLive;
+std::shared_ptr<DrmDataSource> makeDrmStationSource(std::function<std::shared_ptr<const TxLive>()> station);
 // A PNG picture of w x h pixels (RGB, stored deflate) and the pixels it holds, for tests
 std::vector<uint8_t> drmGenPng(int w, int h, int seed);
 void drmGenPngPixels(int w, int h, int seed, std::vector<uint8_t>& rgba);
@@ -82,6 +86,7 @@ struct DrmTxConfig {
                                  // in an audio super frame of 200 ms that two logical frames carry)
     bool textMessage = true;
     std::string text = "OnAir SDR DRM test signal";
+    std::function<std::shared_ptr<const TxLive>()> station;   // the live station (tx_station.h): its text line is the text message, re-read once per super frame; a new line flips the toggle
     int year = 2026, month = 10, day = 6, hour = 12, minute = 0;   // the clock that SDC type 8 reports (advances with the signal)
     bool sendTime = true, sendLanguage = true;
     bool sdcRotate = true;       // the optional SDC entities take turns; false: the SDC is the same block every time

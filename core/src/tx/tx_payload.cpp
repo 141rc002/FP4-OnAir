@@ -905,6 +905,17 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
                 tc.dataSource = makeDrmMotSource({o}, 1024, false);
             } else const_cast<TxRequest&>(r).fileNote = "The slide show picture must be a JPEG or PNG of at most 50 kB: no slide show is sent.";
         }
+        if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) {   // live sound carries the station: its name, its text line as the text message, its picture as the slide show
+            tc.station = [] { return TxStation::global().live(); };
+            const std::string sn = TxStation::global().name();
+            if (!sn.empty()) { tc.label = sn; if (tc.label.size() > 16) tc.label.resize(16); }
+            if (tc.mode != drm::kModeE) {
+                tc.dataApp = 0x002;
+                tc.dataPackets = 4;
+                tc.dataLabel = tc.label;
+                tc.dataSource = makeDrmStationSource(tc.station);
+            }
+        }
         std::unique_ptr<DrmAudioSource> audio;
         TxRequest& rw = const_cast<TxRequest&>(r);
         if (r.o("drm.codec", 0) > 0.5 && (r.audioSrc == 0 || r.audioSrc == 1)) {   // xHE-AAC through a user-installed exhale

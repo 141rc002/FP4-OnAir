@@ -27,6 +27,7 @@
 - DVB-SH and ISDB-S send your transport stream or video file, or the multiplex with your programme names, like the other TV modes.
 - Station: a song list plays as the transmitter's sound (add, remove, move, play, next, previous, shuffle, repeat). It shows now playing and the next songs, and has a station name and text. FM sends the song's artist and title over RDS, with RadioText+ tags. The remote API controls all of it, can set now playing from another player, and has events to wait on for song changes.
 - A live DAB+ service now shows the station on the air: its name as the label, the song as the dynamic label with DL Plus title and artist, and the station picture as the slide.
+- Live DRM now shows the station on the air: the song (or the station text) as the text message, and the station picture as the slide show, both replaced when the station changes.
 
 ## Radiosonde prediction
 
