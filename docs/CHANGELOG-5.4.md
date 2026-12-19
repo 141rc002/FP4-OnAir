@@ -57,6 +57,8 @@
 
 ## Fixed
 
+- TETRA: text messages over the transport layer (protocol 0x82 / 0x89) and plain ASCII under any other protocol or coding scheme show as text, not hex (#973).
+
 - DMR: calls encrypted with ARC4 (enhanced privacy) are decrypted with a key you imported; the receiver never used your DMR keys (#972).
 - The Favourites row of the mode list is always there, so mode favourites are found; the star at the top bar bookmarks a frequency (#977).
 - AMBE voice (DMR, NXDN, dPMR, D-STAR, P25 phase 2): a clean frame skips the slow error correction, as was always meant (it never did).

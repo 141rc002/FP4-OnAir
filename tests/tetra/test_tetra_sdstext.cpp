@@ -95,5 +95,23 @@ int main() {
         SdsMsg m;
         CHECK(parseSdsData(sdsWith(0x02, 0, payload), m) && m.text == "H", "whole septets only, got '%s'", m.text.c_str());
     }
+    // #973: text over the transport layer (PID 0x82: SDS-TRANSFER, message reference 7, timestamp, ISO 8859-1), plain ASCII under a
+    // user-defined PID (after a header octet), and binary data under that PID still as hex
+    {
+        Bits ud;
+        putBits(ud, 0, 4); putBits(ud, 0, 2); putBits(ud, 0, 1); putBits(ud, 0, 1); putBits(ud, 7, 8);   // SDS-TRANSFER, not stored, reference 7
+        putBits(ud, 1, 1); putBits(ud, 1, 7); putBits(ud, 0x123456, 24);                                     // timestamp used, ISO 8859-1, timestamp
+        for (const char* c = "Unit 12 on scene"; *c; c++) putBits(ud, (uint8_t)*c, 8);
+        SdsMsg m;
+        CHECK(parseSdsData(buildSdsData(2001234, ud, 0x82), m) && m.kind == "text" && m.text == "Unit 12 on scene" && m.msgRef == 7, "PID 0x82 text, got '%s'", m.text.c_str());
+        Bits raw;
+        putBits(raw, 0x05, 8);
+        for (const char* c = "PUMP 3 FAULT\r\n"; *c; c++) putBits(raw, (uint8_t)*c, 8);
+        putBits(raw, 0, 8);
+        CHECK(parseSdsData(buildSdsData(2001234, raw, 0xC3), m) && m.kind == "text" && m.text == "PUMP 3 FAULT \n", "ASCII under PID 0xC3, got '%s'", m.text.c_str());
+        Bits bin;
+        for (uint8_t v : {0x01, 0x9F, 0x22, 0xE0, 0x10}) putBits(bin, v, 8);
+        CHECK(parseSdsData(buildSdsData(2001234, bin, 0xC3), m) && m.text.rfind("PID 0xC3", 0) == 0, "binary under PID 0xC3 stays hex, got '%s'", m.text.c_str());
+    }
     return testSummary("test_tetra_sdstext");
 }

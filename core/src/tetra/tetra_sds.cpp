@@ -7,12 +7,35 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <string>
+#include <vector>
 
 namespace dect2::tetra {
 
 namespace {
 uint64_t take(const Bits& b, size_t& p, int n) { uint64_t v = 0; for (int i = 0; i < n; i++) v = v << 1 | (b[p++] & 1); return v; }
 void put(Bits& b, uint64_t v, int n) { for (int i = n - 1; i >= 0; i--) b.push_back((uint8_t)((v >> i) & 1)); }
+// #973: a payload that is plain ASCII (some systems send text under their own protocol identifier or coding scheme): the text, after up to
+// `maxSkip` header octets. Every octet must be printable (or CR / LF / TAB; NUL padding at the end is dropped) and at least 3 must be left, so
+// binary data stays hex. skipped: the header octets passed over.
+bool asciiPayload(const Bits& b, size_t at, size_t n, int maxSkip, std::string& out, int& skipped) {
+    const size_t nb = n / 8;
+    std::vector<uint8_t> d(nb);
+    for (size_t i = 0; i < nb; i++) { uint8_t v = 0; for (int k = 0; k < 8; k++) v = (uint8_t)(v << 1 | (b[at + 8 * i + k] & 1)); d[i] = v; }
+    size_t end = nb;
+    while (end > 0 && d[end - 1] == 0) end--;
+    for (int s = 0; s <= maxSkip && (size_t)s + 3 <= end; s++) {
+        bool ok = true;
+        for (size_t i = (size_t)s; i < end && ok; i++) ok = (d[i] >= 0x20 && d[i] < 0x7F) || d[i] == '\r' || d[i] == '\n' || d[i] == '\t';
+        if (!ok) continue;
+        out.assign(d.begin() + s, d.begin() + (long)end);
+        for (char& c : out) if (c == '\r' || c == '\t') c = ' ';
+        skipped = s;
+        return true;
+    }
+    return false;
+}
+
 // a payload whose layout is not decoded: the PID, the bit count and the n bits from `at` as hex bytes (the last byte padded with zero bits)
 std::string pidHex(const Bits& b, size_t at, size_t n, int pid) {
     char head[48]; snprintf(head, sizeof head, "PID 0x%02X, %zu bits: ", (unsigned)pid, n);
@@ -234,14 +257,60 @@ bool parseSdsData(const Bits& b, SdsMsg& o) {
         } else if ((o.pid == 0x02 || o.pid == 0x09) && rest >= 8) {
             const int tcs = (int)(take(b, p, 8) & 0x7F);   // reserved bit, then the text coding scheme (table 29.29)
             std::string t;
-            if (!decodeSdsText(b, p, rest - 8, tcs, t)) {  // a scheme not decoded here: the bytes as hex
+            int skip = 0;
+            if (!decodeSdsText(b, p, rest - 8, tcs, t) && !asciiPayload(b, p, rest - 8, 0, t, skip)) {  // a scheme not decoded here: plain ASCII as text, else hex
                 t = "coding " + std::to_string(tcs) + ", hex";
                 for (size_t i = 0; i + 8 <= rest - 8; i += 8) { char h[4]; snprintf(h, sizeof h, " %02X", (unsigned)take(b, p, 8)); t += h; }
             }
             o.kind = "text"; o.text = t;
             decoded = true;
         }
-        // any other protocol identifier, or a payload that did not decode: the raw bits as hex, not dots
+        } else if ((o.pid == 0x82 || o.pid == 0x89) && rest >= 4) {
+            // text messaging over the SDS transport layer (EN 300 392-2 clause 29.4.2): the message type, for SDS-TRANSFER the delivery
+            // report request, service selection, storage, message reference and (stored) validity and forward address, then the timestamp
+            // flag, the text coding scheme, the timestamp and the text
+            size_t q = p;
+            const size_t end = p + rest;
+            const int mt = (int)take(b, q, 4);
+            if (mt == 0 && end - q >= 2 + 1 + 1 + 8 + 8) {
+                take(b, q, 3);
+                const bool stored = take(b, q, 1);
+                o.msgRef = (int)take(b, q, 8);
+                bool ok = true;
+                if (stored) {
+                    if (end - q < 8) ok = false;
+                    else {
+                        take(b, q, 5);
+                        const int fat = (int)take(b, q, 3);   // forward address: 0 short number (8), 1 SSI (24), 2 TSI (48), 7 none
+                        const size_t al = fat == 0 ? 8 : fat == 1 ? 24 : fat == 2 ? 48 : fat == 7 ? 0 : 999;
+                        if (al == 999 || end - q < al) ok = false; else q += al;
+                    }
+                }
+                if (ok && end - q >= 8) {
+                    const bool ts = take(b, q, 1);
+                    const int tcs = (int)take(b, q, 7);
+                    if (ts && end - q >= 24) take(b, q, 24);
+                    std::string t;
+                    int skip = 0;
+                    if (decodeSdsText(b, q, end - q, tcs, t) || asciiPayload(b, q, end - q, 0, t, skip)) { o.kind = "text"; o.text = t; decoded = true; }
+                }
+            } else if ((mt == 1 || mt == 2) && end - q >= 4 + 16) {   // SDS-REPORT / SDS-ACK: 4 control bits, the delivery status, the message reference
+                take(b, q, 4);
+                const int status = (int)take(b, q, 8);
+                o.msgRef = (int)take(b, q, 8);
+                char t[80]; snprintf(t, sizeof t, "%s: message %d, delivery status 0x%02X", mt == 1 ? "delivery report" : "acknowledgement", o.msgRef, (unsigned)status);
+                o.text = t; decoded = true;
+            }
+        }
+        // any other protocol identifier: plain ASCII as text (after at most 2 header octets), else the raw bits as hex, not dots
+        if (!decoded && rest >= 24) {
+            std::string t;
+            int skip = 0;
+            if (asciiPayload(b, payloadAt, rest, 2, t, skip)) {
+                char s[64]; snprintf(s, sizeof s, "PID 0x%02X, ASCII text", (unsigned)o.pid);
+                o.kind = "text"; o.text = t; o.source = s; decoded = true;
+            }
+        }
         if (!decoded && rest > 0) o.text = pidHex(b, payloadAt, rest, o.pid);
     }
     return true;
