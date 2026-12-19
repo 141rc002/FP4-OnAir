@@ -212,6 +212,7 @@ struct TxRequest {
         const auto it = opt.find(key);
         return it == opt.end() ? def : it->second;
     }
+    double o(const std::string& key, double def) const { return o(key.c_str(), def); }   // a key built at run time ("dab.s2.kbps")
     static thread_local std::vector<std::string>* txKeyTrace;   // set by txTraceKeys (tx_params.h); nullptr otherwise
 };
 
