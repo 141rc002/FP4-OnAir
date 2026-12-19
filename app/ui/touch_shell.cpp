@@ -194,7 +194,8 @@ void shell(App& a, ImVec2 disp) {
     }
     ImGui::SetNextWindowPos(ImVec2(0, 0));
     ImGui::SetNextWindowSize(disp);
-    ImGui::Begin("##troot", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
+    ImGui::Begin("##troot", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    if (ImGui::GetScrollY() != 0.f) ImGui::SetScrollY(0.f);   // the screen never scrolls, only the lists in it
     const ImGuiStyle& sty = ImGui::GetStyle();
     gL = shellLayout(disp.x, disp.y, dpi(), sizeFactor(), 7 * sty.ItemSpacing.x + 2 * sty.WindowPadding.x);
     topBar(a, disp);

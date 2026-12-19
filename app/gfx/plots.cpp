@@ -947,14 +947,96 @@ static bool dbRangeKeys(App& a) {
 }
 } // namespace
 
+// The vertical Zoom / Max / Min sliders beside the combined spectrum and waterfall.
+static void dbRangeSliders(App& a, ImVec2 colMin, float colW, float h) {
+    if (colW < 28 * gUi || h < 120 * gUi) return;
+    const float sw = std::min(26.f * gUi, colW - 4 * gUi);
+    // a thick grab (12 px at 1x) is easy to see and hit; the hover and drag states step up in brightness
+    ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, 12.f * gUi);
+    ImGui::PushStyleColor(ImGuiCol_SliderGrab, ImGui::GetStyleColorVec4(ImGuiCol_Text));
+    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, pal::accent());
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImGui::GetStyleColorVec4(ImGuiCol_Header));
+    struct Pop { ~Pop() { ImGui::PopStyleColor(3); ImGui::PopStyleVar(); } } popStyle;
+    const float labelH = ImGui::GetTextLineHeight();
+    const float gap = 4 * gUi;
+    const float trackH = std::max(32.f * gUi, (h - 3 * (labelH + gap) - 2 * gap) / 3.f);
+    const ImVec2 keep = ImGui::GetCursorScreenPos();
+    auto centerX = [&](const char* t) {
+        const float tw = ImGui::CalcTextSize(t).x;
+        return colMin.x + std::max(2 * gUi, (colW - tw) * 0.5f);
+    };
+    auto sliderX = [&] { return colMin.x + (colW - sw) * 0.5f; };
+    float y = colMin.y;
+    bool save = false;
+
+    ImGui::SetCursorScreenPos(ImVec2(centerX(tr("Zoom")), y));
+    ImGui::TextUnformatted(tr("Zoom"));
+    y += labelH + gap;
+    ImGui::SetCursorScreenPos(ImVec2(sliderX(), y));
+    ImGui::PushID("dbz");
+    float zoom = a.specZoom;
+    const bool zoomChanged = ImGui::VSliderFloat("##specfreqzoom", ImVec2(sw, trackH), &zoom, 0.f, 1.f, "");
+    if (zoomChanged) a.specZoom = zoom;
+    if (ImGui::IsItemActive()) a.specZoom = zoom;
+    if (ImGui::IsItemActive()) gFreqZoomSliderActive = true;
+    if (ImGui::IsItemActive() || zoomChanged) applyFreqZoomSlider(a, a.specZoom);   // a drag, or a mouse-wheel notch
+    if (zoomChanged && !ImGui::IsItemActive()) save = true;
+    if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Frequency zoom (top = narrowest view, down to about 1 kHz)"));
+    ImGui::PopID();
+    y += trackH + gap;
+
+    ImGui::SetCursorScreenPos(ImVec2(centerX(tr("Max")), y));
+    ImGui::TextUnformatted(tr("Max"));
+    y += labelH + gap;
+    float hiKnob = kDbAbsHi + kDbAbsLo - a.yMax;   // vertical slider: up = lower ceiling
+    ImGui::SetCursorScreenPos(ImVec2(sliderX(), y));
+    ImGui::PushID("dbmax");
+    const bool maxDrag = ImGui::VSliderFloat("##mx", ImVec2(sw, trackH), &hiKnob, kDbAbsLo, kDbAbsHi, "");
+    if (maxDrag || ImGui::IsItemActive()) {
+        float hi = kDbAbsHi + kDbAbsLo - hiKnob;
+        hi = std::max(hi, a.yMin + kDbMinSpan);
+        a.yMax = hi;
+        a.wf.maxDb = hi;
+        a.wf.autoTrack = a.specAutoDb = false;
+        if (!ImGui::IsItemActive()) save = true;   // a mouse-wheel notch
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Top of the dB range (higher = more vertical stretch)"));
+    ImGui::PopID();
+    y += trackH + gap;
+
+    ImGui::SetCursorScreenPos(ImVec2(centerX(tr("Min")), y));
+    ImGui::TextUnformatted(tr("Min"));
+    y += labelH + gap;
+    float loKnob = kDbAbsHi + kDbAbsLo - a.yMin;   // up = lower floor
+    ImGui::SetCursorScreenPos(ImVec2(sliderX(), y));
+    ImGui::PushID("dbmin");
+    const bool minDrag = ImGui::VSliderFloat("##mn", ImVec2(sw, trackH), &loKnob, kDbAbsLo, kDbAbsHi, "");
+    if (minDrag || ImGui::IsItemActive()) {
+        float lo = kDbAbsHi + kDbAbsLo - loKnob;
+        lo = std::min(lo, a.yMax - kDbMinSpan);
+        a.yMin = lo;
+        a.wf.minDb = lo;
+        a.wf.autoTrack = a.specAutoDb = false;
+        if (!ImGui::IsItemActive()) save = true;   // a mouse-wheel notch
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Bottom of the dB range (raises or lowers the trace on screen)"));
+    ImGui::PopID();
+
+    restoreCursor(keep);
+    if (save) savePrefs(a);
+}
+
 // The frequency zoom of the Display section: 0 the whole capture, 1 the narrowest view. The text is the span in view.
 void freqZoomSlider(App& a) {
     float zoom = a.specZoom;
     const std::string span = plt::formatFreqUnit(std::max(0.0, gXHi - gXLo));
     const bool changed = ImGui::SliderFloat("##specfreqzoom", &zoom, 0.f, 1.f, span.c_str(), ImGuiSliderFlags_NoRoundToFormat | ImGuiSliderFlags_NoInput);
     if (changed) a.specZoom = zoom;
-    gFreqZoomSliderActive = ImGui::IsItemActive();
-    if (gFreqZoomSliderActive || changed) applyFreqZoomSlider(a, a.specZoom);
+    if (ImGui::IsItemActive()) gFreqZoomSliderActive = true;
+    if (ImGui::IsItemActive() || changed) applyFreqZoomSlider(a, a.specZoom);
     if (ImGui::IsItemDeactivatedAfterEdit()) savePrefs(a);
 }
 
@@ -2353,7 +2435,8 @@ void spectrumWaterfall(App& a, float& frac, bool drag) {
     panoramaStrip(a);   // #658: only when the panorama is on
     const ImVec2 p = ImGui::GetCursorScreenPos();
     const ImVec2 avail = ImGui::GetContentRegionAvail();
-    const float w = std::max(60.f, avail.x), h = avail.y;
+    const float sliderCol = std::min(52.f * gUi, std::max(0.f, avail.x - 60.f));   // Zoom / Max / Min beside the plots
+    const float w = std::max(60.f, avail.x - sliderCol), h = avail.y;
     const float stripH = bandPlanStripHeight();
     const float hs = plotsplit::spectrumHeight(h, frac, stripH);   // gfx/plot_split.h: the waterfall stays inside a short panel
     const float y = p.y + hs;
@@ -2410,6 +2493,7 @@ void spectrumWaterfall(App& a, float& frac, bool drag) {
         if (fsM > 0 && gXHi > gXLo) { a.wf.viewU0 = (gXLo - lo) / fsM; a.wf.viewU1 = (gXHi - lo) / fsM; }
     }
     ImGui::GetWindowDrawList()->AddLine(ImVec2(p.x, y), ImVec2(p.x + w, y), hot ? IM_COL32(200, 200, 200, 160) : IM_COL32(110, 110, 110, 110), hot ? 2.f : 1.f);
+    if (sliderCol > 0) dbRangeSliders(a, ImVec2(p.x + w, p.y + stripH), sliderCol, std::max(40.f, h - stripH));
     drawToast(p);
     panoramaButton(a, p, w);   // #658
     // DECT2_WHEELTEST=1 (dev): scripted wheel events over the spectrum, to check the View > Controls rules in a hidden run; prints what changed on stderr
