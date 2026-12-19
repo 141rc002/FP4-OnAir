@@ -15,6 +15,7 @@
 #include "dect2/dab/dab_pad.h"
 #include "platform/platform.h"
 #include <algorithm>
+#include <cctype>
 #include "dect2/drm/drm_schedule.h"
 #include "dect2/drm/drm_stream_rec.h"
 #include "state/recdir.h"
@@ -57,6 +58,9 @@ struct State {
     enhui::LiveTex enh;               // the Enhance control on the slide
     int objSel = -1;                  // the object of a website / EPG service whose text is shown
     std::string objSelName;
+    std::string webPage, webShown, webText;
+    std::shared_ptr<const std::vector<uint8_t>> webHeld;
+    bool webSource = false;
     uint64_t lastSeq = 0;
     std::deque<float> snr, audio;     // SNR of the cells and share of good audio frames, a point per report
     uint64_t prevFacOk = 0, prevFacBad = 0, prevSdcOk = 0, prevSdcBad = 0, prevAudOk = 0, prevAudBad = 0;
@@ -223,6 +227,66 @@ void serviceButtons(const DrmTelemetry& t) {
     ImGui::Spacing();
 }
 
+bool eqNoCase(const std::string& s, const char* e) {
+    const std::string x(e);
+    if (s.size() != x.size()) return false;
+    for (size_t i = 0; i < x.size(); i++) if (std::tolower((unsigned char)s[i]) != x[i]) return false;
+    return true;
+}
+
+bool endsWithNoCase(const std::string& s, const char* e) {
+    const std::string x(e);
+    if (s.size() < x.size()) return false;
+    for (size_t i = 0; i < x.size(); i++) if (std::tolower((unsigned char)s[s.size() - x.size() + i]) != x[i]) return false;
+    return true;
+}
+
+bool isHtmlPageName(const std::string& name) { return endsWithNoCase(name, ".html") || endsWithNoCase(name, ".htm"); }
+
+// Text-only reader for the desktop. Page choices and full bytes come directly from the received BWS snapshot.
+void websiteReader(App& a, const dect2::DrmDataView& v, float h) {
+    const auto& site = v.website;
+    if (site.expected) ImGui::TextDisabled("MOT objects %zu/%zu", site.files.size(), site.expected);
+    const dect2::DrmWebFile* home = nullptr;
+    const dect2::DrmWebFile* selected = nullptr;
+    std::vector<const dect2::DrmWebFile*> pages;
+    for (const auto& f : site.files) {
+        if (!isHtmlPageName(f.name)) continue;
+        pages.push_back(&f);
+        if (!home || eqNoCase(f.name, "index.html") || (eqNoCase(f.name, "index.htm") && !eqNoCase(home->name, "index.html"))) home = &f;
+        if (f.name == S.webPage) selected = &f;
+    }
+    if (!home) { ImGui::TextDisabled("Waiting for a web page"); return; }
+    if (!selected) selected = home;
+    if (ImGui::SmallButton("Home")) { S.webPage.clear(); selected = home; }
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##website_page", selected->name.c_str())) {
+        for (size_t idx = 0; idx < pages.size(); ++idx) {
+            const auto* page = pages[idx];
+            ImGui::PushID((int)idx);
+            if (ImGui::Selectable(page->name.c_str(), page == selected)) { S.webPage = page->name; selected = page; }
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    const bool pageChanged = S.webShown != selected->name;
+    const bool contentChanged = pageChanged || S.webHeld != selected->bytes;
+    if (contentChanged) {
+        S.webShown = selected->name;
+        S.webHeld = selected->bytes;
+        S.webText = selected->bytes ? dect2::drmWebPageText(selected->bytes->data(), selected->bytes->size()) : std::string();
+    }
+    ImGui::BeginChild("##website_body", ImVec2(0, std::max(100.f * gUi, h * 0.45f)), ImGuiChildFlags_Borders);
+    if (pageChanged) ImGui::SetScrollY(0);
+    ImGui::PushTextWrapPos(0);
+    ImGui::PushFont(a.ui, 16.f);
+    ImGui::TextUnformatted(S.webText.c_str());
+    ImGui::PopFont();
+    ImGui::PopTextWrapPos();
+    ImGui::EndChild();
+}
+
 void dataPanel(App& a, float w, float h, const DrmService& s) {
     using namespace dect2;
     DrmDataView v;
@@ -276,7 +340,11 @@ void dataPanel(App& a, float w, float h, const DrmService& s) {
         snprintf(b, sizeof b, "%llu frames, %s in %llu data groups", (unsigned long long)v.tpegFrames, bytesText(v.tpegBytes).c_str(), (unsigned long long)v.mot.groups);
         kvRow(a, "TPEG", b);
         ImGui::TextDisabled(tr("Traffic and travel messages are identified and counted; the TPEG content (TS 102 818) is not decoded."));
+    } else if (v.userApp == 0x003 && !S.webSource) {
+        ImGui::Checkbox("Show source files", &S.webSource);
+        websiteReader(a, v, h);
     } else {   // 0x003 broadcast website, 0x007 EPG: the object list
+        if (v.userApp == 0x003) ImGui::Checkbox("Show source files", &S.webSource);
         ImGui::TextDisabled(v.userApp == 0x003 ? "Web pages are shown as text: nothing is rendered or run, links are not followed." : "Programme information is shown in the Radio tab. XML files can also be read here.");
         if (v.objects.empty()) ImGui::TextDisabled(tr("no object received yet"));
         else if (ImGui::BeginTable("##drm_obj", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY, ImVec2(0, std::max(70.f * gUi, h * 0.28f)))) {
