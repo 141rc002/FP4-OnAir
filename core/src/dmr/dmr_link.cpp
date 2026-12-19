@@ -775,7 +775,12 @@ Link::Outcome Link::decodeData(Track& t, const Bits& burst, const float* z, int 
         if (cor >= 0 && crcBlockCheck(info, mask, d)) {
             tel_.crcOk++; o.valid = true;
             // PI header: layout not decoded, the 80 information bits as hex; MBC header and USBD: fields decoded (dmr_mbc.h)
-            if (dt == kDtPiHeader) t.lastBurst = "PI header raw " + dmr::rawHex(d, 10);
+            if (dt == kDtPiHeader && d[1] == 0x10) {   // manufacturer 0x10: algorithm, key id, the 32-bit message indicator (DSD-FME dmr_pi.c)
+                t.pi = true; t.piAlg = d[0]; t.piKey = d[2];
+                t.piMi = (uint32_t)d[3] << 24 | (uint32_t)d[4] << 16 | (uint32_t)d[5] << 8 | d[6];
+                char b[96]; snprintf(b, sizeof b, "PI header: algorithm 0x%02X, key %d, MI %08X", t.piAlg, t.piKey, (unsigned)t.piMi);
+                t.lastBurst = b;
+            } else if (dt == kDtPiHeader) t.lastBurst = "PI header raw " + dmr::rawHex(d, 10);
             else if (dt == kDtMbcHeader) t.lastBurst = dmr::mbcHeaderText(d);
             else t.lastBurst = dmr::usbdText(d);
         }
@@ -1128,6 +1133,7 @@ void Link::endCall(Track& t, bool terminated) {
         std::to_string(t.call.voiceFrames) + " voice frames" + (terminated ? "" : " (no terminator)"));
     t.inCall = false;
     t.call = DmrCall();
+    t.pi = false; t.piAlg = t.piKey = -1; t.piMi = 0;
 }
 
 void Link::addLog(const DmrCall& c) {

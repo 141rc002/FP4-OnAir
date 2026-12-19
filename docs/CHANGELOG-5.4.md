@@ -57,6 +57,10 @@
 
 ## Fixed
 
+- DMR: calls encrypted with ARC4 (enhanced privacy) are decrypted with a key you imported; the receiver never used your DMR keys (#972).
+- The Favourites row of the mode list is always there, so mode favourites are found; the star at the top bar bookmarks a frequency (#977).
+- AMBE voice (DMR, NXDN, dPMR, D-STAR, P25 phase 2): a clean frame skips the slow error correction, as was always meant (it never did).
+
 - ISDB-S transmit: the main stream sent empty packets instead of the programme.
 
 - DRM+: in the VHF bands DRM now gets its 100 kHz width, so the radio's DC spike no longer lands inside the DRM+ channel.

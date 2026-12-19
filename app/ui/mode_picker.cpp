@@ -399,7 +399,8 @@ void modePicker(App& a) {
         const bool plain = S.tab == TabAll || S.tab == TabFit;
         const int base = S.tab == TabFit ? TabFit : TabAll;
         if (row("##railall", tr("All modes"), plain ? total : kNumModes, plain && S.group < 0)) { S.tab = base; S.group = -1; S.scroll = 0; }
-        if (nFav && row("##railfav", tr("Favourites"), nFav, S.tab == TabFav)) { S.tab = TabFav; S.group = -1; S.scroll = 0; }
+        // #977: always there, empty too, so the mode favourites are found (the star at the top bar bookmarks a frequency, not a mode)
+        if (row("##railfav", tr("Favourites"), nFav, S.tab == TabFav)) { S.tab = TabFav; S.group = -1; S.scroll = 0; }
         if (nRecent && row("##railrec", tr("Recent"), nRecent, S.tab == TabRecent)) { S.tab = TabRecent; S.group = -1; S.scroll = 0; }
         for (int g = 0; g < kNumGroups; g++) {
             if (plain && !groupCount[g] && S.group != g) continue;

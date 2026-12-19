@@ -752,7 +752,7 @@ void topBar(App& a, ImVec2 disp) {
         {   // the star: one press keeps this frequency, mode and filter as a bookmark, the next removes it
             const bool on = memoryQuickStarred(a);
             ImGui::SetCursorScreenPos(ImVec2(x, o.y));
-            if (iconFlat(Ic::Star, tr(on ? "Bookmarked. Click to remove" : "Click to bookmark this frequency, mode and filter"), on)) memoryStoreQuick(a);
+            if (iconFlat(Ic::Star, tr(on ? "Bookmarked (Memory, group Bookmarks). Click to remove" : "Bookmark this frequency, mode and filter (Memory, group Bookmarks). A favourite mode is the star beside it in the mode list."), on)) memoryStoreQuick(a);
             x = ImGui::GetItemRectMax().x + 6 * gUi;
         }
         ImGui::SetCursorScreenPos(ImVec2(x, o.y));
