@@ -101,8 +101,14 @@ void DrmBackend::decodeFac(const CellGrid& g) {
     fac_ = f;
     facValid_ = true;
     for (int i = 0; i < f.nSvc && i < 2; i++) {     // mode E carries two sets of service parameters
-        facSvc_[f.svc[i].shortId & 3] = f.svc[i];
-        facSeen_[f.svc[i].shortId & 3] = true;
+        const int shortId = f.svc[i].shortId & 3;
+        if (facSeen_[shortId] && facSvc_[shortId].id != f.svc[i].id) {
+            sdc_.app[shortId] = {};
+            for (int stream = 0; stream < 4; ++stream)
+                for (auto& app : sdc_.packetApps[shortId * 4 + stream]) app = {};
+        }
+        facSvc_[shortId] = f.svc[i];
+        facSeen_[shortId] = true;
     }
     if (first && log) {
         char b[200];
@@ -238,7 +244,29 @@ void DrmBackend::decodeSdc() {
     const bool first = !sdcSeen_;
     sdcSeen_ = true;
     sdc_.afsIndex = afs;
+    const SdcMux previousMux = sdc_.mux;
     sdcParse(field.data(), F, sdc_);
+    bool changedStreams[4]{};
+    bool reconfigured = false;
+    if (previousMux.present && sdc_.mux.present) {
+        for (int stream = 0; stream < 4; ++stream) {
+            const auto& before = previousMux.stream[stream];
+            const auto& after = sdc_.mux.stream[stream];
+            changedStreams[stream] = (stream < previousMux.nStreams) != (stream < sdc_.mux.nStreams) ||
+                                     before.lenA != after.lenA || before.lenB != after.lenB;
+            reconfigured |= changedStreams[stream];
+        }
+    }
+    if (reconfigured) {
+        for (int shortId = 0; shortId < 4; ++shortId) {
+            if (changedStreams[sdc_.app[shortId].streamId]) sdc_.app[shortId] = {};
+            for (int stream = 0; stream < 4; ++stream)
+                if (changedStreams[stream])
+                    for (auto& app : sdc_.packetApps[shortId * 4 + stream]) app = {};
+        }
+        // Keep descriptors that were announced alongside the new multiplex.
+        sdcParse(field.data(), F, sdc_);
+    }
     afs_.feed(field.data(), F);
     if (first && log) {
         char b[200];
