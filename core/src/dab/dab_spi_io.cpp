@@ -16,7 +16,7 @@
 namespace dect2 {
 
 // ---------------------------------------------------------------- decoder
-DabSpiDecoder::DabSpiDecoder() : mot_(64, 4u << 20) {
+DabSpiDecoder::DabSpiDecoder(bool drm) : mot_(64, 4u << 20), store_(drm) {
     mot_.setSink([this](const MotObject& o) { note(o); });
 }
 
@@ -59,6 +59,9 @@ void DabSpiDecoder::note(const MotObject& o) {
     if (tap_) tap_(o);
     uint64_t h = 1469598103934665603ull;
     for (uint8_t b : o.body) { h ^= b; h *= 1099511628211ull; }
+    // The same file can carry a different service association in its header.
+    const int scope = store_.drmScopeId(o);
+    if (scope >= 0) { h ^= (uint64_t)scope + 1; h *= 1099511628211ull; }
     {
         std::lock_guard<std::mutex> lk(mu_);
         auto it = hashes_.find(o.name);

@@ -65,6 +65,8 @@ void DrmDataService::configure(const drm::SdcApp& a) {
     view_ = DrmDataView();
     view_.seq = seq;
     mot_.reset();
+    if (a.domain == drm::kAppDomainDab && app == 0x007) spi_ = std::make_unique<DabSpiDecoder>(true);
+    else spi_.reset();
     demux_ = DrmPacketDemux();
     nextOrder_ = 1; slideHash_ = 0; fresh_.clear();
     DrmDataView& v = view_;
@@ -116,6 +118,7 @@ void DrmDataService::unit(const uint8_t* g, size_t n) {
 
 void DrmDataService::motObject(const MotObject& m) {
     DrmDataView& v = view_;
+    if (spi_) spi_->motObject(m);
     char nb[64];
     DrmObjectInfo o;
     o.tid = m.tid;
@@ -128,7 +131,10 @@ void DrmDataService::motObject(const MotObject& m) {
     o.text = m.contentType == 1 || (m.contentType != 2 && looksText(m.body)) ||
              endsWith(o.name, ".html") || endsWith(o.name, ".htm") || endsWith(o.name, ".txt") || endsWith(o.name, ".css") || endsWith(o.name, ".xml");
     if (o.text) o.content = displayText(m.body);
-    if (v.userApp == 0x007) o.note = xml ? "XML in the clear" : m.body.empty() ? "" : "binary coded, not decoded";
+    if (v.userApp == 0x007) {
+        if (xml) o.note = "XML in the clear";
+        else if (!m.body.empty()) o.note = m.contentType == 7 ? "binary SPI" : "binary coded, not decoded";
+    }
     if (v.userApp == 0x002 || m.contentType == 2) {
         if (!m.category.empty()) o.note += (o.note.empty() ? "" : ", ") + std::string("category ") + m.category;
         if (m.hasTrigger) o.note += (o.note.empty() ? "" : ", ") + std::string("trigger ") + motTimeText(m.trigger);
@@ -183,6 +189,35 @@ void DrmDataService::fill(DrmDataView& v) const {
     if (view_.userApp != 0x004) v.mot = s;
     v.directory = mot_.directory();
     for (MotObject& m : v.directory) m.body.clear();
+}
+
+bool DrmDataService::fillEpg(uint32_t sid, DrmEpgView& out) const {
+    if (!spi_) return false;
+    out = DrmEpgView();
+    const SpiSnapshot snap = spi_->store().snapshot();
+    for (const SpiEvent& event : snap.events) {
+        if (event.sid != sid) continue;
+        const auto programme = snap.programmes.find(event.progKey);
+        if (programme != snap.programmes.end()) {
+            const SpiProgramme& p = programme->second;
+            out.programmes.push_back({event.start, event.duration, p.title(), p.description()});
+        }
+    }
+    out.expectedObjects = (int)mot_.directory().size();
+    out.receivedObjects = (int)mot_.receivedInDirectory();
+    const auto service = snap.services.find(sid);
+    if (service == snap.services.end()) return true;
+    out.serviceName = service->second.display();
+    int best = -1;
+    for (const SpiMedia& media : service->second.media) {
+        // Prefer the square logo intended for station lists; accept smaller images while the carousel fills.
+        const int size = std::min<int>(512, std::max(0, std::min(media.w, media.h)));
+        const int score = (media.w == 128 && media.h == 128 ? 1024 : 0) + size;
+        if (score <= best || !spi_->image(media.url, out.logoSubtype, out.logo)) continue;
+        best = score;
+    }
+    if (!out.logo.empty()) out.logoHash = fnv(out.logo);
+    return true;
 }
 
 } // namespace dect2

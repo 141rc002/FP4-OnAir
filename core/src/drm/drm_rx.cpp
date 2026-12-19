@@ -1836,6 +1836,23 @@ bool DrmReceiver::dataView(int shortId, DrmDataView& out) const {
     it->second.fill(out);
     return true;
 }
+bool DrmReceiver::epgView(int shortId, uint32_t serviceId, DrmEpgView& out) const {
+    std::lock_guard<std::mutex> lk(p_->dataMu);
+    bool announced = false;
+    for (const auto& entry : p_->dsvc) {
+        DrmEpgView current;
+        if (!entry.second.fillEpg(serviceId, current)) continue;
+        if (!current.serviceName.empty() || !current.programmes.empty()) {
+            out = std::move(current);
+            return true;
+        }
+        if (entry.first / 16 == shortId) {
+            out = std::move(current);
+            announced = true;
+        }
+    }
+    return announced;
+}
 bool DrmReceiver::takeSlide(int& shortId, DrmSlide& out) {
     std::lock_guard<std::mutex> lk(p_->dataMu);
     for (auto& kv : p_->dsvc) if (kv.second.takeSlide(out)) { shortId = kv.first < 64 ? kv.first / 16 : kv.first - 64; return true; }
