@@ -29,6 +29,8 @@
 #include "dect2/ale/ale_rx.h"
 #include "dect2/hdr/hdr_find.h"
 #include "dect2/hdr/hdr_rx.h"
+#include <cmath>
+#include <cstdlib>
 #include <type_traits>
 #include "dect2/ale/ale_tel.h"
 #include "dect2/drm/drm_find.h"
@@ -105,6 +107,7 @@ struct BankBase {
     virtual void stopRecording(int id) = 0;
     virtual void setLoadOverride(double v) = 0;
     virtual void releaseOutside(const std::vector<double>& hz) = 0;
+    virtual void setSkipAbs(std::vector<std::pair<double, double>> z) = 0;
     double rate = 0, origin = 0;
 };
 
@@ -132,6 +135,7 @@ template <class Rx, class Tel> struct Bank : BankBase {
     void stopRecording(int id) override { b.stopRecording(id); }
     void setLoadOverride(double v) override { b.setLoadOverride(v); }
     void releaseOutside(const std::vector<double>& hz) override { b.releaseOutside(hz); }
+    void setSkipAbs(std::vector<std::pair<double, double>> z) override { b.setSkipAbs(std::move(z)); }
 };
 
 } // namespace
@@ -261,6 +265,7 @@ struct WideModes::Impl {
         bk.setThresholds(tuning.onDb, tuning.offDb, tuning.minSnrDb, tuning.dwellSec >= 0 ? tuning.dwellSec : c.debounceSec, tuning.holdSec >= 0 ? tuning.holdSec : c.holdSec);
         bk.setMaxCarriers(tuning.maxCarriers);
         bk.setCpuBudget(tuning.cpuBudget);
+        bk.setSkipAbs(tuning.skipHz);
     }
     Impl() {
         auto d = baseOps<DmrReceiver, DmrTelemetry>(1.2e6);
@@ -622,6 +627,50 @@ void WideModes::setTuning(const WideTuning& t) {
     p_->priors();
 }
 const WideTuning& WideModes::tuning() const { return p_->tuning; }
+
+std::string wideSkipText(const std::vector<std::pair<double, double>>& z) {
+    std::string s;
+    for (const auto& r : z) {
+        char b[64];
+        if (std::fabs(r.second - r.first) < 0.5) snprintf(b, sizeof b, "%.4f", r.first / 1e6);
+        else snprintf(b, sizeof b, "%.4f-%.4f", r.first / 1e6, r.second / 1e6);
+        if (!s.empty()) s += ", ";
+        s += b;
+    }
+    return s;
+}
+
+bool wideSkipParse(const std::string& s, std::vector<std::pair<double, double>>& out) {
+    std::vector<std::pair<double, double>> v;
+    std::string cur;
+    auto flush = [&]() -> bool {
+        size_t a = cur.find_first_not_of(" \t"), e = cur.find_last_not_of(" \t");
+        if (a == std::string::npos) { cur.clear(); return true; }
+        const std::string t = cur.substr(a, e - a + 1);
+        cur.clear();
+        const size_t dash = t.find('-', 1);
+        char* end = nullptr;
+        const double lo = std::strtod(t.c_str(), &end);
+        if (end == t.c_str() || lo <= 0) return false;
+        double hi = lo;
+        if (dash != std::string::npos) {
+            const char* q = t.c_str() + dash + 1;
+            hi = std::strtod(q, &end);
+            if (end == q || hi <= 0) return false;
+        }
+        while (*end == ' ') end++;
+        if (*end && !(std::string(end) == "MHz" || std::string(end) == "mhz")) return false;
+        v.emplace_back(std::min(lo, hi) * 1e6, std::max(lo, hi) * 1e6);
+        return true;
+    };
+    for (char c : s) {
+        if (c == ',' || c == ';' || c == '\n') { if (!flush()) return false; }
+        else cur += c;
+    }
+    if (!flush()) return false;
+    out = std::move(v);
+    return true;
+}
 void WideModes::setExtraPriors(const std::vector<double>& absHz) { p_->extraPriors = absHz; p_->priors(); }
 void WideModes::setFollowOnlyFor(int stdMode, bool on, const std::vector<double>& absHz) {
     if (on) p_->followMode[stdMode] = absHz; else p_->followMode.erase(stdMode);

@@ -31,6 +31,7 @@
 
 ## New
 
+- Whole span: a skip list. The Skip button of a carrier, or Settings > Skip (MHz), keeps frequencies and ranges from taking one of the decoders (#971).
 - Background brightness: choose how light or dark the background is. Graphite is the new default.
 - The large "Choose a mode" window is back as an option, next to the compact mode picker.
 - The show-spectrum button sits in the title bar of the mode window.

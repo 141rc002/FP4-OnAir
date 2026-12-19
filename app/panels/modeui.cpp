@@ -508,6 +508,7 @@ void secondModeTabs(App& a) {
 #include <cctype>
 #include "../platform/platform.h"
 #include "../memory/memory_options.h"
+#include "../ui/theme.h"
 static std::set<int>& wideFamilies() {
     // DMR, M17, D-STAR, NXDN, dPMR, P25, pagers, APRS / packet, MPT1327, Yaesu Fusion, LTR, EDACS: one decoder per carrier (core/wide_modes.h)
     static std::set<int> s = {9, 10, 21, 31, 33, 38, 45, 49, 50, 23, 24, 127, 128, 129, 130};
@@ -611,6 +612,21 @@ void wideSettingsPopup(App& a) {
     if (ImGui::Checkbox(tr("Known channels first"), &w.usePriors)) ch = true;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Channels of this mode in the frequency database are found at a 3 dB lower threshold"));
     if (w.usePriors) { ImGui::SameLine(); if (ImGui::Checkbox(tr("only"), &w.priorsOnly)) ch = true; }
+    {   // #971: frequencies Whole span never decodes (a busy or misidentified signal would take a decoder)
+        static char buf[512] = "";
+        static std::string shown;
+        static bool typing = false;   // the list changed elsewhere (a Skip button) is shown unless the user is typing in the field
+        const std::string cur = dect2::wideSkipText(w.skipHz);
+        if (cur != shown && !typing) { shown = cur; snprintf(buf, sizeof buf, "%s", cur.c_str()); }
+        ImGui::SetNextItemWidth(260 * gUi);
+        const bool edited = ImGui::InputTextWithHint(tr("Skip (MHz)"), "145.5, 446.0-446.2", buf, sizeof buf);
+        typing = ImGui::IsItemActive();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Frequencies and ranges in MHz that never get a decoder in Whole span, separated by commas. The Skip button of a carrier adds it here."));
+        std::vector<std::pair<double, double>> z;
+        if (edited && dect2::wideSkipParse(buf, z)) { w.skipHz = z; shown = dect2::wideSkipText(z); ch = true; }
+        else if (edited) { ImGui::SameLine(); ImGui::TextColored(pal::warnAmber(), "%s", tr("not a frequency list")); }
+        if (!w.skipHz.empty()) { ImGui::SameLine(); if (ImGui::SmallButton(tr("Clear##wideskip"))) { w.skipHz.clear(); ch = true; } }
+    }
     if (ImGui::SmallButton(tr("Defaults"))) { w = dect2::WideTuning(); ch = true; }
     if (ch) { a.wideTuningDirty = true; savePrefs(a); }
     ImGui::EndPopup();
@@ -694,6 +710,14 @@ void wideCarriersTable(App& a, float h) {
         if (ImGui::SmallButton(c.selected && a.wideSel == c.id ? tr("Auto") : tr("Listen"))) a.wideSel = (a.wideSel == c.id) ? 0 : c.id;
         ImGui::SameLine();
         if (ImGui::SmallButton(tr("Tune"))) tuneFreq(a, mhz);
+        ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Skip"))) {   // #971: never decode this frequency again (Settings: the skip list)
+            const double hz = std::round(mhz * 1e6);
+            a.wideTuning.skipHz.emplace_back(hz, hz);
+            a.wideTuningDirty = true; savePrefs(a);
+            a.engine.log("Whole span skips " + dect2::wideSkipText({{hz, hz}}) + " MHz");
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Never decode this frequency in Whole span (undo: Settings, Skip)"));
         ImGui::SameLine();
         const bool rec = c.recording;
         if (ImGui::SmallButton(rec ? tr("Stop") : tr("Rec"))) {

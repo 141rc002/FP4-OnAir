@@ -38,6 +38,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -199,6 +200,9 @@ public:
         }
         for (int id : ids) { finder_.forget(id); retire(id); }
     }
+    // #971: frequencies never decoded (absolute Hz, lo..hi; a single frequency is lo == hi): the finder skips them, a carrier tracked there now
+    // is let go at once
+    void setSkipAbs(std::vector<std::pair<double, double>> z) { std::lock_guard<std::mutex> g(m_); skipAbs_ = std::move(z); applySkip(); }
     // test hook: the load as if measured (< 0: measure)
     void setLoadOverride(double v) { std::lock_guard<std::mutex> g(m_); loadOverride_ = v; }
 
@@ -238,7 +242,7 @@ public:
                 for (int id : finder_.takeRemoved()) retire(id);
                 for (auto& s : live_) { s->car.hz -= d; s->ch.setShift(s->car.hz); s->recCh.setShift(s->car.hz); }
             } else { retireAll(); finder_.reset(); sel_ = 0; }
-            hist_.clear(); center_ = pc; centerSet_ = true; applyPriors(); seq_++;
+            hist_.clear(); center_ = pc; centerSet_ = true; applyPriors(); applySkip(); seq_++;
         }
         finder_.setKeep(effSel());
         finder_.feed(x, n);
@@ -450,6 +454,17 @@ private:
     std::vector<double> priorsAbs_, knownExtra_, knownAll_;
     void rebuildKnown() { knownAll_ = priorsAbs_; knownAll_.insert(knownAll_.end(), knownExtra_.begin(), knownExtra_.end()); }
     bool priorOnly_ = false;
+    std::vector<std::pair<double, double>> skipAbs_;
+    void applySkip() {
+        std::vector<std::pair<double, double>> rel;
+        rel.reserve(skipAbs_.size());
+        for (const auto& z : skipAbs_) rel.emplace_back(std::min(z.first, z.second) - center_, std::max(z.first, z.second) - center_);
+        finder_.setExclusions(rel);
+        std::vector<int> ids;
+        for (auto& s : live_)
+            for (const auto& z : rel) if (s->car.hz >= z.first - 0.5 * cfg_.stepHz && s->car.hz <= z.second + 0.5 * cfg_.stepHz) { ids.push_back(s->car.id); break; }
+        for (int id : ids) { finder_.forget(id); retire(id); }
+    }
     // CPU budget
     double budget_ = 0, loadEma_ = 0, loadOverride_ = -1, clock_ = 0, capChangeAt_ = 0;
     bool tooSlow_ = false;

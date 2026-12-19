@@ -476,6 +476,7 @@ void loadPrefs(App& a) {
         w.maxCarriers = (int)d.getI("wideMax", w.maxCarriers); w.cpuBudget = d.getD("wideCpu", w.cpuBudget);
         w.usePriors = d.getI("widePriors", w.usePriors ? 1 : 0) != 0; w.priorsOnly = d.getI("widePriorsOnly", w.priorsOnly ? 1 : 0) != 0;
         w.rasterKhz = d.getD("wideRasterKhz", w.rasterKhz); w.snapFreq = d.getI("wideSnap", w.snapFreq ? 1 : 0) != 0;
+        dect2::wideSkipParse(d.getS("wideSkip", ""), w.skipHz);
         a.wideTuningDirty = true;
     }
     if (a.rxId == 1 && a.mapSend && !a.mapConsent) a.mapSend = false;   // never on without consent
@@ -551,6 +552,7 @@ void savePrefs(const App& a) {
         d.setD("wideHold", w.holdSec); d.setI("wideMax", w.maxCarriers); d.setD("wideCpu", w.cpuBudget);
         d.setI("widePriors", w.usePriors ? 1 : 0); d.setI("widePriorsOnly", w.priorsOnly ? 1 : 0);
         d.setD("wideRasterKhz", w.rasterKhz); d.setI("wideSnap", w.snapFreq ? 1 : 0);
+        d.setS("wideSkip", dect2::wideSkipText(w.skipHz));
     }
     saveFmStations(d, a);
     d.setS("fmSaved", fmSavedEncode(a.fmSaved));   // the saved-stations library, not the scan results
