@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // Transmit payload: turn the operator's own strings (callsign, text, a file) into a ModeSynth. Empty fields keep the mode's demo signal.
+#include "dect2/atv/atv_nbtv_sound.h"
 #include "dect2/tx/tx.h"
 #include "dect2/acars/acars_gen.h"
 #include "dect2/adsb/adsb_encode.h"
@@ -729,6 +730,22 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
                 if (r.o("hamtv.nbText", 1) < 0.5) extra.ident.clear();
                 extra.nbtvOppKhz = r.o("hamtv.nbOppKhz", -1);
                 extra.nbtvDevKhz = r.o("hamtv.nbDevKhz", 5);
+                if (const double sw = txNarrowTvSoundWidthHz(r); sw > 0) {   // the sound on a carrier of its own (atv_nbtv_sound.h)
+                    NbtvSoundConfig& so = extra.nbtvSound;
+                    so.mod = r.o("hamtv.nbSound", 0) > 1.5 ? kNbtvSoundAm : kNbtvSoundWfm;
+                    so.audioBwHz = 1e3 * r.o("hamtv.nbSndBwKhz", 5);
+                    if (so.mod == kNbtvSoundWfm) so.devHz = 1e3 * r.o("hamtv.nbSndDevKhz", 25);
+                    so.offsetHz = txNarrowTvSoundOffsetHz(r);
+                    so.level = 0.4 * std::pow(10.0, r.o("hamtv.nbSndDb", -10) / 20);
+                    const double ms = r.o("hamtv.nbSyncMs", 0);
+                    so.delaySec = nbtvAudioDelaySec(ms);
+                    extra.nbtvVideoDelaySec = nbtvVideoDelaySec(ms);
+                    so.toneHz = r.toneHz > 0 ? r.toneHz : 1000;
+                    const int prog = std::max(0, std::min(3, s.modeOpt[3]));   // the Sound row: tone, melody, carrier only, no carrier
+                    if ((r.audioSrc == 0 || r.audioSrc == 1) && r.pullAudio) so.pull = r.pullAudio;
+                    else if (r.audioSrc == 3 || prog == 3) so.mod = kNbtvSoundOff;
+                    else so.prog = prog == 1 ? kNbtvProgMelody : prog == 2 ? kNbtvProgCarrier : kNbtvProgTone;
+                }
             }
             else {
                 sv.modeOpt[0] = sig == 0 ? 15 : l525 ? 4 : 0;

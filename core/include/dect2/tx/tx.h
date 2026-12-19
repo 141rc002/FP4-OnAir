@@ -261,6 +261,10 @@ double txMinRateHz(const TxModeSpec& mode, const TxRequest& r, bool baseband);
 // (both sidebands of the picture); 0 when another signal is chosen.
 NbtvFormat txNarrowTvFormat(const TxRequest& r);
 double txNarrowTvWidthHz(const TxRequest& r);
+// Narrow band TV with its sound carrier (hamtv.nbSound): where the carrier sits from the picture carrier and how wide it is; 0 when it is off.
+// txNarrowTvWidthHz covers the picture and the sound together.
+double txNarrowTvSoundOffsetHz(const TxRequest& r);
+double txNarrowTvSoundWidthHz(const TxRequest& r);
 
 // The transmitter's radio. It is independent of the receivers: a radio a receiver (Engine) has open is refused here, in plain words, unless it is
 // genuinely full duplex (DeviceInfo::txFullDuplex: then nothing is claimed and both may use it); and a radio the transmitter holds is refused to the

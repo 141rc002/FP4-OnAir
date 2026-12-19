@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // Transmit: the list of modes OnAir can send (see tx.h for the reasoning), their generators, and the TxSession that feeds a radio.
+#include "dect2/atv/atv_nbtv_sound.h"
 #include "dect2/amss/amss.h"
 #include "dect2/general/general_rx.h"
 #include "dect2/common/thread_name.h"
@@ -1134,13 +1135,43 @@ static int txNarrowTvMod(double sig) {
     return s == 3 ? kNbtvFm : s == 4 ? kNbtvUsb : s == 5 ? kNbtvLsb : s == 6 ? kNbtvVsb : kNbtvAm;
 }
 
-double txNarrowTvWidthHz(const TxRequest& r) {
+// the picture alone
+static double txNarrowTvPictureHz(const TxRequest& r) {
     const double sig = r.modeId == "hamtv" ? r.o("hamtv.signal", 0) : 0;
     if (sig < 1.5) return 0;
     NbtvRadioOpts o; o.mod = txNarrowTvMod(sig); o.devHz = 1e3 * r.o("hamtv.nbDevKhz", 5);
     const double opp = r.o("hamtv.nbOppKhz", -1);
     if (opp >= 0) o.oppBandHz = 1e3 * opp;
     return nbtvWidthHz(txNarrowTvFormat(r), o);
+}
+
+double txNarrowTvSoundWidthHz(const TxRequest& r) {
+    if (txNarrowTvPictureHz(r) <= 0) return 0;
+    const int snd = (int)std::lround(r.o("hamtv.nbSound", 0));
+    if (snd < 1) return 0;
+    NbtvSoundConfig c;
+    c.mod = snd == 2 ? kNbtvSoundAm : kNbtvSoundWfm;
+    c.audioBwHz = 1e3 * r.o("hamtv.nbSndBwKhz", 5);
+    if (c.mod == kNbtvSoundWfm) c.devHz = 1e3 * r.o("hamtv.nbSndDevKhz", 25);
+    return nbtvSoundWidthHz(c);
+}
+
+double txNarrowTvSoundOffsetHz(const TxRequest& r) {
+    const double sw = txNarrowTvSoundWidthHz(r);
+    if (sw <= 0) return 0;
+    const double k = r.o("hamtv.nbSndKhz", 0);
+    if (std::fabs(k) >= 0.05) return 1e3 * k;
+    // automatic: just above the picture's upper edge, with a guard of a tenth of the picture (at least 2 kHz)
+    const double w = txNarrowTvPictureHz(r);
+    const int mod = txNarrowTvMod(r.o("hamtv.signal", 0));
+    const double upper = mod == kNbtvUsb || mod == kNbtvVsb ? w : mod == kNbtvLsb ? 0.1 * w : 0.5 * w;
+    return upper + std::max(2e3, 0.1 * w) + 0.5 * sw;
+}
+
+double txNarrowTvWidthHz(const TxRequest& r) {
+    const double w = txNarrowTvPictureHz(r), sw = txNarrowTvSoundWidthHz(r);
+    if (sw <= 0) return w;
+    return std::max(w, 2 * (std::fabs(txNarrowTvSoundOffsetHz(r)) + 0.5 * sw));   // centred on the picture carrier: both sides to the farther edge
 }
 
 double txRequestRate(const TxModeSpec& m, const TxRequest& r, const TxRateLimits& lim) {

@@ -26,6 +26,7 @@
 //              frequency on the back porch of every line, and the 9 lines of field identification signals), 1 the back porch only, 2 the field lines only
 //   modeVal[1] sync compression in percent: the sync pulses lose this share of their height
 #pragma once
+#include "dect2/atv/atv_nbtv_sound.h"
 #include "dect2/engine/mode_synth.h"
 #include "atv_std.h"
 #include <cstdint>
@@ -60,6 +61,8 @@ struct AtvGenConfig {
     double fmSoundDevKhz = 50;    // its peak deviation
     bool fmEmphasis = false;
     double nbtvDevKhz = 0;        // NBTV on FM: peak deviation, kHz (0: 5)
+    NbtvSoundConfig nbtvSound;     // NBTV / any raster: the sound on a carrier of its own (atv_nbtv_sound.h); mod 0: none. rate is set by the synth
+    double nbtvVideoDelaySec = 0; // NBTV / any raster: the live picture is sent this much later (the sound timing control, negative side)
     double nbtvOppKhz = -1;       // NBTV / any raster (system options 13, 14): the other sideband kept up to this, kHz (< 0 by modulation); `ident` is the text on the picture      // FM-ATV: video pre-emphasis (atv_emph.h)
     std::string ident;            // text on the test card; empty: ONAIR TEST
     // 48 kHz interleaved stereo for the sound carrier (mic / file). Empty: the built-in tone / melody of `sound`.

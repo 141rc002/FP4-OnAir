@@ -1019,9 +1019,11 @@ namespace {
 // NBTV / mechanical television on an AM or narrow FM carrier at the centre (system options 13 and 14)
 class NbtvSynth : public ModeSynth {
 public:
-    explicit NbtvSynth(const NbtvRfConfig& c) : c_(c), gen_(c) {}
+    explicit NbtvSynth(const NbtvRfConfig& c, const NbtvSoundConfig& snd = NbtvSoundConfig()) : c_(c), gen_(c) {
+        if (snd.mod != kNbtvSoundOff) { NbtvSoundConfig sc = snd; sc.rate = c.rate; sound_ = std::make_unique<NbtvSoundGen>(sc); }
+    }
     double sampleRate() const override { return c_.rate; }
-    void generate(cf32* out, size_t n) override { gen_.generate(out, n); }
+    void generate(cf32* out, size_t n) override { gen_.generate(out, n); if (sound_) sound_->add(out, n); }
     bool configure(const SynthConfig& s) override {
         NbtvRfConfig c;
         if (!fromSynth(s, c_.rate, c)) return false;
@@ -1043,6 +1045,7 @@ public:
 private:
     NbtvRfConfig c_;
     AtvNbtvRfGen gen_;
+    std::unique_ptr<NbtvSoundGen> sound_;   // the sound carrier beside the picture (atv_nbtv_sound.h); null: none
 };
 } // namespace
 
@@ -1055,9 +1058,13 @@ std::unique_ptr<ModeSynth> makeAtvSynth(const SynthConfig& cfg, double sampleRat
         NbtvRfConfig n;
         if (NbtvSynth::fromSynth(cfg, sampleRate, n)) {
             n.pullVideo = extra.pullVideo; n.pullAspect = extra.pullAspect; n.text = extra.ident;
+            if (n.pullVideo && extra.nbtvVideoDelaySec > 0) {   // the sound timing control, negative: the picture later, so the sound comes first
+                auto pv = n.pullVideo; const double d = extra.nbtvVideoDelaySec;
+                n.pullVideo = [pv, d](double t, int w, int h, float* y, float* u, float* v) { return pv(std::max(0.0, t - d), w, h, y, u, v); };
+            }
             if (extra.nbtvOppKhz >= 0) n.oppBandHz = extra.nbtvOppKhz * 1e3;
             if (extra.nbtvDevKhz > 0) n.devHz = extra.nbtvDevKhz * 1e3;
-            return std::make_unique<NbtvSynth>(n);
+            return std::make_unique<NbtvSynth>(n, extra.nbtvSound);
         }
     }
     AtvGenConfig c;

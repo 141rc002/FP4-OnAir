@@ -630,7 +630,12 @@ void customRow(TxUi& s, const TxModeSpec& mode, const PDef& d, bool running) {
     } else if (k == "dmr.slotSync") dmrSlotSyncRow(s);
     else if (k == "tv.mux") { tvExtras(s, mode, running); muxIdentity(s); }
     else if (k == "atv.picture") atvPicture(s);
-    else if (k == "atv.sound") atvSound(s, running);
+    else if (k == "atv.sound") {
+        const TxRequest rq = makeReq(s, mode, false);
+        // narrow band TV: the Sound row plays on the sound carrier; with the carrier off there is nothing to pick
+        if (id == "hamtv" && rq.o("hamtv.signal", 0) > 1.5 && rq.o("hamtv.nbSound", 0) < 0.5) ImGui::TextDisabled("%s", tr("Sound: turn on the Sound carrier below to send sound with the picture."));
+        else atvSound(s, running);
+    }
     else if (k == "dab.services") dabServices(s);
     else if (k == "bfm.live") liveRds(running);
     else if (k == "qo100.path") {
@@ -693,6 +698,8 @@ void payloadPanel(TxUi& s, const TxModeSpec& mode, bool running) {
         }
     }
     if (const double w = txNarrowTvWidthHz(makeReq(s, mode, false)); w > 0) ImGui::TextDisabled(tr("Width on the air: about %.0f kHz"), w / 1e3);
+    if (const TxRequest rq = makeReq(s, mode, false); txNarrowTvSoundWidthHz(rq) > 0)
+        ImGui::TextDisabled(tr("Sound carrier: %+.1f kHz from the picture, about %.0f kHz wide"), txNarrowTvSoundOffsetHz(rq) / 1e3, txNarrowTvSoundWidthHz(rq) / 1e3);
     for (const std::string& w : txParamWarnings(mode, makeReq(s, mode, false))) banner(Note::Warn, tr(w.c_str()));
 }
 

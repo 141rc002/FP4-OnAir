@@ -8,6 +8,7 @@
 - Manual sync: set the line and frame sync by hand when the automatic lock cannot find it, and set the picture polarity yourself. A polarity set by hand now stays as you set it.
 - USB, LSB and VSB reception, each with a BFO and its own filters.
 - Analog TV transmit, including narrow band TV on USB, LSB and VSB.
+- Narrow band TV can send its sound on a carrier of its own, in wide FM or AM, with its own offset, bandwidth, deviation and level, and a sound timing control to line the sound up with the picture. Thanks wbus.
 
 ## OnAir server as the radio
 
