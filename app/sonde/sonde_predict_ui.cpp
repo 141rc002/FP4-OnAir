@@ -3,13 +3,14 @@
 
 // Radiosonde landing prediction 4.0 in the app (core: dect2/sonde/sonde_predict.h, docs/SONDE-PREDICT-4.0.md): one tracker per sonde fed
 // with every frame, the prediction refreshed live (about once a second for the selected sonde, with its ensemble), the terrain tiles and
-// the wind forecast. Nothing goes on the network unless "Download terrain and wind forecasts" is on and Offline mode is off; terrain
-// tiles already on disk (the propagation tool's folder) are used either way.
+// the wind forecast. Since 5.4 it is the only predictor (SondeHub closed its public one) and it predicts the whole flight while the sonde
+// still climbs: the burst at the assumed height, then the landing. Nothing goes on the network when "Download terrain and wind forecasts"
+// is off (on by default) or Offline mode is on; terrain tiles already on disk (the propagation tool's folder) are used either way.
 #include "dect2/common/incognito.h"
 #include "app.h"
 #include "../adsb/adsb_map.h"
+#include "ui/theme.h"
 #include "dect2/prop/prop_terrain.h"
-#include "dect2/sonde/sonde_map_overlay.h"
 #include "dect2/sonde/sonde_predict.h"
 #include "dect2/sonde/sonde_tel.h"
 #include <algorithm>
@@ -24,18 +25,20 @@
 #include <set>
 #include <thread>
 
-const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool selected, const dect2::tawhiri::Result* tw);
+const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool selected);
 bool sondePredict40On();
 void sondePredict40Draw(ImDrawList* dl, const dect2::SondePrediction& p);
 void sondePredict40Advanced();
 void sondePredict40Network();
+void sondePredict40Popup();
 
 namespace {
 
 struct Opts {
     bool loaded = false;
-    bool on = true, net = false, terrain = true, ascent = true, fit = true, kalman = true, drawMembers = true;
-    int source = 0;              // 0 Open-Meteo GFS, 1 the SondeHub (Tawhiri) prediction, 2 none
+    bool on = true, net = true, terrain = true, ascent = true, fit = true, kalman = true, drawMembers = true;
+    int source = 0;              // 0 Open-Meteo GFS, 1 none
+    float burstKm = 30.f, descent = 5.f;   // assumed while the sonde climbs
     int members = 200;
     float approachS = 60, windChange = 1.0f, corrLen = 600;
 };
@@ -44,10 +47,13 @@ Opts& O() {
     if (!o.loaded) {
         o.loaded = true;
         plat::Prefs& p = plat::prefs();
-        o.on = p.getB("sondePred40", true); o.net = p.getB("sondePredNet", false); o.terrain = p.getB("sondePredTerrain", true);
+        o.on = p.getB("sondePred40", true); o.net = p.getB("sondePredNet", true); o.terrain = p.getB("sondePredTerrain", true);
         o.ascent = p.getB("sondePredAscent", true); o.fit = p.getB("sondePredFit", true); o.kalman = p.getB("sondePredKalman", true);
         o.drawMembers = p.getB("sondePredDots", true);
-        o.source = std::max(0, std::min(2, (int)p.getI("sondePredSource", 0)));
+        // 5.4: "sondePredWind" (0 Open-Meteo, 1 none); the older "sondePredSource" had the SondeHub prediction as 1 and none as 2
+        o.source = p.getI("sondePredWind", -1) >= 0 ? std::min(1, (int)p.getI("sondePredWind", 0)) : (p.getI("sondePredSource", 0) == 2 ? 1 : 0);
+        o.burstKm = (float)std::max(15.0, std::min(40.0, p.getD("sondePredBurstKm", 30.0)));
+        o.descent = (float)std::max(2.0, std::min(12.0, p.getD("sondePredDescent", 5.0)));
         o.members = std::max(0, std::min(1000, (int)p.getI("sondePredMembers", 200)));
         o.approachS = (float)std::max(30.0, std::min(120.0, p.getD("sondePredApproachS", 60)));
         o.windChange = (float)std::max(0.0, std::min(5.0, p.getD("sondePredWindChange", 1.0)));
@@ -58,7 +64,8 @@ Opts& O() {
 void save() {
     const Opts& o = O(); plat::Prefs& p = plat::prefs();
     p.setB("sondePred40", o.on); p.setB("sondePredNet", o.net); p.setB("sondePredTerrain", o.terrain); p.setB("sondePredAscent", o.ascent);
-    p.setB("sondePredFit", o.fit); p.setB("sondePredKalman", o.kalman); p.setB("sondePredDots", o.drawMembers); p.setI("sondePredSource", o.source);
+    p.setB("sondePredFit", o.fit); p.setB("sondePredKalman", o.kalman); p.setB("sondePredDots", o.drawMembers); p.setI("sondePredWind", o.source);
+    p.setD("sondePredBurstKm", o.burstKm); p.setD("sondePredDescent", o.descent);
     p.setI("sondePredMembers", o.members); p.setD("sondePredApproachS", o.approachS); p.setD("sondePredWindChange", o.windChange); p.setD("sondePredCorrLen", o.corrLen);
 }
 bool netAllowed() { return O().net && !plat::prefs().getB("offlineMode", false); }
@@ -139,7 +146,7 @@ struct Entry {
     dect2::SondePrediction pred;
     std::vector<std::pair<double, double>> fcPts;   // the forecast points asked for this flight (kept so the cache key stays)
     double fcT = 0;
-    dect2::sondepred::ForecastWinds fc, tawh;
+    dect2::sondepred::ForecastWinds fc;
     bool fcOk = false;
 };
 std::map<std::string, Entry>& E() { static std::map<std::string, Entry>* m = new std::map<std::string, Entry>(); return *m; }
@@ -152,7 +159,7 @@ double distKm(double a, double b, double c, double d) {
 
 bool sondePredict40On() { return O().on; }
 
-const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool selected, const dect2::tawhiri::Result* tw) {
+const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool selected) {
     const Opts& o = O();
     if (!s.hasPos || s.serial.empty()) return nullptr;
     auto& m = E();
@@ -173,10 +180,179 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
         { std::lock_guard<std::mutex> l(T().mu); terr = T().t; }
         if (terr && !terr->empty()) env.ground = [terr](double la2, double lo2, double& h) { return terr->heightAt(la2, lo2, h); };
     }
-    if (tw && tw->ok) {   // the SondeHub prediction's path as winds (kept: later calls may come without it)
-        std::vector<dect2::sondepred::PathPoint> p;
-        for (const auto& q : tw->path) p.push_back({q.lat, q.lon, q.altM, q.unixT});
-        e.tawh = dect2::sondepred::windsFromPath(p);
+    if (o.source == 0 && netAllowed()) {
+        const double la = e.pred.valid ? e.pred.lat : s.lat, lo = e.pred.valid ? e.pred.lon : s.lon;
+        if (e.fcPts.empty() || distKm(e.fcPts.back().first, e.fcPts.back().second, la, lo) > 40 || std::fabs(tNow - e.fcT) > 3 * 3600) {
+            e.fcPts = dect2::sondepred::forecastPoints(s.lat, s.lon, la, lo); e.fcT = tNow; e.fcOk = false;
+        }
+        if (!e.fcOk) { fetcher().request(e.fcPts, e.fcT, now); e.fcOk = fetcher().get(e.fcPts, e.fcT, e.fc); }
+        if (e.fcOk) env.forecast = &e.fc;
+    }
+    dect2::SondePredictOpts po;
+    po.useAscent = o.ascent; po.useFit = o.fit; po.useKalman = o.kalman; po.useTerrain = o.terrain;
+    po.approachWindowS = o.approachS; po.windChangeMsPerH = o.windChange; po.driftCorrLenM = o.corrLen;
+    po.rateWindowS = std::min(60.0, std::max(0.0, plat::prefs().getD("sondeAvgS", 10.0)));   // the "landing average" slider also sets the rate window
+    po.members = selected ? o.members : 0;
+    po.burstM = o.burstKm * 1000.0; po.defaultSeaLevelDescentMs = o.descent;
+    // RS41, RS92, M10 and MRZ (ECEF) send heights above the WGS 84 ellipsoid, the terrain is above the geoid; DFM and iMet send mean sea level
+    po.altEllipsoid = s.type == "RS41" || s.type == "RS92" || s.type == "M10" || (s.type == "MRZ" && s.subtype.find("lat/lon") == std::string::npos);
+    e.pred = e.tr.predict(po, env);
+    e.predAt = now; e.predFixes = e.tr.size();
+    return e.pred.valid ? &e.pred : nullptr;
+}
+
+void sondePredict40Draw(ImDrawList* dl, const dect2::SondePrediction& p);
+void sondePredict40Advanced();
+void sondePredict40Network();
+void sondePredict40Popup();
+
+namespace {
+
+struct Opts {
+    bool loaded = false;
+    bool on = true, net = true, terrain = true, ascent = true, fit = true, kalman = true, drawMembers = true;
+    int source = 0;              // 0 Open-Meteo GFS, 1 none
+    float burstKm = 30.f, descent = 5.f;   // assumed while the sonde climbs
+    int members = 200;
+    float approachS = 60, windChange = 1.0f, corrLen = 600;
+};
+Opts& O() {
+    static Opts o;
+    if (!o.loaded) {
+        o.loaded = true;
+        plat::Prefs& p = plat::prefs();
+        o.on = p.getB("sondePred40", true); o.net = p.getB("sondePredNet", true); o.terrain = p.getB("sondePredTerrain", true);
+        o.ascent = p.getB("sondePredAscent", true); o.fit = p.getB("sondePredFit", true); o.kalman = p.getB("sondePredKalman", true);
+        o.drawMembers = p.getB("sondePredDots", true);
+        // 5.4: "sondePredWind" (0 Open-Meteo, 1 none); the older "sondePredSource" had the SondeHub prediction as 1 and none as 2
+        o.source = p.getI("sondePredWind", -1) >= 0 ? std::min(1, (int)p.getI("sondePredWind", 0)) : (p.getI("sondePredSource", 0) == 2 ? 1 : 0);
+        o.burstKm = (float)std::max(15.0, std::min(40.0, p.getD("sondePredBurstKm", 30.0)));
+        o.descent = (float)std::max(2.0, std::min(12.0, p.getD("sondePredDescent", 5.0)));
+        o.members = std::max(0, std::min(1000, (int)p.getI("sondePredMembers", 200)));
+        o.approachS = (float)std::max(30.0, std::min(120.0, p.getD("sondePredApproachS", 60)));
+        o.windChange = (float)std::max(0.0, std::min(5.0, p.getD("sondePredWindChange", 1.0)));
+        o.corrLen = (float)std::max(100.0, std::min(5000.0, p.getD("sondePredCorrLen", 600)));
+    }
+    return o;
+}
+void save() {
+    const Opts& o = O(); plat::Prefs& p = plat::prefs();
+    p.setB("sondePred40", o.on); p.setB("sondePredNet", o.net); p.setB("sondePredTerrain", o.terrain); p.setB("sondePredAscent", o.ascent);
+    p.setB("sondePredFit", o.fit); p.setB("sondePredKalman", o.kalman); p.setB("sondePredDots", o.drawMembers); p.setI("sondePredWind", o.source);
+    p.setD("sondePredBurstKm", o.burstKm); p.setD("sondePredDescent", o.descent);
+    p.setI("sondePredMembers", o.members); p.setD("sondePredApproachS", o.approachS); p.setD("sondePredWindChange", o.windChange); p.setD("sondePredCorrLen", o.corrLen);
+}
+bool netAllowed() { return O().net && !plat::prefs().getB("offlineMode", false); }
+
+// ---- terrain: SRTM tiles from the propagation tool's folder, downloaded on demand when allowed
+namespace fs = std::filesystem;
+fs::path P(const std::string& x) { return fs::path(reinterpret_cast<const char8_t*>(x.c_str())); }
+struct TerrainCache {
+    std::mutex mu;
+    std::shared_ptr<const dect2::prop::Terrain> t;
+    std::set<std::string> tried;      // tiles loaded, missing or failed (asked once per run)
+    std::atomic<bool> busy{false};
+    std::thread th;
+    std::string msg;
+};
+TerrainCache& T() { static TerrainCache* c = new TerrainCache(); return *c; }   // never destroyed: the thread may run at exit
+void wantTerrain(double lat, double lon) {
+    TerrainCache& c = T();
+    if (c.busy.load()) return;
+    std::vector<std::pair<int, int>> need;
+    {
+        std::lock_guard<std::mutex> l(c.mu);
+        for (const auto& t : dect2::prop::demTilesFor(lat, lon, 20, NAN, NAN, 4)) {
+            const std::string n = dect2::prop::demTileName(t.first, t.second) + (netAllowed() ? "+net" : "");
+            if (c.tried.insert(n).second) need.push_back(t);
+        }
+    }
+    if (need.empty()) return;
+    if (c.th.joinable()) c.th.join();
+    c.busy = true;
+    const bool net = netAllowed();
+    c.th = std::thread([need, net] {
+        TerrainCache& c = T();
+        const std::string dir = plat::dataDir() + "/terrain";
+        std::error_code ec;
+        fs::create_directories(P(dir), ec);
+        dect2::prop::Terrain add;
+        int got = 0, dl = 0;
+        for (const auto& t : need) {
+            const std::string name = dect2::prop::demTileName(t.first, t.second);
+            std::string f = dir + "/" + name + ".hgt.gz";
+            if (!(fs::exists(P(f), ec) && fs::file_size(P(f), ec) > 1000)) {
+                const std::string plain = dir + "/" + name + ".hgt";
+                if (fs::exists(P(plain), ec)) f = plain;
+                else if (net) {
+                    { std::lock_guard<std::mutex> l(c.mu); c.msg = "downloading terrain " + name + "..."; }
+                    if (!plat::fetchUrl(dect2::prop::demTileUrl(t.first, t.second), f, "OnAir")) { dect2::saveRemove(P(f), ec); continue; }
+                    dl++;
+                } else continue;
+            }
+            std::string err;
+            if (dect2::prop::loadElevationFile(f, add, err)) got++;
+        }
+        std::lock_guard<std::mutex> l(c.mu);
+        if (got) {
+            auto merged = std::make_shared<dect2::prop::Terrain>(c.t ? *c.t : dect2::prop::Terrain());
+            for (auto& tile : add.tiles) merged->tiles.push_back(std::move(tile));
+            c.t = merged;
+        }
+        char b[160];
+        std::snprintf(b, sizeof b, "terrain: %d tile(s) in use%s", c.t ? (int)c.t->tiles.size() : 0, dl ? " (downloaded now)" : "");
+        c.msg = (c.t && !c.t->empty()) ? b : (net ? "terrain: no tile here (open sea, or the download failed)" : "terrain: no tile on disk (turn on the download, or add SRTM files in the propagation tool)");
+        c.busy = false;
+    });
+}
+
+// ---- wind forecast
+dect2::SondeWindFetcher& fetcher() {
+    static dect2::SondeWindFetcher* f = [] { auto* x = new dect2::SondeWindFetcher(); x->cacheDir = plat::dataDir() + "/sonde-wind"; return x; }();
+    return *f;
+}
+
+struct Entry {
+    dect2::SondeLandTracker tr;
+    double lastUnix = -1;
+    double predAt = -1e9;
+    size_t predFixes = 0;
+    dect2::SondePrediction pred;
+    std::vector<std::pair<double, double>> fcPts;   // the forecast points asked for this flight (kept so the cache key stays)
+    double fcT = 0;
+    dect2::sondepred::ForecastWinds fc;
+    bool fcOk = false;
+};
+std::map<std::string, Entry>& E() { static std::map<std::string, Entry>* m = new std::map<std::string, Entry>(); return *m; }
+
+double distKm(double a, double b, double c, double d) {
+    const double k = 3.14159265358979323846 / 180;
+    return std::hypot((d - b) * k * 6371.0 * std::cos(a * k), (c - a) * k * 6371.0);
+}
+}  // namespace
+
+bool sondePredict40On() { return O().on; }
+
+const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool selected) {
+    const Opts& o = O();
+    if (!s.hasPos || s.serial.empty()) return nullptr;
+    auto& m = E();
+    if (m.size() > 40 && !m.count(s.serial)) m.erase(m.begin());
+    Entry& e = m[s.serial];
+    const double tNow = s.hasTime ? s.unixTime : (double)time(nullptr);
+    if (e.tr.size() == 0 && s.trackIncluded && !s.track.empty() && (s.track.front().unixT != 0) == s.hasTime) e.tr.seed(s.track);
+    if (tNow > e.lastUnix) { e.tr.addFix(tNow, s.lat, s.lon, s.altM, s.hasTemp ? s.tempC : -999); e.lastUnix = tNow; }
+    const double now = ImGui::GetTime();
+    const bool fresh = e.tr.size() != e.predFixes;   // a new frame since the last prediction
+    if (!fresh || now - e.predAt < (selected ? 1.0 : 3.0)) return e.pred.valid ? &e.pred : nullptr;
+    // the environment
+    dect2::SondePredictEnv env;
+    std::shared_ptr<const dect2::prop::Terrain> terr;
+    if (o.terrain) {
+        const double la = e.pred.valid ? e.pred.lat : s.lat, lo = e.pred.valid ? e.pred.lon : s.lon;
+        wantTerrain(la, lo);
+        { std::lock_guard<std::mutex> l(T().mu); terr = T().t; }
+        if (terr && !terr->empty()) env.ground = [terr](double la2, double lo2, double& h) { return terr->heightAt(la2, lo2, h); };
     }
     if (o.source == 0 && netAllowed()) {
         const double la = e.pred.valid ? e.pred.lat : s.lat, lo = e.pred.valid ? e.pred.lon : s.lon;
@@ -185,12 +361,13 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
         }
         if (!e.fcOk) { fetcher().request(e.fcPts, e.fcT, now); e.fcOk = fetcher().get(e.fcPts, e.fcT, e.fc); }
         if (e.fcOk) env.forecast = &e.fc;
-    } else if (o.source == 1 && !e.tawh.empty()) env.forecast = &e.tawh;
+    }
     dect2::SondePredictOpts po;
     po.useAscent = o.ascent; po.useFit = o.fit; po.useKalman = o.kalman; po.useTerrain = o.terrain;
     po.approachWindowS = o.approachS; po.windChangeMsPerH = o.windChange; po.driftCorrLenM = o.corrLen;
     po.rateWindowS = std::min(60.0, std::max(0.0, plat::prefs().getD("sondeAvgS", 10.0)));   // the "landing average" slider also sets the rate window
     po.members = selected ? o.members : 0;
+    po.burstM = o.burstKm * 1000.0; po.defaultSeaLevelDescentMs = o.descent;
     // RS41, RS92, M10 and MRZ (ECEF) send heights above the WGS 84 ellipsoid, the terrain is above the geoid; DFM and iMet send mean sea level
     po.altEllipsoid = s.type == "RS41" || s.type == "RS92" || s.type == "M10" || (s.type == "MRZ" && s.subtype.find("lat/lon") == std::string::npos);
     e.pred = e.tr.predict(po, env);
@@ -200,6 +377,7 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
 
 // The climb / fall rate of a sonde averaged over the "landing average" window (least squares over the full-rate fixes), for the online
 // prediction request. false when the sonde has no tracker yet or fewer than three fixes.
+// (Kept for callers that show the averaged rate.)
 bool sondeSmoothedVSpeed(const dect2::SondeInfo& s, double& v) {
     auto& m = E();
     auto it = m.find(s.serial);
@@ -234,6 +412,14 @@ void sondePredict40Draw(ImDrawList* dl, const dect2::SondePrediction& p) {
         }
         dl->AddPolyline(pts, 73, cEl, 0, 1.4f * gUi);
     }
+    if (p.climbing && p.hasBurst) {   // where the balloon is expected to burst, at the assumed height
+        const ImVec2 b = adsbmap::project(p.burstLat, p.burstLon);
+        const ImU32 amber = ImGui::ColorConvertFloat4ToU32(pal::warnAmber());
+        dl->AddCircle(b, 6 * gUi, amber, 16, 1.8f * gUi);
+        struct tm bl; const time_t bt = (time_t)p.burstUnix; bl = *localtime(&bt);
+        char bb[96]; std::snprintf(bb, sizeof bb, "burst %02d:%02d at %.1f km (assumed)", bl.tm_hour, bl.tm_min, p.burstAltM / 1000.0);
+        adsbmap::mapLabel(dl, ImVec2(b.x + 8 * gUi, b.y - 7 * gUi), amber, bb);
+    }
     const ImVec2 e = at(0, 0);
     const float r = 6 * gUi;
     dl->AddLine(ImVec2(e.x - r, e.y - r), ImVec2(e.x + r, e.y + r), IM_COL32(255, 80, 70, 255), 2.f * gUi);
@@ -249,7 +435,7 @@ void sondePredict40Network() {
     Opts& o = O();
     if (ImGui::Checkbox(tr("Download terrain and wind forecasts for the landing prediction##sondepnet"), &o.net)) save();
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("Off by default. When on, the landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- pressure-level winds of the GFS model for up to three points near the flight (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder.\nNothing else is sent. Offline mode (Settings) turns all of it off."));
+        ImGui::SetTooltip("%s", tr("On by default. The landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- pressure-level winds of the GFS model for up to three points near the flight (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder.\nNothing else is sent. Offline mode (Settings) turns all of it off."));
     if (o.net && plat::prefs().getB("offlineMode", false)) ImGui::TextDisabled("%s", tr("Offline mode is on: nothing is downloaded."));
 }
 
@@ -265,10 +451,10 @@ void sondePredict40Advanced() {
     ch |= ImGui::Checkbox(tr("drift filter##sp40k"), &o.kalman);
     ch |= ImGui::Checkbox(tr("terrain##sp40t"), &o.terrain); ImGui::SameLine();
     ch |= ImGui::Checkbox(tr("ensemble dots##sp40d"), &o.drawMembers);
-    const char* src[] = {"Open-Meteo GFS", "SondeHub prediction (Tawhiri)", "none"};
+    const char* src[] = {"Open-Meteo GFS", "none"};
     ImGui::SetNextItemWidth(std::min(190 * gUi, ImGui::GetContentRegionAvail().x));
-    if (ImGui::Combo(tr("wind forecast##sp40s"), &o.source, src, 3)) ch = true;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("For the layers the ascent did not measure (above the highest point heard, or all of them when the ascent was missed).\nOpen-Meteo needs the download switch in \"me / prediction\"; the SondeHub prediction needs the online flight prediction there."));
+    if (ImGui::Combo(tr("wind forecast##sp40s"), &o.source, src, 2)) ch = true;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("For the layers the ascent did not measure (above the highest point heard, or all of them when the ascent was missed).\nOpen-Meteo needs the download switch in \"me / prediction\"."));
     ImGui::SetNextItemWidth(std::min(120 * gUi, ImGui::GetContentRegionAvail().x));
     ch |= ImGui::SliderFloat(tr("final approach window##sp40w"), &o.approachS, 30, 120, "%.0f s");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Seconds of the newest GPS fixes that give the wind the sonde is drifting in now, used in the last 2 km above ground. Shorter follows changes faster but is noisier; longer is steadier. Typical 60 s."));
@@ -295,4 +481,21 @@ void sondePredict40Advanced() {
     }
     ImGui::Unindent();
     if (ch) save();
+}
+
+// "me / prediction": predict now, the burst and fall rate assumed while the sonde climbs, and the download switch
+void sondePredict40Popup() {
+    Opts& o = O();
+    if (ImGui::Button(tr("Predict now##sondepnow"))) {
+        for (auto& kv : E()) { kv.second.predAt = -1e9; kv.second.predFixes = (size_t)-1; kv.second.fcOk = false; kv.second.fcPts.clear(); }
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Works the prediction out again at once and asks for a fresh wind forecast. It also updates by itself about once a second for the selected sonde."));
+    ImGui::SetNextItemWidth(120 * gUi);
+    if (ImGui::SliderFloat(tr("burst altitude (km)##sondepb"), &o.burstKm, 15, 40, "%.1f")) save();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Height the balloon is assumed to burst at while the sonde still climbs. Kilometres. Typical 25 to 35 (a 350 g balloon: about 30)."));
+    ImGui::SetNextItemWidth(120 * gUi);
+    if (ImGui::SliderFloat(tr("descent at sea level (m/s)##sondepd"), &o.descent, 2, 12, "%.1f")) save();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("How fast the parachute falls near the ground, assumed before the burst. Metres per second. Typical 5 (RS41 about 5, DFM about 6)."));
+    ImGui::TextDisabled("%s", tr("Used while the sonde climbs; once it falls, the measured fall rate is used."));
+    sondePredict40Network();
 }

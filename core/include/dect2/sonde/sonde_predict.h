@@ -165,6 +165,8 @@ struct SondePrediction {
     double landUnix = 0;
     double groundM = 0; bool groundFromTerrain = false;
     bool climbing = false;          // still going up: the burst height is assumed
+    bool hasBurst = false;          // climbing: where and when the nominal flight bursts (at the assumed height)
+    double burstLat = 0, burstLon = 0, burstAltM = 0, burstUnix = 0;
     // uncertainty (ensemble)
     bool hasSpread = false;
     double r50M = 0, r95M = 0;      // radius around the nominal point holding 50 % / 95 % of the members

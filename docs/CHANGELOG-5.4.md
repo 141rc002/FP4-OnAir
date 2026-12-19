@@ -15,6 +15,12 @@
 - Each mode's own screens (tables, maps, decoded text, pictures) fill from the server's results.
 - Scheduled jobs on the server: in Schedule, choose Jobs run on: The OnAir server. The jobs run there with the app shut and record IQ, sound and the decoded results. A past run's results can be shown again on the mode's screens.
 
+## Radiosonde prediction
+
+- SondeHub has limited its public flight predictor to approved apps, so OnAir SDR no longer uses it. OnAir SDR's own predictor now does the whole job: while a sonde climbs it shows the path, the burst with its time and height, and the landing with its uncertainty circles.
+- The wind forecast and terrain download for the prediction is now on by default (Offline mode still turns it off).
+- "Predict now" in "me / prediction" works the prediction out again at once with a fresh wind forecast.
+
 ## New
 
 - Background brightness: choose how light or dark the background is. Graphite is the new default.

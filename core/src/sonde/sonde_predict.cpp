@@ -674,6 +674,7 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
                 if (path && t - lastPath >= 20) { path->push_back({la, lo}); lastPath = t; }
             }
             h = top2;
+            if (nominal) { P.hasBurst = true; P.burstLat = la; P.burstLon = lo; P.burstAltM = top2; P.burstUnix = t; }
         }
         bool fromT = false;
         double g = groundAt(la, lo, &fromT) + r.gOff;
