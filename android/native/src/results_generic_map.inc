@@ -90,25 +90,6 @@ case 16: {
     { Table tb({"Format Name", "Category Name", "From Mmsi", "To", "Nature Name", "Pos Text", "Telecmd Text", "Freq Rx"}); int n = 0; for (auto it = t.dsc.rbegin(); it != t.dsc.rend() && n < 80; ++it, ++n) { const auto& e = *it; tb.row({cell(e.formatName), cell(e.categoryName), cell(e.fromMmsi), cell(e.to), cell(e.natureName), cell(e.posText), cell(e.telecmdText), cell(e.freqRx)}); } if (n) addTable(o, "Dsc", tb); }
     break;
 }
-case 22: {
-    const auto& t = rx.hdr; (void)t;
-    cardIf(o, "Cfo Hz", t.cfoHz);
-    cardIf(o, "Snr Db", t.snrDb);
-    cardIf(o, "Level Db", t.levelDb);
-    cardIf(o, "Blocks Ok", t.blocksOk);
-    cardIf(o, "Blocks Bad", t.blocksBad);
-    cardIf(o, "Time Sec", t.timeSec);
-    cardIf(o, "Input Rate", t.inputRate);
-    cardIf(o, "Band", t.band);
-    cardIf(o, "Service Mode", t.serviceMode);
-    cardIf(o, "Mode Name", t.modeName);
-    cardIf(o, "Mer Lower", t.merLower);
-    cardIf(o, "Mer Upper", t.merUpper);
-    { Table tb({"Name", "Title", "Artist", "Album", "Genre", "Comment", "Ufid", "Com Price"}); int n = 0; for (auto it = t.programs.rbegin(); it != t.programs.rend() && n < 80; ++it, ++n) { const auto& e = *it; tb.row({cell(e.name), cell(e.title), cell(e.artist), cell(e.album), cell(e.genre), cell(e.comment), cell(e.ufid), cell(e.comPrice)}); } if (n) addTable(o, "Programs", tb); }
-    { Table tb({"Service", "Name", "Program", "Port", "Aas Type", "Mime", "Sd Type", "Sis Mime"}); int n = 0; for (auto it = t.dataServices.rbegin(); it != t.dataServices.rend() && n < 80; ++it, ++n) { const auto& e = *it; tb.row({cell(e.service), cell(e.name), cell(e.program), cell(e.port), cell(e.aasType), cell(e.mime), cell(e.sdType), cell(e.sisMime)}); } if (n) addTable(o, "Data Services", tb); }
-    { Table tb({"Port", "Lot", "Name", "Mime", "Size", "Have", "Version", "Expires"}); int n = 0; for (auto it = t.lots.rbegin(); it != t.lots.rend() && n < 80; ++it, ++n) { const auto& e = *it; tb.row({cell(e.port), cell(e.lot), cell(e.name), cell(e.mime), cell(e.size), cell(e.have), cell(e.version), cell(e.expires)}); } if (n) addTable(o, "Lots", tb); }
-    break;
-}
 case 27: {
     const auto& t = rx.airband; (void)t;
     cardIf(o, "Cfo Hz", t.cfoHz);

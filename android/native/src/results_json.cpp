@@ -15,6 +15,8 @@
 #include "dect2/general/general_tel.h"
 #include "dect2/fm/fm_tel.h"
 #include "dect2/cdr/cdr_tel.h"
+#include "dect2/hdr/hdr_tel.h"
+#include "dect2/hdr/hdr_names.h"
 #include "dect2/dtmb/dtmb_tel.h"
 #include "dect2/atsc3/atsc3_rx.h"
 #include "dect2/engine/engine.h"
@@ -726,6 +728,94 @@ void cdrResults(Out& o, const CdrTelemetry& t, int listen, std::string& extra) {
             ",\"pcmFrames\":" + std::to_string(t.draPcmFrames) + ",\"services\":[" + svc + "]}";
 }
 
+// HD Radio (NRSC-5): the station, the programs (HD1, HD2 ...) with their song data, the alert, the HDC sound state; the phone's HD Radio panel
+// reads the "hdr" object (the program to play is chosen with nativeHdrProgram, the pictures come as file bytes from nativeHdrImage)
+const HdrLotInfo* hdrLot(const HdrTelemetry& t, int port, int lot) {
+    for (const auto& l : t.lots) if (l.lot == lot && (port < 0 || l.port == port) && l.complete) return &l;
+    return nullptr;
+}
+const HdrLotInfo* hdrNewestOn(const HdrTelemetry& t, int port) {
+    for (const auto& l : t.lots) if (l.port == port && l.complete) return &l;   // newest first
+    return nullptr;
+}
+// the same choices as the desktop (app/hdr/hdr_ui.cpp): the album art the program data names; the program's logo service, else the station's
+const HdrLotInfo* hdrArt(const HdrTelemetry& t, const HdrProgram& p) {
+    if (p.xhdrLot < 0) return nullptr;
+    const HdrLotInfo* l = p.artPort >= 0 ? hdrLot(t, p.artPort, p.xhdrLot) : nullptr;
+    return l ? l : hdrLot(t, -1, p.xhdrLot);
+}
+const HdrLotInfo* hdrLogo(const HdrTelemetry& t, const HdrProgram* p) {
+    if (p && p->logoPort >= 0) if (const HdrLotInfo* l = hdrNewestOn(t, p->logoPort)) return l;
+    for (const auto& d : t.dataServices)
+        if (d.fromSig && d.mime == dect2::hdr::kMimeStationLogo && d.program < 0) if (const HdrLotInfo* l = hdrNewestOn(t, d.port)) return l;
+    for (const auto& l : t.lots) if (l.complete && l.mime == dect2::hdr::kMimeStationLogo) return &l;
+    return nullptr;
+}
+std::string hdrPic(const HdrLotInfo* l) {
+    if (!l) return "null";
+    return "{\"port\":" + std::to_string(l->port) + ",\"lot\":" + std::to_string(l->lot) + ",\"version\":" + std::to_string(l->version) + "}";
+}
+void hdrResults(Out& o, const HdrTelemetry& t, std::string& extra) {
+    static const char* st[4] = {"searching", "signal found", "locked", "decoding"};
+    o.card("State", t.state >= 0 && t.state < 4 ? st[t.state] : "-");
+    o.card("SNR", fmt("%.1f dB", t.snrDb));
+    o.card("Carrier error", fmt("%.0f Hz", t.cfoHz));
+    if (!t.modeName.empty()) o.card("Service mode", std::string(t.band == 2 ? "AM " : t.band == 1 ? "FM " : "") + t.modeName);
+    o.card("Blocks ok / bad", std::to_string(t.blocksOk) + " / " + std::to_string(t.blocksBad));
+    if (t.merLower != 0 || t.merUpper != 0) o.card("MER lower / upper", fmt("%.1f / %.1f dB", t.merLower, t.merUpper));
+    if (t.levelDb > -199) o.card("Level", fmt("%.1f dBFS", t.levelDb));
+    if (!t.callSign.empty()) o.card("Call sign", t.callSign);
+    if (!t.stationName.empty() && t.stationName != t.callSign) o.card("Station", t.stationName);
+    if (!t.longName.empty()) o.card("Long name", t.longName);
+    if (!t.slogan.empty()) o.card("Slogan", t.slogan);
+    if (!t.message.empty()) o.card("Message", t.message);
+    if (t.facilityId >= 0) o.card("Facility ID", std::to_string(t.facilityId));
+    if (t.haveLocation) o.card("Transmitter", fmt("%.4f, %.4f, %d m", t.latitude, t.longitude, t.altitudeM));
+    std::string sound;
+    if (!t.hdcFound) sound = t.hdcProblem.empty() ? "silent: the HDC codec is not installed" : "silent: the HDC codec cannot be used";
+    else if (t.hdcPlaying) sound = "HD" + std::to_string(t.soundProgram + 1) + " playing";
+    else sound = "HDC codec loaded, waiting for sound";
+    o.card("Sound", sound);
+    std::string alert = t.alert;
+    if (!alert.empty()) {
+        std::string cat;
+        for (int c : {t.alertCategory1, t.alertCategory2}) if (c >= 0 && *hdrAlertCategoryName(c)) cat += (cat.empty() ? "" : ", ") + std::string(hdrAlertCategoryName(c));
+        if (!cat.empty()) alert = cat + ": " + alert;
+        o.card("Alert", alert);
+    }
+    Table tb({"Program", "Name", "Type", "Title", "Artist", "Album", "Kbps", "Playing"});
+    std::string prog;
+    const HdrProgram* playing = nullptr;
+    for (const auto& p : t.programs) {
+        if (p.number == t.soundProgram) playing = &p;
+        const std::string type = p.type >= 0 ? hdrProgramTypeName(p.type) : "";
+        tb.row({"HD" + std::to_string(p.number + 1), p.name, type, p.title, p.artist, p.album, fmt("%.1f", p.kbps), p.number == t.soundProgram ? "yes" : ""});
+        if (!prog.empty()) prog += ',';
+        prog += "{\"n\":" + std::to_string(p.number) + ",\"name\":" + q(p.name) + ",\"type\":" + q(type) + ",\"title\":" + q(p.title) +
+                ",\"artist\":" + q(p.artist) + ",\"album\":" + q(p.album) + ",\"kbps\":" + jsonNum(p.kbps) + ",\"onAir\":" + (p.onAir ? "true" : "false") +
+                ",\"restricted\":" + (p.access == 1 ? "true" : "false") + ",\"art\":" + hdrPic(hdrArt(t, p)) + "}";
+    }
+    if (!t.programs.empty()) addTable(o, "Programs", tb);
+    if (!t.dataServices.empty()) {
+        Table ds({"Service", "Name", "Program", "Port", "Packets", "Bytes"});
+        for (const auto& d : t.dataServices)
+            ds.row({d.service >= 0 ? std::to_string(d.service) : "", d.name, d.program >= 0 ? "HD" + std::to_string(d.program + 1) : "station",
+                    d.port >= 0 ? fmt("0x%04X", d.port) : "", std::to_string(d.packets), std::to_string(d.bytes)});
+        addTable(o, "Data services", ds);
+    }
+    if (!t.lots.empty()) {
+        Table lt({"Port", "Id", "Name", "Size", "Received", "Expires"});
+        for (const auto& l : t.lots)
+            lt.row({fmt("0x%04X", l.port), std::to_string(l.lot), l.name, std::to_string(l.size), l.complete ? "complete" : std::to_string(l.have), l.expires});
+        addTable(o, "Files", lt);
+    }
+    extra = ",\"hdr\":{\"callSign\":" + q(t.callSign) + ",\"station\":" + q(t.stationName) + ",\"longName\":" + q(t.longName) + ",\"slogan\":" + q(t.slogan) +
+            ",\"message\":" + q(t.message) + ",\"alert\":" + q(alert) + ",\"mode\":" + q(t.modeName) + ",\"band\":" + std::to_string(t.band) +
+            ",\"hdcFound\":" + (t.hdcFound ? "true" : "false") + ",\"hdcPath\":" + q(t.hdcPath) + ",\"hdcProblem\":" + q(t.hdcProblem) +
+            ",\"hdcPlaying\":" + (t.hdcPlaying ? "true" : "false") + ",\"program\":" + std::to_string(t.soundProgram) +
+            ",\"logo\":" + hdrPic(hdrLogo(t, playing)) + ",\"programs\":[" + prog + "]}";
+}
+
 // Cards for the video standards from their telemetry (lock, SNR, MER, error counters): the phone has no plots yet
 void tvCards(Out& o, const RxTelemetry& rx) {
     auto cnt = [](uint64_t a, uint64_t b, uint64_t c) { return std::to_string(a) + " / " + std::to_string(b) + " / " + std::to_string(c); };
@@ -859,6 +949,7 @@ std::string resultsJson(const RxTelemetry& rx, bool running, const dect2::DabEns
     case 0: case 1: case 2: case 7: case 8: case 41: tvCards(o, rx); break;
     case 4: atsc3Cards(o, rx, atsc3); break;
     case 23: cdrResults(o, rx.cdr, cdrListen, extra); break;
+    case 22: hdrResults(o, rx.hdr, extra); break;
     case 3: dab(o, rx.dab, dabEns); break;
     case 10: dmr(o, rx.dmr); break;
     case 51: p25(o, rx.p25); break;

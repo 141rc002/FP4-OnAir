@@ -51,6 +51,8 @@ object OnAirNative {
     external fun nativeRecStats(): String
     external fun nativeRecStop()
     external fun nativeCdrListen(serviceId: Int)
+    external fun nativeHdrProgram(program: Int)
+    external fun nativeHdrImage(port: Int, lot: Int): ByteArray
     external fun nativeDrmSlide(lastSeq: Long): ByteArray
     external fun nativeDrmEpg(lastLogoHash: Long): ByteArray
     external fun nativeDrmJournaline(objectId: Int): String

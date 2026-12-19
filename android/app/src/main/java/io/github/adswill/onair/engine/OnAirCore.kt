@@ -75,6 +75,8 @@ class OnAirCore internal constructor() {
 
     /** CDR (#463): the service whose sound plays; -1 the first audio service, 0 none. */
     fun cdrListen(serviceId: Int) = OnAirNative.nativeCdrListen(serviceId)
+    fun hdrProgram(program: Int) = OnAirNative.nativeHdrProgram(program)
+    fun hdrImage(port: Int, lot: Int): ByteArray = OnAirNative.nativeHdrImage(port, lot)
     /** DRM (#645): the newest slide show picture when it is newer than [lastSeq], else null. */
     fun drmSlide(lastSeq: Long): DrmSlide? = DrmSlide.parse(OnAirNative.nativeDrmSlide(lastSeq))
     fun drmEpg(lastLogoHash: Long): DrmEpg? = DrmEpg.parse(OnAirNative.nativeDrmEpg(lastLogoHash))

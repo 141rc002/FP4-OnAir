@@ -4265,6 +4265,10 @@ if(DECT2_BUILD_TESTS)
       target_link_libraries(${m}tool PRIVATE dect2core)
     endif()
   endforeach()
+  add_executable(test_android_results_hdr tests/android_results/test_android_results_hdr.cpp android/native/src/results_json.cpp)   # the phone's HD Radio panel data, built on the desktop
+  target_include_directories(test_android_results_hdr PRIVATE android/native/src)
+  target_link_libraries(test_android_results_hdr PRIVATE dect2core)
+  add_test(NAME android_results_hdr COMMAND test_android_results_hdr)
   add_executable(test_g2_fix2 tests/navaid_fix/test_g2_fix2.cpp)   # G2a/G2b audit fixes: D-ATIS and UAT table caps, FANET service position
   target_link_libraries(test_g2_fix2 PRIVATE dect2core)
   add_test(NAME g2_fix2 COMMAND test_g2_fix2)

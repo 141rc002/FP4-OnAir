@@ -32,6 +32,8 @@ object Std {
     const val SAME = 77
     /** CDR (China Digital Radio): its own Sound panel (CdrPanel); the Results panel keeps the cards and tables. */
     const val CDR = 23
+    /** HD Radio: the Sound panel (HdrPanel) with the programs HD1, HD2 ..., song data, pictures and the HDC codec state. */
+    const val HDR = 22
     /** DRM: the Data panel (DrmPanel) with the slide show and Journaline (#645). */
     const val DRM = 11
 

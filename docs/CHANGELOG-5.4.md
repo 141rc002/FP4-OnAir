@@ -31,6 +31,7 @@
 
 ## New
 
+- Android: HD Radio has its own **Sound** tab: the station and logo, emergency alerts, the programs HD1, HD2 ... with song title, artist, album and album art, a **Listen** button per program, and the HDC codec imported in Settings > Codecs (build steps in docs/CODECS.md).
 - Whole span: a skip list. The Skip button of a carrier, or Settings > Skip (MHz), keeps frequencies and ranges from taking one of the decoders (#971).
 - Background brightness: choose how light or dark the background is. Graphite is the new default.
 - The large "Choose a mode" window is back as an option, next to the compact mode picker.

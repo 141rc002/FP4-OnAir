@@ -261,6 +261,33 @@ Then open **HD Radio** and press **Look again** in the **?** popup next to the s
 - OnAir has been tested against a stand-in library, not against a real patched FAAD2 and a real station; if the real library behaves differently
   (a different file name, or a version the check refuses), please open an issue with the message the **?** popup shows.
 
+### HDC on Android
+
+The Android app has a **Sound** tab on the HD Radio mode: the station with its logo, any emergency alert, the programs HD1, HD2 ... with the
+song title, artist, album and album art, and a **Listen** button on each program to choose the one that plays. Without HDC it says that the
+sound is silent and why. The phone cannot build the codec itself: build the patched FAAD2 on a computer with the **Android NDK** (Android
+Studio's SDK Manager > SDK Tools > NDK, or the zip from developer.android.com/ndk), for arm64:
+```
+git clone https://github.com/theori-io/nrsc5
+git clone --branch 2.11.2 https://github.com/knik0/faad2   # 2.11.2: the nrsc5 patch does not apply to newer FAAD2
+cd faad2
+patch -p1 < ../nrsc5/support/faad2-hdc-support.patch
+cmake -S . -B build-android -DBUILD_SHARED_LIBS=ON -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
+      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384"
+cmake --build build-android
+```
+(`$ANDROID_NDK` is the NDK folder, as for [DRA+ on Android](#dra-on-android). The page-size flag lets the library load on phones with
+16 KB memory pages too.) Then:
+
+1. Copy `build-android/libfaad_hdc.so` to the phone (USB cable, cloud drive, e-mail to yourself: anywhere the file picker can reach).
+2. In OnAir open **Settings > Codecs** (the HD Radio **Sound** tab has an **Open Codecs** button) and tap **Import .so or .zip**; choose the file
+   and confirm.
+3. The line on the **Sound** tab turns green (*HDC codec loaded*) and HD1 plays; tap **Listen** on another program to change it. No restart is
+   needed.
+
+The same checks as on the desktop apply: a plain FAAD2 without the HDC patch, a version outside 2.7 to 2.11 or a library built for another
+processor is refused with the reason on the **Sound** tab.
+
 ## HD Radio sound, transmit (HDC encoder): build it yourself
 
 The HD Radio transmitter sends your microphone or sound file on the analog signal without any codec. To put it on the **digital** programmes as

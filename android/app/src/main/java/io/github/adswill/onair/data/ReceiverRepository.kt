@@ -554,6 +554,8 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
 
     /** CDR: the service whose sound plays; -1 the first audio service. */
     fun cdrListen(serviceId: Int) { if (engine.ready) engine.post("cdrListen") { it.cdrListen(serviceId) } }
+    fun hdrProgram(program: Int) { if (engine.ready) engine.post("hdrProgram") { it.hdrProgram(program) } }
+    suspend fun hdrImage(port: Int, lot: Int): ByteArray? = if (engine.ready) engine.call("hdrImage") { it.hdrImage(port, lot) } else null
 
     /** DRM (#645): the newest slide show picture when newer than [lastSeq]; null when none or the engine is not ready. */
     suspend fun drmSlide(lastSeq: Long): io.github.adswill.onair.engine.DrmSlide? = if (engine.ready) engine.call("drmSlide") { it.drmSlide(lastSeq) } else null

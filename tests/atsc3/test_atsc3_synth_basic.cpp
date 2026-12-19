@@ -234,7 +234,7 @@ int main() {
             CHECK(own != nullptr, "the programme with the file is encoded");
             if (own) {
                 printf("  own file: %d slots, video %.0f kbit/s, audio %.0f kbit/s\n", own->slots, own->videoBitrate / 1e3, own->audioBitrate / 1e3);
-                CHECK(own->slots == 16 && own->vseg.size() == 16 && own->aseg.size() == 16, "a 12 s file makes a 16 s loop of 16 fragments (%d)", own->slots);
+                CHECK(own->slots == 16 && own->vseg.size() == 16 && own->aseg.size() == 16, "a 12 s file makes a 16 s loop of 16 fragments (the slots are printed above)");
                 CHECK(own != content && own->aseg != content->aseg, "the file's sound is not the tones");
             }
             std::filesystem::remove(path);

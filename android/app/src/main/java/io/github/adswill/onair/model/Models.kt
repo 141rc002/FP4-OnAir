@@ -144,6 +144,8 @@ data class Telemetry(
     val cdr: CdrInfo? = null,
     /** A plain warning when a live radio loses part of the signal (#435), else "". */
     val linkNote: String = "",
+    /** HD Radio only: the station, the programs with their song data and pictures, the HDC codec state. */
+    val hdr: HdrInfo? = null,
 ) {
     val lock: LockState get() = when { locked -> LockState.LOCKED; state == 1 -> LockState.CONVERGING; else -> LockState.SEARCHING }
 
@@ -169,6 +171,7 @@ data class Telemetry(
                 raw.optBoolean("running"), raw.optBoolean("available"), raw.optInt("standard", -1), raw.optInt("state"), raw.optBoolean("locked"),
                 if (!raw.has("snrDb") || raw.isNull("snrDb")) null else raw.optDouble("snrDb"),
                 raw.optString("summary"), cards, tables, fm, gen, raw.optJSONObject("cdr")?.let { CdrInfo.parse(it) }, raw.optString("linkNote"),
+                raw.optJSONObject("hdr")?.let { HdrInfo.parse(it) },
             )
         }
     }
@@ -191,6 +194,40 @@ data class CdrInfo(
             }
             return CdrInfo(o.optBoolean("draFound"), o.optString("draProblem"), o.optString("draPath"), o.optBoolean("anyAudio"), o.optInt("listen", -1),
                 o.optInt("playing"), o.optLong("pcmFrames"), svc)
+        }
+    }
+}
+
+/** An HD Radio picture (a complete LOT file): fetched again with nativeHdrImage when [version] changes. */
+data class HdrPicture(val port: Int, val lot: Int, val version: Long) {
+    companion object {
+        fun parse(o: JSONObject?): HdrPicture? = o?.let { HdrPicture(it.optInt("port"), it.optInt("lot"), it.optLong("version")) }
+    }
+}
+
+/** One HD Radio program: [n] 0 = HD1. */
+data class HdrProgramInfo(
+    val n: Int, val name: String, val type: String, val title: String, val artist: String, val album: String, val kbps: Double,
+    val onAir: Boolean, val restricted: Boolean, val art: HdrPicture?,
+)
+
+/** HD Radio (telemetry "hdr"): the station, the alert, the HDC codec (found, or why not), the program that plays and the programs. */
+data class HdrInfo(
+    val callSign: String, val station: String, val longName: String, val slogan: String, val message: String, val alert: String, val mode: String,
+    val band: Int, val hdcFound: Boolean, val hdcPath: String, val hdcProblem: String, val hdcPlaying: Boolean, val program: Int,
+    val logo: HdrPicture?, val programs: List<HdrProgramInfo>,
+) {
+    companion object {
+        fun parse(o: JSONObject): HdrInfo {
+            val a = o.optJSONArray("programs")
+            val progs = if (a == null) emptyList() else (0 until a.length()).map { i ->
+                val x = a.getJSONObject(i)
+                HdrProgramInfo(x.optInt("n"), x.optString("name"), x.optString("type"), x.optString("title"), x.optString("artist"), x.optString("album"),
+                    x.optDouble("kbps", 0.0), x.optBoolean("onAir"), x.optBoolean("restricted"), HdrPicture.parse(x.optJSONObject("art")))
+            }
+            return HdrInfo(o.optString("callSign"), o.optString("station"), o.optString("longName"), o.optString("slogan"), o.optString("message"),
+                o.optString("alert"), o.optString("mode"), o.optInt("band"), o.optBoolean("hdcFound"), o.optString("hdcPath"), o.optString("hdcProblem"),
+                o.optBoolean("hdcPlaying"), o.optInt("program"), HdrPicture.parse(o.optJSONObject("logo")), progs)
         }
     }
 }

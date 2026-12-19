@@ -33,6 +33,7 @@
 #include "dect2/drm/drm_rx.h"
 #include "dect2/cdr/cdr_dra.h"
 #include "dect2/codec/codec_paths.h"
+#include "dect2/hdr/hdr_hdc.h"
 #include "dect2/nxdn/nxdn_ambe.h"
 #include "dect2/dstar/dstar_ambe.h"
 #include "dect2/p25/p25_imbe.h"
@@ -71,6 +72,7 @@ struct Bridge {
     int gainMax = 0;
     uint64_t specSeq = 0, rxSeq = 0;
     std::string lastError;
+    int hdrProgram = 0;           // HD Radio program to play: 0 = HD1 (the desktop's panel sets it every frame; the phone when it is chosen)
     int cdrListen = -1;           // CDR service to play (#463): -1 the first audio service, as the desktop's panel picks it; 0 none
 };
 Bridge* gB = nullptr;
@@ -252,6 +254,7 @@ FN(jboolean, nativeInit)(JNIEnv* e, jobject, jstring resultsDir) {
     const std::string dir = jstr(e, resultsDir);
     if (!dir.empty()) gB->eng.setResultsDir(dir);
     gB->eng.cdr().setListen(gB->cdrListen);
+    gB->eng.hdr().setProgram(gB->hdrProgram);
     gB->eng.fpv().setAudio(true);   // FPV sound is off until a screen asks for it, as the desktop's FPV panel does
     onair::voiceWire(gB->eng);
     return JNI_TRUE;
@@ -335,6 +338,7 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     b.specSeq = 0; b.rxSeq = 0;
     const bool ok = b.eng.start(b.dev, b.tune, b.file);
     b.eng.cdr().setListen(b.cdrListen);
+    b.eng.hdr().setProgram(b.hdrProgram);
     b.lastError = ok ? "" : (b.eng.sourceNote().empty() ? "could not start the source" : b.eng.sourceNote());
     return mk(e, b.lastError);
 }
@@ -495,6 +499,20 @@ FN(void, nativeCdrListen)(JNIEnv*, jobject, jint serviceId) {
     b.cdrListen = serviceId < -1 ? -1 : serviceId;
     b.eng.cdr().setListen(b.cdrListen);
 }
+// HD Radio: the program to play (0 = HD1 .. 7 = HD8)
+FN(void, nativeHdrProgram)(JNIEnv*, jobject, jint program) {
+    if (!gB) return;
+    gB->hdrProgram = program < 0 ? 0 : program > 7 ? 7 : program;
+    gB->eng.hdr().setProgram(gB->hdrProgram);
+}
+// HD Radio: the bytes of a complete picture (album art, station logo: the file as sent, JPEG or PNG); empty when it has not come in yet
+FN(jbyteArray, nativeHdrImage)(JNIEnv* e, jobject, jint port, jint lot) {
+    std::vector<uint8_t> b;
+    if (!gB || !gB->eng.hdr().lotBytes(port, lot, b) || b.size() > (8u << 20)) b.clear();
+    jbyteArray a = e->NewByteArray((jsize)b.size());
+    if (a && !b.empty()) e->SetByteArrayRegion(a, 0, (jsize)b.size(), reinterpret_cast<const jbyte*>(b.data()));
+    return a;
+}
 // DRM data services (#645). The latest MOT slide show picture of any data service, only when newer than lastSeq: empty array when nothing new.
 // Bytes: u64 seq, u32 w, u32 h (little endian), u16 length + type ("image/JPEG" ...), u16 length + caption (UTF-8), then w * h pixels R G B A.
 FN(jbyteArray, nativeDrmSlide)(JNIEnv* e, jobject, jlong lastSeq) {
@@ -635,6 +653,7 @@ FN(jstring, nativeCodecs)(JNIEnv* e, jobject, jstring dir) {
             gB->eng.log(r.status == dect2::codec::CodecStatus::Ready ? "Voice codec " + id + " is ready." : "No sound from the " + id + " voice codec: " + r.message);
         });
     if (gB) onair::voiceCodecs(gB->eng);
+    dect2::hdr::hdcRescan();   // HD Radio: the HDC codec the user imported (docs/CODECS.md, HDC on Android)
     const bool ok = dect2::cdr::draRescan();
     std::string path, problem;
     dect2::cdr::draAvailable(&path, &problem);
