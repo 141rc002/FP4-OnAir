@@ -592,9 +592,12 @@ static void testLive() {
             for (int o = 0; o < 5 && found < 0; o++) {      // where the superframes start
                 std::vector<uint8_t> sf;
                 for (int q = 0; q < 5; q++) sf.insert(sf.end(), lf[(size_t)(o + q)].begin(), lf[(size_t)(o + q)].end());
-                if (dab::fireCode(&sf[2], 9) == (uint16_t)((sf[0] << 8) | sf[1])) found = o;
+                bool header = false;   // zero padding passes the Fire code too: a header has its start table (never all zero)
+                for (int k = 2; k < 11; k++) header |= sf[(size_t)k] != 0;
+                if (header && dab::fireCode(&sf[2], 9) == (uint16_t)((sf[0] << 8) | sf[1])) found = o;
             }
             CHECK(found >= 0, "live DAB+ %d Hz: no superframe passes the Fire code", c.rate);
+            CHECK(found == 0, "live DAB+ %d Hz: the superframes start at logical frame %d, not on a multiple of 5 (CIF count mod 5 = 0)", c.rate, found);
             if (found < 0) continue;
             for (int o = found; o + 5 <= nf; o += 5) {
                 std::vector<uint8_t> sf;
