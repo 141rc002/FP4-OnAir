@@ -366,7 +366,7 @@ FAKE_EXPORT Result AARTSAAPI_GetPacket(Device* d, int32_t channel, int32_t index
     if (!f->pending) {
         if ((nowSec() - f->startT) * 200.0 < double(f->produced)) return kEmpty;
         const double ref = numCfg(*f, "main/reflevel", 0);
-        const double amp = 0.5 * std::sqrt(0.05) * std::pow(10.0, ref / 20.0);
+        const double amp = 0.5 * std::pow(10.0, ref / 20.0);   // (0 dBm is an amplitude of 1 on the receive side)
         f->buf.resize(2 * n);
         const double base = double(f->produced) * double(n);
         // the tone: at +rate/8, or ("tone_hz") a carrier on that frequency, wherever the device is tuned

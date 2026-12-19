@@ -52,7 +52,8 @@ When an Aaronia USB device (vendor id 2f72) is plugged in but the library is mis
 - **Raw mode** (radio settings: Mode = Raw): `spectranv6/raw`, the receiver clock divided by 1 to 512 (`main/decimation`). OnAir takes the
   smallest of those rates at or above what the mode asks for. The V6 ECO runs at 61.44 MHz in this mode.
 - **Gain** sets the reference level (`main/reflevel`, the level that fills the converter): 0 dB = +10 dBm, each dB more is 1 dB lower
-  (30 dB = -20 dBm). It changes while the stream runs. The samples arrive in volts; OnAir scales them so that the reference level is 1.0.
+  (30 dB = -20 dBm). It changes while the stream runs. The received samples count 0 dBm as an amplitude of 1; OnAir scales them so that the
+  reference level is 1.0.
   The V6 has no plain gain: the RTSA API takes the reference level together with the RF amplifier (`calibration/preamp`, a radio setting),
   and the reference level is only taken while `device/gaincontrol` is Manual (the V6's default, and OnAir writes it at every start; the V6 ECO
   has no such item). OnAir reads the level back after setting it: when the device kept another one (a Peak / Power gain control, a refused or
@@ -63,8 +64,8 @@ When an Aaronia USB device (vendor id 2f72) is plugged in but the library is mis
 - **Transmit** (the devices with the TX option): the device is opened as `spectranv6/iqtransmitter`. `main/centerfreq`, `main/spanfreq`
   (the sample rate, and never less than 20 MHz: with a narrower span a V6 ECO takes the packets and sends nothing) and `main/transgain`
   (the TX gain in dB) are set, and the samples go out as timed packets, kept a lead time ahead of the device's stream clock (50 ms on the
-  V6, 500 ms on the V6 ECO, as Aaronia's samples; radio setting "TX lead time"). Full scale (1.0) is sent as 0 dBm before
-  `main/transgain`. OnAir warns but never blocks a transmission; rate and level are passed as given. A frequency the transmitter adjusts
+  V6, 500 ms on the V6 ECO, as Aaronia's samples; radio setting "TX lead time"). Full scale (1.0) is sent as an amplitude of sqrt(0.05), Aaronia's 0 dBm of the
+  transmitter, before `main/transgain` (-3.8 dBm measured on a V6 ECO, see below). OnAir warns but never blocks a transmission; rate and level are passed as given. A frequency the transmitter adjusts
   (a V6 ECO's starts at 22 MHz) is refused with the nearest one it takes, since the signal would otherwise go out there.
 - A V6 is opened in one way at a time: the receiver and the transmitter cannot have it at the same time. A V6 ECO can do both at once
   through its RX+TX entry (next section).
@@ -128,7 +129,7 @@ what was really there.
 - The library paths, `AARTSAAPI_Init_With_Path`, the packet and device-info layouts and the result codes are right.
 - `iqreceiver`: the rate is 1.5 x `main/spanfreq`, exactly, and stops growing at 59.2137 Msps (not 61.44). The packets' band is
   `spanFrequency` wide: the centre is `startFrequency + spanFrequency / 2`.
-- Samples are volts, 0 dBm = sqrt(0.05). `main/reflevel` goes from -55 to +23 dBm in 0.5 dB steps; it and the RF amplifier
+- Received samples: 10 log10 |IQ|^2 is dBm (see "Levels against an instrument" below). `main/reflevel` goes from -55 to +23 dBm in 0.5 dB steps; it and the RF amplifier
   (`calibration/preamp`: auto, off, amp1, amp2) act while it streams. OnAir's gain slider still starts at +10 dBm.
 - `main/centerfreq` has a minimum of 5 MHz in `iqreceiver` and of 22 MHz in `iqtransmitter`; a lower value returns
   `AARTSAAPI_WARNING_VALUE_ADJUSTED` and reads back as the minimum.
@@ -154,8 +155,8 @@ limiter, the transmit gain at -30 dB and below, 433.92 and 435.92 MHz.
   `main/spanfreq`, `main/reflevel` and `main/transgain`. It starts in 3.5 to 3.7 s and receives while it transmits. The receive rate is
   1.5 x `main/demodspanfreq`: 1.5 to 90 Msps without a gap in 1 s, dropped samples at 120 Msps.
 - A 1 Msps carrier at full scale and `main/transgain` -30 dB arrives at -24.0 to -24.6 dBm, within 23 Hz, its image 57 dB down, 11.2 ms
-  after its packet time. Half the amplitude is 6.1 dB less; -50 dB gives -44.6 dBm. So the level is about 5.4 dB above "full scale is
-  0 dBm" on this path (cable and limiter included; where that comes from is not found). 1, 2.048 and 10 Msps go out with a span of
+  after its packet time. Half the amplitude is 6.1 dB less; -50 dB gives -44.6 dBm. (Read with the receive scale of that time, which was 13 dB too
+  high: see "Levels against an instrument".) 1, 2.048 and 10 Msps go out with a span of
   20 MHz; with 5 MHz nothing does.
 - `device/transmittermode` changed while it streams, Off to Stream or back: taken, and the receiver delivers nothing for 2.0 s. Off:
   no carrier on the cable (below -100 dBm) and the TX port's light off; Stream: about -95 dBm when idle, light on.
@@ -190,8 +191,8 @@ Later still, the same device, receiving only:
   whole band -57.3 dBm); the IQ receiver takes it out (`calibration/SpectranV6EcoDCOffset1`), raw mode does not. Without the line
   the noise of the two agrees within about 2 dB.
 - Every packet of this device carried the flag "inaccurate" (0x400, "missing calibration or unstable clock" in the SDK's header)
-  in the IQ receiver, raw and sweep modes alike, for as long as was looked (12 s). Why was not found; no external reference was
-  connected. OnAir does not look at the flag.
+  in the IQ receiver, raw and sweep modes alike. RTSA-Suite PRO says why in its status bar: "Calibration expired" for this
+  device. OnAir does not look at the flag.
 - Below the IQ receiver's lowest centre: 500, 100, 50, 30 and 9 kHz through the driver, the samples at the asked rate. At 0 Hz the
   device has a strong line of its own (-6 dBm at a reference level of 0 dBm), so a band that holds 0 Hz is ruled by it; 100 kHz at
   48 ksps is clear of it (noise -64 dBm). No signal was at hand down there: the sensitivity is not measured.
@@ -206,6 +207,19 @@ Later still, the same device, receiving only:
   bench at 24.0 and 48.0 MHz, -65 and -67 dBm; which was not looked for.
 - The computer's share: the Aaronia library alone takes 1.2 to 1.7 processor cores while the device sweeps, at either speed (17 s of
   processor time in a run of 14 s, of which 10 s sweeping); OnAir's driver adds 0.3 of one with the ultra fast sweep and 12000 bins.
+- **Levels against an instrument** (Anritsu S332E as a spectrum analyzer, RBW 1 kHz, a Sucoflex 104 cable, 500 MHz; the device's
+  calibration had expired, which RTSA-Suite says in its status bar and the SDK with the flag below):
+  - the transmitter: a carrier at full scale from OnAir's driver with `main/transgain` -30 dB is -33.8 dBm at the analyzer, from the
+    TX entry and from the RX+TX entry alike; a 0 dBm CW of RTSA-Suite PRO's own IQ generator with the same gain is -33.9 dBm. So
+    OnAir sends what Aaronia's software sends, and that is 3.8 dB below the nominal level on this device.
+  - the receiver: the same carrier, on the cable to the RX port, is -36.8 dBm in RTSA-Suite PRO's spectrum (max hold) and
+    -37.4 dBm as 10 log10 |IQ|^2 of the SDK's samples, which is how Aaronia's loopback sample prints it. That is 3 dB below the
+    analyzer. OnAir's driver had taken the receive samples for volts as on the transmit side (0 dBm = sqrt(0.05)) and so read
+    13 dB more than RTSA-Suite; it now counts 0 dBm as an amplitude of 1 and reads -37.4 dBm (-47.6 dBm with -40 dB).
+  - the device's own generator (`device/generator`, Absolute Tone) is 3.0 dB above a full-scale carrier of the stream; it is
+    accepted in `iqtransceiver` and refused (0x40000002) in `sweepsa` and `raw`. The limiter that was on the cable before loses 0.5 dB.
+  - carrier of the stream above `main/transgain` as the device's own receiver reads it, old scale: 5.5 dB at 100 MHz, 5.7 to
+    5.9 dB at 500 MHz, 5.3 dB at 2400 MHz, 3.9 dB at 5800 MHz; so the loop is flat within 0.6 dB up to 2.4 GHz.
 - In that mode the device also has a signal generator (`device/generator/...`: tones, steps, sweeps, noise; `device/transmittermode`
   Signal Generator). Not used yet.
 
@@ -219,7 +233,8 @@ Everything below comes from Aaronia's public samples and README and from how SDR
 
 - the library paths and `AARTSAAPI_Init_With_Path` with the install folder (older libraries without it get `AARTSAAPI_Init`)
 - the layouts of `AARTSAAPI_Packet` and `AARTSAAPI_DeviceInfo` and the result codes (declared in `core/src/source/aartsa_min.h`)
-- the sample scale: volts, 0 dBm = an amplitude of sqrt(0.05); a different scale only moves OnAir's level meter, the AGC copes
+- the sample scale of the larger V6: 0 dBm = an amplitude of 1 on the receive side and of sqrt(0.05) on the transmit side, as
+  measured on the V6 ECO; a different scale only moves OnAir's level meter, the AGC copes
 - the reference level range (the device adjusts it; OnAir reads back what it took) and the RF amplifier names of each model
 - that the iqreceiver rate is 1.5 x the span on every model, and the receiver clock names the V6 accepts
 - transmit: the packet times and `startFrequency` = centre - rate / 2, the span OnAir sets (= the rate), the `main/transgain` range, the
@@ -257,7 +272,7 @@ version. Attach the log (the terminal output, or `onair.log` on Windows) to the 
 6. **Retune.** Click across the band and type frequencies far apart (100 MHz, 1 GHz, 2.4 GHz). Does it follow at once?
 7. **Unplug.** Pull the USB cable while receiving, wait 5 s, plug it in. Does the stream come back by itself?
 8. **Transmit (into a dummy load or an attenuator, on a frequency you may use).** Open the TX window, choose the SPECTRAN, send a carrier
-   or a test tone at -30 dB TX gain. Is it on the right frequency? Is the level roughly 0 dBm + TX gain? Any gaps or clicks (try TX lead
+   or a test tone at -30 dB TX gain. Is it on the right frequency? Is the level roughly 0 dBm + TX gain (the V6 ECO measured was 4 dB below that)? Any gaps or clicks (try TX lead
    time 0.05, 0.2 and 0.5 s)? Does it stop cleanly when you stop it?
 9. **Other model.** If a second SPECTRAN model is at hand (V6 PLUS and V6 ECO), repeat 1, 2 and 8 with it.
 10. **V6 ECO, both at once (TX port on a load, or on the RX port through at least 30 dB and a limiter).** Receive with the RX+TX entry,

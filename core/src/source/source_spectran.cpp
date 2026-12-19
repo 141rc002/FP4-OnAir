@@ -6,10 +6,10 @@
 // Receive: the device is opened as "<type>/iqreceiver" (the default: the SDK's own resampler gives any rate; the rate is 1.5 x
 // main/spanfreq) or "<type>/raw" (radio setting "Mode": receiver clock / a power-of-two decimation, the exact rates of the converter).
 // The gain slider sets the reference level (main/reflevel, the level that fills the converter): 0 dB = +10 dBm, each dB more is 1 dB lower.
-// The samples arrive in volts (|IQ|^2 / 50 ohm = watts: 0 dBm is an amplitude of sqrt(0.05)); they are scaled so that the reference
-// level is 1.0, the full scale the rest of OnAir counts with.
+// The received samples count 0 dBm as an amplitude of 1 (10 log10 |IQ|^2 is dBm, as Aaronia's samples print it and as RTSA-Suite shows
+// it: measured, docs/SPECTRAN-V6.md); they are scaled so that the reference level is 1.0, the full scale the rest of OnAir counts with.
 // Transmit: "<type>/iqtransmitter"; the samples go out in timed packets (AARTSAAPI_SendPacket) kept a little ahead of the device's
-// stream clock. Full scale 1.0 is sent as 0 dBm before main/transgain.
+// stream clock. Full scale 1.0 is sent as an amplitude of sqrt(0.05), Aaronia's 0 dBm of the transmitter, before main/transgain.
 // Both at once (V6 ECO): "spectranv6eco/iqtransceiver", one open device for the receiver and the transmitter (TrxRadio below). A V6 ECO
 // is listed three times, as the RTSA-Suite PRO has three profiles for it: RX (receives; the TX port is never switched on), TX
 // (transmits) and RX+TX (both at once).
@@ -256,10 +256,11 @@ constexpr double kEcoLowBandHz = 8e6;
 constexpr double kEcoIqTopRateHz = 59.2e6;
 constexpr double kRefTopDbm = 10;          // gain 0 dB = this reference level
 constexpr double kGainMaxDb = 60;
-constexpr double kZeroDbmAmp = 0.22360679774997896;   // sqrt(0.05): 0 dBm into 50 ohm, as the SDK's samples count
+constexpr double kZeroDbmAmp = 0.22360679774997896;   // sqrt(0.05): 0 dBm of the transmitter, as Aaronia's samples send it
 constexpr int64_t kTxBlock = 16384;        // samples per transmit packet (as Aaronia's IQTransmitter sample)
 
-double ampForDbm(double dbm) { return kZeroDbmAmp * std::pow(10.0, dbm / 20.0); }
+// the amplitude of a received level: 0 dBm is 1 (not the transmitter's sqrt(0.05), which read 13 dB too much)
+double ampForDbm(double dbm) { return std::pow(10.0, dbm / 20.0); }
 
 struct Model { bool eco; const char* type; const char* name; double maxRateHz, minHz, maxHz; };
 const Model kModels[] = {
@@ -1239,7 +1240,7 @@ public:
             const size_t m = std::min<size_t>(n, (size_t)kTxBlock);
             buf_.resize(2 * m);
             for (size_t i = 0; i < m; i++) {
-                // 1.0 = 0 dBm before main/transgain; beyond full scale is clipped (TxSink)
+                // 1.0 = Aaronia's 0 dBm before main/transgain (-3.8 dBm measured on a V6 ECO); beyond full scale is clipped (TxSink)
                 buf_[2 * i] = std::clamp(x[i].real(), -1.f, 1.f) * (float)kZeroDbmAmp;
                 buf_[2 * i + 1] = std::clamp(x[i].imag(), -1.f, 1.f) * (float)kZeroDbmAmp;
             }
@@ -1405,7 +1406,7 @@ void listSpectran(std::vector<DeviceInfo>& out) {
                     if (tx) {
                         d.txMinRateHz = 1e3; d.txMaxRateHz = m.maxRateHz;
                         d.txGainMinDb = -60; d.txGainMaxDb = 10;
-                        d.txGainNote = "SPECTRAN: main/transgain in dB; full scale is 0 dBm at 0 dB, the device sets the nearest level it has";
+                        d.txGainNote = "SPECTRAN: main/transgain in dB; full scale is nominally 0 dBm at 0 dB (about -4 dBm measured on a V6 ECO), the device sets the nearest level it has";
                     }
                     list.push_back(d);
                 }
