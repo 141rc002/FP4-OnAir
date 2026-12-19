@@ -105,4 +105,39 @@ inline int pixelLevels16(const uint16_t* row, int cols, double rowLo, double row
     return set;
 }
 
+// The 16-bit history's row count for a plot fb pixels tall: a row per pixel, never fewer than minRows, and no more than 32 MiB of levels
+// hold at `cols` columns (8192 columns: 2048 rows; 65536 columns: the minimum, 512 rows, 64 MiB).
+constexpr size_t kHistBudget = (size_t)32 << 20;
+inline int historyRows(int cols, int fbPixels, int minRows) { return rowsFor(cols, kHistBudget, minRows, std::max(minRows, fbPixels)); }
+
+// One row moved by s columns (out[x] = in[x - s]); what comes in is fill (as specaxis::shiftRow, for 16-bit levels).
+inline void shiftRow16(uint16_t* r, int cols, int s, uint16_t fill) {
+    if (s == 0 || cols < 1) return;
+    if (s >= cols || s <= -cols) { std::fill(r, r + cols, fill); return; }
+    if (s > 0) { std::memmove(r + s, r, (size_t)(cols - s) * sizeof(uint16_t)); std::fill(r, r + s, fill); }
+    else { std::memmove(r, r - s, (size_t)(cols + s) * sizeof(uint16_t)); std::fill(r + cols + s, r + cols, fill); }
+}
+
+// A ring of srcH rows (the newest at srcWr, older ones below it, wrapping) into a new ring of dstH rows with the newest at row 0: the newest
+// min(have, dstH) rows are kept, the rest of dst is zero. Returns the rows kept.
+inline int keepNewest(const uint16_t* src, int cols, int srcH, int srcWr, int have, uint16_t* dst, int dstH) {
+    const int n = std::max(0, std::min(std::min(have, srcH), dstH));
+    for (int a = 0; a < n; a++) std::memcpy(dst + (size_t)a * cols, src + (size_t)((srcWr + a) % srcH) * cols, (size_t)cols * sizeof(uint16_t));
+    std::fill(dst + (size_t)n * cols, dst + (size_t)dstH * cols, (uint16_t)0);
+    return n;
+}
+
+// The view's low-pass on 16-bit levels (as slook::lowpassRow): one row from itself and its newer and older neighbours (null: not there,
+// the row itself) [1 2 1] / 4 down, then [1 2 1] / 4 across.
+inline void lowpassRow16(const uint16_t* newer, const uint16_t* cur, const uint16_t* older, int n, uint16_t* out) {
+    if (n < 1) return;
+    std::vector<int> v((size_t)n);
+    for (int i = 0; i < n; i++) v[(size_t)i] = (newer ? newer[i] : cur[i]) + 2 * cur[i] + (older ? older[i] : cur[i]);   // x4
+    if (n == 1) { out[0] = (uint16_t)((v[0] + 2) / 4); return; }
+    for (int i = 0; i < n; i++) {
+        const int l = v[(size_t)(i > 0 ? i - 1 : i)], r = v[(size_t)(i + 1 < n ? i + 1 : i)];
+        out[i] = (uint16_t)std::min(kMaxLevel, (l + 2 * v[(size_t)i] + r + 8) / 16);
+    }
+}
+
 } // namespace wfine

@@ -75,9 +75,10 @@ inline void trace(const std::vector<double>& ex, const std::vector<double>& ey, 
     plt::PlotLine("spectrum", ex.data(), ey.data(), (int)ex.size(), ss);
 }
 
-// The waterfall picture from the view texture (plt::WfView v, uploaded as tex of texW x H texels): the frequency span x0..x1 of the W
-// history columns, R the newest row's number, frac the part of a row due since it came (the picture slides down by it).
-inline void wfImage(const plt::WfView& v, ImTextureID tex, int texW, int H, double x0, double x1, int W, long long rows, double frac) {
+// The waterfall picture from the view texture (plt::WfView or plt::WfView16 v, uploaded as tex of texW x H texels): the frequency span
+// x0..x1 of the W history columns, R the newest row's number, frac the part of a row due since it came (the picture slides down by it).
+template <class View>
+inline void wfImage(const View& v, ImTextureID tex, int texW, int H, double x0, double x1, int W, long long rows, double frac) {
     if (v.cols <= 0 || rows <= 0) return;
     const double vx0 = v.exact ? v.vLo : x0 + (x1 - x0) * v.c0 / W, vx1 = v.exact ? v.vHi : x0 + (x1 - x0) * v.c1 / W;   // exact: the view is the pixels
     const float u1 = (float)v.cols / texW;

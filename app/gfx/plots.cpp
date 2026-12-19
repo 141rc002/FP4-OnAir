@@ -1393,7 +1393,7 @@ void wfDisplayPopup(App& a) {
         if (a.wf.fast()) ImGui::TextDisabled(tr("%g rows a second: a row every %.1f ms."), a.wf.rowsPerSec, 1e3 / a.wf.rowsPerSec);
     }
     {
-        const double secs = Waterfall::H * (a.wf.timeKnown() || a.wf.nStamps > 8 ? a.wf.rowDt : 1.0 / 30);
+        const double secs = a.wf.shownRows(a.wfSoft) * (a.wf.timeKnown() || a.wf.nStamps > 8 ? a.wf.rowDt : 1.0 / 30);
         if (secs >= 2 * 3600) ImGui::TextDisabled(tr("The picture holds the last %.1f hours."), secs / 3600);
         else if (secs >= 120) ImGui::TextDisabled(tr("The picture holds the last %.0f minutes."), secs / 60);
         else ImGui::TextDisabled(tr("The picture holds the last %.0f s."), secs);
@@ -1901,7 +1901,7 @@ static void wheelPolicy(App& a, inputmap::Area area, ImVec2 size) {
         case Wheel::ScrollTime:
             if (area == inputmap::Area::Waterfall) {
                 if (!a.wf.paused) { a.wf.paused = true; toast(tr("Waterfall paused: scroll back through the rows")); }
-                const double H = Waterfall::H, span = gWfScrollHi > gWfScrollLo ? gWfScrollHi - gWfScrollLo : H;
+                const double H = a.wf.shownRows(a.wfSoft), span = gWfScrollHi > gWfScrollLo ? gWfScrollHi - gWfScrollLo : H;
                 double lo = gWfScrollHi > gWfScrollLo ? gWfScrollLo : -H, hi = lo + span;
                 const double d = span * 0.12 * wheel;   // wheel up: look back (older rows are further down)
                 lo -= d; hi -= d;
@@ -2290,9 +2290,13 @@ static void wfScaleBarInput(App& a) {
 }
 
 static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) {
-    const int H = Waterfall::H;
     waterfallColourSync(a);
-    if (a.wf.s3d.on) { waterfall3dPlot(a, size); return; }   // the 3D view (wf3d_plot.cpp) in its place, from the same history and colours
+    if (a.wf.s3d.on) { waterfall3dPlot(a, size); return; }
+    // the fine history gets a row per framebuffer pixel of the plot's height (no taller than the GPU takes a texture); the soft look keeps
+    // the 8-bit history's rows
+    a.wf.fitRows(std::min((int)std::lround(size.y * std::max(1.f, ImGui::GetIO().DisplayFramebufferScale.y)), (gGfx ? gGfx->maxImageSize() : 4096) - 1));
+    const bool fine = !a.wfSoft;
+    const int H = a.wf.shownRows(a.wfSoft), H8 = Waterfall::H;   // the 3D view (wf3d_plot.cpp) in its place, from the same history and colours
     // The time scale is worked out once and kept until the plot changes size (or the first real measure of the row time is in),
     // so the labels never move while the picture scrolls under them.
     struct Scale { ImVec2 avail{-1, -1}; bool measured = false, clock = false; double dt = 0; long long clockSec = 0; std::vector<double> pos; std::vector<std::string> lab; std::vector<const char*> cstr; };
@@ -2333,7 +2337,7 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
     plt::SetNextPlotLook(plotLook(a, false));
     wheelPolicy(a, inputmap::Area::Waterfall, size);
     if (a.specWheelAction == 0 && isGeneralFamily(a.family)) generalVfoWheel(a, ImGui::GetCursorScreenPos(), size, gXLo, gXHi);
-    const int covered = a.wf.viewImg && a.wf.view.cols > 0 && a.wf.rows > 0 ? plt::Flags_NoBackground : 0;   // the picture hides it
+    const int covered = (fine ? a.wf.viewImg16 && a.wf.view16.cols > 0 : a.wf.viewImg && a.wf.view.cols > 0) && a.wf.rows > 0 ? plt::Flags_NoBackground : 0;   // the picture hides it
     plt::SetNextZoomMarker(a.freqMhz, 10 * gUi);
     plt::SetNextDragTune(specDragTunes(a), 0);   // no frequency labels of its own: right or middle drag pans
     if (plt::BeginPlot("##wf", size, covered | plt::Flags_NoLegend | plt::Flags_NoTitle | plt::Flags_Overlay | plt::Flags_NoDoubleReset | (a.specSmoothZoom ? plt::Flags_SmoothZoom : 0) | extraFlags | (((isGeneralFamily(a.family) && generalDragging(1)) || bandEdgeDragging(1) || fileBoxDragging(1)) ? plt::Flags_NoPan : 0) | (a.identifyTool ? plt::Flags_NoPan : 0) | (ImGui::GetIO().KeyShift ? plt::Flags_NoDrag : 0))) {
@@ -2364,35 +2368,50 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
         // the history (8192 or finer) and the view texture (at most a pixel a column; no wider than the GPU takes: 4096 on a Pi, #284)
         const int W = a.wf.cols, texW = gGfx ? std::min(Waterfall::W, gGfx->maxImageSize()) : Waterfall::W;
         int c0 = 0, c1 = W;
-        // While dragging, crop a stable full-band texture on the GPU. Moving the visible
-        // span then leaves the cached history intact and only new rows need an upload.
-        if (a.wfSoft && !movingView) specaxis::visibleCols(vis.X.Min, vis.X.Max, x0, fs, W, c0, c1);
         const int k = plt::WfView::groupRows(vis.Y.Max - vis.Y.Min, psz.y * std::max(1.f, fbs.y), H);
-        if (a.wf.viewImg && !a.wf.viewImg->texture()) { delete a.wf.viewImg; a.wf.viewImg = nullptr; a.wf.view.exact = false; a.wf.view.newest = -1; }   // a texture that did not survive (a lost GL context): made again, the view rebuilt
-        if (!a.wf.viewImg && gGfx) { a.wf.viewImg = gGfx->createImage(texW, H, 0xFF000000u); a.wf.view.exact = false; a.wf.view.newest = -1; }
+        const int pxCols = std::max(1, std::min(texW - 1, (int)std::lround(psz.x * std::max(1.f, fbs.x))));
+        const int viewMode = (a.wfSoft && look && curLook(a).wfSmooth ? plt::WfView::Smooth : 0) | (a.wfLowPass ? plt::WfView::LowPass : 0);
         bool full = false;
         static std::vector<int> dirty;
-        plt::WfView& v = a.wf.view;
-        v.mode = (a.wfSoft && look && curLook(a).wfSmooth ? plt::WfView::Smooth : 0) | (a.wfLowPass ? plt::WfView::LowPass : 0);
-        const int pxCols = std::max(1, std::min(texW - 1, (int)std::lround(psz.x * std::max(1.f, fbs.x))));
-        bool changed;
-        if (movingView || a.wfSoft) {
-            changed = a.wf.viewImg && a.wf.lv.size() == (size_t)W * H &&
-                      v.update(a.wf.lv.data(), W, H, a.wf.writeRow, a.wf.rows - 1, a.wf.filled,
-                               a.wf.lut, a.wf.lutGen, c0, c1, pxCols, k, full, dirty);
+        // switching between the soft (8-bit) and the fine (16-bit) view: the other one's texture missed the rows since, so both are made again
+        static int lastFine = -1;
+        if (lastFine != (int)fine) { a.wf.view.exact = false; a.wf.view.newest = -1; a.wf.view16.invalidate(); lastFine = fine; }
+        if (fine) {   // 5.4: the 16-bit history, a texel per framebuffer pixel across and a row per pixel down, dithered colours (wf_view16.h)
+            gfx::Image*& img = a.wf.viewImg16;
+            if (img && !img->texture()) { delete img; img = nullptr; }   // a lost GL context: made again
+            if (img && a.wf.viewImg16H != a.wf.H16 + 1) { delete img; img = nullptr; }   // the history's rows changed
+            if (!img && gGfx) { img = gGfx->createImage(texW, a.wf.H16 + 1, 0xFF000000u); a.wf.viewImg16H = a.wf.H16 + 1; a.wf.view16.invalidate(); }
+            plt::WfView16& v = a.wf.view16;
+            v.mode = viewMode;
+            plt::WfSrc16 mainSrc; mainSrc.lv = a.wf.lv16.data(); mainSrc.W = W; mainSrc.H = a.wf.H16; mainSrc.wr = a.wf.wr16; mainSrc.have = a.wf.filled16;
+            mainSrc.lo = x0; mainSrc.hi = x1;
+            const plt::WfSrc detSrc = a.zd.src();
+            plt::WfDet det; det.src = a.specZoomFft && detSrc.lv ? &detSrc : nullptr; det.H = H8; det.wr = a.wf.writeRow; det.have = a.wf.filled;
+            // while dragging: the whole band, so moving the view only moves the picture (no rebuild per frame); else exactly the view
+            const double vLo = movingView ? x0 : vis.X.Min, vHi = movingView ? x1 : vis.X.Max;
+            const bool changed = img && a.wf.lv16.size() == (size_t)W * (size_t)a.wf.H16 &&
+                                 v.update(mainSrc, det, a.wf.rows - 1, a.wf.lut16, a.wf.lutGen, vLo, vHi, pxCols, k, full, dirty);
+            if (changed) {
+                if (full) img->update(0, 0, v.stride, v.rowsAlloc, v.px.data());
+                else for (int r : dirty) img->update(0, r, v.stride, 1, v.px.data() + (size_t)r * v.stride);
+            }
+            if (img) spaint::wfImage(v, img->texture(), texW, a.wf.viewImg16H, x0, x1, W, a.wf.rows, frac);
+        } else {   // the soft look: the 8-bit history (512 rows), the visible columns onto the pixel columns
+            // while dragging, crop a stable full-band texture on the GPU: moving the visible span then leaves the cached history intact
+            if (!movingView) specaxis::visibleCols(vis.X.Min, vis.X.Max, x0, fs, W, c0, c1);
+            const int k8 = plt::WfView::groupRows(vis.Y.Max - vis.Y.Min, psz.y * std::max(1.f, fbs.y), H8);
+            if (a.wf.viewImg && !a.wf.viewImg->texture()) { delete a.wf.viewImg; a.wf.viewImg = nullptr; a.wf.view.exact = false; a.wf.view.newest = -1; }   // a texture that did not survive (a lost GL context): made again, the view rebuilt
+            if (!a.wf.viewImg && gGfx) { a.wf.viewImg = gGfx->createImage(texW, H8, 0xFF000000u); a.wf.view.exact = false; a.wf.view.newest = -1; }
+            plt::WfView& v = a.wf.view;
+            v.mode = viewMode;
+            const bool changed = a.wf.viewImg && a.wf.lv.size() == (size_t)W * H8 &&
+                                 v.update(a.wf.lv.data(), W, H8, a.wf.writeRow, a.wf.rows - 1, a.wf.filled, a.wf.lut, a.wf.lutGen, c0, c1, pxCols, k8, full, dirty);
+            if (changed) {
+                if (full) a.wf.viewImg->update(0, 0, v.stride, v.rowsAlloc, v.px.data());
+                else for (int r : dirty) a.wf.viewImg->update(0, r, v.stride, 1, v.px.data() + (size_t)r * v.stride);
+            }
+            if (a.wf.viewImg) spaint::wfImage(v, a.wf.viewImg->texture(), texW, H8, x0, x1, W, a.wf.rows, frac);
         }
-        else {   // 4.0: a texel per framebuffer pixel over exactly the view, rows from the zoom history where it has them (wf_view.h, zoom_detail.h)
-            plt::WfSrc mainSrc; mainSrc.lv = a.wf.lv.data(); mainSrc.W = W; mainSrc.lo = x0; mainSrc.hi = x1;
-            const plt::WfSrc det = a.zd.src();
-            changed = a.wf.viewImg && a.wf.lv.size() == (size_t)W * H &&
-                      v.updateExact(mainSrc, a.specZoomFft && det.lv ? &det : nullptr, H, a.wf.writeRow, a.wf.rows - 1, a.wf.filled, a.wf.lut, a.wf.lutGen,
-                                    vis.X.Min, vis.X.Max, pxCols, k, full, dirty);
-        }
-        if (changed) {
-            if (full) a.wf.viewImg->update(0, 0, v.stride, v.rowsAlloc, v.px.data());
-            else for (int r : dirty) a.wf.viewImg->update(0, r, v.stride, 1, v.px.data() + (size_t)r * v.stride);
-        }
-        if (a.wf.viewImg) spaint::wfImage(v, a.wf.viewImg->texture(), texW, H, x0, x1, W, a.wf.rows, frac);
         channelBand(a, false);
         markerLayer(a, false);
         sharedLayer(a, false);
@@ -2409,9 +2428,9 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
                 const long long ago = (long long)std::floor(-mp.y - fracNow);
                 const int col = (int)std::floor((mp.x - x0) / fs * a.wf.cols);
                 double db = NAN;
-                if (ago >= 0 && ago < a.wf.filled && col >= 0 && col < a.wf.cols && a.wf.lv.size() == (size_t)a.wf.cols * H) {
-                    const uint8_t l = a.wf.lv[(size_t)((a.wf.writeRow + ago) % H) * a.wf.cols + col];
-                    db = a.wf.minDb + l / 255.0 * (a.wf.maxDb - a.wf.minDb) + (a.specDbm ? dbmOffset(a) : 0.f);
+                if (ago >= 0 && ago < a.wf.filled16 && col >= 0 && col < a.wf.cols && a.wf.lv16.size() == (size_t)a.wf.cols * (size_t)a.wf.H16) {
+                    const uint16_t l = a.wf.lv16[(size_t)((a.wf.wr16 + ago) % a.wf.H16) * a.wf.cols + col];   // the fine level (wf_fine.h)
+                    db = wfine::levelDb(l, a.wf.minDb, a.wf.maxDb) + (a.specDbm ? dbmOffset(a) : 0.f);
                 }
                 specLookTip(a, mp.x, db, a.specDbm, plotMin, plotSize, true, specLookName(mp.x));
             }

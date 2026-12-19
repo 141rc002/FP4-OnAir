@@ -31,6 +31,7 @@
 
 ## New
 
+- Waterfall: finer colour steps (16-bit levels with a dithered colour table, no colour bands) and a row per screen pixel of its height (no stretched, blocky rows); the soft look keeps its 512 rows.
 - Android: HD Radio has its own **Sound** tab: the station and logo, emergency alerts, the programs HD1, HD2 ... with song title, artist, album and album art, a **Listen** button per program, and the HDC codec imported in Settings > Codecs (build steps in docs/CODECS.md).
 - Whole span: a skip list. The Skip button of a carrier, or Settings > Skip (MHz), keeps frequencies and ranges from taking one of the decoders (#971).
 - Background brightness: choose how light or dark the background is. Graphite is the new default.

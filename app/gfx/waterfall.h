@@ -9,7 +9,9 @@
 #include "spec_axis.h"
 #include "spec_look.h"
 #include "spec_pipe.h"
+#include "wf_fine.h"
 #include "wf_view.h"
+#include "wf_view16.h"
 #include "wf3d.h"
 #include <algorithm>
 #include <cmath>
@@ -34,6 +36,28 @@ struct Waterfall {
     long long rows = 0;              // rows written since the start; the newest is number rows - 1, at writeRow
     gfx::Image* viewImg = nullptr;   // the history at the size it is shown (the main waterfall; made on first use, W x H)
     plt::WfView view;
+    // The fine history (wf_fine.h): the same rows as 16-bit levels, a row per screen pixel of the plot's height (at least H; no more than
+    // wfine::kHistBudget of levels hold), drawn through the dithered colour table: no colour bands, no stretched rows. lv stays: the soft
+    // view, the 3D view, export, clips and the zoom history read it.
+    std::vector<uint16_t> lv16;      // cols x H16
+    int H16 = H, wr16 = 0, filled16 = 0, fbRows = H;   // fbRows: the plot's height in framebuffer pixels (rowsFor)
+    wfine::Lut16 lut16;              // rebuilt with lut (palette)
+    gfx::Image* viewImg16 = nullptr; // the 16-bit view's texture, Waterfall::W x viewImg16H
+    int viewImg16H = 0;
+    plt::WfView16 view16;
+    // the rows the main waterfall shows: the fine history's, or the 8-bit one's in the soft look
+    int shownRows(bool soft) const { return soft ? H : H16; }
+    // the plot is fbPixels tall: the fine history gets that many rows (kept rows stay); false when it already had them
+    bool fitRows(int fbPixels) {
+        fbRows = std::max(H, fbPixels);
+        const int n = wfine::historyRows(cols, fbRows, H);
+        if (n == H16 && lv16.size() == (size_t)cols * (size_t)H16) return false;
+        std::vector<uint16_t> nl((size_t)cols * (size_t)n);
+        filled16 = lv16.size() == (size_t)cols * (size_t)H16 ? wfine::keepNewest(lv16.data(), cols, H16, wr16, filled16, nl.data(), n) : 0;
+        lv16.swap(nl); H16 = n; wr16 = 0;   // the fine view sees the new row count and is made again
+        return true;
+    }
+    void clearFine() { lv16.assign((size_t)cols * (size_t)H16, 0); filled16 = 0; }
     w3d::State s3d;                  // the 3D view of the history (wf3d.h, drawn by wf3d_plot.cpp): its settings, camera and cached mesh
     float gamma = 1.f, builtGamma = 1.f;   // contrast: the level ^ gamma picks the colour (below 1 lifts weak signals)
     inline static float sat = 1.f;   // colour intensity 0..2 (1: the map as it is), one value for every waterfall (this one, the TX one and the mode pictures that use jet()); saved as wfSat
@@ -97,12 +121,14 @@ struct Waterfall {
         if (builtMap >= 0 && builtMap != effMap()) slook::floorPlace(effMap(), autoBelow, autoSpan);   // a new map: its own place for the noise floor
         builtMap = effMap(); curMap() = builtMap;
         for (int i = 0; i < 256; i++) lut[i] = cmap::saturate(color(builtMap, cmap::levelTransform(i / 255.0f, brightness, contrast, gamma)), sat);
+        lut16.build(lut);
         builtGamma = gamma; builtBright = brightness; builtContrast = contrast; builtSat = sat; builtCustom = customGen(); lutGen++;
     }
     void init(gfx::Backend* gfx) {
         img = gfx->createImage(W, H, 0xFF000000u);
         row.assign(W, 0);
         lv.assign((size_t)cols * H, 0);
+        H16 = wfine::historyRows(cols, fbRows, H); clearFine();
         palette();
     }
     static uint32_t color(int map, float v) { return cmap::color(map, v); }
@@ -112,6 +138,7 @@ struct Waterfall {
         if (c == cols && lv.size() == (size_t)c * H) return;
         cols = c;
         lv.assign((size_t)cols * H, 0);
+        H16 = wfine::historyRows(cols, fbRows, H); wr16 = 0; clearFine();
         filled = 0; accEmpty = true; lutGen++;
     }
     // The radio moved from the band the rows were taken from: move them along so each signal stays under its frequency (#270); a new
@@ -119,15 +146,16 @@ struct Waterfall {
     void follow(double centreMhz, double fsMhz) {
         if (!(fsMhz > 0) || !std::isfinite(centreMhz)) return;
         if (histFs != fsMhz || !std::isfinite(histC)) {
-            if (histFs > 0 && histFs != fsMhz && filled > 0) { std::fill(lv.begin(), lv.end(), 0); filled = 0; lutGen++; }
+            if (histFs > 0 && histFs != fsMhz && filled > 0) { std::fill(lv.begin(), lv.end(), 0); filled = 0; clearFine(); lutGen++; }
             histC = centreMhz; histFs = fsMhz; return;
         }
         const int s = specaxis::retuneShift(histC, centreMhz, fsMhz, cols);
         if (s == 0) return;
-        if (s >= cols || s <= -cols) { histC = centreMhz; std::fill(lv.begin(), lv.end(), 0); filled = 0; lutGen++; return; }
+        if (s >= cols || s <= -cols) { histC = centreMhz; std::fill(lv.begin(), lv.end(), 0); filled = 0; clearFine(); lutGen++; return; }
         rowAvg.clear(); rowPow.clear();   // the averaged row belongs to the old band
         histC -= (double)s * fsMhz / cols;   // what the moved rows now stand for (a part of a column stays as the remainder)
         for (int r = 0; r < H; r++) specaxis::shiftRow(lv.data() + (size_t)r * cols, cols, s, 0);
+        if (lv16.size() == (size_t)cols * (size_t)H16) for (int r = 0; r < H16; r++) wfine::shiftRow16(lv16.data() + (size_t)r * cols, cols, s, 0);
         lutGen++;
     }
 
@@ -186,6 +214,10 @@ struct Waterfall {
             img->update(0, writeRow, W, 1, r);
         }
         filled = std::min(H, filled + 1);
+        if (lv16.size() != (size_t)C * (size_t)H16) clearFine();
+        wr16 = (wr16 + H16 - 1) % H16;
+        wfine::levelsRow16(d, n, C, minDb, maxDb, lv16.data() + (size_t)wr16 * C);
+        filled16 = std::min(H16, filled16 + 1);
         rows++;
     }
     // The range from the averaged spectrum s: the noise floor (spipe::noiseFloor, followed over ~2 s) lands autoBelow dB over the map's dark
