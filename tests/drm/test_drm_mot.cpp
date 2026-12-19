@@ -175,6 +175,41 @@ static void testDirectory() {
     CHECK(got.size() == 2 && got[1].name == "index.html" && got[1].body == ba && std::string(motContentTypeName(got[1].contentType, got[1].subtype)) == "text/HTML", "second object");
 }
 
+// A separate DRM data service sends one unnamed PI. Only its MOT ScopeID identifies the audio service.
+static void testPiScope() {
+    drm::SdcApp app;
+    app.shortId = 2; app.domain = drm::kAppDomainDab; app.appData = {0, 7};
+    app.present = app.packet = app.dataUnit = true;
+    DrmDataService data;
+    data.configure(app);
+    const Bytes pi = {0x02, 29, 0x21, 27, 0x1c, 25, 0x81, 3, 0, 0, 1,
+                      0x11, 4, 1, 2, 'P', 'M', 0x19, 12, 0x2c, 10,
+                      0x80, 4, 0x33, 0xbf, 0xc4, 0x40, 0x81, 2, 0x0e, 0x10};
+    Bytes dir = {0, 0, 0, 27, 0, 1, 0, 0, 0, 0, 64, 0, 0, 0, 1,
+                 0, 0, 1, 0xf0, 6, 0x0e, 1, 0xe7, 3, 0xd0, 0xd0, 1};
+    auto send = [&](const Bytes& g) { data.unit(g.data(), g.size()); };
+    DrmEpgView v;
+    send(group(6, 10, 0, true, dir));
+    CHECK(data.fillEpg(0xd0d001, v) && v.expectedObjects == 1 && v.receivedObjects == 0, "waiting for the unnamed PI");
+    send(group(4, 1, 0, true, pi));
+    CHECK(data.fillEpg(0xd0d001, v) && v.receivedObjects == 1 && v.programmes.size() == 1 && v.programmes[0].title == "PM", "PI by MOT ScopeID");
+    CHECK(data.fillEpg(0xd0d003, v) && v.programmes.empty(), "the data service does not own the schedule");
+    send(group(6, 11, 0, true, dir));
+    CHECK(data.fillEpg(0xd0d001, v) && v.receivedObjects == 1, "unchanged entry stays complete");
+    dir.back() = 2;
+    send(group(6, 12, 0, true, dir));
+    CHECK(data.fillEpg(0xd0d002, v) && v.receivedObjects == 0, "a new header under the same TId needs a new body");
+    send(group(4, 1, 0, true, pi));
+    CHECK(data.fillEpg(0xd0d002, v) && v.receivedObjects == 1 && v.programmes.size() == 1, "replacement PI");
+    dir[14] = 2;   // retire TId 1, then bring it back
+    send(group(6, 13, 0, true, dir));
+    dir[14] = 1;
+    send(group(6, 14, 0, true, dir));
+    CHECK(data.fillEpg(0xd0d002, v) && v.receivedObjects == 0, "retired entry starts over");
+    send(group(4, 1, 0, true, pi));
+    CHECK(data.fillEpg(0xd0d002, v) && v.receivedObjects == 1, "reintroduced body accepted");
+}
+
 // the DRM packet layer
 static Bytes packet(int len, bool first, bool last, int id, int ci, const Bytes& data, bool padded = false) {
     Bytes p((size_t)len + 3, 0);
@@ -277,6 +312,7 @@ int main() {
     testHeader();
     testReassembly();
     testDirectory();
+    testPiScope();
     testPackets();
     testNames();
     if (fails) { printf("%d failures\n", fails); return 1; }

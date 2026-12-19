@@ -592,6 +592,10 @@ public:
     DtmbReceiver& dtmb() { return rxDtmb_; }   // DTMB: the receiver's own controls and results (the interface reads telemetry through latestRx)
     AtvReceiver& atv() { return rxAtv_; }   // Analog TV: the receiver's own controls and results (the interface reads telemetry through latestRx)
     DmrReceiver& dmr() { return rxDmr_; }   // DMR: the receiver's own controls and results (the interface reads telemetry through latestRx)
+    // Copy results while the displayed carrier is live. The callback must not retain the receiver or re-enter the bank.
+    bool withDrmReceiver(int carrierId, const std::function<bool(DrmReceiver&)>& visitReceiver) {
+        return wideVoice() ? wide_.withDrmCarrier(carrierId, visitReceiver) : visitReceiver(rxDrm_);
+    }
     DrmReceiver& drm() { return rxDrm_; }   // DRM: the receiver's own controls and results (the interface reads telemetry through latestRx)
     AdsbReceiver& adsb() { return rxAdsb_; }   // ADS-B: the receiver's own controls and results (the interface reads telemetry through latestRx)
     GnssReceiver& gnss() { return rxGnss_; }   // GNSS: the receiver's own controls and results (the interface reads telemetry through latestRx)

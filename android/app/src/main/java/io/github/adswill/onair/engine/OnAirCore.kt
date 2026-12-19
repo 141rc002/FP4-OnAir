@@ -77,6 +77,7 @@ class OnAirCore internal constructor() {
     fun cdrListen(serviceId: Int) = OnAirNative.nativeCdrListen(serviceId)
     /** DRM (#645): the newest slide show picture when it is newer than [lastSeq], else null. */
     fun drmSlide(lastSeq: Long): DrmSlide? = DrmSlide.parse(OnAirNative.nativeDrmSlide(lastSeq))
+    fun drmEpg(lastLogoHash: Long): DrmEpg? = DrmEpg.parse(OnAirNative.nativeDrmEpg(lastLogoHash))
     /** DRM services of the multiplex (#795 #516). */
     fun drmServices(): List<DrmSvc> = DrmSvc.parse(OnAirNative.nativeDrmServices())
     /** The DRM alarm or announcement line, empty when there is none. */

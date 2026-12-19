@@ -157,6 +157,12 @@ public:
     void setCenterHz(double hz) { pendCenter_.store(hz); }
     // runs f on every live receiver (a setting that changes while carriers are tracked)
     void forEach(const std::function<void(Rx&)>& f) { std::lock_guard<std::mutex> g(m_); for (auto& s : live_) f(*s->rx); }
+    // Read the carrier identified by a telemetry snapshot while its receiver is still live.
+    bool withCarrier(int id, const std::function<bool(Rx&)>& visitReceiver) {
+        std::lock_guard<std::mutex> g(m_);
+        Slot* s = find(id);
+        return s && visitReceiver(*s->rx);
+    }
     void clearResults() {
         std::lock_guard<std::mutex> g(m_);
         retired_.clear();

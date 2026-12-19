@@ -10,6 +10,7 @@
 #include "dect2/source/hw_time.h"
 #include <algorithm>
 #include <map>
+#include <set>
 
 namespace dect2 {
 namespace native {
@@ -57,6 +58,7 @@ struct UhdApi {
     err_t (DECT2_CALL* get_last_error)(char*, size_t) = nullptr;
     err_t (DECT2_CALL* usrp_last_error)(usrp_t*, char*, size_t) = nullptr;
     err_t (DECT2_CALL* get_rx_freq_range)(usrp_t*, size_t, range_t_*) = nullptr;
+    err_t (DECT2_CALL* get_fe_rx_freq_range)(usrp_t*, size_t, range_t_*) = nullptr;
     err_t (DECT2_CALL* get_rx_num_channels)(usrp_t*, size_t*) = nullptr;
     err_t (DECT2_CALL* get_rx_antennas)(usrp_t*, size_t, strvec_t**) = nullptr;
     err_t (DECT2_CALL* set_rx_antenna)(usrp_t*, const char*, size_t) = nullptr;
@@ -108,7 +110,7 @@ struct UhdApi {
              lib.get(rx_metadata_error_code, "uhd_rx_metadata_error_code") && lib.get(meta_range_make, "uhd_meta_range_make") &&
              lib.get(meta_range_free, "uhd_meta_range_free") && lib.get(meta_range_start, "uhd_meta_range_start") && lib.get(meta_range_stop, "uhd_meta_range_stop");
         if (ok) {
-            lib.opt(get_last_error, "uhd_get_last_error"); lib.opt(usrp_last_error, "uhd_usrp_last_error"); lib.opt(get_rx_freq_range, "uhd_usrp_get_rx_freq_range");
+            lib.opt(get_last_error, "uhd_get_last_error"); lib.opt(usrp_last_error, "uhd_usrp_last_error"); lib.opt(get_rx_freq_range, "uhd_usrp_get_rx_freq_range"); lib.opt(get_fe_rx_freq_range, "uhd_usrp_get_fe_rx_freq_range");
             lib.opt(get_rx_num_channels, "uhd_usrp_get_rx_num_channels"); lib.opt(get_rx_antennas, "uhd_usrp_get_rx_antennas"); lib.opt(set_rx_antenna, "uhd_usrp_set_rx_antenna"); lib.opt(get_rx_gain_names, "uhd_usrp_get_rx_gain_names");
             lib.opt(set_clock_source, "uhd_usrp_set_clock_source"); lib.opt(set_time_source, "uhd_usrp_set_time_source");
             lib.opt(rx_metadata_has_time_spec, "uhd_rx_metadata_has_time_spec"); lib.opt(rx_metadata_time_spec, "uhd_rx_metadata_time_spec"); lib.opt(set_time_next_pps, "uhd_usrp_set_time_next_pps");
@@ -225,12 +227,18 @@ bool usrpAcquire(const std::string& dargs, UhdApi::usrp_t** out) {
     *out = d;
     return true;
 }
+std::set<UhdApi::usrp_t*> gSweepClock;   // handles a stepped sweep raised the master clock of (above what UHD itself picks)
+int usrpUsers(UhdApi::usrp_t* dev) {   // the receivers and transmitters that hold this handle
+    std::lock_guard<std::mutex> lk(gDevMu);
+    for (const auto& d : gDevs) if (d.second.first == dev) return d.second.second;
+    return 0;
+}
 void usrpRelease(UhdApi::usrp_t** dev) {
     if (!*dev) return;
     std::lock_guard<std::mutex> lk(gDevMu);
     for (auto it = gDevs.begin(); it != gDevs.end(); ++it)
         if (it->second.first == *dev) {
-            if (--it->second.second <= 0) { UhdApi::usrp_t* d = *dev; uhd().free_(&d); gDevs.erase(it); }
+            if (--it->second.second <= 0) { UhdApi::usrp_t* d = *dev; gSweepClock.erase(d); uhd().free_(&d); gDevs.erase(it); }
             break;
         }
     *dev = nullptr;
@@ -249,6 +257,9 @@ public:
         ch_ = (size_t)std::max(0, atoi(args.c_str() + cut + 1));
         if (cut2 != std::string::npos) antenna_ = args.substr(cut2 + 1);
     }
+    // A B2xx (AD936x): UHD returns from set_rx_freq with the LO locked, and the samples from that moment on are from the new frequency
+    // (B210, by the radio's timestamps: also after a recalibration). What is left is the USB transfer: 0.4 ms typical, 3 ms at worst
+    double retuneSettleSeconds() const override { return contains(args_, "type=b200") ? 0.002 : -1; }
     ~UsrpSource() override { stop(); }
 
 protected:
@@ -313,9 +324,12 @@ protected:
             if (uhd().set_rx_antenna(dev_, antenna_.c_str(), ch_) != 0) { DIAG_ERROR(229288, "The USRP refused the antenna input %s (UHD: %s), so the radio is not started.", antenna_.c_str(), uhd().text(dev_).c_str()); err = "USRP: the antenna input " + antenna_ + " was refused: " + uhd().text(dev_); openFailure_ = OpenFailure::Final; return false; }
             if (antenna_ == "TX/RX" && !onTxRx_) { onTxRx_ = true; rxTxRx(dargs, 1); dargsKept_ = dargs; }
         }
-        if (UhdApi::range_t_* rg = nullptr; uhd().get_rx_freq_range && uhd().meta_range_make(&rg) == 0 && rg) {
+        // the front end's range (the LO: 50-6000 MHz on a B2xx), not the one widened by the DSP shift (42-6008 MHz): a centre the LO cannot
+        // reach comes from the edge of the analog filter
+        const auto freqRange = uhd().get_fe_rx_freq_range ? uhd().get_fe_rx_freq_range : uhd().get_rx_freq_range;
+        if (UhdApi::range_t_* rg = nullptr; freqRange && uhd().meta_range_make(&rg) == 0 && rg) {
             double a = 0, b = 0;
-            if (uhd().get_rx_freq_range(dev_, ch_, rg) == 0 && uhd().meta_range_start(rg, &a) == 0 && uhd().meta_range_stop(rg, &b) == 0 && b > a) {
+            if (freqRange(dev_, ch_, rg) == 0 && uhd().meta_range_start(rg, &a) == 0 && uhd().meta_range_stop(rg, &b) == 0 && b > a) {
                 lo_ = a; hi_ = b;
                 std::lock_guard<std::mutex> lk(gRangeMu);
                 gRange[args_] = {a, b};
@@ -345,9 +359,16 @@ protected:
             const double want = s.rateChosen && s.sampleRate > 0 ? s.sampleRate : std::max(s.sampleRate > 0 ? s.sampleRate : 10e6, lo);   // (3.4: a chosen rate goes to UHD as it is)
             // #880: a B2xx divides its master clock by the decimation; an odd one (0.96 Msps from 32 MHz = 33) leaves the CIC roll-off in the
             // spectrum and a rate off by 1 %. The clock is set to the rate times a power of two (0.96 Msps: 30.72 MHz, decimation 32), within
-            // the 30.72 MHz both channels of a B210 can share
-            if (const double mcr = contains(args_, "type=b200") && uhd().set_master_clock_rate ? usrpB2xxMasterClock(want) : 0; mcr > 0) {
+            // the 30.72 MHz both channels of a B210 can share. A stepped sweep on a radio nothing else holds goes up to 61.44 MHz (20 Msps: 40 MHz,
+            // 30 Msps: 60 MHz): a far retune recalibrates the AD9361, and at 20 MHz that takes about 190 ms, at 60 MHz 88 ms (B210)
+            const bool sweepClock = s.stepSweep && usrpUsers(dev_) == 1;
+            if (const double mcr = contains(args_, "type=b200") && uhd().set_master_clock_rate ? usrpB2xxMasterClock(want, sweepClock ? 61.44e6 : 30.72e6) : 0; mcr > 0) {
                 if (uhd().set_master_clock_rate(dev_, mcr, 0) != 0) DIAG_DEBUG(503917, "The USRP refused a master clock of %.0f Hz; UHD picks its own.", mcr);
+                else if (sweepClock) { DIAG_DEBUG(731406, "The USRP sweeps with a %.2f MHz master clock, so a far retune recalibrates sooner.", mcr / 1e6); std::lock_guard<std::mutex> lk(gDevMu); gSweepClock.insert(dev_); }
+            } else if (bool raised = false; contains(args_, "type=b200") && uhd().set_master_clock_rate && want <= 61.44e6 + 1) {
+                // a handle a sweep raised the clock of (a transmitter kept it open since): the clock UHD would pick, the rate itself
+                { std::lock_guard<std::mutex> lk(gDevMu); raised = gSweepClock.erase(dev_) > 0; }
+                if (raised && uhd().set_master_clock_rate(dev_, want, 0) != 0) DIAG_DEBUG(286537, "The USRP refused a master clock of %.0f Hz after a sweep; UHD picks its own.", want);
             }
             if (uhd().set_rx_rate(dev_, want, ch) != 0 && (want <= hi || uhd().set_rx_rate(dev_, hi, ch) != 0)) { DIAG_ERROR(858894, "The USRP refused a receive sample rate of %.0f Hz (UHD: %s), so the radio is not started.", (double)want, uhd().text(dev_).c_str()); err = "USRP: the sample rate was refused: " + uhd().text(dev_); return false; }
             double actual = std::min(want, hi);
@@ -390,27 +411,41 @@ protected:
         if (onTxRx_) { rxTxRx(dargsKept_, -1); onTxRx_ = false; }
         usrpRelease(&dev_);
     }
+    void restartStream() {
+        UhdApi::stream_cmd_t cmd{UhdApi::kStartContinuous, 0, true, 0, 0.0};
+        const int r = uhd().rx_streamer_issue_stream_cmd(streamer_, &cmd);
+        restarts_++;
+        DIAG_DEBUG(418273, "The USRP sent nothing after an overflow or for a second, so its stream is started again (UHD: %d, %d times so far).", r, restarts_);
+    }
+    int restarts_ = 0;
     void streamLoop() override {
         size_t maxN = 0;
         uhd().rx_streamer_max_num_samps(streamer_, &maxN);
         const size_t N = std::min<size_t>(maxN > 0 ? maxN : 16384, 65536);
         conv_.resize(N);
         int failures = 0, timeouts = 0;
+        bool overflowed = false;   // the last read reported an overflow
         while (run_) {
             void* bufs[1] = {conv_.data()};
             size_t got = 0;
-            const int e = uhd().rx_streamer_recv(streamer_, bufs, N, &md_, 1.0, false, &got);
+            // after an overflow a shorter wait (longer than an AD9361 calibration, up to 0.19 s): the stream may not come back by itself (below)
+            const int e = uhd().rx_streamer_recv(streamer_, bufs, N, &md_, overflowed ? 0.3 : 1.0, false, &got);
             int code = 0;
             if (e == 0) uhd().rx_metadata_error_code(md_, &code);
             if (e == 0 && (code == UhdApi::kErrNone || code == UhdApi::kRxOverflow) && got > 0) {
                 if (ppsTime_ && std::chrono::steady_clock::now() >= ppsFrom_) publishHardwareTime();
                 written_ += got;
                 push(conv_.data(), got); failures = timeouts = 0;
+                overflowed = false;
             }
             // an overflow means samples were lost, not that the stream ended: continuous streaming goes on (rx_metadata_t::ERROR_CODE_OVERFLOW)
-            else if (e == 0 && code == UhdApi::kRxOverflow) continue;
+            else if (e == 0 && code == UhdApi::kRxOverflow) { overflowed = true; continue; }
+            // UHD starts a continuous stream again after an overflow, but a B210 (UHD 4.0, Windows) stayed silent after every overflow it
+            // was made to have, until the source gave up and opened it again (5 s and a reopen). Silence is answered by starting the
+            // stream again: 0.3 s after an overflow, then on every silent second
+            else if (e == 0 && code == UhdApi::kRxTimeout && run_ && overflowed) { overflowed = false; restartStream(); }
             // nothing for kStallS seconds (a network USRP whose cable was pulled only times out): treated as lost, so that it is opened again
-            else if (e == 0 && code == UhdApi::kRxTimeout) { if (run_ && ++timeouts >= kStallS) { DIAG(997092, "The USRP delivered no samples for %d seconds, so the source stops.", kStallS); fprintf(stderr, "USRP: no samples for %d s, stopping the source\n", kStallS); break; } }
+            else if (e == 0 && code == UhdApi::kRxTimeout) { if (run_) restartStream(); if (run_ && ++timeouts >= kStallS) { DIAG(997092, "The USRP delivered no samples for %d seconds, so the source stops.", kStallS); fprintf(stderr, "USRP: no samples for %d s, stopping the source\n", kStallS); break; } }
             else if (++failures > 20) { DIAG(655775, "The USRP receive stream failed more than 20 times in a row (error %d, code %d), so the source stops.", (int)e, (int)code); fprintf(stderr, "USRP: stream error %d / %d, stopping the source\n", e, code); break; }
         }
     }
@@ -773,7 +808,7 @@ void listUsrp(std::vector<DeviceInfo>& out) {
                 std::lock_guard<std::mutex> lk(gRangeMu);
                 auto it = gRange.find(args);
                 if (it != gRange.end()) { d.minFreqHz = it->second.first; d.maxFreqHz = it->second.second; }
-                else if (field("type") == "b200") { d.minFreqHz = 70e6; d.maxFreqHz = 6e9; }   // B200, B210, B200mini, B205mini (AD936x)
+                else if (field("type") == "b200") { d.minFreqHz = 50e6; d.maxFreqHz = 6e9; }   // B200, B210, B200mini, B205mini (AD936x): what UHD tunes the LO to once open (the datasheet says 70 MHz)
             }
             out.push_back(d);
             }

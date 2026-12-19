@@ -141,6 +141,11 @@ static void plutoUsrpSoapyChecks() {
         CHECK(std::fabs(usrpB2xxMasterClock(1e6) - 16e6) < 1, "1 Msps: 16 MHz clock");
         CHECK(std::fabs(usrpB2xxMasterClock(0.25e6) - 16e6) < 1, "0.25 Msps: 16 MHz clock");
         CHECK(usrpB2xxMasterClock(20e6) == 0 && usrpB2xxMasterClock(0) == 0, "fast or no rate: UHD picks");
+        // a stepped sweep on a radio of its own: up to the AD9361's 61.44 MHz, still an even decimation
+        CHECK(std::fabs(usrpB2xxMasterClock(20e6, 61.44e6) - 40e6) < 1, "sweep at 20 Msps: 40 MHz clock");
+        CHECK(std::fabs(usrpB2xxMasterClock(30e6, 61.44e6) - 60e6) < 1, "sweep at 30 Msps: 60 MHz clock");
+        CHECK(std::fabs(usrpB2xxMasterClock(30.72e6, 61.44e6) - 61.44e6) < 1 && std::fabs(usrpB2xxMasterClock(10e6, 61.44e6) - 40e6) < 1, "sweep at 30.72 and 10 Msps");
+        CHECK(usrpB2xxMasterClock(40e6, 61.44e6) == 0 && usrpB2xxMasterClock(56e6, 61.44e6) == 0, "sweep faster than 30.72 Msps: UHD picks");
         for (double r : {0.048e6, 0.96e6, 1.2e6, 2.4e6, 9.14e6, 15.36e6}) {
             const double m = usrpB2xxMasterClock(r);
             const double d = m / r;

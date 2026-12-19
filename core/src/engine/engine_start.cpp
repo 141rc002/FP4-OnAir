@@ -117,7 +117,9 @@ bool Engine::start(const DeviceInfo& dev, const TuneSettings& tune, const FileOp
     ring_.setCapacity(ringCapacityFor(hwTune(tune).sampleRate));   // by the radio's own rate (offset tuning runs it faster than the mode)
     ring_.clear();
     ring_.resetDropped();
-    if (!src_->start(hwTune(tune), ring_, err)) {
+    TuneSettings hw = hwTune(tune);
+    hw.stepSweep = stdMode_.load() == 44 && dev.isRadio() && !specanSweep_;   // the radio sets itself up for many far retunes
+    if (!src_->start(hw, ring_, err)) {
         log("source start failed: " + err + " (" + dev.name + ")");   // the radio the user selected, so a failure names it
         DIAG_ERROR(283584, "The radio %s did not start (%s), so the receiver stays stopped.", dev.name.c_str(), err.c_str());
         { std::lock_guard<std::mutex> lk(noteMu_); startErr_ = err.empty() ? "the radio did not start" : err; }
@@ -612,6 +614,12 @@ void Engine::configureDecoderReceivers(const DeviceInfo& dev, const TuneSettings
             return ok;
         });
     else if (wants(rxSpecan_)) rxSpecan_.setRetuneCallback(nullptr);
+    if (wants(rxSpecan_)) rxSpecan_.setRetuneSettle(src_ ? src_->retuneSettleSeconds() : -1);
+    // the steps stay where the radio tunes (behind a converter the radio's range is not the antenna's: not known)
+    if (wants(rxSpecan_)) {
+        const bool conv = converterFromRadio(tune.radio).active;
+        rxSpecan_.setTuneRange(conv ? 0 : dev.minFreqHz, conv ? 0 : dev.maxFreqHz);
+    }
     if (wants(rxAstro_)) rxAstro_.configure(rate_);
     if (wants(rxAstro_)) rxAstro_.setLogCallback([this](const std::string& s) { rxLog(s); });
     // frequency switching retunes the radio straight from the receiver (it skips the settling samples itself); a file or the test signal cannot

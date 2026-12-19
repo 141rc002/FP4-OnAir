@@ -54,6 +54,7 @@ struct TuneSettings {
     double signalBwMhz() const { return channelBwMhz > 0 ? channelBwMhz : bandwidthMhz; }   // the signal's own width (SNR in the channel, gain, the decoders that need it), not the custom capture width
     double centerHz = 522e6;
     bool scanMode = false;             // opened by a scanner (hops often): a driver that can, uses small USB transfers so a retune settles in ms; takes effect when the radio is opened
+    bool stepSweep = false;            // the spectrum analyser steps the radio across a span (many retunes, most of them far): a driver may set itself up so a far retune is quicker; takes effect when the radio is opened
     double sampleRate = 18285714.2857; // 2x native rate for an 8 MHz channel
     double basebandFilterHz = 0;       // 0 = auto
     bool rateChosen = false;           // the user chose this sample rate (Custom): a driver's own safety cap on the rate (an RTL-SDR's 2.56 Msps) does not hold it down; the driver may still refuse it and says so
@@ -221,6 +222,10 @@ public:
     virtual bool retune(const TuneSettings& s, std::string& err) = 0; // live changes
     virtual double sampleRate() const = 0;
     virtual bool realtimeHardware() const { return false; }
+    // How long the radio still delivers samples from the old frequency after a live retune() has returned. A receiver that retunes the
+    // radio itself (the spectrum analyser's stepped sweep) skips that much after each step. Negative: not known (the receiver keeps its
+    // own, wider margin)
+    virtual double retuneSettleSeconds() const { return -1; }
     // The radio's own spectrum over [centre - rate/2, centre + rate/2) in `bins` bins, when it has one that shows more than its IQ does (false: use the IQ's)
     virtual bool wideSpectrum(size_t bins, WideLine& out) { (void)bins; (void)out; return false; }
     virtual std::string statusNote() const { return {}; }   // stream trouble for the status line (overflow counts ...); empty while clean

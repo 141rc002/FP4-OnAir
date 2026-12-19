@@ -106,7 +106,8 @@ struct SdcInfo {
     SdcAudio audio[4];          // by short id
     SdcLabel label[4];
     SdcLang lang[4];
-    SdcApp app[4];
+    SdcApp app[4];              // last descriptor for each short id
+    SdcApp packetApps[16][4];   // by (short id * 4 + stream id, packet id)
     SdcTime time;
     std::vector<int> otherTypes;   // data entity types that are present but not interpreted
     SdcExtra extra;                // types 2, 3, 4, 6, 7, 14

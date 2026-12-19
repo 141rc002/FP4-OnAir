@@ -57,6 +57,19 @@ bool facParse(const uint8_t* bits, bool modeE, FacInfo& f) {
     return true;
 }
 
+static void toC(const SdcApp& s, OnairDrmSdcApp& r) {
+    r.present = s.present; r.packet = s.packet; r.data_unit = s.dataUnit; r.short_id = s.shortId; r.stream_id = s.streamId;
+    r.domain = s.domain; r.packet_id = s.packetId; r.packet_len = s.packetLen;
+    r.n_app = (uint32_t)std::min<size_t>(s.appData.size(), 128);
+    if (r.n_app) memcpy(r.app_data, s.appData.data(), r.n_app);
+}
+
+static void fromC(const OnairDrmSdcApp& r, SdcApp& s) {
+    s.present = r.present != 0; s.packet = r.packet != 0; s.dataUnit = r.data_unit != 0; s.shortId = r.short_id;
+    s.streamId = r.stream_id; s.domain = r.domain; s.packetId = r.packet_id; s.packetLen = r.packet_len;
+    s.appData.assign(r.app_data, r.app_data + r.n_app);
+}
+
 int sdcParse(const uint8_t* d, int bytes, SdcInfo& out) {
     OnairDrmSdcInfo c;
     memset(&c, 0, sizeof c);
@@ -77,12 +90,10 @@ int sdcParse(const uint8_t* d, int bytes, SdcInfo& out) {
         OnairDrmSdcLang& q = c.lang[i];
         q.present = g.present; q.short_id = g.shortId; q.n_language = (uint8_t)std::min<size_t>(g.language.size(), 3); q.n_country = (uint8_t)std::min<size_t>(g.country.size(), 2);
         memcpy(q.language, g.language.data(), q.n_language); memcpy(q.country, g.country.data(), q.n_country);
-        const SdcApp& s = out.app[i];
-        OnairDrmSdcApp& r = c.app[i];
-        r.present = s.present; r.packet = s.packet; r.data_unit = s.dataUnit; r.short_id = s.shortId; r.stream_id = s.streamId; r.domain = s.domain; r.packet_id = s.packetId;
-        r.packet_len = s.packetLen; r.n_app = (uint32_t)std::min<size_t>(s.appData.size(), 128);
-        if (r.n_app) memcpy(r.app_data, s.appData.data(), r.n_app);
+        toC(out.app[i], c.app[i]);
     }
+    for (int i = 0; i < 16; ++i)
+        for (int p = 0; p < 4; ++p) toC(out.packetApps[i][p], c.packet_apps[i][p]);
     std::vector<uint8_t> other((size_t)(bytes < 0 ? 0 : bytes) / 2 + 1);
     const int count = onair_drm_sdc_parse(d, bytes < 0 ? 0 : (size_t)bytes, &c, other.data(), other.size());
     fromC(c.mux, out.mux); fromC(c.mux_next, out.muxNext);
@@ -99,11 +110,10 @@ int sdcParse(const uint8_t* d, int bytes, SdcInfo& out) {
         const OnairDrmSdcLang& q = c.lang[i];
         SdcLang& g = out.lang[i];
         g.present = q.present != 0; g.shortId = q.short_id; g.language.assign((const char*)q.language, q.n_language); g.country.assign((const char*)q.country, q.n_country);
-        const OnairDrmSdcApp& r = c.app[i];
-        SdcApp& s = out.app[i];
-        s.present = r.present != 0; s.packet = r.packet != 0; s.dataUnit = r.data_unit != 0; s.shortId = r.short_id; s.streamId = r.stream_id; s.domain = r.domain; s.packetId = r.packet_id;
-        s.packetLen = r.packet_len; s.appData.assign(r.app_data, r.app_data + r.n_app);
+        fromC(c.app[i], out.app[i]);
     }
+    for (int i = 0; i < 16; ++i)
+        for (int p = 0; p < 4; ++p) fromC(c.packet_apps[i][p], out.packetApps[i][p]);
     for (uint32_t i = 0; i < c.n_other && i < other.size(); i++) out.otherTypes.push_back(other[i]);
     out.entities = c.entities;
     return count;

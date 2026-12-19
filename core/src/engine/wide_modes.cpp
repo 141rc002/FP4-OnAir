@@ -702,6 +702,10 @@ void WideModes::setPacketOptions(int fixBits, int emphasis) {
 
 void WideModes::setLogCallback(std::function<void(const std::string&)> cb) { p_->log = std::move(cb); }
 
+bool WideModes::withDrmCarrier(int carrierId, const std::function<bool(DrmReceiver&)>& visitReceiver) {
+    return p_->drm->withCarrier(carrierId, visitReceiver);
+}
+
 bool WideModes::telemetry(int m, RxTelemetry& t, uint64_t& lastSeq) {
     BankBase* b = p_->bank(m);
     return b && b->telemetry(t, lastSeq, m);

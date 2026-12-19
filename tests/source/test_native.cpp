@@ -550,14 +550,14 @@ static void radiosChecks(const char* dir, const char* ext) {
 
     if (use("uhd")) {
         const DeviceInfo d = find("usrp");
-        CHECK(d.minFreqHz == 70e6 && d.maxFreqHz == 6e9, "USRP range %.0f-%.0f", d.minFreqHz, d.maxFreqHz);
+        CHECK(d.minFreqHz == 50e6 && d.maxFreqHz == 6e9, "USRP range %.0f-%.0f", d.minFreqHz, d.maxFreqHz);   // the LO's range (the spectrum analyser steps inside it)
         IqRing ring(1 << 22);
         auto src = makeSource(d);
         TuneSettings t;
         t.centerHz = 10e6; t.sampleRate = 10e6; t.gainDb = 30;
         std::string e;
         const bool u10 = src->start(t, ring, e);
-        CHECK(u10 && st("usrp.freq") == 10e6 && has(e, "specified for 70 to 6000 MHz") && has(e, "weak or absent"), "USRP at 10 MHz is passed on with a note: %s", e.c_str());
+        CHECK(u10 && st("usrp.freq") == 10e6 && has(e, "specified for 50 to 6000 MHz") && has(e, "weak or absent"), "USRP at 10 MHz is passed on with a note: %s", e.c_str());
         if (u10) src->stop();
         src.reset();
         // a B200 lists RX2 (UHD's default, left alone: what OnAir did before) and TX/RX; a B210 the same on RF A (channel 0) and RF B (1)
@@ -587,6 +587,25 @@ static void radiosChecks(const char* dir, const char* ext) {
             }
         }
         set("usrp.b210", 0);
+        // a B210 under UHD 4.0 stayed silent after every overflow (UHD did not start the stream again): the source starts it again itself,
+        // within a fraction of a second, instead of waiting 5 s and opening the radio again
+        {
+            auto s3 = makeSource(find("usrp"));
+            e.clear();
+            t.sampleRate = 10e6;
+            const bool ok = s3->start(t, ring, e);
+            CHECK(ok, "USRP start for the overflow check: %s", e.c_str());
+            if (ok) {
+                std::complex<float> mean;
+                drain(ring, 100, mean);
+                set("usrp.stall", 1);
+                drain(ring, 200, mean);   // what was on its way before the overflow
+                const size_t n = drain(ring, 1500, mean);
+                CHECK(st("usrp.stall") == 0 && st("usrp.restarts") >= 1 && n > 100000, "USRP silent after an overflow: stall state %.0f, restarts %.0f, %zu samples in 1.5 s", st("usrp.stall"), st("usrp.restarts"), n);
+                s3->stop();
+            }
+            set("usrp.stall", 0);
+        }
         // #215: listing does not broadcast for network USRPs unless "Search the network for radios" is on (off by default)
         {
             std::string le;
