@@ -31,9 +31,9 @@ jobs:
         run: |
           mkdir -p out
           rc=0
-          for c in 4096 9600 65536; do
+          for c in 960 4096; do
             echo "=== chunk $c"
-            build/drmtool rx drm.cs8 --rate 1475000 --format cs8 --chunk $c --verbose --wav out/a$c.wav --dump out/d$c > out/rx$c.txt 2>&1 || rc=$?
+            build/drmtool rx drm.cs8 --rate 48000 --format cs8 --chunk $c --verbose --wav out/a$c.wav --dump out/d$c > out/rx$c.txt 2>&1 || rc=$?
             tail -60 out/rx$c.txt
           done
           ls -la out | head -40
