@@ -23,6 +23,7 @@
 - ATSC 3.0 sends your own picture or video file with its sound, encoded into the programme (up to 64 s of it go round).
 - HD Radio AM: the analog AM level and the reduced digital bandwidth can be set.
 - DVB-SH and ISDB-S send your transport stream or video file, or the multiplex with your programme names, like the other TV modes.
+- Station: a song list plays as the transmitter's sound (add, remove, move, play, next, previous, shuffle, repeat). It shows now playing and the next songs, and has a station name and text. FM sends the song's artist and title over RDS, with RadioText+ tags. The remote API controls all of it, can set now playing from another player, and has events to wait on for song changes.
 
 ## Radiosonde prediction
 

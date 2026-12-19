@@ -194,6 +194,7 @@ std::vector<int> txRadios(const App& a);               // indices of the radios 
 int rxHolder(const DeviceInfo& d);                     // the receiver holding a radio (0 none)
 void release(TxUi& s);                                 // gives the claimed radio back
 inline bool noRadio(const TxUi& s) { return s.dryRun || s.destKind != 0; }   // a test, an IQ file, the network or a sound card: no radio is opened or claimed
+void stationFolderLoad();                               // the station's music folder (tx_station.h) from the settings, made when missing
 void loadPayloadPrefs(TxUi& s);                        // callsign, grid, text, offset, recent list from the settings
 void saveStr(const char* key, const char* v);        // one text into the settings
 void saveRecent(const TxUi& s);                        // writes the recent list

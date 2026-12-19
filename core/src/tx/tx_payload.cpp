@@ -3,6 +3,7 @@
 
 // Transmit payload: turn the operator's own strings (callsign, text, a file) into a ModeSynth. Empty fields keep the mode's demo signal.
 #include "dect2/atv/atv_nbtv_sound.h"
+#include "dect2/tx/tx_station.h"
 #include "dect2/tx/tx.h"
 #include "dect2/acars/acars_gen.h"
 #include "dect2/adsb/adsb_encode.h"
@@ -1182,6 +1183,7 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
             rs.ps = g.ps; rs.ps.resize(8, ' '); rs.rt = g.rt; rs.pi = g.pi; rs.pty = g.pty; rs.tp = g.tp; rs.ta = g.ta; rs.music = g.music;
             rs.ct = r.o("bfm.ct", 0) > 0.5;
             RdsLive::global().seed(rs);
+            TxStation::global().pushRds();   // the station's name and what plays now (tx_station.h), when the station is used
             g.live = std::shared_ptr<RdsLive>(&RdsLive::global(), [](RdsLive*) {});
         }
         return std::make_unique<FmWrap>(g, rate, fmOutLevel);

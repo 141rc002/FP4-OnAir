@@ -211,6 +211,25 @@ static void testHttp(FakeHost& h, RemoteApiServer& srv, int port) {
     r = http("127.0.0.1", port, post("/api/v1/frequency", "{\"mhz\": 9}", port)); CHECK(r.status == 200 && h.got() == "freq 9000000", "9 MHz is passed on: %d %s", r.status, h.got().c_str());
     r = http("127.0.0.1", port, post("/api/v1/frequency", "{\"mhz\": 6000}", port)); CHECK(r.status == 200 && h.got() == "freq 6000000000", "6 GHz is passed on: %d %s", r.status, h.got().c_str());
     r = http("127.0.0.1", port, post("/api/v1/samplerate", "{\"msps\": 2.4}", port)); CHECK(r.status == 200 && h.got() == "rate 2400000", "samplerate: %s", h.got().c_str());
+    {   // the transmit station (tx_station.h): now playing in, the state out, the events, wrong types and paths refused
+        r = http("127.0.0.1", port, post("/api/v1/tx/nowplaying", "{\"title\":\"Teardrop\",\"artist\":\"Massive Attack\",\"seconds\":330,\"next\":\"Roads\\nLa Femme\"}", port));
+        CHECK(r.status == 200 && r.body.find("\"title\":\"Teardrop\"") != std::string::npos && r.body.find("\"next\":[\"Roads\",\"La Femme\"]") != std::string::npos,
+              "station: now playing set: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, withPort(get("/api/v1/tx/station"), port));
+        CHECK(r.status == 200 && r.body.find("\"artist\":\"Massive Attack\"") != std::string::npos, "station: the state shows it: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, withPort(get("/api/v1/tx/station/events?since=0"), port));
+        CHECK(r.status == 200 && r.body.find("\"type\":\"nowplaying\"") != std::string::npos, "station: the event: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, post("/api/v1/tx/nowplaying", "{\"title\":5}", port));
+        CHECK(r.status == 400, "station: a title that is no string is refused: %d", r.status);
+        r = http("127.0.0.1", port, post("/api/v1/tx/songs/add", "{\"file\":\"../../etc/passwd\"}", port));
+        CHECK(r.status == 400 || r.status == 409, "station: a path out of the music folder is refused: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, post("/api/v1/tx/songs/next", "{}", port));
+        CHECK(r.status == 400 && r.body.find("empty") != std::string::npos, "station: next on an empty list says so: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, post("/api/v1/tx/station/set", "{\"repeat\":\"sometimes\"}", port));
+        CHECK(r.status == 400, "station: an unknown repeat is refused: %d", r.status);
+        r = http("127.0.0.1", port, post("/api/v1/tx/nowplaying", "{\"title\":\"\"}", port));
+        CHECK(r.status == 200 && r.body.find("\"now\":null") != std::string::npos, "station: an empty title clears now playing: %d %s", r.status, r.body.c_str());
+    }
     r = http("127.0.0.1", port, post("/api/v1/gain", "{\"db\": 33}", port)); CHECK(r.status == 200 && h.got() == "gain 33", "gain");
     r = http("127.0.0.1", port, post("/api/v1/mode", "{\"family\": 5, \"sub\": \"ft8\"}", port)); CHECK(r.status == 200 && h.got() == "mode 5 ft8", "mode: %s", h.got().c_str());
     r = http("127.0.0.1", port, post("/api/v1/start", "{\"device\": 2}", port)); CHECK(r.status == 200 && h.got() == "start 2", "start");

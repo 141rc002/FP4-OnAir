@@ -89,6 +89,27 @@ void RdsLive::seed(const RdsState& in) {
     p_->ver++;
 }
 
+void RdsLive::setSongText(const std::string& rtIn, const RdsTag& a, const RdsTag& b) {
+    std::string v = rtIn;
+    while (!v.empty() && (v.back() == '\n' || v.back() == '\r')) v.pop_back();
+    if (v.size() > 64) v.resize(64);
+    std::lock_guard<std::mutex> lk(p_->mu);
+    RdsState& s = p_->st;
+    const RdsTag in[2] = {a, b};
+    RdsTag t[2];
+    for (int i = 0; i < 2; i++) {   // a tag must lie inside the text as sent (the receiver checks it), the second one is 32 characters at most
+        if (in[i].type <= 0 || in[i].type > 63 || in[i].start < 0 || in[i].len < 0 || in[i].start >= (int)v.size()) continue;
+        t[i] = in[i];
+        t[i].len = std::min({t[i].len, (int)v.size() - 1 - t[i].start, 63 - t[i].start, i == 0 ? 63 : 31});
+    }
+    const bool newItem = v != s.rt || t[0].type != s.rtPlus[0].type || t[1].type != s.rtPlus[1].type;
+    if (v != s.rt) s.abFlag ^= 1;
+    if (newItem) s.rtPlusToggle ^= 1;
+    s.rt = v;
+    s.rtPlus[0] = t[0]; s.rtPlus[1] = t[1];
+    p_->ver++;
+}
+
 bool RdsLive::apply(const std::string& keyIn, const std::string& valIn, std::string& err) {
     const std::string key = upper(trim(keyIn));
     std::lock_guard<std::mutex> lk(p_->mu);
@@ -104,6 +125,7 @@ bool RdsLive::apply(const std::string& keyIn, const std::string& valIn, std::str
         if (v.size() > 64) v.resize(64);
         if (v != s.rt) s.abFlag ^= 1;
         s.rt = v;
+        s.rtPlus[0] = s.rtPlus[1] = RdsTag();
     } else if (key == "PI") {
         char* end = nullptr;
         const std::string v = trim(valIn);

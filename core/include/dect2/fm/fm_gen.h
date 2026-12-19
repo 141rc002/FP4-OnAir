@@ -59,6 +59,8 @@ private:
     bool curInit_ = false;
     int rtSeg_ = 0;                // next radio text segment
     int rtAb_ = 0;
+    RdsTag rtTags_[2];             // the RadioText+ tags of rtCur_ (they change with it)
+    int rtTagToggle_ = 0;
     std::string rtCur_;
     int ctGroups_ = 0;
     FmGenConfig c_;

@@ -5,6 +5,7 @@
 // published telemetry, the preferences and the settings panel (in Server > Data feeds). Off by default; RX 1 only.
 #include "../app.h"
 #include "../panels/tx_state.h"
+#include "dect2/tx/tx_station.h"
 #include "dect2/ham/ham.h"
 #include "dect2/net/map_guard.h"
 #include "../ui/typography.h"
@@ -266,6 +267,14 @@ struct Host : RemoteApiHost {
             auto setc = [&](const char* k, char* dst, size_t n) { if (str(k, t)) snprintf(dst, n, "%s", t.c_str()); };
             setc("callsign", s.callsign, sizeof s.callsign); setc("grid", s.grid, sizeof s.grid); setc("dest", s.dest, sizeof s.dest);
             setc("name", s.name, sizeof s.name); setc("text", s.text, sizeof s.text);
+            if (str("sound", t)) {   // the sound source: songs (the station's song list), microphone, file (the window's file), tone, silence
+                if (t == "songs") { s.audioSrc = 1; snprintf(s.file, sizeof s.file, "%s", dect2::kTxSongListSpec); }
+                else if (t == "microphone") s.audioSrc = 0;
+                else if (t == "file") { s.audioSrc = 1; if (dect2::txIsSongListSpec(s.file)) { e = "no sound file is chosen in the Transmit window"; return false; } }
+                else if (t == "tone") s.audioSrc = 2;
+                else if (t == "silence") s.audioSrc = 3;
+                else { e = "sound must be songs, microphone, file, tone or silence"; return false; }
+            }
             if (num("device", v) && v >= 0 && (size_t)v < a.devices.size()) s.radioKey = deviceClaimKey(a.devices[(size_t)v]);
             int conflict = 0;
             const DeviceInfo* radio = txui::bindRadio(a, s, conflict);
@@ -488,6 +497,7 @@ struct RigAdapter : apipol::RigctlRadio {
 bool gDevMcp = false;   // --mcp (dev, screenshots): the Data feeds window open on the AI assistant section with it switched on (not saved)
 
 struct State {
+    State() { txui::stationFolderLoad(); }   // the station's music folder: the API adds songs from it before the Transmit window is opened
     Host host;
     RemoteApiServer srv{host};   // after the host: stopped first
     RemoteApiConfig cfg;

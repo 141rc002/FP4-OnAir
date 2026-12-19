@@ -63,14 +63,19 @@ void FmGenerator::nextGroup() {
         cur_.tp = c_.tp; cur_.ta = c_.ta; cur_.music = c_.music;
         if (c_.live) { cur_ = c_.live->get(); }
         rtCur_ = cur_.rt; rtAb_ = cur_.abFlag;
+        rtTags_[0] = cur_.rtPlus[0]; rtTags_[1] = cur_.rtPlus[1]; rtTagToggle_ = cur_.rtPlusToggle;
     }
     // a cycle is five groups (four of the name, one of text): the live state is read at its start. The text changes at the start of its own cycle.
     if (c_.live && k % 5 == 0) {
         const std::string keepRt = rtCur_; const int keepAb = rtAb_; const int keepSeg = rtSeg_;
         cur_ = c_.live->get();
         rtCur_ = keepRt; rtAb_ = keepAb; rtSeg_ = keepSeg;
-        if (rtSeg_ == 0) { rtCur_ = cur_.rt; rtAb_ = cur_.abFlag; }
+        if (rtSeg_ == 0) {   // the text and its RadioText+ tags change together, at the start of the text
+            rtCur_ = cur_.rt; rtAb_ = cur_.abFlag;
+            rtTags_[0] = cur_.rtPlus[0]; rtTags_[1] = cur_.rtPlus[1]; rtTagToggle_ = cur_.rtPlusToggle;
+        }
     }
+    const bool rtPlus = rtTags_[0].type > 0 || rtTags_[1].type > 0;
     const bool rtGroup = k % 5 == 4;
     uint16_t b[4];
     b[0] = (uint16_t)cur_.pi;
@@ -80,6 +85,19 @@ void FmGenerator::nextGroup() {
     } else if (!c_.extraGroups.empty() && k % 6 == 5) {   // a group of the test's own
         const auto& g = c_.extraGroups[extraNo_++ % c_.extraGroups.size()];
         b[1] = g[0]; b[2] = g[1]; b[3] = g[2];
+    } else if (rtPlus && k % 10 == 7) {   // RadioText+: every tenth group in place of a name group, the 3A announcement every fifth time
+        const int g = (k / 10) % 5;
+        if (g == 0) {   // 3A: the application RT+ (AID 4BD7) is carried in group 11A
+            b[1] = (uint16_t)(0x3000 | common | 22);
+            b[2] = 0;
+            b[3] = 0x4BD7;
+        } else {        // 11A: the item toggle, running, and two tags (type, start, length)
+            const RdsTag& t1 = rtTags_[0];
+            const RdsTag& t2 = rtTags_[1];
+            b[1] = (uint16_t)(0xB000 | common | (rtTagToggle_ & 1) << 4 | 1 << 3 | ((t1.type >> 3) & 7));
+            b[2] = (uint16_t)((t1.type & 7) << 13 | (t1.start & 63) << 7 | (t1.len & 63) << 1 | ((t2.type >> 5) & 1));
+            b[3] = (uint16_t)((t2.type & 31) << 11 | (t2.start & 63) << 5 | (t2.len & 31));
+        }
     } else if (!rtGroup) {   // group 0A: station name, two characters per group
         const int seg = k % 5;
         b[1] = (uint16_t)(0x0000 | common | (cur_.ta ? 16 : 0) | (cur_.music ? 8 : 0) | 4 | seg);

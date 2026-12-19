@@ -7,6 +7,7 @@
 #include "dect2/common/thread_name.h"
 #include "dect2/net/remote_api.h"
 #include "dect2/fm/rds_live.h"
+#include "dect2/tx/tx_station.h"
 #include "dect2/net/api_policy.h"
 #include "dect2/common/str.h"
 #include "dect2/net/net_proto.h"
@@ -245,6 +246,118 @@ struct RemoteApiServer::Impl {
 
     static bool needJson(const Request& rq) { return lower(rq.hdr("content-type")).compare(0, 16, "application/json") == 0; }
 
+    // ---- the broadcast station behind the transmitter (tx/tx_station.h): its own state, no host lock. Docs: docs/REMOTE-API.md "Station".
+    void txStation(sock_t s, const Request& rq) {
+        const std::string& p = rq.path;
+        TxStation& st = TxStation::global();
+        if (p == "/api/v1/tx/station") { send(s, 200, st.json()); return; }
+        if (p == "/api/v1/tx/station/events") {   // ?since=N&wait=seconds (0 to 30): waits for an event when there is none after `since`
+            const std::string sn = queryParam(rq.query, "since"), wt = queryParam(rq.query, "wait");
+            uint64_t cur = 0;
+            if (!sn.empty()) { if (sn.size() > 18 || sn.find_first_not_of("0123456789") != std::string::npos) { sendErr(s, 400, "since must be a number"); return; } cur = strtoull(sn.c_str(), nullptr, 10); }
+            else cur = st.lastEvent();   // omitted: from now
+            const int waitMs = wt.empty() ? 0 : apipol::clampInt(strtod(wt.c_str(), nullptr) * 1000, 0, 30000);
+            const std::vector<std::string> ev = st.eventsSince(cur, waitMs);
+            std::string o = "{\"next\":" + std::to_string(cur) + ",\"events\":[";
+            for (size_t i = 0; i < ev.size(); i++) { if (i) o += ','; o += ev[i]; }
+            send(s, 200, o + "]}");
+            return;
+        }
+        if (!needJson(rq)) { sendErr(s, 415, "Content-Type: application/json required"); return; }
+        std::map<std::string, JsonVal> j;
+        if (!rq.body.empty() && !parseFlatJson(rq.body, j)) { sendErr(s, 400, "body must be a flat JSON object"); return; }
+        std::string err;
+        // typed fields: false when the key is there with another type (the error says so), absent is fine
+        auto str = [&](const char* k, std::string& v, size_t maxLen) {
+            auto it = j.find(k);
+            if (it == j.end()) return true;
+            if (it->second.kind != JsonVal::Str) { err = std::string(k) + " must be a string"; return false; }
+            if (it->second.str.size() > maxLen) { err = std::string(k) + " is longer than " + std::to_string(maxLen) + " bytes"; return false; }
+            v = it->second.str;
+            return true;
+        };
+        auto number = [&](const char* k, double& v, double lo, double hi) {
+            auto it = j.find(k);
+            if (it == j.end()) return true;
+            if (it->second.kind != JsonVal::Num || !(it->second.num >= lo && it->second.num <= hi)) { err = std::string(k) + " must be a number from " + jsonNum(lo) + " to " + jsonNum(hi); return false; }
+            v = it->second.num;
+            return true;
+        };
+        auto whole = [&](const char* k, int& v, int lo, int hi) { double d = v; if (!number(k, d, lo, hi)) return false; if (d != std::floor(d)) { err = std::string(k) + " must be a whole number"; return false; } v = (int)d; return true; };
+        auto has = [&](const char* k) { return j.count(k) > 0; };
+        auto songAnswer = [&](const char* done) { send(s, 200, std::string("{\"ok\":true,\"done\":\"") + done + "\",\"song\":" + st.songJson(st.current()) + "}"); };
+        if (p == "/api/v1/tx/station/set") {   // {"name":..,"text":..,"shuffle":true,"repeat":"list|one|once"}
+            std::string name, text, rep;
+            if (!str("name", name, 64) || !str("text", text, 256) || !str("repeat", rep, 8)) { sendErr(s, 400, err); return; }
+            TxRepeat r = TxRepeat::List;
+            if (has("repeat") && !txRepeatParse(rep, r)) { sendErr(s, 400, "repeat must be list, one or once"); return; }
+            if (has("shuffle") && j["shuffle"].kind != JsonVal::Bool) { sendErr(s, 400, "shuffle must be true or false"); return; }
+            if (has("name")) st.setName(name);
+            if (has("text")) st.setText(text);
+            if (has("shuffle")) st.setShuffle(j["shuffle"].b);
+            if (has("repeat")) st.setRepeat(r);
+            send(s, 200, st.json());
+            return;
+        }
+        if (p == "/api/v1/tx/nowplaying") {   // {"title":..,"artist":..,"album":..,"seconds":..,"elapsed":..,"next":"one\ntwo"}; an empty title clears it
+            std::string title, artist, album, next;
+            double secs = 0, el = 0;
+            if (!has("title")) { sendErr(s, 400, "title is required (an empty title clears now playing)"); return; }
+            if (!str("title", title, 120) || !str("artist", artist, 120) || !str("album", album, 120) || !str("next", next, 1024) ||
+                !number("seconds", secs, 0, 65535) || !number("elapsed", el, 0, 65535)) { sendErr(s, 400, err); return; }
+            std::vector<std::string> nx;
+            for (size_t a = 0; a <= next.size() && !next.empty();) {
+                size_t b = next.find('\n', a);
+                if (b == std::string::npos) b = next.size();
+                if (b > a) nx.push_back(next.substr(a, b - a));
+                a = b + 1;
+            }
+            st.setNowPlaying(title, artist, album, secs, el, nx);
+            send(s, 200, st.json());
+            return;
+        }
+        if (p == "/api/v1/tx/songs/add") {   // {"file":"name in the music folder"} or {"all":true}; "at": the number it gets (0 or absent: the end)
+            int at = 0;
+            std::string file;
+            if (!whole("at", at, 0, 100000) || !str("file", file, 512)) { sendErr(s, 400, err); return; }
+            int added = 0;
+            if (has("all") && j["all"].kind == JsonVal::Bool && j["all"].b) {
+                if (st.folder().empty()) { sendErr(s, 409, "no music folder is set"); return; }
+                added = st.addAllFromFolder(at);
+            } else {
+                if (file.empty()) { sendErr(s, 400, "give file (a song in the music folder) or all:true"); return; }
+                if (!st.addFromFolder(file, at, err)) { sendErr(s, 400, err); return; }
+                added = 1;
+            }
+            send(s, 200, "{\"ok\":true,\"added\":" + std::to_string(added) + ",\"songs\":" + std::to_string(st.songs().size()) + "}");
+            return;
+        }
+        if (p == "/api/v1/tx/songs/remove" || p == "/api/v1/tx/songs/play") {   // {"song":N}
+            int song = 0;
+            if (!has("song")) { sendErr(s, 400, "song is required (its number, 1 is the first)"); return; }
+            if (!whole("song", song, 1, 100000)) { sendErr(s, 400, err); return; }
+            const bool play = p == "/api/v1/tx/songs/play";
+            if (!(play ? st.play(song, err) : st.remove(song, err))) { sendErr(s, 400, err); return; }
+            if (play) songAnswer("play"); else send(s, 200, "{\"ok\":true,\"songs\":" + std::to_string(st.songs().size()) + "}");
+            return;
+        }
+        if (p == "/api/v1/tx/songs/move") {   // {"song":N,"to":M} or "to":"up" / "down"
+            int song = 0, to = 0;
+            if (!has("song") || !has("to")) { sendErr(s, 400, "song and to are required"); return; }
+            if (!whole("song", song, 1, 100000)) { sendErr(s, 400, err); return; }
+            if (j["to"].kind == JsonVal::Str) {
+                if (j["to"].str == "up") to = song - 1; else if (j["to"].str == "down") to = song + 1; else { sendErr(s, 400, "to must be a song number, up or down"); return; }
+            } else if (!whole("to", to, 0, 100001)) { sendErr(s, 400, err); return; }
+            if (!st.move(song, to, err)) { sendErr(s, 400, err); return; }
+            send(s, 200, "{\"ok\":true}");
+            return;
+        }
+        if (p == "/api/v1/tx/songs/clear") { st.clear(); send(s, 200, "{\"ok\":true,\"songs\":0}"); return; }
+        if (p == "/api/v1/tx/songs/next") { if (!st.next(err)) { sendErr(s, 400, err); return; } songAnswer("next"); return; }
+        if (p == "/api/v1/tx/songs/previous") { if (!st.previous(err)) { sendErr(s, 400, err); return; } songAnswer("previous"); return; }
+        sendErr(s, 404, "no such endpoint");
+    }
+
     // ---- the API
     void route(sock_t s, const Request& rq) {
         const std::string& p = rq.path;
@@ -334,6 +447,7 @@ struct RemoteApiServer::Impl {
             send(s, 200, apipol::metricsText(mt), "text/plain; version=0.0.4; charset=utf-8");
             return;
         }
+        if (pr.ep == apipol::Ep::TxStation) { txStation(s, rq); return; }
         if (pr.ep == apipol::Ep::Events) {   // polling: ?since=N (omitted: from now) &max=N
             const std::string sn = queryParam(rq.query, "since"), mx = queryParam(rq.query, "max");
             uint64_t cur = UINT64_MAX;

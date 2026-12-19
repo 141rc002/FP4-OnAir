@@ -15,11 +15,13 @@
 #include "../ui/view_switch.h"
 #include "../ui/view_switch_ui.h"
 #include "dect2/net/netgate.h"
+#include "dect2/tx/tx_station.h"
 #include "dect2/common/diag.h"
 #include "dect2/hfdig/hfdig_sstv.h"
 #include "dect2/tv/videogen.h"
 #include "dect2/general/general_rx.h"
 #include <algorithm>
+#include <filesystem>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -144,9 +146,18 @@ void release(TxUi& s) {
     if (s.claimed) { txReleaseRadio(); s.claimed = false; }
 }
 
+void stationFolderLoad() {
+    std::string dir = plat::basePrefs().getS("tx.station.folder", "");
+    if (dir.empty()) dir = plat::dataDir() + "/Station";
+    std::error_code ec;
+    std::filesystem::create_directories(std::filesystem::u8path(dir), ec);
+    dect2::TxStation::global().setFolder(dir);
+}
+
 void loadPayloadPrefs(TxUi& s) {
     if (s.prefsLoaded) return;
     s.prefsLoaded = true;
+    stationFolderLoad();
     plat::Prefs& p = plat::basePrefs();
     snprintf(s.callsign, sizeof s.callsign, "%s", p.getS("tx.callsign", "").c_str());
     snprintf(s.grid, sizeof s.grid, "%s", p.getS("tx.grid", "").c_str());
@@ -369,7 +380,7 @@ bool startTx(App& a, TxUi& s, const DeviceInfo* radio, const TxModeSpec* mode, b
         IqFileTxConfig fc;
         fc.format = (IqFileFormat)std::max(0, std::min(kIqFileFormats - 1, s.ifFormat));
         fc.centerHz = req.tune.centerHz;
-        const bool fileAudio = txModeNeedsAudio(*mode, req) && !carrier && req.audioSrc == 1;
+        const bool fileAudio = txModeNeedsAudio(*mode, req) && !carrier && req.audioSrc == 1 && !dect2::txIsSongListSpec(req.file);   // the song list plays on: paced
         fc.paced = !fileAudio && s.loop && !txModeFinite(*mode);   // a WAV file (or a one-pass transmission) is written as fast as it is made; the rest at its own speed
         fc.description = mode->id ? mode->id : "";
         fc.path = iqFilePath(s.ifPath, iqFileBaseName(mode->id ? mode->id : "tx", req.tune.centerHz, req.tune.sampleRate), fc.format);

@@ -8,6 +8,7 @@
 #include "tx_state.h"
 #include "dect2/mesh/mesh_tx.h"
 #include "dect2/fm/rds_live.h"
+#include "dect2/tx/tx_station.h"
 #include "dect2/tx/tx_dtmf.h"
 #include "dect2/dmr/dmr_slot_sync.h"
 #include "platform/platform.h"
@@ -186,11 +187,70 @@ void dmrSlotSyncRow(TxUi& s) {
     }
 }
 
+// The station's song list (tx_station.h): it plays as the sound, FM sends each song over RDS, the remote API controls it too
+void songListRow() {
+    dect2::TxStation& st = dect2::TxStation::global();
+    static std::string msg;
+    static char folder[512] = "";
+    if (!folder[0]) snprintf(folder, sizeof folder, "%s", st.folder().c_str());
+    std::string err;
+    ImGui::TextDisabled("%s", tr("The songs play in turn. FM sends each song's artist and title over RDS. The remote API controls the list too (/api/v1/tx/songs)."));
+    if (ImGui::Button(tr("Add a song…"))) { const std::string p = openFileDialog(); if (!p.empty() && !st.addFile(p, 0, err)) msg = err; }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Add the music folder"))) { const int n = st.addAllFromFolder(0); msg = n ? std::string() : std::string(tr("The music folder has no songs.")); }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Previous##songs")) && !st.previous(err)) msg = err;
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Next##songs")) && !st.next(err)) msg = err;
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Clear##songs"))) st.clear();
+    bool sh = st.shuffle();
+    if (ImGui::Checkbox(tr("Shuffle"), &sh)) st.setShuffle(sh);
+    ImGui::SameLine();
+    const char* rep[] = {tr("Repeat the list"), tr("Repeat one song"), tr("Play the list once")};
+    int ri = (int)st.repeat();
+    ImGui::SetNextItemWidth(180 * gUi);
+    if (ImGui::Combo("##repeat", &ri, rep, 3)) st.setRepeat((dect2::TxRepeat)ri);
+    const std::vector<dect2::TxSong> songs = st.songs();
+    const int cur = st.current();
+    if (songs.empty()) ImGui::TextDisabled("%s", tr("No songs yet."));
+    else if (ImGui::BeginChild("##songlist", ImVec2(0, std::min(8, (int)songs.size()) * ImGui::GetFrameHeightWithSpacing() + 4 * gUi), true)) {
+        int drop = 0;
+        for (int i = 0; i < (int)songs.size(); i++) {
+            ImGui::PushID(i);
+            if (ImGui::SmallButton("x")) drop = i + 1;
+            ImGui::SameLine();
+            const dect2::TxSong& so = songs[(size_t)i];
+            const std::string line = std::to_string(i + 1) + ". " + (so.artist.empty() ? so.title : so.artist + " - " + so.title);
+            if (ImGui::Selectable(line.c_str(), cur == i + 1, ImGuiSelectableFlags_AllowDoubleClick) && ImGui::IsMouseDoubleClicked(0) && !st.play(i + 1, err)) msg = err;
+            ImGui::PopID();
+        }
+        if (drop && !st.remove(drop, err)) msg = err;
+    }
+    if (!songs.empty()) ImGui::EndChild();
+    const dect2::TxNowPlaying np = st.nowPlaying();
+    if (!np.title.empty()) ImGui::Text("%s %s", tr("Now playing:"), (np.artist.empty() ? np.title : np.artist + " - " + np.title).c_str());
+    ImGui::SetNextItemWidth(320 * gUi);
+    if (ImGui::InputText(tr("Music folder"), folder, sizeof folder, ImGuiInputTextFlags_EnterReturnsTrue)) { plat::basePrefs().setS("tx.station.folder", folder); stationFolderLoad(); }
+    ImGui::SameLine();
+    if (ImGui::Button(tr("Browse…##musicfolder"))) {
+        const std::string p = openFolderDialog();
+        if (!p.empty()) { snprintf(folder, sizeof folder, "%s", p.c_str()); plat::basePrefs().setS("tx.station.folder", folder); stationFolderLoad(); }
+    }
+    if (!msg.empty()) ImGui::TextDisabled("%s", msg.c_str());
+}
+
 void audioSourceRow(TxUi& s, bool running) {
-    const char* src[] = {tr("Microphone"), tr("WAV / MP3 file"), tr("1 kHz test tone"), tr("Silence")};
+    const char* src[] = {tr("Microphone"), tr("WAV / MP3 file"), tr("1 kHz test tone"), tr("Silence"), tr("Song list")};
+    const bool songsOn = s.audioSrc == 1 && dect2::txIsSongListSpec(s.file);
     ImGui::SetNextItemWidth(220 * gUi);
-    if (ImGui::BeginCombo(tr("Audio input"), src[std::max(0, std::min(3, s.audioSrc))])) {
-        for (int i = 0; i < 4; i++) if (ImGui::Selectable(src[i], s.audioSrc == i)) s.audioSrc = i;
+    if (ImGui::BeginCombo(tr("Audio input"), src[songsOn ? 4 : std::max(0, std::min(3, s.audioSrc))])) {
+        for (int i = 0; i < 5; i++) {
+            const bool sel = i == 4 ? songsOn : s.audioSrc == i && !songsOn;
+            if (!ImGui::Selectable(src[i], sel)) continue;
+            if (i == 4) { s.audioSrc = 1; snprintf(s.file, sizeof s.file, "%s", dect2::kTxSongListSpec); }
+            else { if (dect2::txIsSongListSpec(s.file)) s.file[0] = 0; s.audioSrc = i; }
+        }
         ImGui::EndCombo();
     }
     if (s.audioSrc == 0) {
@@ -209,6 +269,8 @@ void audioSourceRow(TxUi& s, bool running) {
         ImGui::SetNextItemWidth(180 * gUi);
         ImGui::SliderFloat(tr("Mic level"), &s.micGain, 0.f, 2.f, "%.2f");
         ImGui::TextDisabled("%s", tr("The microphone starts only when you press START TRANSMITTING."));
+    } else if (s.audioSrc == 1 && dect2::txIsSongListSpec(s.file)) {
+        songListRow();
     } else if (s.audioSrc == 1) {
         ImGui::SetNextItemWidth(320 * gUi);
         ImGui::InputText(tr("Audio file"), s.file, sizeof s.file);
