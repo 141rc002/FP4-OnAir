@@ -47,7 +47,7 @@ bool isKbdId(const std::string& id) {
 }
 bool isTvId(const std::string& id) {
     return id == "dvbt2" || id == "dvbt" || id == "atsc" || id == "atsc3" || id == "dab" ||
-           id == "isdbt" || id == "dvbs" || id == "dtmb" || id == "dvbc";
+           id == "isdbt" || id == "dvbs" || id == "dtmb" || id == "dvbc" || id == "dvbc2" || id == "dvbsh" || id == "isdbs";
 }
 
 // Mesh (LoRa) transmit: who the message comes from. Nothing here refuses a transmission: problems are listed as warnings.
@@ -666,7 +666,7 @@ void payloadPanel(TxUi& s, const TxModeSpec& mode, bool running) {
     if (id == "sstv") sstvEditorPanel(s, running);
     if (id == "hell") hellFontRow();
     if (id == "cp16") cp16FontRow();
-    if (id == "atsc3") ImGui::TextDisabled("%s", tr("ATSC 3.0 sends its own ROUTE / fMP4 test programme: there is no file or name to set."));
+    if (id == "atsc3") ImGui::TextDisabled("%s", tr("ATSC 3.0 encodes your picture or video file with its sound into the programme (up to 64 s of it go round)."));
     if (id == "cdr") ImGui::TextDisabled("%s", tr("This generator sends its built-in demo programme: there is nothing to type."));
     if (id == "tetra") ImGui::TextDisabled("%s", tr("TETRA sends the downlink test pattern: there is nothing to type."));
     if (id == "marine" && std::string(s.subId) == "wefax") ImGui::TextDisabled("%s", tr("The weather fax sends its test chart (a custom image is not wired)."));

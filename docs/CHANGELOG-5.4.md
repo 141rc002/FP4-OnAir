@@ -19,6 +19,8 @@
 
 - DAB / DAB+ carries your own sound: the microphone or any sound file, coded live as DAB+ (AAC) or DAB (MPEG Layer II).
 - Up to four DAB services, each with its own sound (your audio, two tones, a melody or silence), coding, bit rate, sample rate, stereo or mono, protection level, service ID, programme type and slide show. The ensemble ID, UTF-8 labels and the transmitter's TII code can be set too.
+- ATSC 3.0 sends your own picture or video file with its sound, encoded into the programme (up to 64 s of it go round).
+- DVB-SH and ISDB-S send your transport stream or video file, or the multiplex with your programme names, like the other TV modes.
 
 ## Radiosonde prediction
 
@@ -53,6 +55,8 @@
 - ELAD FDM-S2 over USB, at 192 kHz to 6.144 MHz, with its attenuator. The radio needs ELAD's own FPGA image loaded first. Untested on a real FDM-S2: reports are welcome.
 
 ## Fixed
+
+- ISDB-S transmit: the main stream sent empty packets instead of the programme.
 
 - DRM+: in the VHF bands DRM now gets its 100 kHz width, so the radio's DC spike no longer lands inside the DRM+ channel.
 - Building from source on older Linux systems (glibc before 2.25) failed on a missing header.

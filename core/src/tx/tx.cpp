@@ -20,6 +20,9 @@
 #include "dect2/dvbc/dvbc_rx.h"
 #include "dect2/dvbc2/dvbc2_gen.h"
 #include "dect2/dvbs/dvbs_gen.h"
+#include "dect2/dvbsh/dvbsh_engine.h"
+#include "dect2/source/synth_media.h"
+#include "dect2/isdbs/isdbs_rx.h"
 #include "dect2/dvbt/dvbt.h"
 #include "dect2/dvbt/dvbt_gen.h"
 #include "dect2/dsp/exact_resampler.h"
@@ -99,7 +102,7 @@ std::vector<TxModeSpec> makeTxTable() {
         mk("dvbs", "DVB-S / S2 / S2X", 8, "makeDvbsSynth (dvbs_tx.h chain), demo programme", "standard, modulation, code rate, roll-off, symbol rate ...", kTrip),
         mk("dtmb", "DTMB", 9, "makeDtmbSynth (dtmb_tx.h chain), demo programme", "header, modulation, code rate, interleaver, channel width", kTrip),
         mk("adsb", "ADS-B / Mode S", 13, "makeAdsbSynth, Mode S frames of simulated aircraft", "number of aircraft, message mix, message rate", kTrip),
-        mk("atsc3", "ATSC 3.0", 5, "makeAtsc3Synth, in-memory test programme", kOpt, kUnv, 0, 8e6, false, 6.5e6),
+        mk("atsc3", "ATSC 3.0", 5, "makeAtsc3Synth, your picture or video file with its sound, or the test programme", kOpt, kUnv, 0, 8e6, false, 6.5e6),
         mk("fm", "FM broadcast", 7, "FmGenerator, stereo multiplex with RDS", "tone Hz, WAV, station name, radio text", kTrip, 0, 2e6, false, 500e3),
         mk("atv", "Analog TV", 10, "makeAtvSynth, test card and sound carrier", kOpt, kUnv),
         mk("hamtv", "Amateur TV (analog)", 10, "makeAtvSynth: FM-ATV with a sound subcarrier, AM-TV, or NBTV", kOpt, "tests/atv/test_atv_ham.cpp", 0, 20e6),
@@ -218,8 +221,8 @@ std::vector<TxModeSpec> makeTxTable() {
         mk("ndb", "NDB beacons", 31, "makeNdbSynth", kOpt, kUnv),
         mk("elektro", "Elektro-L", 82, "makeElektroSynth", kOpt, kUnv),
         mk("lbj", "LBJ", 83, "makeLbjSynth", kOpt, kUnv),
-        mk("dvbsh", "DVB-SH", 748, "makeDvbshSynth", kOpt, kUnv),
-        mk("isdbs", "ISDB-S", 156, "makeIsdbsSynth", kOpt, kUnv),
+        mk("dvbsh", "DVB-SH", 748, "makeDvbshSynth, a transport stream file or the programmes of the multiplex", kOpt, kUnv),
+        mk("isdbs", "ISDB-S", 156, "makeIsdbsSynth, a transport stream file or the programmes of the multiplex in the main stream", kOpt, kUnv),
         mk("sigfox", "Sigfox", 155, "makeSigfoxSynth", kOpt, kUnv),
         mk("espnow", "ESP-NOW", 900, "makeEspnowSynth", kOpt, kUnv),
         mk("nrf24", "nRF24", 212, "makeNrf24Synth", kOpt, kUnv),
@@ -302,7 +305,7 @@ const TxModeSpec* txModeForList(int family, const char* subId, int dvbVariant) {
 }
 
 TxPayloadKind txPayloadKind(const std::string& id) {
-    if (id == "dvbt2" || id == "dvbt" || id == "atsc" || id == "atsc3" || id == "isdbt" || id == "dvbs" || id == "dtmb" || id == "dvbc" || id == "dvbc2")
+    if (id == "dvbt2" || id == "dvbt" || id == "atsc" || id == "atsc3" || id == "isdbt" || id == "dvbs" || id == "dtmb" || id == "dvbc" || id == "dvbc2" || id == "dvbsh" || id == "isdbs")
         return TxPayloadKind::TvFile;
     if (id == "atv" || id == "hamtv") return TxPayloadKind::AnalogTv;
     if (id == "dab" || id == "drm" || id == "hdr" || id == "cdr" || id == "cquam") return TxPayloadKind::BroadcastAudio;
@@ -934,7 +937,7 @@ std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxReques
     std::function<void(uint8_t*)> fileTs;
     TsFilePace filePace;
     std::string fileNote;
-    const bool wantTs = m.stdMode == 0 || m.stdMode == 3 || m.stdMode == 6 || m.stdMode == 8 || m.stdMode == 9 || m.stdMode == 42 || m.stdMode == 743;
+    const bool wantTs = m.stdMode == 0 || m.stdMode == 3 || m.stdMode == 6 || m.stdMode == 8 || m.stdMode == 9 || m.stdMode == 42 || m.stdMode == 743 || m.stdMode == 748 || m.stdMode == 156;
     if (wantTs && !r.file.empty()) {
         if (!txOpenMpegTs(r.file, fileTs, fileNote, &filePace)) {
             if (fileNote.empty()) fileNote = "could not use this file as a transport stream; the demo programme is sent";
@@ -1033,6 +1036,13 @@ std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxReques
         if (!ms) { char b[200]; snprintf(b, sizeof b, "the %s generator cannot make a signal at %.3f Msps with these options", m.name, rr / 1e6); err = b; return nullptr; }
         g = std::make_unique<SynthGen>(std::move(ms), rr);
         native = rr;
+    } else if (m.stdMode == 748 || m.stdMode == 156) {   // DVB-SH, ISDB-S: the file or the programmes of the multiplex, as the other TV modes
+        const double rr = rateHz > 0 ? rateHz : m.nominalRateHz;
+        auto atRate = [&](double br) { return namedTs(fileTs, br); };
+        auto ms = m.stdMode == 748 ? makeDvbshSynth(s, rr, atRate) : makeIsdbsSynth(s, rr, atRate);
+        if (!ms) { char b[200]; snprintf(b, sizeof b, "the %s generator cannot make a signal at %.3f Msps with these options", m.name, rr / 1e6); err = b; return nullptr; }
+        g = std::make_unique<SynthGen>(std::move(ms), rr);
+        native = rr;
     } else if (m.stdMode == 55 && r.variant == 1) {
         const double rr = rateHz > 0 ? rateHz : m.nominalRateHz;
         std::function<void(uint8_t*)> ts;
@@ -1079,6 +1089,13 @@ std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxReques
             if (auto audio = makeHfdigTestAudio(m.variant, hs))   // a band of several stations: at most 0.5, so that their sum stays under the limiter's knee
                 ms = makeHfdigSynthFromAudio(std::move(audio), hs, rr, false, 0.5f);
             if (!ms) ms = makeModeSynth(m.stdMode, hs, rr);
+        }
+        if (!ms && m.stdMode == 5 && !r.file.empty()) {   // ATSC 3.0: the transmitter's own picture or video and sound in the programme
+            SynthMedia media;
+            media.kind = 2; media.path = r.file;
+            SynthMediaScope scope(media);
+            ms = makeModeSynth(m.stdMode, s, rr);
+            const_cast<TxRequest&>(r).fileNote = "your file, up to 64 s of it going round, encoded into the programme";
         }
         if (!ms) ms = makeModeSynth(m.stdMode, s, rr);
         if (!ms) { char b[200]; snprintf(b, sizeof b, "the %s generator cannot make a signal at %.3f Msps with these options", m.name, rr / 1e6); err = b; return nullptr; }

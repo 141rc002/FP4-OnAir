@@ -484,7 +484,11 @@ void dvbsRows(std::vector<D>& v, double symDef = 5e6) {
 
 // the TV payload: a transport stream file or the test card with the names of the multiplex
 void tvPayload(std::vector<D>& v, const std::string& id) {
-    if (id == "atsc3") return;   // ATSC 3.0 sends its own ROUTE / fMP4 test programme: no file, no names
+    if (id == "atsc3") {   // ATSC 3.0: the file is encoded into its ROUTE / fMP4 programme (HEVC or H.264 and AAC), up to 64 s of it going round
+        v.push_back(META(file("tv.file", "Picture or video file", "Your picture or video with its sound, encoded into the ATSC 3.0 programme (up to 64 s of it go round). Empty: the test card and tones."),
+                         "a file of the test machine; tests/atsc3/test_atsc3_synth_basic.cpp encodes a file"));
+        return;
+    }
     v.push_back(META(file("tv.file", "MPEG-TS / video file", "Your .ts / .m2ts is sent as it is; other video is remuxed when FFmpeg can. A live stream: udp://@:1234 (or a multicast group). Empty: a test card with the names below."),
                      "a file of the test machine; tests/tx/test_tx_mux.cpp sends files"));
     v.push_back(custom("tv.mux", "Multiplex", "Network, provider, first service ID and up to four programmes (name and picture source each).", TxPField::Name));
@@ -515,7 +519,7 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
         if (id == "dtmb")   // 8 MHz: 7.56 Msym/s; 6 MHz (Cuba): 5.67 Msym/s, the same choice the receiver makes (modeOpt[7] = 1)
             v.push_back(A(SET(pick("dtmb.bw", "Channel width", "8 MHz in China, Hong Kong and Macau, 6 MHz in Cuba. The symbol rate follows it (7.56 or 5.67 Msym/s); a receiver must be set to the same width.", 0, {"8 MHz", "6 MHz (Cuba)"}),
                               [](TxRequest& r, double x) { r.synth.modeOpt[7] = x >= 1 ? 1 : 0; }), TxPGroup::Modulation));
-        if (id == "dtmb" || id == "dvbc" || id == "atsc3" || id == "atsc")
+        if (id == "dtmb" || id == "dvbc" || id == "atsc3" || id == "atsc" || id == "dvbsh" || id == "isdbs")
             v.push_back(A(custom("scene.options", "Generator settings", "The generator's own settings (shared with the receiver's test signal); its noise and offset controls do not apply here."), TxPGroup::Modulation));
         break;
     case TxPayloadKind::AnalogTv:
