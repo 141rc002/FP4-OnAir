@@ -42,11 +42,23 @@ bool decodeSlideImage(const uint8_t* data, size_t n, int subtype, int& w, int& h
         if (r >= 0 && fr->width > 0 && fr->height > 0 && fr->width <= 4096 && fr->height <= 4096) {
             SwsContext* sws = sws_getContext(fr->width, fr->height, (AVPixelFormat)fr->format, fr->width, fr->height, AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
             if (sws) {
-                w = fr->width; h = fr->height;
-                rgba.assign((size_t)w * (size_t)h * 4, 0);
-                uint8_t* dst[1] = {rgba.data()};
-                const int ls[1] = {w * 4};
-                ok = sws_scale(sws, fr->data, fr->linesize, 0, h, dst, ls) == h;
+                // Let FFmpeg pad the output rows for SIMD, then return tightly packed pixels to the UI.
+                AVFrame* dst = av_frame_alloc();
+                if (dst) {
+                    dst->format = AV_PIX_FMT_RGBA;
+                    dst->width = fr->width;
+                    dst->height = fr->height;
+                    if (av_frame_get_buffer(dst, 0) >= 0 &&
+                        sws_scale(sws, fr->data, fr->linesize, 0, fr->height, dst->data, dst->linesize) == fr->height) {
+                        w = fr->width; h = fr->height;
+                        const size_t row = (size_t)w * 4;
+                        rgba.resize(row * h);
+                        for (int y = 0; y < h; ++y)
+                            std::copy_n(dst->data[0] + y * dst->linesize[0], row, rgba.data() + y * row);
+                        ok = true;
+                    }
+                    av_frame_free(&dst);
+                }
                 sws_freeContext(sws);
             }
         }
