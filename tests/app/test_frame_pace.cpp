@@ -76,6 +76,21 @@ int main() {
         f.onBattery = false; f.liveWaterfall = false;
         CHECK(near(pace::interval(f), 1.0 / 30), "paused: the usual 30 fps");
     }
+    {   // 5.4 smooth scrolling: a live waterfall on a focused window follows the display (60 / 120 Hz, never above 120); the others stay as they were
+        pace::State f; f.running = true; f.liveWaterfall = true; f.focused = true;
+        f.refreshHz = 60;
+        CHECK(near(pace::interval(f), 1.0 / 60), "live waterfall on a 60 Hz display: 60 fps");
+        f.refreshHz = 120;
+        CHECK(near(pace::interval(f), 1.0 / 120), "live waterfall on a 120 Hz display: 120 fps");
+        f.refreshHz = 240;
+        CHECK(near(pace::interval(f), 1.0 / 120), "never faster than 120");
+        f.onBattery = true;
+        CHECK(near(pace::interval(f), 1.0 / 30), "on battery with the saver: 30 fps");
+        f.onBattery = false; f.liveWaterfall = false;
+        CHECK(near(pace::interval(f), 1.0 / 30), "paused: 30 fps");
+        f.liveWaterfall = true; f.refreshHz = 0;
+        CHECK(near(pace::interval(f), 1.0 / 30), "unknown display rate: 30 fps as before");
+    }
     std::printf(failures ? "frame pace: %d failure(s)\n" : "frame pace: ok\n", failures);
     return failures ? 1 : 0;
 }

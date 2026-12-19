@@ -684,6 +684,7 @@ void ingestSpectrum(App& a) {
     }
     // frames the screen did not take (it drew slower than they came): the row is repeated for them, so the picture keeps its true speed (#246)
     const int missed = a.wf.rowsPerSec <= 0 ? specaxis::missedRows(prevSeq, f.seq) : 0;
+    a.wf.flatten = a.wfFlatten;
     if (a.wf.fast()) fastRowsIngest(a);   // the rows come from the engine's own short transforms, in batches
     else if (a.wf.offer(a.specView, now, missed)) {
         const int k = a.wf.slow() ? 1 : 1 + missed;   // one time stamp per row, spread over the gap
@@ -692,6 +693,11 @@ void ingestSpectrum(App& a) {
         wfExportRow(a, now);
     }
     zoomIngest(a, now, dt);
+    if (a.wfFlatten && a.wf.flat.ready() && a.zd.plan.on && a.zd.plan.bins > 1) {   // the zoom rows get the same even background (their lines stay as measured)
+        const double fsHz = (a.engine.sampleRate() > 0 ? a.engine.sampleRate() : a.tune.sampleRate), nb = (double)a.zd.plan.bins;
+        a.zd.flatCorr.resize(a.zd.plan.bins);
+        for (size_t i = 0; i < a.zd.plan.bins; i++) a.zd.flatCorr[i] = a.wf.flat.corrAt(0.5 + (a.zd.plan.offsetHz + ((double)i - nb / 2) * a.zd.plan.binHz) / std::max(1.0, fsHz));
+    } else a.zd.flatCorr.clear();
     a.zd.sync(a.wf.rows, a.wf.writeRow, a.wf.histC, !a.wf.fast(), now);   // the zoom rows beside the rows just written
     roomsFeedRow(a.specView, a.wf.minDb, a.wf.maxDb);   // Live rooms (a flag check when not live)
     clipsui::feed(f.dbfs);   // radio clips: the retroactive history

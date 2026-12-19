@@ -39,6 +39,7 @@ struct ZoomDetail {
     uint64_t lastSeq = 0;
     double frameT = -1;
     std::vector<float> view, smooth, pw, peak, rowAvg, rowPw, acc;
+    std::vector<float> flatCorr, flatRow;   // 5.4 even background: dB added to each bin of the rows (not the lines); empty: none (set by the app before sync)
     bool accEmpty = true;
 
     // the history (H rows parallel to the main ring, W columns over [loMhz(), hiMhz()))
@@ -132,7 +133,11 @@ struct ZoomDetail {
         const bool write = canWrite && fresh(now, 0.25) && W > 0 && lv.size() == (size_t)W * (size_t)H && from.size() == plan.bins;
         for (long long i = 0; i < d; i++) {
             const size_t r = (size_t)(((long long)writeRow + i) % H);
-            if (write) { spipe::levelsRow(from.data(), from.size(), W, minDb, maxDb, lv.data() + r * (size_t)W); ok[r] = 1; }
+            if (write) {
+                const float* src = from.data();
+                if (flatCorr.size() == from.size()) { flatRow.resize(from.size()); for (size_t j = 0; j < from.size(); j++) flatRow[j] = from[j] + flatCorr[j]; src = flatRow.data(); }
+                spipe::levelsRow(src, from.size(), W, minDb, maxDb, lv.data() + r * (size_t)W); ok[r] = 1;
+            }
             else ok[r] = 0;
         }
         if (d > 0 && write) accEmpty = true;

@@ -556,6 +556,9 @@ template <class T> void PlotLine(const char*, const T* xs, const T* ys, int n, c
     static std::vector<ImVec2> pts;   // kept between calls: no allocation per line per frame
     pts.clear();
     pts.reserve((size_t)n);
+    // anti-aliased whatever the point count (5.4: a trace of thousands of columns kept its smooth edge only up to 400 points)
+    const ImDrawListFlags keepFlags = C.dl->Flags;
+    C.dl->Flags |= ImDrawListFlags_AntiAliasedLines | ImDrawListFlags_AntiAliasedLinesUseTex;
     auto flush = [&] { if (pts.size() > 1) C.dl->AddPolyline(pts.data(), (int)pts.size(), u, 0, wgt); pts.clear(); };
     for (int i = 0; i < n; i++) {
         const double x = at(xs, i, s.Stride), y = at(ys, i, s.Stride);
@@ -576,6 +579,7 @@ template <class T> void PlotLine(const char*, const T* xs, const T* ys, int n, c
         pts.push_back(p);
     }
     flush();
+    C.dl->Flags = keepFlags;
 }
 template <class T> void PlotLine(const char* label, const T* ys, int n, const Spec& s) {
     if (!C.active) return;
@@ -660,6 +664,26 @@ template <class T> void PlotShaded(const char*, const T* xs, const T* ys, int n,
         C.dl->AddConvexPolyFilled(q, 4, fill);
     }
     C.dl->Flags = keep;
+}
+
+template <class T> void PlotBand(const char*, const T* xs, const T* lo, const T* hi, int n, const Spec& s) {
+    if (!C.active || n < 2) return;
+    finishSetup();
+    const ImU32 col = ImGui::ColorConvertFloat4ToU32(pick(s.FillColor));
+    const ImVec2 uv = C.dl->_Data->TexUvWhitePixel;
+    C.dl->PrimReserve(6 * (n - 1), 4 * (n - 1));
+    int used = 0;
+    for (int i = 0; i + 1 < n; i++) {
+        const double x0 = at(xs, i, s.Stride), x1 = at(xs, i + 1, s.Stride), l0 = at(lo, i, s.Stride), l1 = at(lo, i + 1, s.Stride), h0 = at(hi, i, s.Stride), h1 = at(hi, i + 1, s.Stride);
+        if (!std::isfinite(x0 + x1 + l0 + l1 + h0 + h1)) continue;
+        const ImVec2 q[4] = {ImVec2(px(x0), py(h0)), ImVec2(px(x1), py(h1)), ImVec2(px(x1), py(l1)), ImVec2(px(x0), py(l0))};
+        const unsigned base = C.dl->_VtxCurrentIdx;
+        for (int k = 0; k < 4; k++) C.dl->PrimWriteVtx(q[k], uv, col);
+        const ImDrawIdx ix[6] = {0, 1, 2, 0, 2, 3};
+        for (int k = 0; k < 6; k++) C.dl->PrimWriteIdx((ImDrawIdx)(base + ix[k]));
+        used++;
+    }
+    C.dl->PrimUnreserve(6 * (n - 1 - used), 4 * (n - 1 - used));
 }
 
 template <class T> void PlotInfLines(const char*, const T* values, int n, const Spec& s) {
@@ -936,6 +960,7 @@ void EndSubplots() { S.active = false; }
     template void PlotScatter<T>(const char*, const T*, int, double, double, const Spec&); \
     template void PlotBars<T>(const char*, const T*, const T*, int, double, const Spec&); \
     template void PlotShaded<T>(const char*, const T*, const T*, int, double, const Spec&); \
+    template void PlotBand<T>(const char*, const T*, const T*, const T*, int, const Spec&); \
     template void PlotInfLines<T>(const char*, const T*, int, const Spec&);
 PLT_INSTANTIATE(float)
 PLT_INSTANTIATE(double)

@@ -1257,6 +1257,8 @@ if(DECT2_BUILD_APP)
   add_test(NAME spec_look COMMAND test_spec_look)
   add_executable(test_wf_fine tests/app/test_wf_fine.cpp)   # 5.4 waterfall fine levels: 16-bit levels, dithered colours, interpolated columns, row budget (app/gfx/wf_fine.h)
   add_test(NAME wf_fine COMMAND test_wf_fine)
+  add_executable(test_spec_motion tests/app/test_spec_motion.cpp)   # 5.4 smooth scrolling clock, line easing, per-pixel min/max band, floor flattening, reassignment maths (app/gfx/spec_motion.h)
+  add_test(NAME spec_motion COMMAND test_spec_motion)
   add_executable(test_zoom_detail tests/app/test_zoom_detail.cpp)   # 4.0 pixel-exact waterfall and trace mapping, the zoom history, the resolution table
   target_include_directories(test_zoom_detail PRIVATE app core/include)
   target_link_libraries(test_zoom_detail PRIVATE dect2core)

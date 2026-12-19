@@ -506,6 +506,9 @@ struct App {
     bool specSmoothZoom = true;// the wheel zoom eases in over a few frames
     int specSnapHz = 0;        // a click tunes to a multiple of this (0: the mode's own step)
     bool wfLowPass = false;    // the waterfall's 2D noise reduction (off by default)
+    bool specNoiseBand = true; // 5.4: a soft band behind the spectrum line from the lowest to the highest level inside each screen pixel
+    bool wfFlatten = true;     // 5.4: the waterfall background is made even across the band (the radio's roll-off at the span edges is taken off; display only)
+    bool specReassign = false; // 5.4: the display FFT puts each bin's energy at its estimated true frequency (spectral reassignment): thinner carriers, more CPU
     // 4.0 display resolution (docs/WATERFALL-4.0.md): the zoom spectrum (a bin per pixel when zoomed in; on by default), its bin cap, the
     // window of the display transforms (specwin::Type), the overlap of long transforms (-1: automatic), the resolution readout, and the
     // old soft look (levels interpolated between bins, the waterfall stretched) for those who want it back

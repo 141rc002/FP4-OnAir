@@ -8,6 +8,8 @@
 #include "colormap.h"
 #include "spec_axis.h"
 #include "spec_look.h"
+#include "spec_flat.h"
+#include "spec_motion.h"
 #include "spec_pipe.h"
 #include "wf_fine.h"
 #include "wf_view.h"
@@ -72,6 +74,11 @@ struct Waterfall {
     int writeRow = 0; // newest row; older rows follow at writeRow+1 ... wrapping
     int filled = 0;
     double pushT = 0; // when the newest row came in (glfwGetTime)
+    bool flatten = false;      // 5.4 even background: the rows are written with the floor's roll-off taken off (spec_flat.h); display only
+    sflat::Flattener flat;
+    std::vector<float> flatRow;
+    smot::ScrollClock slide;   // the picture's slide by a part of a row on every screen refresh (spec_motion.h)
+    double slideFrac = 0;      // its last value (0..1): the pointer readout uses the same
     double rowDt = 1.0 / 30; // steady seconds per row, for the time labels and the scrolling
     double stamps[128] = {};
     int nStamps = 0;
@@ -202,6 +209,10 @@ struct Waterfall {
     }
     // the bins of the frame onto the history columns (the highest of those that share a column), the levels onto the colour table
     void writeFrom(const float* d, size_t n) {
+        if (flatten) {   // the floor followed on the frame as it is; the row gets the even background
+            flat.update(d, n);
+            if (flat.ready()) { flat.apply(d, n, flatRow); d = flatRow.data(); }
+        } else if (!flat.est.empty()) flat.reset();
         if (lv.size() != (size_t)cols * H) lv.assign((size_t)cols * H, 0);
         writeRow = (writeRow + H - 1) % H;
         uint8_t* l = lv.data() + (size_t)writeRow * cols;

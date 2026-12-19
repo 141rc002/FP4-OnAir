@@ -1339,6 +1339,10 @@ void wfDisplayPopup(App& a) {
     colourMapList(a);
     if (ImGui::Checkbox(tr("Smooth noise (2D low-pass)"), &a.wfLowPass)) savePrefs(a);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Softens the speckle of the noise: each point is averaged with its neighbours across and in time. Off by default: it also softens the weakest narrow signals."));
+    if (ImGui::Checkbox(tr("Even background"), &a.wfFlatten)) savePrefs(a);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Takes the radio's roll-off at the edges of the span off the waterfall, so the background is evenly dark across the band; signals keep their level above the noise. Display only: markers, readouts, recordings and decoders are not changed."));
+    if (ImGui::Checkbox(tr("Sharper detail (reassignment)"), &a.specReassign)) savePrefs(a);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Puts each bin's energy at its estimated true frequency, so narrow carriers become thin lines and chirps stay crisp, from the same samples. Costs more CPU. Display only."));
     if (a.wf.autoTrack) {
         const slook::LookSet& L = curLook(a);
         if (levelSlider(tr("Auto: under the floor"), &a.wf.autoBelow, 0.f, 40.f, "%.0f dB", L.wfBelow, tr("How far under the noise floor the colours start: more lifts the noise into brighter colours (the floor is followed over about 2 s; double click: the look's value)"))) a.wf.fitRange(a.smooth, true);
@@ -1448,6 +1452,8 @@ void specDisplayPopup(App& a) {
         if (ImGui::SliderInt(tr("Smoothing"), &sm, -1, 4, smf, ImGuiSliderFlags_AlwaysClamp)) { a.specSmoothTrace = sm; }
         if (ImGui::IsItemDeactivatedAfterEdit()) save = true;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Mild smoothing of the trace across (after a peak-keeping reduction to one point a pixel). Far left: as the look has it."));
+        if (ImGui::Checkbox(tr("Noise spread band"), &a.specNoiseBand)) save = true;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("A soft band behind the line from the lowest to the highest level inside each screen pixel, so the thickness of the noise shows as well as the peaks."));
     }
     if (ImGui::Checkbox(tr("Noise floor line"), &a.specNfMarker)) save = true;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("A line at the noise floor of the view (the 20th percentile of the trace) with its level"));
@@ -2033,7 +2039,7 @@ static void spectrumPlot(App& a, ImVec2 size, int extraFlags) {
             static std::vector<double> ex, ey;   // kept between frames: no allocation per frame
             // a look draws one point per pixel column (framebuffer pixels on a high-DPI screen): the highest bin of the column, so no peak
             // is lost, interpolated between bins when zoomed in, and mildly smoothed; OnAir keeps its min/max envelope
-            const int lookPx = std::max(1, std::min(4096, (int)(plotSize.x * std::max(1.f, std::min(2.f, ImGui::GetIO().DisplayFramebufferScale.x)))));
+            const int lookPx = std::max(1, std::min(8192, (int)(plotSize.x * std::max(1.f, ImGui::GetIO().DisplayFramebufferScale.x))));
             gBinsPerPx = std::max(1.0, (double)nb * ((vis.X.Max - vis.X.Min) / std::max(1e-9, fsMhz)) / lookPx);   // for the trace average (ingestSpectrum)
             const int passes = a.specSmoothTrace >= 0 ? a.specSmoothTrace : L.smoothPasses;
             // 4.0 (docs/WATERFALL-4.0.md): the view asks for the zoom spectrum; where it covers the view, the lines come from its real bins
@@ -2045,11 +2051,20 @@ static void spectrumPlot(App& a, ImVec2 size, int extraFlags) {
                 if (!look) { plt::envelope(y, tx0, tdx, vis.X.Min, vis.X.Max, wpx, ex, ey); return; }
                 spaint::traceXY(y.data(), y.size(), tx0, tdx, vis, lookPx, interp, useMin, smooth, ex, ey);
             };
+            // 5.4 smooth motion: the average line eases to each new frame over a third of a row, drawn on every screen refresh (smot::ease)
+            static std::vector<float> easedFull, easedZoom;
+            const double easeTau = (a.wf.rowDt > 0 ? a.wf.rowDt : 1.0 / 30) / 3.0, easeDt = ImGui::GetIO().DeltaTime;
+            const bool easing = !a.wf.paused && a.engine.sampleRate() > 0;
             auto traceLine = [&](const std::vector<float>& y, bool useMin, int smooth) {
                 if (useZ && (&y == &a.smooth || &y == &a.peak || &y == &a.spec.dbfs)) {   // the zoom lines in place of the full-band ones
                     const std::vector<float>& z = &y == &a.smooth ? a.zd.smooth : &y == &a.peak ? a.zd.peak : a.zd.view;
-                    if (z.size() == a.zd.plan.bins) { traceAt(z, a.zd.x0Mhz(), a.zd.dxMhz(), useMin, smooth); return; }
+                    if (z.size() == a.zd.plan.bins) {
+                        if (easing && &y == &a.smooth) { smot::ease(easedZoom, z, easeDt, easeTau); traceAt(easedZoom, a.zd.x0Mhz(), a.zd.dxMhz(), useMin, smooth); }
+                        else traceAt(z, a.zd.x0Mhz(), a.zd.dxMhz(), useMin, smooth);
+                        return;
+                    }
                 }
+                if (easing && &y == &a.smooth) { smot::ease(easedFull, y, easeDt, easeTau); traceAt(easedFull, x0, dx, useMin, smooth); return; }
                 traceAt(y, x0, dx, useMin, smooth);
             };
             ImVec4 holdC = lightBg ? ImVec4(0.45f, 0.46f, 0.48f, 0.8f) : ImVec4(0.55f, 0.56f, 0.58f, 0.8f);   // grey hold lines
@@ -2068,6 +2083,21 @@ static void spectrumPlot(App& a, ImVec2 size, int extraFlags) {
                 plt::Spec ls; ls.LineColor = ImVec4(trc.x, trc.y, trc.z, 0.28f); ls.LineWeight = 1.0f;
                 traceLine(a.spec.dbfs, false, passes);
                 plt::PlotLine("live", ex.data(), ey.data(), (int)ex.size(), ls);
+            }
+            if (a.specNoiseBand && !a.smooth.empty()) {   // 5.4: the lowest to the highest level inside each screen pixel, soft, behind the line (smot::bandMinMax)
+                const std::vector<float>* bs = &a.smooth;
+                double bx0 = x0, bdx = dx;
+                if (useZ && a.zd.view.size() == a.zd.plan.bins) { bs = &a.zd.view; bx0 = a.zd.x0Mhz(); bdx = a.zd.dxMhz(); }
+                else if (a.spec.dbfs.size() == nb) bs = &a.spec.dbfs;
+                static std::vector<float> bmn, bmx;
+                static std::vector<double> bx, bl, bh;
+                if (smot::bandMinMax(bs->data(), bs->size(), bx0, bdx, vis.X.Min, vis.X.Max, lookPx, bmn, bmx)) {
+                    const double cw = (vis.X.Max - vis.X.Min) / lookPx;
+                    bx.resize(bmn.size()); bl.resize(bmn.size()); bh.resize(bmn.size());
+                    for (size_t i = 0; i < bmn.size(); i++) { bx[i] = vis.X.Min + ((double)i + 0.5) * cw; bl[i] = bmn[i]; bh[i] = bmx[i]; }
+                    plt::Spec bsp; bsp.FillColor = ImVec4(trc.x, trc.y, trc.z, 0.20f);
+                    plt::PlotBand("noise", bx.data(), bl.data(), bh.data(), (int)bx.size(), bsp);
+                }
             }
             ghostDraw(a, a.smooth, x0, x0 + fsMhz, vis.X.Min, vis.X.Max, wpx);
             traceLine(a.smooth, false, passes);
@@ -2358,7 +2388,8 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
         if (!a.wf.paused) plt::SetupAxisTicks(plt::Y1, sc.pos.data(), (int)sc.pos.size(), sc.cstr.data());
         // rows arrive at the engine's ~30 Hz, the screen draws faster: slide down by the part of a row that is due since the last one,
         // so the picture moves at an even speed instead of jumping a row at a time
-        const double frac = a.wf.pushT > 0 && !a.wf.paused && !a.wf.fast() ? std::min(1.0, std::max(0.0, (glfwGetTime() - a.wf.pushT) / a.wf.rowDt)) : 0;
+        // (smot::ScrollClock: a clock at the row rate pulled to the middle of the row interval, so an early or late row does not jerk it)
+        const double frac = a.wf.slideFrac = a.wf.slide.step(glfwGetTime(), a.wf.pushT > 0 ? a.wf.rows : 0, a.wf.rowDt, !a.wf.paused && !a.wf.fast());
         // Drawn from the history made to the size of the plot (wf_view.h): the visible columns onto the pixel columns, the rows in groups
         // at least a pixel tall, so nothing is skipped by the texture sampling and the picture does not blink as it slides.
         const ImVec2 psz = plt::GetPlotSize();   // first: it finishes the setup, after which the limits are this frame's
@@ -2424,13 +2455,14 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
             if (a.specReadout && curLook(a).tooltipBox && plt::IsPlotHovered() && !ImGui::IsMouseDown(0) && a.wf.rows > 0) {
                 // the level under the cursor from the history: the row (rows ago) and the column of that frequency
                 const plt::Point mp = plt::GetPlotMousePos();
-                const double fracNow = a.wf.pushT > 0 && !a.wf.paused && !a.wf.fast() ? std::min(1.0, std::max(0.0, (glfwGetTime() - a.wf.pushT) / a.wf.rowDt)) : 0;
+                const double fracNow = a.wf.slideFrac;
                 const long long ago = (long long)std::floor(-mp.y - fracNow);
                 const int col = (int)std::floor((mp.x - x0) / fs * a.wf.cols);
                 double db = NAN;
                 if (ago >= 0 && ago < a.wf.filled16 && col >= 0 && col < a.wf.cols && a.wf.lv16.size() == (size_t)a.wf.cols * (size_t)a.wf.H16) {
                     const uint16_t l = a.wf.lv16[(size_t)((a.wf.wr16 + ago) % a.wf.H16) * a.wf.cols + col];   // the fine level (wf_fine.h)
                     db = wfine::levelDb(l, a.wf.minDb, a.wf.maxDb) + (a.specDbm ? dbmOffset(a) : 0.f);
+                    if (a.wf.flatten) db -= a.wf.flat.corrAt(((double)col + 0.5) / a.wf.cols);   // the readout is the level as measured, not the evened picture
                 }
                 specLookTip(a, mp.x, db, a.specDbm, plotMin, plotSize, true, specLookName(mp.x));
             }

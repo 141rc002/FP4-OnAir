@@ -110,6 +110,8 @@ template <class T> void PlotScatter(const char* label, const T* xs, const T* ys,
 template <class T> void PlotScatter(const char* label, const T* ys, int n, double xScale, double xStart, const Spec& s = Spec());   // x = xStart + i * xScale
 template <class T> void PlotBars(const char* label, const T* xs, const T* ys, int n, double width, const Spec& s = Spec());
 template <class T> void PlotShaded(const char* label, const T* xs, const T* ys, int n, double yRef, const Spec& s = Spec());
+// The band between lo[i] and hi[i] at xs[i] (Spec::FillColor): the lowest to the highest level inside each pixel column behind a trace
+template <class T> void PlotBand(const char* label, const T* xs, const T* lo, const T* hi, int n, const Spec& s = Spec());
 template <class T> void PlotInfLines(const char* label, const T* values, int n, const Spec& s = Spec());
 void PlotImage(const char* label, ImTextureID tex, Point bmin, Point bmax, ImVec2 uv0 = ImVec2(0, 0), ImVec2 uv1 = ImVec2(1, 1));
 // values: rows x cols, row 0 at the top; the colour comes from the colour map set with PushColormap
