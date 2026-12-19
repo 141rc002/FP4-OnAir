@@ -606,10 +606,20 @@ static void testLive() {
                     for (int j = 0; j < 110; j++) pay[(size_t)j * N + i] = cw[j];
                 }
                 int pos = fs;
+                static int shown = 0;
                 for (int k = 0; k < nAu; k++) {
                     const int l = len[(size_t)k];
+                    if (k > 0) {   // the start table in the header (12 bits each from byte 3) says where this unit begins
+                        const int bit = 12 * (k - 1), byte = 3 + bit / 8;
+                        const int st = bit % 8 == 0 ? (pay[(size_t)byte] << 4) | (pay[(size_t)byte + 1] >> 4) : ((pay[(size_t)byte] & 15) << 8) | pay[(size_t)byte + 1];
+                        CHECK(st == pos, "live DAB+ %d Hz: superframe at frame %d: access unit %d starts at %d by the header, %d by the layout", c.rate, o, k, st, pos);
+                    }
                     const uint16_t crc = (uint16_t)((pay[(size_t)(pos + l - 2)] << 8) | pay[(size_t)(pos + l - 1)]);
-                    CHECK(dabgen::crc16(&pay[(size_t)pos], l - 2) == crc, "live DAB+ %d Hz: access unit CRC", c.rate);
+                    const uint16_t got = dabgen::crc16(&pay[(size_t)pos], l - 2);
+                    if (got != crc && shown++ < 3)
+                        printf("  live DAB+ %d Hz: frame %d unit %d (at %d, %d bytes): CRC %04X stored %04X, bytes %02X %02X %02X %02X ... %02X %02X\n", c.rate, o, k, pos, l,
+                               got, crc, pay[(size_t)pos], pay[(size_t)pos + 1], pay[(size_t)pos + 2], pay[(size_t)pos + 3], pay[(size_t)(pos + l - 4)], pay[(size_t)(pos + l - 3)]);
+                    CHECK(got == crc, "live DAB+ %d Hz: access unit CRC", c.rate);
                     units.emplace_back(pay.begin() + pos, pay.begin() + pos + l - 2);
                     pos += l;
                 }
