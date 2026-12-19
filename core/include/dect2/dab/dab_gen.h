@@ -92,6 +92,7 @@ struct TxService {
     // AacLcEncoder at sampleRate and `channels`, DAB with libavcodec's MP2 encoder; 32 / 24 kHz and mono are converted from the 48 kHz stereo input. With amplitude 0 a live service is silent.
     bool live = false;
     int pty = -1;                       // this service's programme type (FIG 0/17), -1: TxConfig::pty
+    bool station = false;               // a live DAB+ service that carries the station's PAD (TxConfig::station): dynamic label, DL Plus, slide
 };
 struct TxConfig {
     std::string ensembleLabel = "OnAir SDR DAB";
@@ -123,6 +124,9 @@ struct TxConfig {
     // The sound of the services marked `live`: the next frames of 48 kHz interleaved stereo, called as the frames are made (every live service
     // reads the same programme). Empty: those services carry silence.
     std::function<void(float* stereo, int frames)> pull48k;
+    // The broadcast station (tx_station.h) for the live DAB+ services marked `station`: asked once per superframe; when its version has changed the PAD of
+    // that service is rebuilt (stationDse) and the dynamic label toggle flips if the text line changed. With nothing to send a service with `slide` keeps the test slide.
+    std::function<std::shared_ptr<const TxLive>()> station;
 };
 // 1 "OnAir SDR Tone 1" DAB+ 48 kHz 1 kHz / 3 kHz, 48 kbit/s; 2 "OnAir SDR Tone 2" DAB+ 32 kHz 2 kHz / 500 Hz, 32 kbit/s; 3 "OnAir SDR Melody" DAB+ 48 kHz, 64 kbit/s;
 // 4 "OnAir MP2" DAB 48 kHz 1.5 kHz / 750 Hz, 128 kbit/s (left out when libavcodec has no MP2 encoder)

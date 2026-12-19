@@ -802,6 +802,12 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
             sv.melody = snd == 2;
             sv.leftHz = std::round(r.o(p + "leftHz", 1000)); sv.rightHz = std::round(r.o(p + "rightHz", 3000));
             if (snd == 3) sv.amplitude = 0;
+            if (sv.live && sv.dabPlus && !tc.station) {   // the first live DAB+ service carries the station: its name as the label, its song and picture in the PAD
+                tc.station = [] { return TxStation::global().live(); };
+                sv.station = true;
+                const std::string sn = TxStation::global().name();
+                if (!sn.empty()) sv.label = tc.utf8Labels ? sn : sn.substr(0, 16);
+            }
             tc.services.push_back(sv);
         }
         return makeDabSynth(tc, s, rate);

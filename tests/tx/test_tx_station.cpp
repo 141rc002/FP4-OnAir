@@ -7,6 +7,8 @@
 // transmitter's sound input playing the song list.
 #include "dect2/tx/tx_station.h"
 #include "dect2/audio/audioin.h"
+#include "dect2/dab/dab_gen.h"
+#include "dect2/dab/dab_pad.h"
 #include "dect2/fm/fm_gen.h"
 #include "dect2/fm/fm_rx.h"
 #include "dect2/fm/rds_live.h"
@@ -260,6 +262,37 @@ int main() {
         CHECK(std::fabs(toneHz(st, 960, 9600) - 880) < 5, "the sound input gives the song (%.1f Hz)", toneHz(st, 960, 9600));
         in.stop();
         s.clear();
+    }
+    {   // live DAB+: the station's PAD (label, DL Plus, slide) decodes, and a new song gives a new label with the toggle flipped
+        TxLive a;
+        a.version = 1; a.name = "OnAir"; a.title = "Teardrop"; a.artist = "Massive Attack"; a.picture = dabgen::slidePng();
+        const auto feed = [&](DabPadDecoder& pd, const TxLive& st, int toggle) {
+            const auto d = dabgen::stationDse(st, toggle);
+            for (int rep = 0; rep < 2; rep++)
+                for (const auto& e : d) { std::vector<uint8_t> au = e; au.resize(au.size() + 40, 0); pd.accessUnit(au.data(), (int)au.size()); }
+            return d.size();
+        };
+        DabPadDecoder pd;
+        const size_t n1 = feed(pd, a, 0);
+        CHECK(n1 > 0 && n1 % 12 == 0, "the station PAD loop is a multiple of 12 access units (%zu)", n1);
+        CHECK(pd.label() == "Massive Attack - Teardrop", "the dynamic label: '%s'", pd.label().c_str());
+        std::string dlTitle, dlArtist;
+        for (const auto& t : pd.dlPlus()) { if (t.type == 1) dlTitle = t.text; if (t.type == 4) dlArtist = t.text; }
+        CHECK(dlTitle == "Teardrop" && dlArtist == "Massive Attack", "DL Plus title and artist: '%s' '%s'", dlTitle.c_str(), dlArtist.c_str());
+        CHECK(pd.seq() >= 1 && pd.slide().w == 80 && pd.slide().h == 60, "the slide decodes (%llu, %dx%d)", (unsigned long long)pd.seq(), pd.slide().w, pd.slide().h);
+        TxLive b = a;
+        b.version = 2; b.title = "Angel"; b.artist = "Massive Attack";
+        feed(pd, b, 1);
+        CHECK(pd.label() == "Massive Attack - Angel", "the new song gives a new label: '%s'", pd.label().c_str());
+        dlTitle.clear();
+        for (const auto& t : pd.dlPlus()) if (t.type == 1) dlTitle = t.text;
+        CHECK(dlTitle == "Angel", "DL Plus follows the new song: '%s'", dlTitle.c_str());
+        TxLive c;   // no song and no picture: the station's text alone, no DL Plus
+        c.version = 3; c.text = "Hello listeners";
+        feed(pd, c, 0);
+        CHECK(pd.label() == "Hello listeners" && pd.dlPlus().empty(), "the station text alone: '%s' (%zu tags)", pd.label().c_str(), pd.dlPlus().size());
+        TxLive e;
+        CHECK(dabgen::stationDse(e, 0).empty(), "nothing to send gives no PAD");
     }
     std::error_code ec;
     fs::remove_all(dir, ec);

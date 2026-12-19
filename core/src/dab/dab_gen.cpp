@@ -157,7 +157,7 @@ struct LiveAudio {
 // One live service: its logical frames in order, made from the programme as they are asked for (a frame already let go reads as zeros)
 class LiveService {
 public:
-    LiveService(const TxService& sv, std::shared_ptr<LiveAudio> audio) : sv_(sv), audio_(std::move(audio)) {
+    LiveService(const TxService& sv, std::shared_ptr<LiveAudio> audio, std::function<std::shared_ptr<const TxLive>()> station = {}) : sv_(sv), audio_(std::move(audio)), station_(sv.station ? std::move(station) : std::function<std::shared_ptr<const TxLive>()>()) {
         nch_ = sv.channels == 1 ? 1 : 2;
         if (sv.sampleRate != 48000 || nch_ != 2) {
             AVChannelLayout in{}, out{};
@@ -173,7 +173,7 @@ public:
             nAu_ = accessUnitsPerSuperframe(sv.sampleRate);
             superframeLayout(sv.bitrate, nAu_, &firstStart_, &auLen_);
             aac_ = std::make_unique<AacLcEncoder>(sv.sampleRate, nch_);
-            if (sv.slide) dse_ = slideDse(600);
+            if (sv.slide && !station_) dse_ = slideDse(600);
         } else openMp2();
     }
     ~LiveService() {
@@ -195,6 +195,20 @@ public:
     }
 
 private:
+    // The station's PAD, once per superframe: rebuilt when its version changed; the label toggle flips when the text line is another
+    void checkStation() {
+        if (!station_) return;
+        const std::shared_ptr<const TxLive> st = station_();
+        if (!st || (stVer_ != UINT64_MAX && st->version == stVer_)) return;
+        const std::string line = st->line();
+        if (stVer_ != UINT64_MAX && line != stLine_) stToggle_ ^= 1;
+        stVer_ = st->version;
+        stLine_ = line;
+        dse_ = stationDse(*st, stToggle_);
+        if (dse_.empty() && sv_.slide) dse_ = slideDse(600);
+        au_ = 0;
+    }
+
     // `n` samples per channel at the service's rate, interleaved with nch_ channels
     void pcm(int n, std::vector<float>& out) {
         out.assign((size_t)n * (size_t)nch_, 0.f);
@@ -222,6 +236,7 @@ private:
             std::vector<std::vector<uint8_t>> aus;
             std::vector<float> p;
             std::vector<uint8_t> raw;
+            checkStation();
             for (int j = 0; j < nAu_; j++) {
                 pcm(960, p);
                 const int budget = auLen_[(size_t)j] - 2;
@@ -291,6 +306,10 @@ private:
     std::unique_ptr<AacLcEncoder> aac_;
     std::vector<std::vector<uint8_t>> dse_;
     int64_t au_ = 0;
+    std::function<std::shared_ptr<const TxLive>()> station_;   // see TxConfig::station
+    uint64_t stVer_ = UINT64_MAX;
+    std::string stLine_;
+    int stToggle_ = 0;
     AVCodecContext* ctx_ = nullptr;                // DAB
     AVFrame* fr_ = nullptr;
     AVPacket* pk_ = nullptr;
@@ -498,7 +517,7 @@ struct Transmitter::Impl {
             else if (sv.live) {
                 if (sv.dabPlus ? sv.sampleRate != 48000 && sv.sampleRate != 32000 : sv.sampleRate != 48000 && sv.sampleRate != 24000) continue;
                 if (!liveAudio) { liveAudio = std::make_shared<LiveAudio>(); liveAudio->pull = cfg.pull48k; }
-                s.live = std::make_shared<LiveService>(sv, liveAudio);
+                s.live = std::make_shared<LiveService>(sv, liveAudio, cfg.station);
             }
             else if (sv.dabPlus) { if (sv.sampleRate != 48000 && sv.sampleRate != 32000) continue; buildAac(s); }
             else if (!buildMp2(s)) continue;
