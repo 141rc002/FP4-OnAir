@@ -157,8 +157,11 @@ limiter, the transmit gain at -30 dB and below, 433.92 and 435.92 MHz.
   (its packet times jump then), one start in three delivered nothing, and the transmitter did not follow `device/transmittermode`. On a
   USB 3 port of the computer itself, none of that. A SPECTRAN with gaps or dead starts: try a port of the computer first.
 
+- In the app: the RX+TX entry for the receiver and in the TX window, the transmitter started first and the receiver after it, and
+  the other order.
+
 Not tried on the ECO: raw mode, USB 2, Linux, the absolute transmit level with a power meter, the phase between the directions, and
-from OnAir's TX window other rates than 1 Msps and the RX+TX entry as a whole (it ran through the driver in a test program).
+from OnAir's TX window other rates than 1 Msps.
 
 ## Not verified on a device
 
