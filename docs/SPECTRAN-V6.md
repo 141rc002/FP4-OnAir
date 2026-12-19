@@ -17,8 +17,8 @@ OnAir does not ship it; it is loaded at run time when it is installed. Receive a
      `usbcore.usbfs_memory_mb`, often 16 MB by default) as Aaronia's Linux notes describe.
 2. Start the RTSA-Suite PRO once with the device plugged in, so that it can update the device's firmware, then **close it**: the device
    can be open in one program at a time.
-3. Start OnAir and press the refresh button next to the radio list. The device appears as `Aaronia SPECTRAN V6 <serial> (experimental)`
-   or `Aaronia SPECTRAN V6 ECO <serial> (experimental)`.
+3. Start OnAir and press the refresh button next to the radio list. A V6 appears as `Aaronia SPECTRAN V6 <serial> (experimental)`.
+   A V6 ECO appears three times, `Aaronia SPECTRAN V6 ECO <serial> RX`, `... TX` and `... RX+TX` (see "The three entries of a V6 ECO").
 
 OnAir looks for the library in these places:
 
@@ -58,17 +58,45 @@ When an Aaronia USB device (vendor id 2f72) is plugged in but the library is mis
   has no such item). OnAir reads the level back after setting it: when the device kept another one (a Peak / Power gain control, a refused or
   clipped value) the start / retune message says so and the log has the reason. Auto gain uses the same slider.
 - **Radio settings:** frequency correction (ppm), Mode, RF amplifier (`calibration/preamp`), USB compression, stream clock source (GPS,
-  PPS, 10 MHz reference), TX lead time; on the V6 also the receiver clock, the RX 1 / RX 2 input and the gain control (manual, peak, power).
-  "Keep" leaves the device's own setting alone.
+  PPS, 10 MHz reference), TX lead time; on the V6 also the receiver clock, the RX 1 / RX 2 input and the gain control (manual, peak, power);
+  on the V6 ECO's RX+TX entry "TX port between transmissions" in place of Mode. "Keep" leaves the device's own setting alone.
 - **Transmit** (the devices with the TX option): the device is opened as `spectranv6/iqtransmitter`. `main/centerfreq`, `main/spanfreq`
   (the sample rate, and never less than 20 MHz: with a narrower span a V6 ECO takes the packets and sends nothing) and `main/transgain`
   (the TX gain in dB) are set, and the samples go out as timed packets, kept a lead time ahead of the device's stream clock (50 ms on the
   V6, 500 ms on the V6 ECO, as Aaronia's samples; radio setting "TX lead time"). Full scale (1.0) is sent as 0 dBm before
   `main/transgain`. OnAir warns but never blocks a transmission; rate and level are passed as given. A frequency the transmitter adjusts
   (a V6 ECO's starts at 22 MHz) is refused with the nearest one it takes, since the signal would otherwise go out there.
-- The receiver and the transmitter cannot have the device at the same time (it is opened in one mode at a time). Full duplex through
-  `iqtransceiver` is not used yet.
+- A V6 is opened in one way at a time: the receiver and the transmitter cannot have it at the same time. A V6 ECO can do both at once
+  through its RX+TX entry (next section).
 - An unplugged device is opened again every second until it is back, as for OnAir's other radios.
+
+## The three entries of a V6 ECO
+
+The RTSA-Suite PRO has three profiles for a V6 ECO (receive, transmit, both), chosen before it connects, because the device is opened in
+one of three ways and its TX port is live for as long as it is open in a transmitting way. OnAir lists the device once for each:
+
+| Entry | Opened as | Listed for | TX port |
+|---|---|---|---|
+| `... RX` | `spectranv6eco/iqreceiver` (or `raw`) | the receivers | never switched on |
+| `... TX` | `spectranv6eco/iqtransmitter` | the TX window | on while a transmission runs |
+| `... RX+TX` | `spectranv6eco/iqtransceiver` | both | see "TX port between transmissions" |
+
+- The three are one device: what holds one entry holds the others, and the messages say which entry to choose instead. The RX entry
+  is the one the single entry of earlier versions became for receiving (it has the same `--device` name part and serial).
+- **RX+TX.** The receiver opens the device, and the transmitter of the same entry sends through that open device while the receiver
+  runs (`DeviceInfo::txFullDuplex`: the modes that pause the receiver to transmit leave it running). The receiver is at
+  `main/centerfreqrx` and delivers 1.5 x `main/demodspanfreq` around `main/demodcenterfreq`; the transmit frequency is the one the
+  packets carry, so both are free within the device's range. Without a running receiver the RX+TX entry transmits on its own, as the TX
+  entry does.
+- **Limits of RX+TX.** It receives from 22 MHz up (below that: the RX entry) and has no raw mode. `main/spanfreq`, the band of both
+  directions, is 20 MHz or the receiver's rate / 1.5 when that is more; a signal wider than it is refused while the receiver runs.
+  When the receiver is stopped, or set up again by a radio setting, while the transmitter sends, the transmitter stops with a message.
+- **TX port between transmissions** (radio setting of the RX+TX entry):
+  - **Off** (the default): `device/transmittermode` is Off, so nothing leaves the TX port and its light is off. It is switched to Stream
+    when a transmission starts and back when it ends. Each of the two stops the receiver for about 2 s, and the transmission starts
+    when the receiver delivers again.
+  - **Ready**: the transmitter stays on (the light too) with `device/transmitterautomute`; the receiver is not interrupted. Until the
+    first transmission a carrier of about -95 dBm leaves the TX port, so the port needs a load or an antenna from the start.
 
 ## Measured on a V6 ECO
 
@@ -98,7 +126,31 @@ what was really there.
   started at 8 MHz or lower, or on the frequency itself, in none of 19. Small retunes afterwards did not bring it back. A change of the
   rate alone never did that.
 
-Not tried on the ECO: raw mode, USB 2, Linux, the absolute transmit level, other transmit rates than 1 Msps from OnAir's TX window.
+Later, for the RX+TX entry: the same device on a USB 3 port of the computer, its TX port on its RX port through a cable and Aaronia's
+limiter, the transmit gain at -30 dB and below, 433.92 and 435.92 MHz.
+
+- `iqtransceiver` has `main/centerfreqrx` and `main/centerfreqtx` (22 MHz to 8 GHz each), `main/demodcenterfreq`, `main/demodspanfreq`,
+  `main/spanfreq`, `main/reflevel` and `main/transgain`. It starts in 3.5 to 3.7 s and receives while it transmits. The receive rate is
+  1.5 x `main/demodspanfreq`: 1.5 to 90 Msps without a gap in 1 s, dropped samples at 120 Msps.
+- A 1 Msps carrier at full scale and `main/transgain` -30 dB arrives at -24.0 to -24.6 dBm, within 23 Hz, its image 57 dB down, 11.2 ms
+  after its packet time. Half the amplitude is 6.1 dB less; -50 dB gives -44.6 dBm. So the level is about 5.4 dB above "full scale is
+  0 dBm" on this path (cable and limiter included; where that comes from is not found). 1, 2.048 and 10 Msps go out with a span of
+  20 MHz; with 5 MHz nothing does.
+- `device/transmittermode` changed while it streams, Off to Stream or back: taken, and the receiver delivers nothing for 2.0 s. Off:
+  no carrier on the cable (below -100 dBm) and the TX port's light off; Stream: about -95 dBm when idle, light on.
+- `device/transmitterautomute` set before the start: a transmission is as without it, and from the end of the first one the idle
+  carrier is gone. Changed while it streams: no effect.
+- While it streams: `main/transgain` is taken (-30 to -40 dB: 10 dB less, no gap), `main/demodcenterfreq` (0.1 ms without samples),
+  `main/centerfreqrx` (5 ms), `main/reflevel` and the RF amplifier (the reading stays within 0.8 dB over auto, off, amp1 and amp2).
+  `main/centerfreqtx` changed while it streams moves nothing: the transmit frequency is the one in the packets.
+- Through OnAir's driver: the RX+TX entry with "Off" delivers nothing for 2.1 s when a transmission starts and for 2 s after it ends,
+  and with "Ready" loses nothing (2.0056 Msps counted of 2 Msps over 14 s with two transmissions).
+- **The USB port matters.** On the USB hub of a monitor this device lost about 0.65 % of the samples at 2 Msps for 21 s of every 43 s
+  (its packet times jump then), one start in three delivered nothing, and the transmitter did not follow `device/transmittermode`. On a
+  USB 3 port of the computer itself, none of that. A SPECTRAN with gaps or dead starts: try a port of the computer first.
+
+Not tried on the ECO: raw mode, USB 2, Linux, the absolute transmit level with a power meter, the phase between the directions, and
+from OnAir's TX window other rates than 1 Msps and the RX+TX entry as a whole (it ran through the driver in a test program).
 
 ## Not verified on a device
 
@@ -121,7 +173,10 @@ is sent while the device streams), an unplug, a busy device, transmit pacing, ga
 not start. They show the driver follows the documentation; they cannot show the documentation matches the device. With `eco_real` set,
 the fake behaves as the measured V6 ECO (the lowest centres, a span that changes while it streams, a start that delivers nothing): the
 tests then check the shift below 5 MHz, a retune and a rate change without a stop, the new start below 8 MHz, the reset after an empty
-start and before the transmitter, and the refusal of a transmit frequency below 22 MHz.
+start and before the transmitter, and the refusal of a transmit frequency below 22 MHz. For the three entries: what each can do, the
+transceiver's set-up, a transmission through the receiver's open device (no second open, the transmitter on only for it, the packets
+held back while the receiver is silent), a retune and a new rate of the receiver meanwhile, the receiver stopped under a running
+transmitter, "Ready", the refusals (below 22 MHz, a signal wider than the span, one device in two ways) and the entry on its own.
 
 ## Test checklist (for someone with the device)
 
@@ -142,3 +197,7 @@ version. Attach the log (the terminal output, or `onair.log` on Windows) to the 
    or a test tone at -30 dB TX gain. Is it on the right frequency? Is the level roughly 0 dBm + TX gain? Any gaps or clicks (try TX lead
    time 0.05, 0.2 and 0.5 s)? Does it stop cleanly when you stop it?
 9. **Other model.** If a second SPECTRAN model is at hand (V6 PLUS and V6 ECO), repeat 1, 2 and 8 with it.
+10. **V6 ECO, both at once (TX port on a load, or on the RX port through at least 30 dB and a limiter).** Receive with the RX+TX entry,
+    open the TX window, choose the same entry and send a tone at -30 dB TX gain near the receive frequency. Is it in the waterfall while
+    it is sent? With "TX port between transmissions" Off: is the TX port's light off before and after, and how long is the receiver
+    silent at the start and at the end? With Ready: does the receiver go on without a break?
