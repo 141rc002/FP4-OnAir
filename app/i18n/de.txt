@@ -8224,3 +8224,4 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	Lee
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Frequenzzoom (rechts = schmalste Ansicht, bis etwa 1 kHz). Das Mausrad über dem Spektrum zoomt ebenfalls.
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Wie viel Spektrum das Funkgerät um die Frequenz herum erfasst. Auto ist die eigene Breite des Modus.
 Bottom and top of the level scale (drag)	Unteres und oberes Ende der Pegelskala (ziehen)
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Es liest auch das PDF des deutschen Frequenzplans, heruntergeladen von der Bundesnetzagentur.

@@ -7838,3 +7838,4 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	Ki�
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Frekvencianagyítás (jobbra = legszűkebb nézet, kb. 1 kHz-ig). A görgő a spektrum fölött is nagyít.
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Mennyi spektrumot vesz a rádió a frekvencia körül. Az Auto a mód saját szélessége.
 Bottom and top of the level scale (drag)	A szintskála alja és teteje (húzd)
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	A német Frequenzplan PDF-jét is beolvassa, amelyet a Bundesnetzagentur oldaláról tölthet le.

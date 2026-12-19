@@ -12324,3 +12324,4 @@ Recordings of a file are not needed	不需要录制文件
 Start the radio first	请先启动设备
 Stop transmitting first.	请先停止发射。
 Width on the air: about %.0f kHz	发射带宽：约 %.0f kHz
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	也可读取从 Bundesnetzagentur 下载的德国 Frequenzplan PDF。

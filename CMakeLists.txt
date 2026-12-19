@@ -324,7 +324,7 @@ target_sources(dect2core PRIVATE core/src/source/mirics_regs.cpp core/src/source
 file(READ ${ONAIR_ROOT}/data/bandplans/builtin.json _bp_txt)
 file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/generated/bandplans_data.inc CONTENT "static const char kBuiltinBandPlans[] = R\"OnAirBP(${_bp_txt})OnAirBP\";\n" @ONLY)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ONAIR_ROOT}/data/bandplans/builtin.json)
-target_sources(dect2core PRIVATE core/src/bandplan/bandplan.cpp)
+target_sources(dect2core PRIVATE core/src/bandplan/bandplan.cpp core/src/bandplan/bandplan_pdf.cpp core/src/common/pdf_text.cpp)   # with the German Frequenzplan read from the user's PDF
 target_sources(dect2core PRIVATE core/src/audio/sound_cues.cpp)   # optional sound cues for lock, lost lock, signal found, pass ended (docs/SOUND-CUES.md)
 target_sources(dect2core PRIVATE core/src/presets/preset.cpp)   # per-mode presets: schema, import / export, validation, store (docs/PRESETS.md)
 # the marine VHF channel plan: data/bandplans/marine_vhf_channels.csv compiled in as text (marinevhf_channels.cpp parses it)

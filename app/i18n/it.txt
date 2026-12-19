@@ -8057,3 +8057,4 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	Svu
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Zoom in frequenza (destra = vista più stretta, fino a circa 1 kHz). Anche la rotella sullo spettro fa zoom.
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Quanto spettro cattura la radio attorno alla frequenza. Auto è la larghezza propria della modalità.
 Bottom and top of the level scale (drag)	Limite inferiore e superiore della scala di livello (trascina)
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Legge anche il PDF del Frequenzplan tedesco, scaricato dalla Bundesnetzagentur.

@@ -7045,3 +7045,4 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	開
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	周波数ズーム (右 = 最も狭い表示、約 1 kHz まで)。スペクトラム上のホイールでもズームできます。
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	無線機が周波数の周りで取り込む範囲。自動はモード固有の幅です。
 Bottom and top of the level scale (drag)	レベル目盛の下端と上端 (ドラッグ)
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	ドイツの Frequenzplan（Bundesnetzagentur からダウンロードした PDF）も読み込めます。

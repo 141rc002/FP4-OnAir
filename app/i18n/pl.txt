@@ -5869,3 +5869,4 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	Czy
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Powiększenie częstotliwości (w prawo = najwęższy widok, do około 1 kHz). Kółko nad widmem też powiększa.
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Ile widma odbiera radio wokół częstotliwości. Auto to własna szerokość trybu.
 Bottom and top of the level scale (drag)	Dół i góra skali poziomu (przeciągnij)
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Wczytuje też plik PDF niemieckiego Frequenzplan, pobrany z Bundesnetzagentur.

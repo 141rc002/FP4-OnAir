@@ -76,6 +76,12 @@ spectrum names, the band edges and the channels follow at once. A file with a mi
 
 In the Scan tab: **Import...** reads a CSV or JSON file, checks it, and keeps it in your settings folder (`bandplans/user-<name>.json`, written atomically). A plan with the same name is replaced. **Export...** saves the selected plan (JSON, or CSV when the name ends in `.csv`); a built-in plan exported this way is the easiest start for your own. **Delete** removes one of your plans (asks twice); the built-in ones cannot be deleted. A file with a mistake changes nothing; the message names the line or band and the field.
 
+### Germany: the Frequenzplan of the Bundesnetzagentur
+
+**Import...** also takes the PDF of the German Frequenzplan. Download it free from the Bundesnetzagentur (www.bundesnetzagentur.de/Frequenzplan) and pick the PDF; OnAir reads it on your computer and makes the plan "Germany - Frequenzplan (Bundesnetzagentur)" from it: every Frequenzteilbereich (0 to 300 GHz) with its use, about 1800 bands. Names and notes stay in German as in the plan: the band is named after its Frequenznutzung (Seefunk, Betriebsfunk, Richtfunk ...) and its note lists the radio services and whether the use is civil (zivil) or military (militärisch). Ranges with the same use from several entries become one band. Broadcasting, amateur, marine, aviation and short-range (SRD) bands get their service, so they show with the matching modes; the rest is "other". Importing a newer edition replaces the plan. OnAir ships none of the plan itself, and only the Bundesnetzagentur's own document is binding.
+
+OnAir reads this PDF only: another PDF gives the message that it is not the Frequenzplan. The PDF reader opens files protected by an owner password (the Frequenzplan is: it may be copied from but not changed), not files that need a password to open or are encrypted with AES.
+
 ### JSON
 
 ```json
@@ -132,7 +138,7 @@ The header may use `_khz` or `_mhz` instead of `_hz` for `start`, `end`, `step`,
 
 Plan fields: `name` (required), `region`, `itu_region` (1, 2 or 3), `countries` (ISO codes), `source`, `note`, `verified` (JSON: `false` shows the "not fully verified" note; CSV: `# verified: no`).
 
-Limits, so a damaged file cannot hurt: 4 MB per file, 500 bands, 5000 explicit channels per band, 200000 channels per raster. A common mistake is a step in MHz where Hz is expected; the message says "check step_hz (in Hz)".
+Limits, so a damaged file cannot hurt: 4 MB per CSV or JSON file (64 MB for the Frequenzplan PDF), 5000 bands, 5000 explicit channels per band, 200000 channels per raster. A common mistake is a step in MHz where Hz is expected; the message says "check step_hz (in Hz)".
 
 ## Shortwave broadcast bands
 

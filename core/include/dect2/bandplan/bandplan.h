@@ -51,6 +51,10 @@ struct Plan {
 bool validate(Plan& p, std::string& err);   // checks every field, fills in the defaults; the message names the band and the field
 bool parseJson(const std::string& text, Plan& out, std::string& err);   // one plan; never throws, malformed input gives false and a message
 bool parseCsv(const std::string& text, Plan& out, std::string& err);
+// The Frequenzplan of the Bundesnetzagentur (Germany) from the PDF the user downloaded from the Bundesnetzagentur: every Frequenzteilbereich with
+// its use, in German as in the plan (docs/band-plans.md). OnAir ships none of it. The lines variant takes the PDF's text, page by page.
+bool parseFrequenzplanPdf(const std::string& pdfBytes, Plan& out, std::string& err);
+bool parseFrequenzplanLines(const std::vector<std::vector<std::string>>& pages, Plan& out, std::string& err);
 std::string toJson(const Plan& p);
 std::string toCsv(const Plan& p);
 std::string slug(const std::string& name);   // "My plan (DE)" -> "my-plan-de"
@@ -62,7 +66,7 @@ public:
     void setUserDir(const std::string& dir);      // and load what is in it (damaged files are skipped and listed in log())
     const std::vector<Plan>& plans() const { return plans_; }
     const Plan* find(const std::string& id) const;
-    // import a CSV or JSON file (by its content); the plan gets the id "user-<slug of its name>", a plan with the same name is replaced
+    // import a CSV or JSON file, or the PDF of the German Frequenzplan (by its content); the plan gets the id "user-<slug of its name>", a plan with the same name is replaced
     bool importFile(const std::string& path, std::string& id, std::string& err, bool* replaced = nullptr);
     bool importText(const std::string& text, std::string& id, std::string& err, bool* replaced = nullptr);
     bool remove(const std::string& id, std::string& err);   // user plans only

@@ -8564,3 +8564,4 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	Esv
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Zoom de frequência (direita = vista mais estreita, até cerca de 1 kHz). A roda sobre o espectro também faz zoom.
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Quanto espectro o rádio captura em torno da frequência. Auto é a largura própria do modo.
 Bottom and top of the level scale (drag)	Base e topo da escala de nível (arraste)
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Também lê o PDF do Frequenzplan alemão, baixado da Bundesnetzagentur.

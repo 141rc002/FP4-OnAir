@@ -7154,3 +7154,4 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	Lee
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Frequentiezoom (rechts = smalste weergave, tot ongeveer 1 kHz). Het muiswiel boven het spectrum zoomt ook.
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Hoeveel spectrum de radio rond de frequentie opneemt. Auto is de eigen breedte van de modus.
 Bottom and top of the level scale (drag)	Onder- en bovenkant van de niveauschaal (slepen)
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Leest ook de pdf van het Duitse Frequenzplan, gedownload van de Bundesnetzagentur.

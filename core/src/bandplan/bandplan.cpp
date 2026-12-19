@@ -24,8 +24,9 @@ namespace dect2::bandplan {
 namespace {
 std::string s8(const std::u8string& u) { return std::string(u.begin(), u.end()); }
 constexpr double kTolHz = 5.0;
-constexpr int kMaxBands = 500, kMaxChannels = 200000, kMaxExplicit = 5000;
+constexpr int kMaxBands = 5000, kMaxChannels = 200000, kMaxExplicit = 5000;
 constexpr size_t kMaxFile = 4u << 20;
+constexpr size_t kMaxPdf = 64u << 20;   // the German Frequenzplan is about 7 MB
 
 const char* const kServices[] = {"tv", "fm", "dab", "am", "air", "pmr", "marine", "ham", "ism", "other"};
 
@@ -59,7 +60,7 @@ bool readAll(const std::string& path, std::string& s, std::string& err) {
     std::error_code ec;
     const auto sz = std::filesystem::file_size(u8file(path), ec);
     if (ec) { err = "cannot open " + path; return false; }
-    if (sz > kMaxFile) { err = "the file is larger than 4 MB"; return false; }
+    if (sz > kMaxPdf) { err = "the file is larger than 64 MB"; return false; }
     std::ifstream f(u8file(path), std::ios::binary);
     if (!f) { err = "cannot open " + path; return false; }
     std::stringstream ss;
@@ -180,7 +181,7 @@ bool csvRows(const std::string& t, std::vector<CsvRow>& rows, std::vector<std::p
         if (inQ) { err = "line " + std::to_string(r.line) + ": a quoted cell is not closed"; return false; }
         r.cells.push_back(cell);
         rows.push_back(std::move(r));
-        if ((int)rows.size() > kMaxBands + 1) { err = "more than 500 bands"; return false; }
+        if ((int)rows.size() > kMaxBands + 1) { err = "more than 5000 bands"; return false; }
     }
     return true;
 }
@@ -311,7 +312,7 @@ bool validate(Plan& p, std::string& err) {
     if (p.name.empty()) { err = "the plan has no name"; return false; }
     if (p.name.size() > 120) { err = "the plan name is longer than 120 characters"; return false; }
     if (p.bands.empty()) { err = "the plan has no bands"; return false; }
-    if ((int)p.bands.size() > kMaxBands) { err = "the plan has more than 500 bands"; return false; }
+    if ((int)p.bands.size() > kMaxBands) { err = "the plan has more than 5000 bands"; return false; }
     if (p.ituRegion < 0 || p.ituRegion > 3) { err = "itu_region must be 1, 2 or 3 (or left out)"; return false; }
     for (std::string& c : p.countries) {
         c = trim(c);
@@ -377,7 +378,7 @@ bool parseJson(const std::string& text, Plan& out, std::string& err) {
     if (!planHeaderFromJson(root, out, err)) return false;
     const Value* bands = root.get("bands");
     if (!bands || bands->kind != Value::Arr) { err = "the plan has no \"bands\" list"; return false; }
-    if ((int)bands->arr.size() > kMaxBands) { err = "the plan has more than 500 bands"; return false; }
+    if ((int)bands->arr.size() > kMaxBands) { err = "the plan has more than 5000 bands"; return false; }
     int i = 0;
     for (const Value& bv : bands->arr) {
         Band b;
@@ -581,6 +582,14 @@ bool Registry::importText(const std::string& text, std::string& id, std::string&
     Plan p;
     size_t i = text.compare(0, 3, "\xEF\xBB\xBF") == 0 ? 3 : 0;
     while (i < text.size() && std::isspace((unsigned char)text[i])) i++;
+    const size_t pdf = text.find("%PDF-");
+    if (pdf != std::string::npos && pdf < 1024) {
+        if (!parseFrequenzplanPdf(text, p, err)) return false;
+        if (!store(p, err, replaced)) return false;
+        id = p.id;
+        return true;
+    }
+    if (text.size() > kMaxFile) { err = "the file is larger than 4 MB"; return false; }
     const bool ok = i < text.size() && text[i] == '{' ? parseJson(text, p, err) : parseCsv(text, p, err);
     if (!ok) return false;
     if (!store(p, err, replaced)) return false;

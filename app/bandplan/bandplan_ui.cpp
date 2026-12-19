@@ -241,7 +241,7 @@ bool bandPlanPicker(App& a) {
             } else say(std::string(tr("Import failed: ")) + lastSlash(path) + ": " + err, true);
         }
     }
-    if (ImGui::IsItemHovered()) wrapTooltip(380 * gUi, tr("Reads a band plan from a CSV or JSON file (format in docs/band-plans.md), checks it and keeps it in your settings folder. Nothing is changed when the file has a mistake; the message says where."));
+    if (ImGui::IsItemHovered()) wrapTooltip(380 * gUi, (std::string(tr("Reads a band plan from a CSV or JSON file (format in docs/band-plans.md), checks it and keeps it in your settings folder. Nothing is changed when the file has a mistake; the message says where.")) + " " + tr("It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.")).c_str());
     flowNext();
     ImGui::BeginDisabled(!cur);
     if (ImGui::Button(tr("Export..."))) {

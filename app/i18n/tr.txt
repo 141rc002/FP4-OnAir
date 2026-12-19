@@ -7762,3 +7762,4 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	Aç
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Frekans yakınlaştırma (sağ = en dar görünüm, yaklaşık 1 kHz'e kadar). Spektrum üzerindeki tekerlek de yakınlaştırır.
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Radyonun frekans çevresinde yakaladığı spektrum miktarı. Otomatik, modun kendi genişliğidir.
 Bottom and top of the level scale (drag)	Seviye ölçeğinin altı ve üstü (sürükleyin)
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Bundesnetzagentur'dan indirilen Alman Frequenzplan PDF'sini de okur.

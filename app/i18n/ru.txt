@@ -7276,3 +7276,4 @@ Empties the decoded lists of every mode, on every open receiver. Asks first.	О�
 Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the spectrum zooms too.	Масштаб по частоте (вправо = самый узкий вид, примерно до 1 кГц). Колесо мыши над спектром тоже меняет масштаб.
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Какую часть спектра радио захватывает вокруг частоты. Авто: собственная ширина режима.
 Bottom and top of the level scale (drag)	Нижняя и верхняя границы шкалы уровня (перетащите)
+It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Также читает PDF немецкого Frequenzplan, загруженный с сайта Bundesnetzagentur.

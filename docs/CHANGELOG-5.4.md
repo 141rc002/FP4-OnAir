@@ -35,6 +35,7 @@
 
 ## New
 
+- Band plans: Germany's full Frequenzplan. Download the PDF from the Bundesnetzagentur and pick it in Scan > Band plan > Import...: about 1800 bands from 0 to 300 GHz, each with its use. OnAir reads it on your computer and ships none of it. A plan can now have up to 5000 bands.
 - Android: HD Radio has its own **Sound** tab: the station and logo, emergency alerts, the programs HD1, HD2 ... with song title, artist, album and album art, a **Listen** button per program, and the HDC codec imported in Settings > Codecs (build steps in docs/CODECS.md).
 - Whole span: a skip list. The Skip button of a carrier, or Settings > Skip (MHz), keeps frequencies and ranges from taking one of the decoders (#971).
 - Background brightness: choose how light or dark the background is. Graphite is the new default.
