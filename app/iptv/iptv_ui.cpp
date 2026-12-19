@@ -52,7 +52,7 @@ struct State {
     int quality = -1;                               // -1 automatic
     iptv::Guide guide;
     std::mutex mu;                                  // guards the fields the loader thread sets
-    std::thread loader;
+    dect2::StaticThread loader;
     std::atomic<bool> busy{false};
     std::string msg;                                // result of the last load, shown under the address
     // results from the loader thread
@@ -75,7 +75,7 @@ struct State {
     std::mutex lmu;
     std::deque<std::pair<std::string, std::string>> logoQ;   // url, cache path
     std::vector<std::pair<std::string, std::vector<uint8_t>>> logoDone;
-    std::thread logoTh;
+    dect2::StaticThread logoTh;
     std::atomic<bool> logoRun{false};
     std::atomic<int> logoActive{0};
 };

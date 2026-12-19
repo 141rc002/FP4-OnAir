@@ -18,6 +18,7 @@
 #include <mutex>
 #include <thread>
 #include "dect2/common/version.h"
+#include "dect2/common/thread_name.h"
 
 namespace ps = dect2::pstore;
 namespace dp = dect2::plugin;
@@ -26,7 +27,7 @@ namespace {
 struct StoreUi {
     std::unique_ptr<ps::Store> store;
     std::string builtUrl, builtKey;
-    std::thread th;
+    dect2::StaticThread th;
     std::atomic<bool> busy{false}, finished{false};
     std::atomic<uint64_t> done{0}, total{0};
     std::mutex mu;

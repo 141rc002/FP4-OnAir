@@ -5,6 +5,7 @@
 #include "dect2/common/thread_name.h"
 #include <cstdio>
 #include <string>
+#include <vector>
 
 #include <chrono>
 
@@ -54,6 +55,16 @@ int main() {
         dect2::StaticThread j = dect2::namedThread("onair-test-c", [&] { ran = true; });
         j.join();
         CHECK(ran && !j.joinable());
+        // kept in a container and moved (webshare's jobs, the states of the windows): the move keeps the thread, a finished one left
+        // unjoined in a static vector is detached at exit instead of ending the program (#871)
+        static std::vector<dect2::StaticThread> jobs;
+        jobs.push_back(dect2::namedThread("onair-test-d", [] {}));
+        jobs.push_back(dect2::namedThread("onair-test-e", forever));
+        dect2::StaticThread moved = std::move(jobs[0]);
+        CHECK(moved.joinable() && !jobs[0].joinable());
+        moved.join();
+        jobs[0] = std::move(jobs[1]);
+        CHECK(jobs[0].joinable() && !jobs[1].joinable());
     }
     if (!fails) std::printf("thread_name OK\n");
     return fails ? 1 : 0;

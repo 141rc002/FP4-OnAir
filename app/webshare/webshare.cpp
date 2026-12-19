@@ -42,7 +42,7 @@ namespace {
 
 enum class Phase { Idle, NeedHelper, Downloading, Starting, Sharing, Stopping, Failed };
 
-struct Job { std::thread th; std::shared_ptr<std::atomic<bool>> done; };
+struct Job { dect2::StaticThread th; std::shared_ptr<std::atomic<bool>> done; };
 
 struct G {
     std::mutex m;                       // the strings and structs below

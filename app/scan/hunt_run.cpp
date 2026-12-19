@@ -42,7 +42,7 @@ struct St {
     int target = 0;
     char range[48] = "118-137";
     float bwKhz = 0;            // 0: the mode's own
-    std::thread th;
+    dect2::StaticThread th;
     std::atomic<bool> cancel{false}, working{false}, active{false};
     std::mutex mu;
     HuntLock lock;

@@ -29,6 +29,7 @@
 #include <random>
 #include <thread>
 #include "dect2/common/diag.h"
+#include "dect2/common/thread_name.h"
 
 namespace {
 using namespace dect2::swarm;
@@ -259,7 +260,7 @@ struct St {
     TrackBoard board;
     std::map<std::string, uint64_t> since;
     std::map<std::string, std::unique_ptr<SwarmClient>> clients;
-    std::thread poller;
+    dect2::StaticThread poller;
     std::atomic<bool> pollStop{false};
     std::string pairCode;               // shown on this node while it accepts pairing
     double pairUntil = 0;

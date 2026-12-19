@@ -60,7 +60,7 @@ struct TvRec {
     std::string playName;
     std::vector<SubCue> playCues;          // the sidecar subtitles of the recording being played
     std::atomic<bool> loading{false};
-    std::thread loader;
+    dect2::StaticThread loader;
     // known multiplexes: (onid, tsid) -> frequency in kHz
     std::map<std::pair<int, int>, int> muxOf;
     // timing

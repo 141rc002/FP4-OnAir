@@ -24,6 +24,7 @@
 #include <mutex>
 #include <set>
 #include <thread>
+#include "dect2/common/thread_name.h"
 
 const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool selected);
 bool sondePredict40On();
@@ -78,7 +79,7 @@ struct TerrainCache {
     std::shared_ptr<const dect2::prop::Terrain> t;
     std::set<std::string> tried;      // tiles loaded, missing or failed (asked once per run)
     std::atomic<bool> busy{false};
-    std::thread th;
+    dect2::StaticThread th;
     std::string msg;
 };
 TerrainCache& T() { static TerrainCache* c = new TerrainCache(); return *c; }   // never destroyed: the thread may run at exit

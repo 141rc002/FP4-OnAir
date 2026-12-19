@@ -35,7 +35,7 @@ struct State {
     int rateIdx = 1, confirm = 2;
     bool demo = false;
     // sweeps
-    std::thread th;
+    dect2::StaticThread th;
     std::atomic<bool> cancel{false}, running{false};
     std::mutex mu;
     std::deque<dect2::sweep::Sweep> pending;
@@ -51,7 +51,7 @@ struct State {
     int gpsMode = GpsReceiver;
     double manLat = 0, manLon = 0;
     char nmeaPath[400] = "";
-    std::thread gth;
+    dect2::StaticThread gth;
     std::atomic<bool> gcancel{false}, grun{false};
     std::mutex gmu;
     Fix fix;

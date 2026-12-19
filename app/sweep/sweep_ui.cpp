@@ -31,7 +31,7 @@ struct State {
     int rateIdx = 1;    // 0 radio's best, 1 10 Msps, 2 5 Msps, 3 2.4 Msps (limited radios)
     int modeIdx = -1;
     // run state
-    std::thread th;
+    dect2::StaticThread th;
     std::atomic<bool> cancel{false}, running{false};
     std::mutex mu;
     Sweep last, base;

@@ -53,7 +53,7 @@ struct State {
     gfx::Image* tex = nullptr;
     int texW = 0, texH = 0;
     std::atomic<int> fetch{0};                      // 0 idle, 1 running, 2 done ok, 3 failed
-    std::thread th;
+    dect2::StaticThread th;
     // result
     CamResult res;
     bool haveRes = false;

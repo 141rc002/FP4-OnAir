@@ -153,11 +153,13 @@ class StaticThread : public std::thread {
 public:
     StaticThread() noexcept = default;
     StaticThread(std::thread&& t) noexcept : std::thread(std::move(t)) {}
+    StaticThread(StaticThread&& t) noexcept : std::thread(static_cast<std::thread&&>(t)) {}   // (kept in containers, e.g. webshare's jobs)
     StaticThread& operator=(std::thread&& t) noexcept {
         if (joinable()) detach();
         std::thread::operator=(std::move(t));
         return *this;
     }
+    StaticThread& operator=(StaticThread&& t) noexcept { return *this = static_cast<std::thread&&>(t); }
     ~StaticThread() { if (joinable()) detach(); }
 };
 

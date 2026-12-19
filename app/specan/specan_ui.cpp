@@ -58,7 +58,7 @@ struct State {
     std::string autoLast;                     // text: when the last file was saved
     std::vector<std::string> autoFiles;
     std::atomic<bool> autoBusy{false};
-    std::thread autoTh;
+    dect2::StaticThread autoTh;
     bool prefsLoaded = false;
     // burst monitor: one level per sweep at the watched frequency
     bool monOn = false, monOpen = false;

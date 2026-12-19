@@ -24,7 +24,7 @@ namespace {
 struct Slot {
     bool loaded = false;                 // the saved file was tried
     std::atomic<int> job{0};             // 0 idle, 1 downloading, 2 done, 3 failed
-    std::thread th;
+    dect2::StaticThread th;
     std::mutex mu;
     std::string msg;
     std::string info;                    // what is loaded: file name, rows, skipped rows

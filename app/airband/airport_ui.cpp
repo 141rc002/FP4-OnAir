@@ -52,7 +52,7 @@ struct State {
     std::mutex mu;
     std::string jobMsg;
     std::unique_ptr<dect2::AirportDb> fresh;
-    std::thread th;
+    dect2::StaticThread th;
     bool open = false;
 };
 State S;

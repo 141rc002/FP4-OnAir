@@ -15,6 +15,7 @@
 #include <thread>
 #include <string>
 #include <vector>
+#include "dect2/common/thread_name.h"
 
 namespace {
 
@@ -22,7 +23,7 @@ namespace {
 struct NavS {
     bool tried = false;
     std::atomic<int> job{0};   // 0 idle, 1 working, 2 done
-    std::thread th;
+    dect2::StaticThread th;
     std::vector<dect2::Navaid> db;
     std::string err;
 };

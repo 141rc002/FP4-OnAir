@@ -277,7 +277,7 @@ void calRecord(App& a, const std::string& serial, const selfcal::Estimate& e) {
 // the dialog; true when it changed the radio's ppm setting
 // From a known carrier (moved here from the Station health window): a sweep around the carrier gives the radio's clock error in ppm
 struct CarrierCal {
-    std::thread th;
+    dect2::StaticThread th;
     std::atomic<bool> cancel{false}, running{false};
     std::mutex mu;
     dect2::sweep::PpmResult ppm;

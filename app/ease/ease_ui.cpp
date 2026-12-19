@@ -26,6 +26,7 @@
 #include <map>
 #include <memory>
 #include "dect2/common/diag.h"
+#include "dect2/common/thread_name.h"
 
 namespace easeui {
 
@@ -111,7 +112,7 @@ bool writeAll(const std::string& path, const std::string& data) {
     o << data; return (bool)o;
 }
 // Open Repeater download on request: the user's own API key, 30 requests a day per key, so one request per click (up to 3 pages) and a cache
-struct OrJob { std::atomic<bool> busy{false}; std::mutex mu; std::string result, err; bool done = false; std::thread th; };
+struct OrJob { std::atomic<bool> busy{false}; std::mutex mu; std::string result, err; bool done = false; dect2::StaticThread th; };
 OrJob gOr;
 const dect2::exitstop::AtExit gStop([] { if (gOr.th.joinable()) gOr.th.join(); });
 char gKey[96] = {};

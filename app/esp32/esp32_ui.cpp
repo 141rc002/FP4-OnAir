@@ -21,6 +21,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include "dect2/common/thread_name.h"
 
 namespace {
 using namespace dect2::esp32;
@@ -31,7 +32,7 @@ struct State {
     std::vector<std::string> ports;
     int portIdx = 0;                 // 0 = automatic
     int baud = 115200;
-    std::thread th;
+    dect2::StaticThread th;
     std::atomic<int> busy{0};        // 1 connecting
     std::mutex mu; std::string msg;
     int kind = 0;                    // 0 nRF24, 1 WiFi, 2 BLE, 3 802.15.4, 4 CC1101

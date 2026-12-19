@@ -44,7 +44,7 @@ struct St {
     // traces
     bool showCur = true, showAvg = true, showMax = true, showFloor = true;
     // run
-    std::thread th;
+    dect2::StaticThread th;
     std::atomic<bool> cancel{false}, running{false}, ready{false};
     std::unique_ptr<FastScanner> sc;
     RecorderBank rec;

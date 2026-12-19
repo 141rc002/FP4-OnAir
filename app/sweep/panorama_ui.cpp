@@ -20,7 +20,7 @@ namespace {
 using namespace dect2::sweep;
 
 struct Pano {
-    std::thread th;
+    dect2::StaticThread th;
     std::atomic<bool> cancel{false}, running{false};
     std::mutex mu;
     Sweep last;
