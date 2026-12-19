@@ -234,7 +234,7 @@ void songListRow() {
     if (ImGui::InputText(tr("Music folder"), folder, sizeof folder, ImGuiInputTextFlags_EnterReturnsTrue)) { plat::basePrefs().setS("tx.station.folder", folder); stationFolderLoad(); }
     ImGui::SameLine();
     if (ImGui::Button(tr("Browse…##musicfolder"))) {
-        const std::string p = openFolderDialog();
+        const std::string p = plat::openFolderDialog();
         if (!p.empty()) { snprintf(folder, sizeof folder, "%s", p.c_str()); plat::basePrefs().setS("tx.station.folder", folder); stationFolderLoad(); }
     }
     if (!msg.empty()) ImGui::TextDisabled("%s", msg.c_str());
