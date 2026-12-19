@@ -58,29 +58,29 @@ int main() {
         t.adsb.aircraft[0].altFt = -1200;
         t.adsb.aircraft[1].icao = 0x1000001;
         RxTelemetry b;
-        CHECK(webimport::panelImport(full(t), b));
-        CHECK(b.standard == 12 && b.adsb.aircraft.size() == 2);
-        CHECK(b.adsb.aircraft[0].icao == 0x4CA123u && b.adsb.aircraft[1].icao == 0x1000001u);
+        CHECK(webimport::panelImport(full(t), b), "check failed");
+        CHECK(b.standard == 12 && b.adsb.aircraft.size() == 2, "check failed");
+        CHECK(b.adsb.aircraft[0].icao == 0x4CA123u && b.adsb.aircraft[1].icao == 0x1000001u, "check failed");
         CHECK(b.adsb.aircraft[0].callsign == t.adsb.aircraft[0].callsign, "text: %s", b.adsb.aircraft[0].callsign.c_str());
-        CHECK(b.adsb.aircraft[0].lat == 54.7 && b.adsb.aircraft[0].lon == -25.25);
-        CHECK(b.adsb.aircraft[0].hasAlt && b.adsb.aircraft[0].altFt == -1200);
+        CHECK(b.adsb.aircraft[0].lat == 54.7 && b.adsb.aircraft[0].lon == -25.25, "check failed");
+        CHECK(b.adsb.aircraft[0].hasAlt && b.adsb.aircraft[0].altFt == -1200, "check failed");
         CHECK(b.blocksOk == (1ull << 60) + 3, "64-bit counter: %llu", (unsigned long long)b.blocksOk);
         CHECK(std::isnan(b.cfoHz), "null reads back as NaN");
         // a server without the top block: the common block's counters still come through
         std::string old;
         webschema::panelJson(t, old);
         RxTelemetry c;
-        CHECK(webimport::panelImport(old, c) && c.standard == 12 && c.adsb.aircraft.size() == 2 && c.blocksOk == t.blocksOk);
+        CHECK(webimport::panelImport(old, c) && c.standard == 12 && c.adsb.aircraft.size() == 2 && c.blocksOk == t.blocksOk, "check failed");
         // a later report replaces the earlier one completely
         t.adsb.aircraft.resize(1);
-        CHECK(webimport::panelImport(full(t), b) && b.adsb.aircraft.size() == 1);
+        CHECK(webimport::panelImport(full(t), b) && b.adsb.aircraft.size() == 1, "check failed");
     }
     {   // 3. pictures and the parser
         uint8_t g[15];
         for (int i = 0; i < 15; i++) g[i] = (uint8_t)(i * 17);
         std::string s;
         webschema::detail::vimage(s, g, 15, 5, 3);
-        CHECK(s.size() > 2 && s.front() == '"');
+        CHECK(s.size() > 2 && s.front() == '"', "check failed");
         std::vector<uint8_t> px;
         int w = 0, h = 0;
         CHECK(webimport::decodeImageUrl(s.substr(1, s.size() - 2), px, w, h) && w == 5 && h == 3 && px.size() == 15 && memcmp(px.data(), g, 15) == 0, "grey picture");
@@ -89,15 +89,15 @@ int main() {
         s.clear();
         webschema::detail::vimage(s, rgb, 24, 4, 2);
         CHECK(webimport::decodeImageUrl(s.substr(1, s.size() - 2), px, w, h) && w == 4 && h == 2 && px.size() == 24 && memcmp(px.data(), rgb, 24) == 0, "RGB picture");
-        CHECK(!webimport::decodeImageUrl("data:image/png;base64,AAAA", px, w, h));
-        CHECK(!webimport::decodeImageUrl("data:image/jpeg;base64,AAAA", px, w, h));
+        CHECK(!webimport::decodeImageUrl("data:image/png;base64,AAAA", px, w, h), "check failed");
+        CHECK(!webimport::decodeImageUrl("data:image/jpeg;base64,AAAA", px, w, h), "check failed");
         webimport::JN j;
-        CHECK(webimport::parse("{\"a\":[1,-2.5e3,true,null,\"\\u00e9\\ud83d\\ude00\"]}", j) && j.get("a") && j.get("a")->a.size() == 5);
-        CHECK(j.get("a")->a[1].num == -2500 && j.get("a")->a[4].str == "\xC3\xA9\xF0\x9F\x98\x80");
-        CHECK(!webimport::parse("{\"a\":1", j) && !webimport::parse("[1,]", j) && !webimport::parse("{\"a\":1} x", j) && !webimport::parse("", j));
+        CHECK(webimport::parse("{\"a\":[1,-2.5e3,true,null,\"\\u00e9\\ud83d\\ude00\"]}", j) && j.get("a") && j.get("a")->a.size() == 5, "check failed");
+        CHECK(j.get("a")->a[1].num == -2500 && j.get("a")->a[4].str == "\xC3\xA9\xF0\x9F\x98\x80", "check failed");
+        CHECK(!webimport::parse("{\"a\":1", j) && !webimport::parse("[1,]", j) && !webimport::parse("{\"a\":1} x", j) && !webimport::parse("", j), "check failed");
         CHECK(!webimport::parse(std::string(100, '[') + std::string(100, ']'), j), "nesting is limited");
         RxTelemetry r;
-        CHECK(!webimport::panelImport("[]", r) && !webimport::panelImport("{\"fields\":{}}", r));
+        CHECK(!webimport::panelImport("[]", r) && !webimport::panelImport("{\"fields\":{}}", r), "check failed");
     }
     return testSummary("web_import");
 }
