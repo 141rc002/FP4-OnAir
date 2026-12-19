@@ -58,9 +58,9 @@ DrmDataService::DrmDataService() : mot_(24, 1u << 20) {
 
 void DrmDataService::configure(const drm::SdcApp& a) {
     const int app = a.dabUserApp();
-    const int key = (int)((a.shortId << 28) ^ (a.streamId << 24) ^ (a.packetId << 20) ^ ((a.packet ? 1 : 0) << 19) ^ ((a.dataUnit ? 1 : 0) << 18) ^ (a.packetLen << 10) ^ (a.domain << 8) ^ ((app + 1) & 0x7FF));
-    if (key == key_) return;
-    key_ = key;
+    if (view_.seq && view_.shortId == a.shortId && view_.streamId == a.streamId &&
+        view_.packetId == a.packetId && view_.packet == a.packet && view_.dataUnit == a.dataUnit &&
+        view_.packetLen == a.packetLen && view_.domain == a.domain && view_.userApp == app) return;
     const uint64_t seq = view_.seq + 1;
     view_ = DrmDataView();
     view_.seq = seq;

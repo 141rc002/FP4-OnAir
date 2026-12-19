@@ -81,7 +81,6 @@ private:
     DrmDataView view_;
     DrmPacketDemux demux_;
     MotDecoder mot_;
-    int key_ = -1;
     uint64_t nextOrder_ = 1;
     uint64_t slideHash_ = 0;
     std::deque<DrmSlide> fresh_;

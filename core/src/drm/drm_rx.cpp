@@ -82,14 +82,19 @@ struct DrmReceiver::Impl {
     std::atomic<int> jlStream{-1};
     int jlKey = -1;
     void journaline(const LogicalFrame& f, const SdcInfo& sd) {
-        int found = -1;
-        for (int i = 0; i < 4; i++) {
-            const SdcApp& a = sd.app[i];
-            if (a.present && a.packet && a.dataUnit && a.packetLen > 0 && a.dabUserApp() == 0x44a) { found = i; break; }
+        const SdcApp* found = nullptr;
+        for (const auto& stream : sd.packetApps) {
+            for (const SdcApp& app : stream) {
+                if (app.present && app.dataUnit && app.packetLen > 0 && app.dabUserApp() == 0x44a) {
+                    found = &app;
+                    break;
+                }
+            }
+            if (found) break;
         }
-        if (found < 0) { jlStream = -1; return; }
-        const SdcApp& a = sd.app[found];
-        const int key = (a.streamId << 20) | (a.packetId << 16) | a.packetLen;
+        if (!found) { jlStream = -1; return; }
+        const SdcApp& a = *found;
+        const int key = (a.shortId << 24) | (a.streamId << 20) | (a.packetId << 16) | a.packetLen;
         if (key != jlKey) {
             jlKey = key;
             jl.reset();
@@ -101,17 +106,34 @@ struct DrmReceiver::Impl {
         jlStream = a.streamId;
         if (a.streamId == f.stream) jlDemux.feed(f.data, (size_t)(f.lenA + f.lenB), [this](const uint8_t* g, size_t n) { jl.feedDataGroup(g, n); });
     }
-    // the other data services, by short id (ES 201 980 clause 6.4.3.6: one application information entity per data service)
+    // An SDC short ID can announce multiple packet applications on a carousel.
     mutable std::mutex dataMu;
     std::map<int, DrmDataService> dsvc;
+    int dataPrimary[4] = {-1, -1, -1, -1};
+    static int dataKey(const SdcApp& a) {
+        return a.packet ? (a.shortId * 4 + a.streamId) * 4 + a.packetId : 64 + a.shortId;
+    }
     void dataServices(const LogicalFrame& f, const SdcInfo& sd) {
         std::lock_guard<std::mutex> lk(dataMu);
-        for (int i = 0; i < 4; i++) {
+        bool active[68]{};
+        const auto feed = [&](const SdcApp& a) {
+            const int key = dataKey(a);
+            active[key] = true;
+            DrmDataService& service = dsvc[key];
+            service.configure(a);
+            if (a.packet && a.streamId == f.stream) service.feed(f.data, (size_t)(f.lenA + f.lenB));
+        };
+        for (const auto& stream : sd.packetApps)
+            for (const SdcApp& app : stream)
+                if (app.present) feed(app);
+        for (int i = 0; i < 4; ++i) {
             const SdcApp& a = sd.app[i];
-            if (!a.present) { dsvc.erase(i); continue; }
-            DrmDataService& s = dsvc[i];
-            s.configure(a);
-            if (a.streamId == f.stream && a.packet) s.feed(f.data, (size_t)(f.lenA + f.lenB));
+            dataPrimary[i] = a.present ? dataKey(a) : -1;
+            if (a.present && !a.packet) feed(a);
+        }
+        for (auto it = dsvc.begin(); it != dsvc.end();) {
+            if (!active[it->first]) it = dsvc.erase(it);
+            else ++it;
         }
     }
     std::function<void(const float*, const float*, size_t)> tap;
@@ -331,6 +353,7 @@ struct DrmReceiver::Impl {
         audioOk = audioBad = 0;
         for (auto& d : textDecs) d.reset(); for (auto& m : textMsgs) m.clear(); textMsg.clear();
         { std::lock_guard<std::mutex> lk(dataMu); dsvc.clear(); }
+        jl.reset(); jlDemux = DrmPacketDemux(); jlKey = -1; jlStream = -1;
         adec.reset(); adecKey = 0; adecShort = -1; adecOkSeen = adecBadSeen = 0; audioInfoText.clear(); audioStateNow = 0;
         playout.reset(); concHist.clear();
         if (audioOut) audioOut->flush();
@@ -1807,14 +1830,15 @@ void DrmReceiver::selectService(int shortId) { p_->selected = shortId; }
 JournalineDecoder& DrmReceiver::journaline() { return p_->jl; }
 bool DrmReceiver::dataView(int shortId, DrmDataView& out) const {
     std::lock_guard<std::mutex> lk(p_->dataMu);
-    auto it = p_->dsvc.find(shortId);
+    if (shortId < 0 || shortId >= 4) return false;
+    auto it = p_->dsvc.find(p_->dataPrimary[shortId]);
     if (it == p_->dsvc.end()) return false;
     it->second.fill(out);
     return true;
 }
 bool DrmReceiver::takeSlide(int& shortId, DrmSlide& out) {
     std::lock_guard<std::mutex> lk(p_->dataMu);
-    for (auto& kv : p_->dsvc) if (kv.second.takeSlide(out)) { shortId = kv.first; return true; }
+    for (auto& kv : p_->dsvc) if (kv.second.takeSlide(out)) { shortId = kv.first < 64 ? kv.first / 16 : kv.first - 64; return true; }
     return false;
 }
 bool DrmReceiver::hasJournaline() const { return p_->jlStream.load() >= 0; }
