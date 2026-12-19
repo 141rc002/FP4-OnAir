@@ -582,6 +582,14 @@ static void testLive() {
         const int nf = 400;                                  // 9.6 s
         std::vector<std::vector<uint8_t>> lf((size_t)nf);
         for (int f = 0; f < nf; f++) tx.logicalFrame(0, f, lf[(size_t)f]);
+        if (c.plus) {   // DIAG: are the live frames blank?
+            for (int f = 0; f < 10; f++) { size_t nz = 0; for (uint8_t b : lf[(size_t)f]) nz += b != 0; printf("DIAG live %d Hz frame %d: %zu bytes, %zu non-zero\n", c.rate, f, lf[(size_t)f].size(), nz); }
+            dabgen::TxConfig c2; dabgen::TxService s2 = sv; s2.live = false; c2.services = {s2};
+            dabgen::Transmitter t2(c2);
+            for (int f = 0; f < 5; f++) { std::vector<uint8_t> v; t2.logicalFrame(0, f, v); size_t nz = 0; for (uint8_t b : v) nz += b != 0; printf("DIAG stored %d Hz frame %d: %zu bytes, %zu non-zero (services %zu)\n", c.rate, f, v.size(), nz, t2.config().services.size()); }
+            dabgen::TxConfig c3 = cfg; dabgen::Transmitter t3(c3);
+            for (int f = 100; f < 105; f++) { std::vector<uint8_t> v; t3.logicalFrame(0, f, v); size_t nz = 0; for (uint8_t b : v) nz += b != 0; printf("DIAG live-from-100 %d Hz frame %d: %zu bytes, %zu non-zero\n", c.rate, f, v.size(), nz); }
+        }
         std::vector<std::vector<uint8_t>> units;
         if (c.plus) {
             const int N = c.kbps / 8, nAu = c.rate == 48000 ? 6 : 4;
