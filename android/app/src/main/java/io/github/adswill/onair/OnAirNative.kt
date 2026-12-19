@@ -52,6 +52,7 @@ object OnAirNative {
     external fun nativeRecStop()
     external fun nativeCdrListen(serviceId: Int)
     external fun nativeDrmSlide(lastSeq: Long): ByteArray
+    external fun nativeDrmEpg(lastLogoHash: Long): ByteArray
     external fun nativeDrmJournaline(objectId: Int): String
     external fun nativeDrmServices(): String
     external fun nativeDrmSelect(shortId: Int)
