@@ -553,11 +553,8 @@ void liveRds(bool running) {
 }
 
 void dabServices(TxUi& s) {
-    double& n = s.pv["dab.n"];
-    int k = std::max(1, std::min(4, n > 0 ? (int)n : 1));
-    ImGui::SetNextItemWidth(120 * gUi);
-    if (ImGui::SliderInt(tr("Services"), &k, 1, 4)) k = std::max(1, std::min(4, k));
-    n = k;
+    const auto it = s.pv.find("dab.n");
+    const int k = std::max(1, std::min(4, it == s.pv.end() ? 1 : (int)it->second));   // the Services row above sets how many
     s.nsvc = k;
     for (int i = 0; i < k; i++) {
         char lb[40]; snprintf(lb, sizeof lb, "%s %d", tr("Service"), i + 1);

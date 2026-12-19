@@ -20,6 +20,7 @@
 - DAB / DAB+ carries your own sound: the microphone or any sound file, coded live as DAB+ (AAC) or DAB (MPEG Layer II).
 - Up to four DAB services, each with its own sound (your audio, two tones, a melody or silence), coding, bit rate, sample rate, stereo or mono, protection level, service ID, programme type and slide show. The ensemble ID, UTF-8 labels and the transmitter's TII code can be set too.
 - ATSC 3.0 sends your own picture or video file with its sound, encoded into the programme (up to 64 s of it go round).
+- HD Radio AM: the analog AM level and the reduced digital bandwidth can be set.
 - DVB-SH and ISDB-S send your transport stream or video file, or the multiplex with your programme names, like the other TV modes.
 
 ## Radiosonde prediction

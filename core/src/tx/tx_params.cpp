@@ -189,8 +189,8 @@ template <int I> void dabService(std::vector<D>& v) {
 void dabRows(std::vector<D>& v) {
     add(v, {
         TT(text("dab.ensemble", "Ensemble name", "The ensemble label (up to 16 characters) in the FIC.", TxPField::Network), "ONAIR ENS"),
-        custom("dab.services", "Services", "How many services (1 to 4) and their names (up to 16 characters each).", TxPField::Name),
-        HID(TV(intr("dab.n", "Services", "How many services the ensemble carries.", "", 1, 1, 4), 2)),
+        S(TV(intr("dab.n", "Services", "How many services the ensemble carries (1 to 4); each has its own sound, coding and bit rate below.", "", 1, 1, 4), 2)),
+        custom("dab.services", "Service names", "The name of every service (up to 16 characters each).", TxPField::Name),
     });
     audioSource(v);
     add(v, {
@@ -630,6 +630,10 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
                 custom("hdr.enc", "HDC encoder", "Whether the encoder for the digital sound was found, and how to add it."),
                 META(A(W(pick("hdr.split", "Sound bit rates", "How the two FM programmes share the main channel.", 0, {"HD1 48, HD2 32 kbit/s", "HD1 64, HD2 16 kbit/s"}), "hdr.waveform=0|1|4"), TxPGroup::Audio),
                      "only with the user-installed HDC encoder (tests/hdr/test_hdr_hdc_enc.cpp)"),
+                A(W(SET(TV(num("hdr.amHost", "Analog AM level", "MA1: the analog AM against its nominal level; the digital sidebands stay where they are.", "dB", 0, -10, 6, "%.0f"), -6),
+                        [](TxRequest& r, double x) { r.synth.modeVal[0] = x; }), "hdr.waveform=2"), TxPGroup::Modulation),
+                A(W(SET(TV(flag("hdr.amReduced", "Reduced digital bandwidth", "AM: only the primary sidebands, for a narrow channel or a neighbour close by (no secondary, tertiary or PIDS1).", false), 1),
+                        [](TxRequest& r, double x) { r.synth.modeOpt[1] = x > 0.5 ? 1 : 0; }), "hdr.waveform=2|3"), TxPGroup::Modulation),
                 A(W(SET(num("hdr.digital", "Digital level", "The digital sidebands against the analog FM. -20 dB is the original level; US stations may use up to -10 dB.", "dB", -20, -20, -10, "%.0f"),
                         [](TxRequest& r, double x) { r.synth.modeVal[0] = -(x + 20); }), "hdr.waveform=0|1|4"), TxPGroup::Modulation),
             });
