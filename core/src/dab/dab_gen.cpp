@@ -186,11 +186,7 @@ public:
     LiveService& operator=(const LiveService&) = delete;
 
     void logicalFrame(int64_t f, std::vector<uint8_t>& out) {
-        if (!started_) {   // a margin for the time interleaver, which asks for frames up to 15 back
-            next_ = f - 16;
-            if (sv_.dabPlus) next_ -= ((next_ % 5) + 5) % 5;   // superframes start where the CIF count is a multiple of 5, as for the stored services
-            started_ = true;
-        }
+        if (!started_) { next_ = f - 16; started_ = true; }   // a margin for the time interleaver, which asks for frames up to 15 back
         while (next_ <= f) produce();
         auto it = frames_.find(f);
         if (it != frames_.end()) out = it->second;
