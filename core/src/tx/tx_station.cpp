@@ -82,6 +82,22 @@ void txSongRadioText(const std::string& title, const std::string& artist, std::s
     }
 }
 
+const char* txPictureKind(const uint8_t* d, size_t n) {
+    if (n > 8 && d[0] == 0x89 && d[1] == 'P' && d[2] == 'N' && d[3] == 'G' && d[4] == 0x0D && d[5] == 0x0A && d[6] == 0x1A && d[7] == 0x0A) return "png";
+    if (n > 3 && d[0] == 0xFF && d[1] == 0xD8 && d[2] == 0xFF) return "jpeg";
+    return "";
+}
+
+std::string TxLive::line() const {
+    std::string s = !title.empty() ? label(title, artist) : text;
+    if (s.size() > 128) {   // cut at a character boundary
+        size_t n = 128;
+        while (n > 0 && ((unsigned char)s[n] & 0xC0) == 0x80) n--;
+        s.resize(n);
+    }
+    return s;
+}
+
 struct TxStation::Impl {
     mutable std::mutex mu;
     std::condition_variable evCv;
@@ -111,6 +127,10 @@ struct TxStation::Impl {
     // events
     std::deque<std::pair<uint64_t, std::string>> ev;
     uint64_t evSeq = 0;
+    // pictures and the snapshot for the live generators
+    std::vector<uint8_t> pic, logo;
+    uint64_t ver = 1;
+    mutable std::shared_ptr<const TxLive> liveSnap;
     std::mt19937 rng{std::random_device{}()};
 
     void event(const std::string& type, const std::string& fields) {
@@ -184,8 +204,9 @@ struct TxStation::Impl {
         return n;
     }
 
-    void pushRds() {   // a change of the station: from now on RDS follows it
+    void pushRds() {   // a change of the station: from now on RDS follows it, and the live generators see a new version
         rdsUsed = true;
+        ver++;
         RdsLive& L = RdsLive::global();
         std::string e;
         if (!name.empty()) L.apply("PS", name, e);
@@ -509,7 +530,7 @@ std::string TxStation::json() const {
     std::lock_guard<std::mutex> lk(p_->mu);
     const Impl& d = *p_;
     const TxNowPlaying n = d.now();
-    std::string o = "{\"name\":\"" + esc(d.name) + "\",\"text\":\"" + esc(d.text) + "\",\"shuffle\":" + (d.shuffle ? "true" : "false") + ",\"repeat\":\"" +
+    std::string o = "{\"name\":\"" + esc(d.name) + "\",\"text\":\"" + esc(d.text) + "\",\"picture\":" + (d.pic.empty() ? "false" : "true") + ",\"logo\":" + (d.logo.empty() ? "false" : "true") + ",\"shuffle\":" + (d.shuffle ? "true" : "false") + ",\"repeat\":\"" +
                     txRepeatName(d.rep) + "\",\"playing\":" + (d.cur >= 0 ? "true" : "false") + ",\"ended\":" + (d.ended ? "true" : "false") +
                     ",\"current\":" + std::to_string(d.want >= 0 ? d.want + 1 : d.cur + 1) + ",\"now\":";
     if (n.title.empty()) o += "null";
@@ -524,6 +545,44 @@ std::string TxStation::json() const {
     o += "],\"folder\":\"" + esc(d.folder) + "\",\"folderSongs\":[";
     for (size_t i = 0; i < folderFiles.size(); i++) o += std::string(i ? "," : "") + "\"" + esc(folderFiles[i]) + "\"";
     return o + "],\"event\":" + std::to_string(d.evSeq) + "}";
+}
+
+bool TxStation::setPicture(const std::string& kind, const std::vector<uint8_t>& b, std::string& err) {
+    if (kind != "picture" && kind != "logo") { err = "kind must be \"picture\" or \"logo\""; return false; }
+    if (b.empty()) { err = "no picture data"; return false; }
+    if (b.size() > kTxPictureMax) { err = "the picture is larger than " + std::to_string(kTxPictureMax / 1024) + " KB"; return false; }
+    if (!*txPictureKind(b.data(), b.size())) { err = "only a PNG or a JPEG picture is accepted"; return false; }
+    std::lock_guard<std::mutex> lk(p_->mu);
+    (kind == "logo" ? p_->logo : p_->pic) = b;
+    p_->event("station", "\"" + kind + "\":true");
+    p_->pushRds();
+    return true;
+}
+std::vector<uint8_t> TxStation::picture(const std::string& kind) const {
+    std::lock_guard<std::mutex> lk(p_->mu);
+    return kind == "logo" ? p_->logo : p_->pic;
+}
+void TxStation::clearPicture(const std::string& kind) {
+    std::lock_guard<std::mutex> lk(p_->mu);
+    std::vector<uint8_t>& v = kind == "logo" ? p_->logo : p_->pic;
+    if (v.empty()) return;
+    v.clear();
+    p_->event("station", "\"" + kind + "\":false");
+    p_->pushRds();
+}
+uint64_t TxStation::version() const { std::lock_guard<std::mutex> lk(p_->mu); return p_->ver; }
+std::shared_ptr<const TxLive> TxStation::live() const {
+    std::lock_guard<std::mutex> lk(p_->mu);
+    const Impl& d = *p_;
+    if (d.liveSnap && d.liveSnap->version == d.ver) return d.liveSnap;
+    auto t = std::make_shared<TxLive>();
+    t->version = d.ver;
+    t->name = d.name; t->text = d.text;
+    const TxNowPlaying n = d.now();
+    t->title = n.title; t->artist = n.artist; t->album = n.album;
+    t->picture = d.pic; t->logo = d.logo;
+    d.liveSnap = t;
+    return t;
 }
 
 void TxStation::pushRds() {

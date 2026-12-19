@@ -16,6 +16,7 @@
 #pragma once
 #include "dect2/engine/mode_synth.h"
 #include "dect2/source/source.h"
+#include "dect2/tx/tx_station.h"
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -136,6 +137,10 @@ TxService dmbService();
 std::vector<uint8_t> slidePng();
 void slideImage(int& w, int& h, std::vector<uint8_t>& rgba);
 std::vector<std::vector<uint8_t>> slideDse(size_t nAu);
+// The PAD of a live service from the station (tx_station.h): the text line as a dynamic label (UTF-8 when it needs it) with DL Plus title and artist
+// tags while a song plays, and the station picture as a MOT slide show (a PNG or JPEG of at most 50 KB). `toggle` (0 / 1) must flip whenever the line changes.
+// Returns the data stream element of every access unit of a loop whose length is a multiple of 12 (empty entries carry no PAD); empty when there is nothing to send.
+std::vector<std::vector<uint8_t>> stationDse(const TxLive& st, int toggle);
 
 struct SubLayout { int subId, start, size, bitrate, option, level, uep = -1; };
 

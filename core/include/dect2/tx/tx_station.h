@@ -33,6 +33,20 @@ struct TxNowPlaying {
     uint64_t item = 0;                 // rises with every new item
 };
 
+// What the live generators (DAB, DRM, HD Radio) take from the station while on the air: one snapshot per change, made once and shared.
+// `version` rises with every change of the name, the text, what plays, or a picture; a generator re-encodes only when it differs from the one it has.
+struct TxLive {
+    uint64_t version = 0;
+    std::string name, text;               // the station's name and text (empty: the transmitter's own)
+    std::string title, artist, album;     // what plays now (empty title: nothing)
+    std::vector<uint8_t> picture, logo;   // a PNG or JPEG each (empty: none); 'picture' is the slide, 'logo' the station logo (HD Radio: the station logo)
+    // The text line of the display: "Artist - Title" while a song plays, else the station's text. UTF-8, at most 128 bytes.
+    std::string line() const;
+};
+constexpr size_t kTxPictureMax = 512 * 1024;   // the largest picture the station keeps (a mode may take less: DAB and DRM 50 KB, HD Radio 64 KB)
+// "png" or "jpeg" when the bytes start like one, else "".
+const char* txPictureKind(const uint8_t* d, size_t n);
+
 enum class TxRepeat { List, One, Once };
 const char* txRepeatName(TxRepeat r);                    // "list", "one", "once"
 bool txRepeatParse(const std::string& s, TxRepeat& r);
@@ -88,6 +102,15 @@ public:
     // ---- events: JSON objects, numbered from 1. Those after `cursor` (it moves to the last one); waits up to waitMs for one when there are none.
     std::vector<std::string> eventsSince(uint64_t& cursor, int waitMs);
     uint64_t lastEvent() const;
+
+    // ---- pictures: kind "picture" (the slide show) or "logo" (the station logo); a PNG or JPEG of at most kTxPictureMax bytes
+    bool setPicture(const std::string& kind, const std::vector<uint8_t>& bytes, std::string& err);
+    std::vector<uint8_t> picture(const std::string& kind) const;   // empty: none
+    void clearPicture(const std::string& kind);
+
+    // ---- for the live generators
+    uint64_t version() const;                            // see TxLive::version
+    std::shared_ptr<const TxLive> live() const;          // the current snapshot (rebuilt only when the version changed)
 
     std::string json() const;                            // the whole state (GET /api/v1/tx/station)
     std::string songJson(int song) const;                // {"number":..,"title":..,"artist":..} of a song, "null" when there is none
