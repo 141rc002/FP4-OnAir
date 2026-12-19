@@ -6,6 +6,7 @@
 #include "server_host.h"
 #include "dect2/common/incognito.h"
 #include <chrono>
+#include <cstdint>
 #include <cmath>
 #include <ctime>
 #include <filesystem>
@@ -209,8 +210,9 @@ void ServerJobs::restore(const sd::RadioState& b) {
 int64_t ServerJobs::freeBytes(const std::string& dir) {
     std::error_code ec;
     (void)dir;   // the job's own folder is not used on the server (startRecording)
+    fs::create_directories(fs::path(h_.recordDir()), ec);   // the folder is made on the first recording: measure it, not a missing path
     const fs::space_info si = fs::space(fs::path(h_.recordDir()), ec);
-    return ec ? -1 : (int64_t)si.available;
+    return ec ? INT64_MAX : (int64_t)si.available;   // unknown: do not refuse, as in the app
 }
 
 double ServerJobs::iqBytesPerSec() { return h_.engine().radioRate() * 8; }   // cf32
@@ -272,7 +274,12 @@ int ServerJobs::handle(const std::string& method, const std::string& path, const
         j->enabled = on->second.b;
     } else if (what == "run") {
         if (!find(str("id"))) { json = "no such job"; return 404; }
-        if (!sc_.runNow(str("id"), now, *this)) { json = "another job with the same or higher priority is running"; return 409; }
+        if (!sc_.runNow(str("id"), now, *this)) {
+            // a failed start leaves a record of this job, now, with its reason; otherwise a job of the same or higher priority holds the radio
+            const bool failed = !sc_.history.empty() && sc_.history.back().jobId == str("id") && sc_.history.back().start == now && !sc_.history.back().error.empty();
+            json = failed ? sc_.history.back().error : "another job with the same or higher priority is running";
+            return 409;
+        }
     } else if (what == "stop") {
         if (sc_.active()) sc_.stopActive(now, *this);
     } else if (what == "clear") {
