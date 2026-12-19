@@ -5,6 +5,7 @@ package io.github.adswill.onair.ui.panels
 
 import androidx.compose.ui.semantics.Role
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,12 +37,19 @@ import io.github.adswill.onair.Mono
 import io.github.adswill.onair.PanelButton
 import io.github.adswill.onair.R
 import io.github.adswill.onair.SectionLabel
+import io.github.adswill.onair.engine.DrmEpg
 import io.github.adswill.onair.engine.DrmSlide
 import io.github.adswill.onair.engine.DrmSvc
 import io.github.adswill.onair.engine.JlPage
 import io.github.adswill.onair.ui.ReceiverViewModel
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * DRM data services (#645), as the desktop shows them: the MOT slide show picture (an image card that follows the newest picture) and
@@ -60,12 +68,76 @@ object DrmPanel : ModePanel {
             AlertLine(vm)
             ServiceList(vm)
             TextMessage(vm)
+            ProgrammeGuide(vm)
             Spacer(Modifier.height(12.dp))
             SectionLabel(stringResource(R.string.drm_slideshow))
             SlideCard(vm)
             Spacer(Modifier.height(12.dp))
             SectionLabel(stringResource(R.string.drm_journaline))
             JournalineView(vm)
+        }
+    }
+}
+
+private fun decodeStationLogo(data: ByteArray): Bitmap? {
+    if (data.isEmpty()) return null
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(data, 0, data.size, options)
+    if (options.outWidth !in 1..8192 || options.outHeight !in 1..8192) return null
+    options.inSampleSize = 1
+    while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 512) options.inSampleSize *= 2
+    options.inJustDecodeBounds = false
+    return BitmapFactory.decodeByteArray(data, 0, data.size, options)
+}
+
+@Composable
+private fun ProgrammeGuide(vm: ReceiverViewModel) {
+    var guide by remember { mutableStateOf<DrmEpg?>(null) }
+    var logo by remember { mutableStateOf<Bitmap?>(null) }
+    var expanded by remember { mutableStateOf(false) }
+    var now by remember { mutableStateOf(System.currentTimeMillis() / 1000) }
+    LaunchedEffect(vm) {
+        while (true) {
+            val lastLogoHash = guide?.logoHash ?: 0L
+            val next = runCatching { vm.drmEpg(lastLogoHash) }.getOrNull()
+            if (next == null || next.logoHash != lastLogoHash) {
+                logo = next?.let { withContext(Dispatchers.Default) { decodeStationLogo(it.logo) } }
+            }
+            guide = next
+            now = System.currentTimeMillis() / 1000
+            delay(2000)
+        }
+    }
+    val epg = guide ?: return
+    val (current, next) = epg.nowNext(now)
+    val formatter = remember {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())
+    }
+    val palette = LocalPalette.current
+    Spacer(Modifier.height(12.dp))
+    SectionLabel(stringResource(R.string.drm_epg))
+    Column(Modifier.fillMaxWidth().background(palette.panel).padding(10.dp)) {
+        logo?.let {
+            Image(it.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 88.dp), contentScale = ContentScale.Fit)
+        }
+        if (epg.serviceName.isNotEmpty()) Text(epg.serviceName, color = palette.accent)
+        if (epg.expected > 0) Label(stringResource(R.string.drm_epg_progress, epg.received, epg.expected))
+        if (epg.programmes.isEmpty()) {
+            Label(stringResource(R.string.drm_epg_waiting))
+        } else {
+            current?.let { Label(stringResource(R.string.drm_epg_now, it.title)) }
+            next?.let { Label(stringResource(R.string.drm_epg_next, it.title)) }
+            PanelButton(stringResource(if (expanded) R.string.drm_epg_hide else R.string.drm_epg_show)) {
+                expanded = !expanded
+            }
+            if (expanded) {
+                for (programme in epg.programmes) {
+                    val start = formatter.format(Instant.ofEpochSecond(programme.start))
+                    Text("$start  ${programme.title}", Modifier.padding(top = 6.dp),
+                        color = if (programme == current) palette.accent else palette.text)
+                    if (programme.description.isNotEmpty()) Label(programme.description)
+                }
+            }
         }
     }
 }

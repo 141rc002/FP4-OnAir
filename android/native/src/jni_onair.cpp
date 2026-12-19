@@ -5,9 +5,11 @@
 // One engine for the whole process. Receive only: nothing here transmits.
 #include <jni.h>
 #include <android/log.h>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <ctime>
 #include <memory>
 #include <mutex>
 #include <sstream>
@@ -488,6 +490,56 @@ FN(jbyteArray, nativeDrmSlide)(JNIEnv* e, jobject, jlong lastSeq) {
     jbyteArray a = e->NewByteArray((jsize)o.size());
     if (a) e->SetByteArrayRegion(a, 0, (jsize)o.size(), reinterpret_cast<const jbyte*>(o.data()));
     return a;
+}
+// The playing service's DRM SPI snapshot, with the encoded MOT logo only when it changes.
+FN(jbyteArray, nativeDrmEpg)(JNIEnv* e, jobject, jlong lastLogoHash) {
+    if (!gB) return e->NewByteArray(0);
+    auto& rx = gB->eng.drm();
+    DrmTelemetry t;
+    if (!rx.telemetry(t, 0)) return e->NewByteArray(0);
+    const DrmService* service = nullptr;
+    for (const auto& candidate : t.services) {
+        if (!candidate.audio) continue;
+        if (!service || candidate.shortId == t.serviceAudioSelected) service = &candidate;
+    }
+    DrmEpgView guide;
+    if (!service || !rx.epgView(service->shortId, service->id, guide)) return e->NewByteArray(0);
+
+    // Little endian: u64 logo hash, u32 logo size, u16 received/expected/count,
+    // length-prefixed station name, programme records (i64 start, u32 duration, two strings), then logo bytes.
+    std::vector<uint8_t> bytes;
+    auto u = [&](uint64_t v, int n) { for (int i = 0; i < n; ++i) bytes.push_back((uint8_t)(v >> (8 * i))); };
+    auto str = [&](const std::string& x) {
+        size_t n = std::min<size_t>(x.size(), 4096);
+        if (n < x.size()) {
+            while (n > 0 && ((uint8_t)x[n] & 0xc0) == 0x80) --n;
+        }
+        u(n, 2);
+        bytes.insert(bytes.end(), x.begin(), x.begin() + n);
+    };
+    constexpr size_t maxProgrammes = 128;
+    size_t first = 0;
+    if (guide.programmes.size() > maxProgrammes) {
+        const auto next = std::upper_bound(guide.programmes.begin(), guide.programmes.end(), (int64_t)std::time(nullptr),
+            [](int64_t now, const DrmEpgProgramme& p) { return now < p.start; });
+        const size_t offset = (size_t)(next - guide.programmes.begin());
+        if (offset > 16) first = offset - 16;
+    }
+    const size_t count = std::min(maxProgrammes, guide.programmes.size() - first);
+    const bool sendLogo = guide.logoHash != (uint64_t)lastLogoHash && !guide.logo.empty();
+    u(guide.logoHash, 8);
+    u(sendLogo ? guide.logo.size() : 0, 4);
+    u(guide.receivedObjects, 2); u(guide.expectedObjects, 2); u(count, 2);
+    str(guide.serviceName);
+    for (size_t i = first; i < first + count; ++i) {
+        const auto& p = guide.programmes[i];
+        u((uint64_t)p.start, 8); u(p.duration, 4);
+        str(p.title); str(p.description);
+    }
+    if (sendLogo) bytes.insert(bytes.end(), guide.logo.begin(), guide.logo.end());
+    jbyteArray out = e->NewByteArray((jsize)bytes.size());
+    if (out) e->SetByteArrayRegion(out, 0, (jsize)bytes.size(), reinterpret_cast<const jbyte*>(bytes.data()));
+    return out;
 }
 // One Journaline page: "" when the multiplex has no Journaline or the page has not arrived (yet); else "type\ttitle" then lines:
 // "L\ttarget\ttext" a menu link, "T\ttext" one line of a message or list item. type 1 menu, 2 text, 3 title only, 4 list. objectId < 0: the root.
