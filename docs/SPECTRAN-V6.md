@@ -183,9 +183,15 @@ limiter, the transmit gain at -30 dB and below, 433.92 and 435.92 MHz.
 
 Later still, the same device, receiving only:
 
-- Raw mode through OnAir's driver at 61.44 Msps (the full clock): 61.440 and 61.418 Msps counted over 6 s each. The noise read 15 dB
-  higher than in the IQ receiver mode at 59 Msps (-35 against -50 dBm); why was not looked for, so levels in raw mode are not to be
-  trusted yet.
+- Raw mode through OnAir's driver at 61.44 Msps (the full clock): 61.440 and 61.418 Msps counted over 6 s each. The whole band
+  read 15 dB more power than the IQ receiver mode at 59 Msps. That is not the scale: with the library alone, reference level
+  -20 dBm and only a cable on the input, raw mode at clock / 32 and the IQ receiver at the same 1.92 Msps read -146.8 and
+  -148.1 dBm/Hz. At the full clock raw mode has a line at the centre of the band, where the device's oscillator is (-57.7 dBm, the
+  whole band -57.3 dBm); the IQ receiver takes it out (`calibration/SpectranV6EcoDCOffset1`), raw mode does not. Without the line
+  the noise of the two agrees within about 2 dB.
+- Every packet of this device carried the flag "inaccurate" (0x400, "missing calibration or unstable clock" in the SDK's header)
+  in the IQ receiver, raw and sweep modes alike, for as long as was looked (12 s). Why was not found; no external reference was
+  connected. OnAir does not look at the flag.
 - Below the IQ receiver's lowest centre: 500, 100, 50, 30 and 9 kHz through the driver, the samples at the asked rate. At 0 Hz the
   device has a strong line of its own (-6 dBm at a reference level of 0 dBm), so a band that holds 0 Hz is ruled by it; 100 kHz at
   48 ksps is clear of it (noise -64 dBm). No signal was at hand down there: the sensitivity is not measured.
