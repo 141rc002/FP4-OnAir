@@ -66,7 +66,7 @@ std::vector<std::string> itemsOf(bool eco) {
                                   "device/outputformat", "device/usbcompression", "device/sclksource", "calibration/preamp", "calibration/rffilter"};
     if (!eco) for (const char* s : {"device/receiverclock", "device/receiverchannel", "device/gaincontrol"}) v.push_back(s);
     else for (const char* s : {"main/centerfreqrx", "main/centerfreqtx", "main/demodcenterfreq", "main/demodspanfreq", "device/transmittermode",
-                               "device/transmitterautomute"}) v.push_back(s);
+                               "device/transmitterautomute", "main/startfreq", "main/stopfreq", "main/rbwfreq", "main/fsweep"}) v.push_back(s);
     return v;
 }
 std::vector<std::string> gPaths;   // Config.d = index + 1 into this
@@ -155,7 +155,7 @@ FAKE_EXPORT Result AARTSAAPI_OpenDevice(Handle* h, Device* d, const wchar_t* typ
     if (slash == std::string::npos) return kErrorInvalidParameter;
     const std::string kind = t.substr(0, slash), mode = t.substr(slash + 1);
     if (kind != "spectranv6" && kind != "spectranv6eco") return kErrorNotFound;
-    if (mode != "raw" && mode != "iqreceiver" && mode != "iqtransmitter" && mode != "iqtransceiver") return kErrorInvalidParameter;
+    if (mode != "raw" && mode != "iqreceiver" && mode != "iqtransmitter" && mode != "iqtransceiver" && mode != "sweepsa") return kErrorInvalidParameter;
     if (mode == "iqtransmitter" && get("no_tx")) return kErrorNotFound;
     const bool eco = kind == "spectranv6eco";
     int idx = -1;
@@ -329,6 +329,38 @@ FAKE_EXPORT Result AARTSAAPI_GetPacket(Device* d, int32_t channel, int32_t index
         f->started = f->connected = false;
         bump("failed_stream");
         return kErrorNotConnected;
+    }
+    if (f->mode == "sweepsa") {
+        // the device's own sweep: spectra in dBm from main/startfreq to main/stopfreq, half main/rbwfreq apart; 500 a second with
+        // main/fsweep, else 150. Noise at -100 dBm and ("sweep_tone_hz") a carrier of -30 dBm
+        const double f0 = numCfg(*f, "main/startfreq", 0), f1 = numCfg(*f, "main/stopfreq", 0), step = numCfg(*f, "main/rbwfreq", 1e6) / 2;
+        const auto fs = f->cfg.find("main/fsweep");
+        const double perSec = fs != f->cfg.end() && fs->second == "true" ? 500.0 : 150.0;
+        const int64_t size = (int64_t)std::llround((f1 - f0) / step);
+        if (size <= 0) return kErrorInvalidConfig;
+        if (!f->pending) {
+            if ((nowSec() - f->startT) * perSec < double(f->produced)) return kEmpty;
+            f->buf.assign((size_t)size, -100.f);
+            // ("sweep_zero_line": the device's line at 0 Hz, -20 dBm with a skirt that falls 20 dB a decade from 10 kHz)
+            if (get("sweep_zero_line") > 0)
+                for (int64_t k = 0; k < size; k++) f->buf[(size_t)k] = std::max(-100.f, (float)(-20 - 20 * std::log10(1 + (f0 + k * step) / 1e4)));
+            const double tone = get("sweep_tone_hz");
+            if (tone >= f0 && tone < f1) f->buf[(size_t)std::llround((tone - f0) / step)] = -30.f;
+            f->pending = true;
+        }
+        memset(p, 0, sizeof *p);
+        p->cbsize = sizeof *p;
+        p->startTime = f->startT + double(f->produced) / perSec;
+        p->endTime = p->startTime + 1.0 / perSec;
+        p->startFrequency = f0;
+        p->stepFrequency = step;
+        p->spanFrequency = f1 - f0;
+        p->rbwFrequency = 2 * step;
+        p->num = 1;
+        p->size = size;
+        p->stride = size;
+        p->fp32 = f->buf.data();
+        return kOk;
     }
     constexpr int64_t n = 4096;
     if (!f->pending) {

@@ -15,6 +15,7 @@
 // (transmits) and RX+TX (both at once).
 #include "native_common.h"
 #include "aartsa_min.h"
+#include "dect2/source/spectran_sweep.h"
 #include "dect2/common/diag.h"
 #include <atomic>
 #include "native_realddc.h"
@@ -305,6 +306,11 @@ std::vector<RadioSetting> spectranSettings(bool eco, Entry entry) {
         v.push_back(choiceSetting("preamp", "RF amplifier",
                                   "calibration/preamp of the V6: the amplifier and the preamplifier in front of the converter. Keep: what the RTSA API chooses.",
                                   {"keep", "Auto", "None", "Amp", "Preamp", "Both"}, {"Keep", "Auto", "None", "Amp", "Preamp", "Both"}, "keep"));
+    if (eco && entry == kEntryRx)
+        v.push_back(choiceSetting("sweepfast", "Sweep speed (sweep panel)",
+                                  "How the device sweeps by itself for the sweep panel (main/fsweep). Ultra fast (the default): the device's\n"
+                                  "ultra fast sweep. Normal: its usual one, about a third as fast.",
+                                  {"fast", "normal"}, {"Ultra fast", "Normal"}, "fast"));
     if (!eco) {
         v.push_back(choiceSetting("clock", "Receiver clock",
                                   "device/receiverclock: the converter's rate. Auto: the slowest one that carries the sample rate (the least USB load).",
@@ -1414,6 +1420,157 @@ void listSpectran(std::vector<DeviceInfo>& out) {
     }
     { std::lock_guard<std::mutex> g(gKnownMu); gKnown = list; }
     for (const auto& d : list) out.push_back(d);
+}
+
+// ------------------------------------------------------------------ the device's own sweep
+
+constexpr double kZeroLineHz = 30e6;   // (how far up the skirt of the device's line at 0 Hz is looked for)
+
+bool spectranSweeps(const DeviceInfo& d) {
+    std::string type, serial;
+    Entry entry = kEntryAll;
+    if (d.board != "spectran" || !splitArgs(d.nativeArgs, type, serial, &entry)) return false;
+    const Model* m = modelOf(type);
+    return m && m->eco && entry == kEntryRx && rtsa().ok;   // (the V6 has the mode too: not tried, so it sweeps as every other radio)
+}
+
+// Measured on a V6 ECO 150XA-6 (RTSA-Suite PRO 3.0.3): "sweepsa" takes main/startfreq and main/stopfreq from 0 to 8 GHz and main/rbwfreq,
+// and delivers packets of `num` spectra of `size` values in dBm, `stepFrequency` apart from `startFrequency` (the step is half the
+// resolution bandwidth, which stops growing at 5.27 MHz). The first one comes 3.5 s after the start. main/fsweep is the device's ultra
+// fast sweep: about three times the spectra a second over a wide range.
+bool runSpectranSweep(const DeviceInfo& d, const TuneSettings& t, const sweep::SweepConfig& c, const std::function<bool(const sweep::Sweep&)>& onSweep,
+                      std::string& err, const std::atomic<bool>* cancel) {
+    std::string type, serial;
+    if (!spectranSweeps(d) || !splitArgs(d.nativeArgs, type, serial)) { err = "SPECTRAN: this radio does not sweep by itself"; return false; }
+    if (!(c.stopHz > c.startHz) || !(c.binHz > 0)) { err = "empty range"; return false; }
+    auto cancelled = [&] { return cancel && cancel->load(); };
+    constexpr double kMaxBins = 1e6;   // (a finer step over the range is widened to this many bins)
+    const double rbw = std::max(2 * c.binHz, 2 * (c.stopHz - c.startHz) / kMaxBins);
+    const double ref = kRefTopDbm - std::clamp(t.gainDb, 0.0, kGainMaxDb);
+    // (ten results a second at most: fewer spectra in one leave noise peaks above the threshold, and more cost the display for nothing)
+    const double integrate = std::max(c.dwellSec, 0.1);
+    Dev dev;
+    struct Closer { Dev& d; ~Closer() { d.close(); } } closer{dev};
+    double refTook = ref;
+    aa::Packet pk;
+    for (int attempt = 0;; attempt++) {
+        err.clear();
+        dev.close();
+        dev.resetFirst = attempt > 0;
+        if (!dev.openAs(type, "sweepsa", serial, err)) return false;
+        aa::Result r;
+        if (aa::failed(r = dev.setNum(L"main/startfreq", c.startHz)) || aa::failed(r = dev.setNum(L"main/stopfreq", c.stopHz))) {
+            err = "SPECTRAN: the range " + mhz(c.startHz) + " to " + mhz(c.stopHz) + " was refused (" + hexResult(r) + ")";
+            return false;
+        }
+        if (aa::failed(r = dev.setNum(L"main/rbwfreq", rbw))) { err = "SPECTRAN: a resolution bandwidth of " + mhz(rbw) + " was refused (" + hexResult(r) + ")"; return false; }
+        dev.setStr(L"main/fsweep", radioOption(t, "sweepfast", "fast") == "normal" ? L"false" : L"true");
+        for (const char* key : {"usbcomp", "sclk"}) {
+            const std::string v = radioOption(t, key, "keep");
+            if (v != "keep") dev.setStr(std::string(key) == "usbcomp" ? L"device/usbcompression" : L"device/sclksource", widen(v));
+        }
+        const std::string pre = radioOption(t, "preamp", "keep");
+        if (pre != "keep") dev.setStr(L"calibration/preamp", widen(pre));
+        refTook = ref;
+        dev.setNum(L"main/reflevel", ref, &refTook);
+        if (!dev.connectStart(err)) return false;
+        fprintf(stderr, "SPECTRAN: opened %s %s (sweep mode, %s to %s, resolution %s)\n", type.c_str(), serial.c_str(), mhz(c.startHz).c_str(), mhz(c.stopHz).c_str(), mhz(rbw).c_str());
+        fflush(stderr);
+        // the first spectrum (3.5 s after the start, measured); a start that delivers nothing is cured by a reset, as for the samples
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+        aa::Result g = aa::kEmpty;
+        while (!cancelled() && std::chrono::steady_clock::now() < end) {
+            memset(&pk, 0, sizeof pk);
+            pk.cbsize = sizeof pk;
+            g = rtsa().GetPacket(&dev.d, 0, 0, &pk);
+            if (g != aa::kEmpty && g != aa::kRetry) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        if (cancelled()) { err = "cancelled"; return false; }
+        if (g == aa::kOk) break;
+        if (attempt >= 1 || !rtsa().ResetDevices) { err = "SPECTRAN: the device sent no spectra within 8 s of its start"; return false; }
+        fprintf(stderr, "SPECTRAN: no spectra within 8 s of the start: the device is reset and opened again\n");
+        fflush(stderr);
+    }
+    // (pk holds the first packet, not consumed yet)
+    std::vector<double> acc;
+    int count = 0, done = 0;
+    double accStart = 0, accStep = 0;
+    auto tAcc = std::chrono::steady_clock::now(), tNext = tAcc;
+    for (;;) {
+        if (cancelled()) { err = "cancelled"; return false; }
+        const bool wanted = std::chrono::steady_clock::now() >= tNext;   // (SweepConfig::minIntervalSec: the spectra in between are dropped)
+        if (wanted && pk.fp32 && pk.size > 0 && pk.stepFrequency > 0) {
+            if ((int64_t)acc.size() != pk.size || pk.startFrequency != accStart || pk.stepFrequency != accStep) {
+                acc.assign((size_t)pk.size, 0.0);
+                count = 0;
+                accStart = pk.startFrequency; accStep = pk.stepFrequency;
+                tAcc = std::chrono::steady_clock::now();
+            }
+            const float* fp = pk.fp32;
+            for (int64_t n = 0; n < pk.num; n++, fp += pk.stride) {
+                for (int64_t k = 0; k < pk.size; k++) acc[(size_t)k] += std::exp(0.23025851f * fp[k]);   // dBm to mW (six million a second)
+                count++;
+            }
+        }
+        rtsa().ConsumePackets(&dev.d, 0, 1);
+        const auto now = std::chrono::steady_clock::now();
+        const double took = std::chrono::duration<double>(now - tAcc).count();
+        if (count > 0 && took >= integrate) {
+            sweep::Sweep s;
+            s.startHz = accStart; s.binHz = accStep;
+            s.timeSec = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+            s.elapsedSec = took / count;
+            s.averages = count;
+            const size_t bins = acc.size();
+            // (the noise floor is taken over stretches of about 20 MHz, as over the hops of a radio that is retuned)
+            const size_t U = std::min(bins, std::max<size_t>(64, (size_t)std::llround(20e6 / accStep)));
+            s.binsPerHop = (int)U; s.fftSize = (int)U; s.hops = (int)((bins + U - 1) / U);
+            s.db.resize(bins);
+            s.floorDb.resize(bins);
+            for (size_t k = 0; k < bins; k++) s.db[k] = (float)(10.0 * std::log10(std::max(acc[k] / count, 1e-30)) - refTook);
+            std::vector<float> floors;
+            for (size_t g0 = 0; g0 < bins; g0 += U) {
+                const size_t n = std::min(U, bins - g0);
+                const float fl = sweep::noiseFloorDb(s.db.data() + g0, n, c.floorPercentile, count);
+                floors.push_back(fl);
+                for (size_t k = 0; k < n; k++) s.floorDb[g0 + k] = fl;
+            }
+            std::nth_element(floors.begin(), floors.begin() + floors.size() / 2, floors.end());
+            s.floorOverallDb = floors[floors.size() / 2];
+            // The device has a line of its own at 0 Hz whose skirt falls for up to 20 MHz (measured; the coarser the resolution, the
+            // wider). A sweep that starts down there gets the skirt as its floor, so that it is not listed as signals of megahertz
+            // while what stands on it still is: the lowest value so far follows a slope that only falls.
+            if (accStart < kZeroLineHz) {
+                float low = s.db[0];
+                for (size_t k = 0; k < bins && accStart + k * accStep < kZeroLineHz; k++) {
+                    low = std::min(low, s.db[k]);
+                    if (low <= s.floorDb[k]) break;
+                    s.floorDb[k] = low;
+                }
+            }
+            s.signals = sweep::findSignals(s, c.thresholdDb);
+            std::fill(acc.begin(), acc.end(), 0.0);
+            count = 0;
+            tAcc = now;
+            if (c.minIntervalSec > 0) tNext = now + std::chrono::microseconds((long long)(c.minIntervalSec * 1e6));
+            if (!onSweep(s)) return true;
+            if (c.maxSweeps > 0 && ++done >= c.maxSweeps) return true;
+            if (c.minIntervalSec > 0) tAcc = tNext;
+        }
+        // the next packet
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        for (;;) {
+            memset(&pk, 0, sizeof pk);
+            pk.cbsize = sizeof pk;
+            const aa::Result g = rtsa().GetPacket(&dev.d, 0, 0, &pk);
+            if (g == aa::kOk) break;
+            if (g != aa::kEmpty && g != aa::kRetry) { err = "SPECTRAN: the sweep ended (" + hexResult(g) + "): unplugged?"; return false; }
+            if (cancelled()) { err = "cancelled"; return false; }
+            if (std::chrono::steady_clock::now() > end) { err = "SPECTRAN: the device stopped sending spectra"; return false; }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    }
 }
 
 std::unique_ptr<IqSource> makeSpectran(const DeviceInfo& d) {

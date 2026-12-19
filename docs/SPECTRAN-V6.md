@@ -101,6 +101,24 @@ one of three ways and its TX port is live for as long as it is open in a transmi
   - **Ready**: the transmitter stays on (the light too) with `device/transmitterautomute`; the receiver is not interrupted. Until the
     first transmission a carrier of about -95 dBm leaves the TX port, so the port needs a load or an antenna from the start.
 
+## The V6 ECO sweeping by itself
+
+Opened as `spectranv6eco/sweepsa`, the device hops and computes the spectra itself and hands over finished ones, far faster than a
+computer can retune it and transform the samples, and with its ultra fast sweep faster still. `native::runSpectranSweep`
+(`dect2/source/spectran_sweep.h`) runs it for the RX entry and delivers each result as the `sweep::Sweep` of OnAir's sweep panel,
+which uses it in place of its own retune loop when that entry is the chosen radio (the panel's settle time and rate are not used then):
+
+- the range is `main/startfreq` to `main/stopfreq` (0 to 8 GHz), the bins are half `main/rbwfreq` apart; the device may move the
+  start and the step a little, and the values of its packets are the ones passed on. A step that would give more than a million bins
+  is widened to that.
+- the device's spectra of the dwell time (at least 100 ms) are averaged, as power, into each sweep that is handed over; its values are
+  dB relative to the reference level of the gain slider (the device delivers dBm), as the samples of the receiver are.
+- radio setting "Sweep speed": Ultra fast (the default, the device's ultra fast sweep, `main/fsweep`) or Normal, about a third of
+  that speed.
+- the device has a line of its own at 0 Hz with a skirt that falls for megahertz (see the measurements). In a sweep that starts below
+  30 MHz the skirt is taken as the noise floor there, so that it is not listed as signals; what stands on it still is.
+- The device is open in that way meanwhile: it does not receive or transmit, and the other entries say so.
+
 ## Measured on a V6 ECO
 
 On a V6 ECO 150XA-6 (options: TX, preamplifier, 9 kHz) with the RTSA-Suite PRO 3.0.3 (RTSA API 1.4) on Windows 11 and a USB 3 port.
@@ -159,8 +177,33 @@ limiter, the transmit gain at -30 dB and below, 433.92 and 435.92 MHz.
 
 - In the app: the RX+TX entry for the receiver and in the TX window, the transmitter started first and the receiver after it, and
   the other order.
+- In the app at 10 Msps in both directions on the RX+TX entry, over the cable: analogue TV (PAL B/G, test card) sent at 600 MHz
+  with -40.8 dB and received by OnAir's analogue TV decoder at the same time: locked, video SNR 22 dB, sync 100 %, 3591 fields
+  good and 14 bad, no samples lost, receiver load 87 %.
 
-Not tried on the ECO: raw mode, USB 2, Linux, the absolute transmit level with a power meter, the phase between the directions, and
+Later still, the same device, receiving only:
+
+- Raw mode through OnAir's driver at 61.44 Msps (the full clock): 61.440 and 61.418 Msps counted over 6 s each. The noise read 15 dB
+  higher than in the IQ receiver mode at 59 Msps (-35 against -50 dBm); why was not looked for, so levels in raw mode are not to be
+  trusted yet.
+- Below the IQ receiver's lowest centre: 500, 100, 50, 30 and 9 kHz through the driver, the samples at the asked rate. At 0 Hz the
+  device has a strong line of its own (-6 dBm at a reference level of 0 dBm), so a band that holds 0 Hz is ruled by it; 100 kHz at
+  48 ksps is clear of it (noise -64 dBm). No signal was at hand down there: the sensitivity is not measured.
+- 5990, 6500 and 7990 MHz: samples at the asked rate.
+- `sweepsa`: `main/startfreq` and `main/stopfreq` 0 to 8 GHz, `main/rbwfreq` 0.01 Hz to 10 MHz (the packets say 5.27 MHz at most).
+  Packets of 1 to 9 spectra in dBm, the bins half the resolution bandwidth apart, the first one 3.5 s after the start. With
+  `main/fsweep`, the ultra fast sweep, 9 kHz to 6 GHz at 1 MHz came 3.3 times as often as without, and 400 to 500 MHz at 10 kHz
+  1.7 times; through OnAir's driver the same as from the library alone.
+- The line at 0 Hz in `sweepsa` (reference level -20 dBm, nothing but a cable on the input): at a resolution of 1 MHz -38 dBm at
+  0.5 MHz, -80 dBm at 1.5 MHz and the noise from 12 MHz; at 20 kHz -18 dBm at 19 kHz, -65 dBm at 0.4 MHz, -85 dBm at 2 MHz and the
+  noise from 20 MHz, with a bump of 10 dB at 60 to 80 kHz; at 200 Hz no more than -97 dBm at 9 kHz. Lines of the device or of the
+  bench at 24.0 and 48.0 MHz, -65 and -67 dBm; which was not looked for.
+- The computer's share: the Aaronia library alone takes 1.2 to 1.7 processor cores while the device sweeps, at either speed (17 s of
+  processor time in a run of 14 s, of which 10 s sweeping); OnAir's driver adds 0.3 of one with the ultra fast sweep and 12000 bins.
+- In that mode the device also has a signal generator (`device/generator/...`: tones, steps, sweeps, noise; `device/transmittermode`
+  Signal Generator). Not used yet.
+
+Not tried on the ECO: USB 2, Linux, the absolute transmit level with a power meter, the phase between the directions, and
 from OnAir's TX window other rates than 1 Msps.
 
 ## Not verified on a device
@@ -189,6 +232,8 @@ transceiver's set-up, a transmission through the receiver's open device (no seco
 held back while the receiver is silent, also when it stays silent), a retune and a new rate of the receiver meanwhile, the receiver
 stopped and started under a running transmitter, the transmitter first and the receiver joining it, who closes the device, "Ready",
 and the refusals (below 22 MHz, a signal wider than the span, a rate beyond it, one device in two ways).
+For the device's own sweep: the set-up, the spectra averaged into a sweep with its noise floor and its signals, the speed setting,
+a step too fine for the range, the two ways to stop, and the refusal while the device receives.
 
 ## Test checklist (for someone with the device)
 

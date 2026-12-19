@@ -10,6 +10,7 @@
 #include "../../core/src/source/native_common.h"
 #include <filesystem>
 #include "dect2/source/autogain.h"
+#include "dect2/source/spectran_sweep.h"
 #include <iostream>
 using namespace dect2;
 namespace ag = dect2::ag;
@@ -515,6 +516,79 @@ int main(int argc, char** argv) {
         CHECK(num("tx_while_off") == 0 && num("send_wrong_mode") == 0 && num("bad_packet") == 0 && num("bad_consume") == 0);
         setv("trx_gap", 0);
         setv("eco_real", 0);
+    }
+    {
+        // ---- the V6 ECO sweeping by itself: finished spectra from the device, as the Sweep the sweep panel works with
+        CHECK(native::spectranSweeps(eco) && !native::spectranSweeps(ecoTx) && !native::spectranSweeps(ecoTrx) && !native::spectranSweeps(v6));
+        CHECK(hasKey(eco, "sweepfast") && !hasKey(ecoTrx, "sweepfast") && !hasKey(v6, "sweepfast"));
+        setv("sweep_tone_hz", 433.9e6);
+        t = TuneSettings();
+        t.gainDb = 30;   // reference level -20 dBm
+        sweep::SweepConfig sc;
+        sc.startHz = 400e6; sc.stopHz = 500e6; sc.binHz = 50e3; sc.dwellSec = 0.05; sc.maxSweeps = 3;
+        std::vector<sweep::Sweep> got;
+        const double opens = num("opendevice"), closes = num("closedevice");
+        err.clear();
+        CHECK(native::runSpectranSweep(eco, t, sc, [&](const sweep::Sweep& s) { got.push_back(s); return true; }, err));
+        if (!err.empty()) std::cerr << "sweep: " << err << '\n';
+        CHECK(std::string(str("opentype")) == "spectranv6eco/sweepsa" && num("opendevice") == opens + 1 && num("closedevice") == closes + 1);
+        CHECK(num("cfg:main/startfreq") == 400e6 && num("cfg:main/stopfreq") == 500e6 && num("cfg:main/rbwfreq") == 100e3 && num("cfg:main/reflevel") == -20);
+        CHECK(std::string(str("cfg:main/fsweep")) == "true");
+        CHECK(got.size() == 3);
+        if (got.size() == 3) {
+            const sweep::Sweep& s = got[2];
+            CHECK(s.startHz == 400e6 && s.binHz == 50e3 && s.bins() == 2000 && s.floorDb.size() == 2000);
+            // about 500 spectra a second went into 100 ms each (the least, whatever the dwell time); 100 MHz in 2 ms
+            CHECK(s.averages >= 35 && s.averages <= 70 && approx(s.elapsedSec, 0.002, 0.3));
+            // dB relative to the reference level: the noise at -100 dBm is -80, the carrier of -30 dBm is -10
+            CHECK(approx(s.db[100], -80, 0.01) && std::fabs(s.floorOverallDb + 80) < 0.5);
+            const size_t k = (size_t)std::llround((433.9e6 - 400e6) / 50e3);
+            CHECK(approx(s.db[k], -10, 0.01));
+            CHECK(s.signals.size() == 1 && std::fabs(s.signals[0].freqHz - 433.9e6) < 50e3 && approx(s.signals[0].peakDb, -10, 0.01));
+        }
+        // the normal speed, a step too fine for the range (widened to a million bins), and stopping from the callback and from outside
+        t.radio = {{"sweepfast", "normal"}};
+        sc.startHz = 9e3; sc.stopHz = 6e9; sc.binHz = 100; sc.maxSweeps = 0;
+        got.clear(); err.clear();
+        CHECK(native::runSpectranSweep(eco, t, sc, [&](const sweep::Sweep& s) { got.push_back(s); return false; }, err));
+        CHECK(got.size() == 1 && std::string(str("cfg:main/fsweep")) == "false" && approx(num("cfg:main/rbwfreq"), 2 * (6e9 - 9e3) / 1e6, 1e-9));
+        if (!got.empty()) CHECK(got[0].startHz == 9e3 && got[0].bins() == 1000000);
+        t.radio.clear();
+        std::atomic<bool> cancel{false};
+        sc.startHz = 400e6; sc.stopHz = 500e6; sc.binHz = 50e3;
+        int n = 0;
+        err.clear();
+        CHECK(!native::runSpectranSweep(eco, t, sc, [&](const sweep::Sweep&) { if (++n == 2) cancel = true; return true; }, err, &cancel));
+        CHECK(err == "cancelled" && n == 2);
+        // the device's line at 0 Hz: its skirt becomes the floor, and a carrier on the skirt is still found
+        setv("sweep_zero_line", 1);
+        setv("sweep_tone_hz", 1e6);
+        sc.startHz = 9e3; sc.stopHz = 50e6; sc.binHz = 10e3; sc.maxSweeps = 1;
+        got.clear(); err.clear();
+        CHECK(native::runSpectranSweep(eco, t, sc, [&](const sweep::Sweep& s) { got.push_back(s); return true; }, err));
+        CHECK(got.size() == 1);
+        if (got.size() == 1) {
+            const sweep::Sweep& s = got[0];
+            CHECK(s.db[0] > -30 && approx(s.floorDb[0], s.db[0], 0.01) && approx(s.floorDb[10], s.db[10], 0.01));
+            CHECK(s.signals.size() == 1 && std::fabs(s.signals[0].freqHz - 1e6) < 10e3 && approx(s.signals[0].peakDb, -10, 0.01));
+            if (s.signals.size() != 1) for (const auto& g : s.signals) std::cerr << "  signal " << g.freqHz / 1e6 << " MHz " << g.peakDb << " dB\n";
+        }
+        setv("sweep_zero_line", 0);
+        setv("sweep_tone_hz", 433.9e6);
+        sc.startHz = 400e6; sc.stopHz = 500e6; sc.binHz = 50e3; sc.maxSweeps = 0;
+        // while it receives, the device does not sweep too
+        auto rx = native::makeSpectran(eco);
+        t.centerHz = 433.92e6; t.sampleRate = 2e6;
+        err.clear();
+        CHECK(rx->start(t, ring, err));
+        err.clear();
+        CHECK(!native::runSpectranSweep(eco, t, sc, [&](const sweep::Sweep&) { return true; }, err));
+        CHECK(err.find("already open") != std::string::npos);
+        rx->stop();
+        // only the RX entry of a V6 ECO
+        err.clear();
+        CHECK(!native::runSpectranSweep(v6, t, sc, [&](const sweep::Sweep&) { return true; }, err) && !err.empty());
+        setv("sweep_tone_hz", 0);
     }
     std::error_code ec;
     fs::remove_all(dir, ec);
