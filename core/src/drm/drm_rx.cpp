@@ -1840,6 +1840,27 @@ bool DrmReceiver::dataView(int shortId, DrmDataView& out) const {
     it->second.fill(out);
     return true;
 }
+bool DrmReceiver::website(DrmWebsite& out) const {
+    std::lock_guard<std::mutex> lk(p_->dataMu);
+    const DrmWebsite* best = nullptr;
+    int bestRank = -1;
+    for (const auto& entry : p_->dsvc) {
+        if (entry.second.userApp() != 0x003) continue;
+        const DrmWebsite& site = entry.second.website();
+        if (site.hasHtmlPage()) {
+            out = site;
+            return true;
+        }
+        const int rank = !site.files.empty() ? 2 : entry.second.decoded() ? 1 : 0;
+        if (rank > bestRank) {
+            best = &site;
+            bestRank = rank;
+        }
+    }
+    if (!best) return false;
+    out = *best;
+    return true;
+}
 bool DrmReceiver::epgView(int shortId, uint32_t serviceId, DrmEpgView& out) const {
     std::lock_guard<std::mutex> lk(p_->dataMu);
     bool announced = false;
