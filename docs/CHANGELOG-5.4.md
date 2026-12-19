@@ -9,6 +9,12 @@
 - USB, LSB and VSB reception, each with a BFO and its own filters.
 - Analog TV transmit, including narrow band TV on USB, LSB and VSB.
 
+## OnAir server as the radio
+
+- The desktop app can use an OnAir server as its radio, with no IQ over the link: Radio > Add network radio > OnAir server, then paste the link the server prints. The app tunes the server and shows its spectrum, waterfall and sound, at about 0.5 Mbit/s, so mobile data is enough.
+- Each mode's own screens (tables, maps, decoded text, pictures) fill from the server's results.
+- Scheduled jobs on the server: in Schedule, choose Jobs run on: The OnAir server. The jobs run there with the app shut and record IQ, sound and the decoded results. A past run's results can be shown again on the mode's screens.
+
 ## New
 
 - Background brightness: choose how light or dark the background is. Graphite is the new default.
@@ -33,6 +39,7 @@
 - Sample rates of 12, 13, 14 and 15 Msps.
 - Keys for volume, the listening filter and transmit.
 - Android: the HackRF RF amplifier, LNA and VGA can each be set in the radio settings, and the gain slider covers the full range again.
+- ELAD FDM-S2 over USB, at 192 kHz to 6.144 MHz, with its attenuator. The radio needs ELAD's own FPGA image loaded first. Untested on a real FDM-S2: reports are welcome.
 
 ## Fixed
 

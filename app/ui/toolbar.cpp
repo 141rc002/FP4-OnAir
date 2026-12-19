@@ -93,8 +93,7 @@ static void toolbarSource(App& a, bool vertical, bool running) {
             if (ImGui::InputTextWithHint("##uhdargs", "type=... or addr=...", buf, sizeof buf, ImGuiInputTextFlags_EnterReturnsTrue)) {
                 setUhdExtraArgs(buf); a.devicesDirty = true; savePrefs(a);
             }
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Press Enter to search again. UHD is also asked for the devices these arguments find, the same as uhd_find_devices --args.
-Empty: only the usual search."));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Press Enter to search again. UHD is also asked for the devices these arguments find, the same as uhd_find_devices --args.\nEmpty: only the usual search."));
         }
         if (ImGui::Selectable(tr("Group radios…"))) { a.groupOpen = true; a.groupEdit = -1; }
         if (hamlibSupported() && ImGui::Selectable(tr("Add Hamlib rig…"))) a.hamlibAddOpen = true;
