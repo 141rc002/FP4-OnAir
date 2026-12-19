@@ -337,6 +337,11 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     applySubMode(b.eng, b.sub);
     b.specSeq = 0; b.rxSeq = 0;
     const bool ok = b.eng.start(b.dev, b.tune, b.file);
+    if (ok && b.dev.board == "spyserver") {   // its gain steps are known now that it answered (#962): the gain and the AGC go over all of them
+        applyRadioOptionCaps(b.dev, b.tune);
+        b.gainMax = b.dev.gainMaxDb > 0 ? (int)b.dev.gainMaxDb : 0;
+        b.agc.setGenericMax(b.gainMax);
+    }
     b.eng.cdr().setListen(b.cdrListen);
     b.eng.hdr().setProgram(b.hdrProgram);
     b.lastError = ok ? "" : (b.eng.sourceNote().empty() ? "could not start the source" : b.eng.sourceNote());

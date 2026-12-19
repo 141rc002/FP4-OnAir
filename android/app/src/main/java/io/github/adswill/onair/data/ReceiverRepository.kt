@@ -298,6 +298,9 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
             engine.polling = true
             applySound(s)
             applyGeneral(s)
+            // a SpyServer tells its radio's gain steps and rates only once connected: until then it is listed as an Airspy R2
+            // (21 gain steps, 10 Msps), so the gain slider stopped at 21 for an Airspy HF+ server (#962). Ask again now.
+            if (s.source == SourceKind.SPYSERVER) refreshCaps(s)
             // a stop pressed during the start keeps STOPPING: its operation is queued behind this one and stops the engine
             _state.update { if (it.phase == Phase.STARTING) it.copy(phase = Phase.RUNNING) else it }
         } else {
