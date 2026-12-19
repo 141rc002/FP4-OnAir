@@ -69,7 +69,13 @@ RealDirs realDirs() {
     r.data = (envPath("XDG_DATA_HOME").empty() ? home / ".local/share" : envPath("XDG_DATA_HOME")) / "onair";
 #endif
 #endif
-    if (const fs::path o = envPath("DECT2_DATA_DIR"); !o.empty()) { r.data = o; return r; }
+    if (const fs::path o = envPath("DECT2_DATA_DIR"); !o.empty()) {   // one folder for everything: the settings are there too (#799)
+        r.data = o;
+#ifndef __APPLE__
+        r.config = o;
+#endif
+        return r;
+    }
     std::ifstream f(r.data / "datadir.txt");   // the folder chosen in the settings (app/platform/datadir_ptr.h)
     std::string line;
     if (f && std::getline(f, line)) {
@@ -158,11 +164,7 @@ bool begin(std::string& error) {
         if (ec) { error = "the throwaway folder could not be filled: " + ec.message(); return false; }
     }
     // settings and saved lists; histories, results, logs and recordings stay behind
-#ifdef _WIN32
-    const fs::path cfgOut = dir / "appdata" / "OnAir";
-#else
-    const fs::path cfgOut = config / "onair";
-#endif
+    const fs::path cfgOut = data;   // DECT2_DATA_DIR below: the app reads its settings from there
     if (!real.config.empty()) seed(real.config / "settings.conf", cfgOut / "settings.conf");
     for (const char* n : {"memories.json", "frequencies.json", "layouts", "keys"}) seed(real.data / n, data / n);
 

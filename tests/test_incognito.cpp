@@ -103,6 +103,9 @@ int main() {
 
     // the crash handler and the log, as the program starts them
     check(dect2::crash::logDir().rfind(root, 0) == 0, "logs and crash reports go to the throwaway folder");
+#ifndef __APPLE__
+    check(fs::exists(fs::path(env("DECT2_DATA_DIR")) / "settings.conf"), "the settings are copied in where the app reads them (DECT2_DATA_DIR, #799)");
+#endif
     dect2::crash::install();
     dect2::crash::startLog();
 

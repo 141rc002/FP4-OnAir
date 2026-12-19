@@ -419,7 +419,8 @@ struct DrmTransmitter::Impl {
         // FAC: one block per transmission frame
         for (int f = 0; f < L->frames; f++) {
             FacInfo fi;
-            fi.identity = modeE ? f : f == 0 ? 0 : f == 1 ? 1 : 2;   // mode E: four frames, 00 .. 11
+            fi.identity = f == 0 ? 0 : f == L->frames - 1 ? 2 : 1;   // first, intermediate, last (ES 201 980 6.3.3, #951)
+            fi.toggle = modeE ? f % 2 : 0;                            // mode E: the toggle tells its two intermediate frames apart
             fi.modeE = modeE;
             fi.occupancy = cfg.occupancy;
             fi.interleaver = cfg.longInterleave ? 0 : 1;

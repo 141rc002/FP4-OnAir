@@ -436,6 +436,8 @@ bool decodeImage(const std::string& path, int& w, int& h, std::vector<uint32_t>&
 // Windows: %LOCALAPPDATA%\OnAir\cache; Linux: $XDG_CACHE_HOME/onair or ~/.cache/onair. Paths are UTF-8.
 std::string cacheDir() {
     std::string d;
+    if (const char* o = getenv("DECT2_DATA_DIR"); o && *o) d = std::string(o) + "/cache";   // one folder for everything (portable, #799)
+    else {
 #ifdef _WIN32
     if (const wchar_t* la = _wgetenv(L"LOCALAPPDATA")) d = utf8(la) + "\\OnAir\\cache";
     else { wchar_t t[MAX_PATH + 1]; const DWORD n = GetTempPathW(MAX_PATH, t); d = utf8(std::wstring(t, n)) + "OnAir"; }
@@ -444,6 +446,7 @@ std::string cacheDir() {
     const char* h = getenv("HOME");
     d = x && *x ? std::string(x) + "/onair" : std::string(h ? h : "/tmp") + "/.cache/onair";
 #endif
+    }
     std::error_code ec;
     std::filesystem::create_directories(std::filesystem::path(reinterpret_cast<const char8_t*>(d.c_str())), ec);
     return d;
@@ -499,6 +502,7 @@ std::wstring wide(const std::string& s) {
 }
 
 std::string configDir() {   // UTF-8, like every path here: getenv() would give the ANSI code page and lose a user name such as "Jūratė"
+    if (const wchar_t* o = _wgetenv(L"DECT2_DATA_DIR"); o && *o) return utf8(o);   // one folder for everything (portable, #799)
     const wchar_t* a = _wgetenv(L"APPDATA");
     return (a && *a ? utf8(a) : std::string(".")) + "/OnAir";
 }
@@ -553,6 +557,7 @@ std::string configDir() {
 #ifdef __EMSCRIPTEN__
     return webstore::kConfigDir;   // the browser store (app/web/store_web.h)
 #endif
+    if (const char* o = getenv("DECT2_DATA_DIR"); o && *o) return o;   // one folder for everything (#799)
     const char* x = getenv("XDG_CONFIG_HOME");
     if (x && *x) return std::string(x) + "/onair";
     const char* h = getenv("HOME");

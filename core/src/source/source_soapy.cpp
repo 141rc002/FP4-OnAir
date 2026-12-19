@@ -431,9 +431,10 @@ public:
             hasCorr_ = false;
             try { hasCorr_ = dev_->hasFrequencyCorrection(SOAPY_SDR_RX, 0); } catch (...) {}
             ppm_ = 0;
-            current_.clear(); boolKeys_.clear();
+            current_.clear(); opened_.clear(); boolKeys_.clear();
             for (const auto& r : soapySettings(dev_, biasKey_)) {   // what the radio has now: only other values are written
                 current_[r.key] = r.def;
+                opened_[r.key] = r.def;
                 if (r.type == RadioSetting::Bool) boolKeys_.push_back(r.key);
             }
             if (!antenna_.empty()) dev_->setAntenna(SOAPY_SDR_RX, 0, antenna_);   // the default entry leaves the driver's choice alone
@@ -552,17 +553,19 @@ private:
             }
         }
         // the driver's own settings the user changed (TuneSettings "soapy.<key>"), before the frequency: some move the tuning (direct sampling)
-        for (const auto& kv : s.radio) {
-            if (kv.first.compare(0, sizeof kSoapyPrefix - 1, kSoapyPrefix) != 0) continue;
-            const auto cur = current_.find(kv.first);
-            if (cur == current_.end() || cur->second == kv.second) continue;   // not a setting of this driver, or already so
-            const bool isBool = std::find(boolKeys_.begin(), boolKeys_.end(), kv.first) != boolKeys_.end();
-            const std::string key = kv.first.substr(sizeof kSoapyPrefix - 1);
+        // a setting set back to its default is dropped from s.radio (#945): it goes back to the value the radio had when it was opened
+        for (auto& cur : current_) {
+            const auto it = s.radio.find(cur.first);
+            const auto at = opened_.find(cur.first);
+            const std::string want = it != s.radio.end() ? it->second : at != opened_.end() ? at->second : cur.second;
+            if (cur.second == want) continue;   // already so
+            const bool isBool = std::find(boolKeys_.begin(), boolKeys_.end(), cur.first) != boolKeys_.end();
+            const std::string key = cur.first.substr(sizeof kSoapyPrefix - 1);
             try {
-                dev_->writeSetting(key, isBool ? (soapyBool(kv.second) == "1" ? "true" : "false") : kv.second);
-                cur->second = kv.second;
+                dev_->writeSetting(key, isBool ? (soapyBool(want) == "1" ? "true" : "false") : want);
+                cur.second = want;
             } catch (const std::exception& e) {
-                DIAG(594754, "The SoapySDR radio refused the setting %s with the value %s (%s), so the setting is left as it was.", key.c_str(), kv.second.c_str(), e.what()); fprintf(stderr, "SoapySDR: the setting %s=%s was refused: %s\n", key.c_str(), kv.second.c_str(), e.what());
+                DIAG(594754, "The SoapySDR radio refused the setting %s with the value %s (%s), so the setting is left as it was.", key.c_str(), want.c_str(), e.what()); fprintf(stderr, "SoapySDR: the setting %s=%s was refused: %s\n", key.c_str(), want.c_str(), e.what());
                 fflush(stderr);
             }
         }
@@ -667,6 +670,7 @@ private:
     bool hasCorr_ = false;     // the driver has a frequency correction
     double ppm_ = 0;           // the correction set in the driver
     std::map<std::string, std::string> current_;   // "soapy.<key>" -> the value the radio has
+    std::map<std::string, std::string> opened_;    // "soapy.<key>" -> the value the radio had when it was opened
     std::vector<std::string> boolKeys_;            // the ones of them that are BOOL
     SoapySDR::Device* dev_ = nullptr;
     SoapySDR::Stream* stream_ = nullptr;

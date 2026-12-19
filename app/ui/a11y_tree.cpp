@@ -291,12 +291,16 @@ void pushUpdate() {
 void adapterCreate(GLFWwindow* w) {
     gWindow = w;
 #if defined(__APPLE__)
-    accesskit_macos_add_focus_forwarder_to_window_class("GLFWWindow");
-    if (a11yCocoaViewObserved(w)) {   // #809: AccessKit would abort the process on an observed view (Touch Bar Macs)
-        static bool told = false;
-        if (!told) { told = true; fprintf(stderr, "screen reader tree: off on this Mac (the window is observed by the system, e.g. for the Touch Bar)\n"); }
+    // #809: AccessKit aborts the process on an observed view (Touch Bar Macs), and its focus forwarder may be added to the class only once
+    // per process (a second call panics): without an adapter this runs every frame, so the view is checked first and the patch made once
+    static bool observed = false, patched = false;
+    if (observed) return;
+    if (a11yCocoaViewObserved(w)) {
+        observed = true;
+        fprintf(stderr, "screen reader tree: off on this Mac (the window is observed by the system, e.g. for the Touch Bar)\n");
         return;
     }
+    if (!patched) { patched = true; accesskit_macos_add_focus_forwarder_to_window_class("GLFWWindow"); }
     if (void* nsw = a11yCocoaWindow(w)) gAdapter = accesskit_macos_subclassing_adapter_for_window(nsw, onActivate, nullptr, onAction, nullptr);
 #elif defined(_WIN32)
     if (HWND h = glfwGetWin32Window(w)) {

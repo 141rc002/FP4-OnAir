@@ -337,7 +337,9 @@ void DrmBackend::frame(const CellGrid& g) {
     int position = pos_;
     if (facOk != okBefore) {
         const int idn = fac_.identity;
-        const int p = mode_ == kModeE ? idn : idn == 1 ? 1 : idn == 2 ? 2 : 0;   // mode E: the four frames 00 .. 11; A to D: 11 is a first frame too
+        // ES 201 980 6.3.3: 00 and 11 mark the first frame, 01 an intermediate one, 10 the last; mode E has two intermediate frames, told
+        // apart by the toggle flag (#951)
+        const int p = idn == 1 ? (mode_ == kModeE && !fac_.toggle ? 2 : 1) : idn == 2 ? (mode_ == kModeE ? 3 : 2) : 0;
         if (before >= 0 && p != before) {
             // The identity does not follow the sequence. Taken when the next block confirms it (then what was collected may belong to another super
             // frame); a single odd block is more likely a FAC that was misread.
