@@ -30,6 +30,8 @@
 
 namespace dect2 {
 
+struct TxLive;
+
 std::unique_ptr<ModeSynth> makeHdrSynth(const SynthConfig& cfg, double sampleRate);
 
 // What the signal carries; the defaults are the test signal's
@@ -60,6 +62,9 @@ struct HdrTestContent {
     std::function<void(float* stereo, int frames)> pull48k;
     int soundSplit = 0;            // FM P1: 0 HD1 48 and HD2 32 kbit/s, 1 HD1 64 and HD2 16 kbit/s
     std::vector<uint8_t> logo;     // the picture sent as HD1's album art, PNG or JPEG; empty: the built-in one
+    // The live station (tx_station.h), read at every PDU: its name is the station name (SIS) and HD1's programme name, its song (or text) HD1's title, artist and album
+    // (PSD), its logo the album art (a logo of at most 64 KB; none: the picture above). A new version of it is sent at once.
+    std::function<std::shared_ptr<const TxLive>()> station;
 };
 const HdrTestContent& hdrTestContent();
 std::unique_ptr<ModeSynth> makeHdrSynth(const SynthConfig& cfg, double sampleRate, const HdrTestContent& content);   // the transmitter: the user's own texts

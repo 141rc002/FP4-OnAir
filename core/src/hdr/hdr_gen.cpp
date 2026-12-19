@@ -1,6 +1,7 @@
 // HD Radio test signal (see hdr_gen.h): the station's Layer 2 content, the FM MP1 or AM MA1 Layer 1 frames, the analog host, resampling
 // to the radio's rate, carrier offset and noise.
 #include "dect2/hdr/hdr_gen.h"
+#include "dect2/tx/tx_station.h"
 #include "dect2/dsp/exact_resampler.h"
 #include "dect2/dsp/gen_util.h"
 #include "dect2/fm/fm_gen.h"
@@ -88,8 +89,22 @@ SisConfig sisConfig(const HdrTestContent& c, bool mp3, bool mp11) {
     return s;
 }
 
+// The texts go on the air as ISO-8859-1; what Latin-1 has not becomes '?'
+std::string latin1(const std::string& u, size_t max) {
+    std::string o;
+    for (size_t i = 0; i < u.size() && o.size() < max; i++) {
+        const unsigned char ch = (unsigned char)u[i];
+        if (ch < 0x80) o += (char)ch;
+        else if ((ch == 0xC2 || ch == 0xC3) && i + 1 < u.size()) o += (char)(((ch & 3) << 6) | ((unsigned char)u[++i] & 0x3F));
+        else if (ch >= 0xC0) o += '?';
+    }
+    return o;
+}
+
 struct Content {
     HdrTestContent info;
+    HdrTestContent base;                // the content as it was given: what comes back when the station has nothing
+    uint64_t stVer = ~0ull;
     std::unique_ptr<HdcFeed> feed[4];   // the coded sound of each programme; empty: filler packets
     bool mp3, mp11;
     SisEncoder sis;
@@ -104,7 +119,13 @@ struct Content {
 
     const HdrTestContent::Prog& progInfo(int n) const { return n < 2 ? info.programs[(size_t)n] : n == 2 ? info.extended : info.extended2; }
 
-    Content(const HdrTestContent& i, bool extended, bool four) : info(i), mp3(extended), mp11(four), sis(sisConfig(info, extended, four)) {
+    Content(const HdrTestContent& i, bool extended, bool four) : info(i), base(i), mp3(extended), mp11(four), sis(sisConfig(info, extended, four)) {
+        rebuild();
+        for (auto& p : psd) p.push_back(0x7E);
+        fixedHdlc.push_back(0x7E);
+    }
+    // the guide (SIG) and the logo's fragments from `info`
+    void rebuild() {
         const HdrTestContent& c = info;
         std::vector<SigService> sv;
         SigService a;
@@ -137,8 +158,28 @@ struct Content {
         f.lot = c.artLot; f.name = c.artName; f.bytes = c.logo.empty() ? hdrTestLogoPng() : c.logo;
         f.mime = f.bytes[0] == 0xFF ? kMimeJpeg : kMimePng;
         frags = lotFragments(f, 0);
-        for (auto& p : psd) p.push_back(0x7E);
-        fixedHdlc.push_back(0x7E);
+    }
+    // The station, once per PDU: a new version changes the names, the song and the logo from now on (a new logo goes under a new LOT number)
+    void checkStation() {
+        if (!info.station) return;
+        const std::shared_ptr<const TxLive> st = info.station();
+        if (!st || st->version == stVer) return;
+        stVer = st->version;
+        const std::string nm = latin1(st->name, 12);
+        info.name = info.programs[0].sigName = nm.empty() ? base.name : nm;
+        HdrTestContent::Prog& p = info.programs[0];
+        if (!st->title.empty()) { p.title = latin1(st->title, 120); p.artist = latin1(st->artist, 120); p.album = latin1(st->album, 120); }
+        else if (!st->text.empty()) { p.title = latin1(st->text, 120); p.artist.clear(); p.album.clear(); }
+        else p = base.programs[0], p.sigName = info.name;
+        const char* kind = txPictureKind(st->logo.data(), st->logo.size());
+        const std::vector<uint8_t>& logo = *kind && st->logo.size() <= 65536 ? st->logo : base.logo;
+        if (logo != info.logo) {
+            info.logo = logo;
+            info.artName = !*kind || logo == base.logo ? base.artName : std::string(kind) == "png" ? "logo.png" : "logo.jpg";
+            info.artLot = info.artLot % 1000 + 1;
+        }
+        sis = SisEncoder(sisConfig(info, mp3, mp11));
+        rebuild();
     }
     // Codes sound from now on (when the user's encoder is there)
     void startSound(bool am, bool ma3) {
@@ -173,6 +214,7 @@ struct Content {
         return audioPdu(s, psd[prog]);
     }
     void topPsd(int prog) {
+        checkStation();
         if (psd[prog].size() > 300) return;
         const HdrTestContent::Prog& p = progInfo(prog);
         const std::vector<uint8_t> tag = id3Tag(p.title, p.artist, p.album, p.genre,
@@ -180,6 +222,7 @@ struct Content {
         hdlcAppend(psd[prog], aasFrame(prog == 0 ? 0x5100 : (uint16_t)(0x5200 + prog), psdSeq[prog]++, tag));
     }
     void topFixed(size_t need) {
+        checkStation();
         while (fixedSub.size() < need) {
             if (fixedHdlc.size() < (size_t)kFixedBlocksPerMarker * kCodewordBytes) {   // the carousel: the guide, then the logo
                 hdlcAppend(fixedHdlc, aasFrame(0x20, sigSeq++, sig));

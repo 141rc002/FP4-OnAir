@@ -846,6 +846,7 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         }
         const bool coder = hdr::hdcEncoderAvailable(), live = r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1);
         c.soundSplit = (int)r.o("hdr.split", 0);
+        if (live) c.station = [] { return TxStation::global().live(); };   // live sound carries the station: its name, song and logo
         if (live) { auto pull = r.pullAudio; c.pull48k = [pull](float* st, int n) { pull(st, n); }; }
         else if (r.audioSrc == 3) c.pull48k = [](float* st, int n) { std::memset(st, 0, (size_t)n * 2 * sizeof(float)); };
         else if (r.audioSrc == 2 && coder) {
