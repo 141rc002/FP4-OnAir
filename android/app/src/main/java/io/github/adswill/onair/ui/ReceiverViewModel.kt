@@ -227,6 +227,7 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     fun hdrProgram(program: Int) = repo.hdrProgram(program)
     suspend fun hdrImage(port: Int, lot: Int) = repo.hdrImage(port, lot)
     suspend fun drmSlide(lastSeq: Long) = repo.drmSlide(lastSeq)
+    suspend fun drmWebsite(previous: io.github.adswill.onair.engine.DrmWebsite?) = repo.drmWebsite(previous)
     suspend fun drmEpg(lastLogoHash: Long) = repo.drmEpg(lastLogoHash)
     suspend fun drmJournaline(id: Int) = repo.drmJournaline(id)
     suspend fun drmServices() = repo.drmServices()

@@ -410,4 +410,10 @@
     <string name="spy_rate">IQ stream sample rate</string>
     <string name="spy_rate_next">IQ stream sample rate (next start)</string>
     <string name="spy_rate_actual">Current IQ stream sample rate</string>
+    <string name="drm_bws">Broadcast website</string>
+    <string name="drm_bws_open">Open offline website</string>
+    <string name="drm_bws_waiting">Waiting for a page</string>
+    <string name="drm_bws_home">Home</string>
+    <string name="drm_bws_close">Close</string>
+    <string name="drm_bws_files">Received %1$d files</string>
 </resources>
