@@ -441,7 +441,9 @@ static void testJobs() {
         host.init();
         host.supervise(cfgPath);
         const std::string js = host.schedulerJson();
-        CHECK(js.find("\"Test job\"") != std::string::npos && js.find("\"history\":[{") != std::string::npos, "jobs and history survive a restart: %.300s", js.c_str());
+        std::vector<sd::RunRecord> hist;
+        std::string herr;
+        CHECK(js.find("\"Test job\"") != std::string::npos && sd::historyFromJson(js, hist, herr) && hist.size() == 1, "jobs and history survive a restart: %s %.300s", herr.c_str(), js.c_str());
         std::string out;
         CHECK(host.handleExtra("POST", "/api/v1/x/jobs/delete", body("id", "j1"), out) == 200, "delete");
         CHECK(host.handleExtra("POST", "/api/v1/x/jobs/delete", body("id", "j1"), out) == 404, "deleted once");
