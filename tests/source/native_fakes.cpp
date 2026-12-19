@@ -340,11 +340,21 @@ EXPORT int uhd_usrp_get_rx_stream(void*, uhd_stream_args_t* a, void*) { rec("usr
 EXPORT int uhd_rx_streamer_make(void** h) { *h = new int(1); return 0; }
 EXPORT int uhd_rx_streamer_free(void** h) { delete (int*)*h; *h = nullptr; return 0; }
 EXPORT int uhd_rx_streamer_max_num_samps(void*, size_t* n) { *n = 4096; return 0; }
-EXPORT int uhd_rx_streamer_issue_stream_cmd(void*, const uhd_stream_cmd_t* c) { rec("usrp.cmd", c->stream_mode); return 0; }
+// usrp.stall = 1: the next read reports an overflow and the stream stays silent (2) until it is started again, as a B210 under UHD 4.0 did
+static int gUsrpCode = 0;
+EXPORT int uhd_rx_streamer_issue_stream_cmd(void*, const uhd_stream_cmd_t* c) {
+    rec("usrp.cmd", c->stream_mode);
+    if (c->stream_mode == 97 && fake_state("usrp.stall") == 2) { rec("usrp.stall", 0); rec("usrp.restarts", std::max(0.0, fake_state("usrp.restarts")) + 1); }
+    return 0;
+}
 EXPORT int uhd_rx_metadata_make(void** h) { *h = new int(0); return 0; }
 EXPORT int uhd_rx_metadata_free(void** h) { delete (int*)*h; *h = nullptr; return 0; }
-EXPORT int uhd_rx_metadata_error_code(void*, int* c) { *c = 0; return 0; }
-EXPORT int uhd_rx_streamer_recv(void*, void** bufs, size_t n, void**, double, bool, size_t* got) {
+EXPORT int uhd_rx_metadata_error_code(void*, int* c) { *c = gUsrpCode; return 0; }
+EXPORT int uhd_rx_streamer_recv(void*, void** bufs, size_t n, void**, double timeout, bool, size_t* got) {
+    const double stall = fake_state("usrp.stall");
+    if (stall == 1) { rec("usrp.stall", 2); gUsrpCode = 0x8; *got = 0; return 0; }   // ERROR_CODE_OVERFLOW
+    if (stall == 2) { std::this_thread::sleep_for(std::chrono::duration<double>(std::min(timeout, 0.5))); gUsrpCode = 0x1; *got = 0; return 0; }   // ERROR_CODE_TIMEOUT
+    gUsrpCode = 0;
     float* p = (float*)bufs[0];
     for (size_t i = 0; i < n; i++) { p[2 * i] = kI; p[2 * i + 1] = kQ; }
     *got = n; pace(); return 0;

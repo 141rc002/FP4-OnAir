@@ -587,6 +587,25 @@ static void radiosChecks(const char* dir, const char* ext) {
             }
         }
         set("usrp.b210", 0);
+        // a B210 under UHD 4.0 stayed silent after every overflow (UHD did not start the stream again): the source starts it again itself,
+        // within a fraction of a second, instead of waiting 5 s and opening the radio again
+        {
+            auto s3 = makeSource(find("usrp"));
+            e.clear();
+            t.sampleRate = 10e6;
+            const bool ok = s3->start(t, ring, e);
+            CHECK(ok, "USRP start for the overflow check: %s", e.c_str());
+            if (ok) {
+                std::complex<float> mean;
+                drain(ring, 100, mean);
+                set("usrp.stall", 1);
+                drain(ring, 200, mean);   // what was on its way before the overflow
+                const size_t n = drain(ring, 1500, mean);
+                CHECK(st("usrp.stall") == 0 && st("usrp.restarts") >= 1 && n > 100000, "USRP silent after an overflow: stall state %.0f, restarts %.0f, %zu samples in 1.5 s", st("usrp.stall"), st("usrp.restarts"), n);
+                s3->stop();
+            }
+            set("usrp.stall", 0);
+        }
         // #215: listing does not broadcast for network USRPs unless "Search the network for radios" is on (off by default)
         {
             std::string le;
