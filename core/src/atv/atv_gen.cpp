@@ -67,6 +67,10 @@ struct Programme {
             const double x = ts - fl;
             f = kNotes[note];
             env = f > 0 ? std::min(1.0, std::min(x, 1 - x) * 20) : 0;
+        } else if (mode == 5) {   // the sync beep: kAtvSyncFlashSec of 1 kHz after each whole second, with the test card's white flash
+            const double x = t - std::floor(t);
+            if (x >= kAtvSyncFlashSec) return 0;
+            env = std::min(1.0, std::min(x, kAtvSyncFlashSec - x) / 0.004);   // 4 ms ramps: no click
         } else if (mode != 4) return 0;
         if (f <= 0 || env <= 0) return 0;
         return amp * env * gain(f) * sinTurns(f * t);
@@ -143,7 +147,7 @@ struct AtvGenerator::Impl {
     AtvVideoEmphasis emph;                           // FM-ATV: the video pre-emphasis
     double liveAt(double t) {
         if (!cfg.pullAudio && a2on && cfg.sound != 2 && cfg.sound != 3) return A2Tx::firstCarrierAudio(a2cfg, t);
-        if (!cfg.pullAudio) return prog.at(t);
+        if (!cfg.pullAudio) return prog.at(cfg.sound == 5 ? t + cfg.startSec : t);   // the sync beep keeps time with the card's clock and flash
         constexpr double sr = 48000.0;
         const size_t want = (size_t)std::max(1.0, t * sr) + 8;
         float st[128];
@@ -999,7 +1003,7 @@ public:
         c.echoDelayUs = s.modeVal[2] > 0 ? s.modeVal[2] : 1.5;
         c.echoPhaseDeg = s.modeVal[3];
         c.pattern = std::min(2, std::max(0, s.modeOpt[2]));
-        c.sound = std::min(4, std::max(0, s.modeOpt[3] & 7));
+        c.sound = std::min(5, std::max(0, s.modeOpt[3] & 7));
         c.sound2 = std::min(5, std::max(0, s.modeOpt[3] >> 3));
         c.humPct = s.modeOpt[4] ? (s.modeVal[0] > 0 ? s.modeVal[0] : 4.0) : 0;
         c.humHz = s.modeOpt[4] == 2 ? 60 : 50;
@@ -1039,7 +1043,7 @@ public:
         if (s.modeOpt[9] == 1) { c.fmt.vertical = false; c.fmt.aspect = 4.0 / 3; }   // any raster: across, as television
         if (!c.fmt.valid()) return false;
         c.mod = c.fm ? kNbtvFm : (s.modeOpt[8] >= kNbtvUsb && s.modeOpt[8] < kNbtvModCount ? s.modeOpt[8] : kNbtvAm);
-        c.rate = rate; c.cfoHz = s.cfoHz; c.cnrDb = s.snrDb; c.pattern = std::min(4, std::max(0, s.modeOpt[2]));
+        c.rate = rate; c.cfoHz = s.cfoHz; c.cnrDb = s.snrDb; c.pattern = std::min(5, std::max(0, s.modeOpt[2]));
         return true;
     }
 private:

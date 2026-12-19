@@ -14,7 +14,7 @@
 namespace dect2 {
 
 enum NbtvSoundMod { kNbtvSoundOff = 0, kNbtvSoundWfm = 1, kNbtvSoundAm = 2 };
-enum NbtvSoundProg { kNbtvProgTone = 0, kNbtvProgMelody = 1, kNbtvProgCarrier = 2 };
+enum NbtvSoundProg { kNbtvProgTone = 0, kNbtvProgMelody = 1, kNbtvProgCarrier = 2, kNbtvProgBeep = 3 };   // beep: the sync beep of the test card (atv_card.h)
 
 struct NbtvSoundConfig {
     int mod = kNbtvSoundOff;

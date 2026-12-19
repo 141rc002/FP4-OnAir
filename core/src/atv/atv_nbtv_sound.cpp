@@ -3,6 +3,7 @@
 
 // The sound carrier of analog TV, any raster: see atv_nbtv_sound.h.
 #include "dect2/atv/atv_nbtv_sound.h"
+#include "dect2/atv/atv_card.h"
 #include <algorithm>
 #include <cmath>
 
@@ -54,6 +55,11 @@ double NbtvSoundGen::programme() {
         const int k = (int)std::floor(t / len);
         const double in = t - k * len, env = std::min(1.0, std::min(in, len - in) / 0.01);
         return 0.5 * env * std::sin(kTau * notes[k % 6] * t);
+    }
+    if (c_.prog == kNbtvProgBeep) {   // kAtvSyncFlashSec of tone after each whole second, with the test card's flash
+        const double in = t - std::floor(t);
+        if (in >= kAtvSyncFlashSec) return 0.0;
+        return 0.5 * std::min(1.0, std::min(in, kAtvSyncFlashSec - in) / 0.004) * std::sin(kTau * (c_.toneHz > 0 ? c_.toneHz : 1000) * t);
     }
     // the tone with gaps: 0.75 s on, 0.25 s off, so a listener hears it is the programme and not a whistle
     const double in = std::fmod(t, 1.0);

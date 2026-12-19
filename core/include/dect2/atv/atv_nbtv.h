@@ -89,6 +89,8 @@ const NbtvSystem* nbtvSystems(int& count);
 float nbtvTestPicture(int pattern, double x, double y);
 
 // ---- the video as a sound signal
+constexpr int kNbtvPictureCard = 5;   // the picture number of the analog TV test card (0 .. 4: nbtvTestPicture)
+
 class AtvNbtvGen {
 public:
     AtvNbtvGen(const NbtvFormat& f, double rate, int pattern = 0);

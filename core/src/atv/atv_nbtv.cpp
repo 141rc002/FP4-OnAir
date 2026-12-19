@@ -3,6 +3,8 @@
 
 // Narrow Bandwidth Television and mechanical television: see atv_nbtv.h.
 #include "dect2/atv/atv_nbtv.h"
+#include "dect2/atv/atv_card.h"
+#include <memory>
 #include "dect2/atv/atv_std.h"
 #include "atv_dsp.h"
 #include "atv_font.h"
@@ -139,7 +141,33 @@ float nbtvTestPicture(int pattern, double x, double y) {
 
 // ------------------------------------------------------------------------------------------------ generator
 
-AtvNbtvGen::AtvNbtvGen(const NbtvFormat& f, double rate, int pattern) : f_(f), rate_(rate), pattern_(pattern) {}
+AtvNbtvGen::AtvNbtvGen(const NbtvFormat& f, double rate, int pattern) : f_(f), rate_(rate), pattern_(pattern) {
+    if (pattern != kNbtvPictureCard) return;
+    // the analog TV test card (625 lines, PAL B), each picture averaged down to the raster: sent like a live picture, so a camera or file still replaces it
+    AtvFormat af;
+    if (!atvMakeFormat(kAtvB, 0, af)) return;
+    auto card = std::make_shared<AtvCard>(af);
+    auto rgba = std::make_shared<std::vector<uint8_t>>();
+    const double fps = f_.frameHz;
+    pull_ = [card, rgba, fps](double t, int w, int h, float* y, float* u, float* v) {
+        card->referenceFrame(t, (uint64_t)std::llround(t * fps), *rgba);
+        const int cw = card->width(), ch = card->height();
+        for (int r = 0; r < h; r++) {
+            const int r0 = r * ch / h, r1 = std::max(r0 + 1, (r + 1) * ch / h);
+            for (int x = 0; x < w; x++) {
+                const int x0 = x * cw / w, x1 = std::max(x0 + 1, (x + 1) * cw / w);
+                double sum = 0;
+                for (int rr = r0; rr < r1; rr++)
+                    for (int xx = x0; xx < x1; xx++) { const uint8_t* p = &(*rgba)[((size_t)rr * cw + xx) * 4]; sum += 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]; }
+                const size_t i = (size_t)r * w + x;
+                y[i] = (float)(sum / (255.0 * (r1 - r0) * (x1 - x0)));
+                u[i] = v[i] = 0.f;
+            }
+        }
+        return true;
+    };
+    aspect_ = [] { return 4.0 / 3.0; };
+}
 
 float AtvNbtvGen::at(double t) const {
     const NbtvFormat& F = f_;

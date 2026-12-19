@@ -725,7 +725,7 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
             if (sig >= 2) {
                 const NbtvFormat f = txNarrowTvFormat(r);
                 sv.modeOpt[0] = sig == 3 ? 14 : 13; sv.modeOpt[1] = f.lines; sv.modeVal[0] = f.frameHz;
-                sv.modeOpt[2] = std::max(0, std::min(4, (int)std::lround(r.o("hamtv.nbPicture", 0))));
+                sv.modeOpt[2] = std::max(0, std::min(5, (int)std::lround(r.o("hamtv.nbPicture", 0))));
                 sv.modeOpt[8] = sig >= 4 ? sig - 2 : 0;   // NbtvMod: USB 2, LSB 3, VSB 4
                 sv.modeOpt[9] = f.vertical ? 0 : 1;
                 if (r.o("hamtv.nbText", 1) < 0.5) extra.ident.clear();
@@ -742,10 +742,10 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
                     so.delaySec = nbtvAudioDelaySec(ms);
                     extra.nbtvVideoDelaySec = nbtvVideoDelaySec(ms);
                     so.toneHz = r.toneHz > 0 ? r.toneHz : 1000;
-                    const int prog = std::max(0, std::min(3, s.modeOpt[3]));   // the Sound row: tone, melody, carrier only, no carrier
+                    const int prog = std::max(0, std::min(5, s.modeOpt[3]));   // the Sound row: tone, melody, carrier only, no carrier, -, sync beep
                     if ((r.audioSrc == 0 || r.audioSrc == 1) && r.pullAudio) so.pull = r.pullAudio;
                     else if (r.audioSrc == 3 || prog == 3) so.mod = kNbtvSoundOff;
-                    else so.prog = prog == 1 ? kNbtvProgMelody : prog == 2 ? kNbtvProgCarrier : kNbtvProgTone;
+                    else so.prog = prog == 1 ? kNbtvProgMelody : prog == 2 ? kNbtvProgCarrier : prog == 5 ? kNbtvProgBeep : kNbtvProgTone;
                 }
             }
             else {

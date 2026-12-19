@@ -572,16 +572,18 @@ void atvPicture(TxUi& s) {
 void atvSound(TxUi& s, bool running) {
     int gid = 0;
     const bool gen = s.videoSrc == 1 && dect2::vgen::parseGeneratorSpec(s.file, gid);   // the picture of a video generator: the file is its sound (#545)
-    const char* sndn[] = {"1 kHz tone (with gaps)", "melody", "sound carrier only", "no sound carrier", "microphone", gen ? tr("Sound of the video generator") : "WAV / MP3 file"};
-    const int snd = s.audioSrc == 0 ? 4 : s.audioSrc == 1 ? 5 : std::max(0, std::min(3, s.synth.modeOpt[3]));
+    const char* sndn[] = {"1 kHz tone (with gaps)", "melody", "sound carrier only", "no sound carrier", "microphone", gen ? tr("Sound of the video generator") : "WAV / MP3 file",
+                          tr("Sync beep (with the test card's flash)")};
+    const int snd = s.audioSrc == 0 ? 4 : s.audioSrc == 1 ? 5 : s.synth.modeOpt[3] == 5 ? 6 : std::max(0, std::min(3, s.synth.modeOpt[3]));
     ImGui::SetNextItemWidth(220 * gUi);
     if (ImGui::BeginCombo(tr("Sound carrier"), sndn[snd])) {
-        for (int i = 0; i < 6; i++) if (ImGui::Selectable(sndn[i], i == snd)) {
-            if (i < 4) { s.audioSrc = 2; s.synth.modeOpt[3] = i; }
+        for (int i = 0; i < 7; i++) if (ImGui::Selectable(sndn[i], i == snd)) {
+            if (i < 4 || i == 6) { s.audioSrc = 2; s.synth.modeOpt[3] = i == 6 ? 5 : i; }
             else { s.audioSrc = i == 4 ? 0 : 1; s.synth.modeOpt[3] = 0; }
         }
         ImGui::EndCombo();
     }
+    if (snd == 6) ImGui::TextDisabled("%s", tr("A short beep at each whole second, when the white square beside the circle flashes: watch and listen to see whether sound and picture are in step."));
     if (gen && s.audioSrc == 1) ImGui::TextDisabled("%s", tr("The sound the video generator encodes (its Sound setting), live."));
     else if (s.audioSrc == 0 || s.audioSrc == 1) audioSourceRow(s, running);
 }

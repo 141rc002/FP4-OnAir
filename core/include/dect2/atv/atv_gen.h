@@ -17,7 +17,8 @@
 //              cfoHz. With 13: modeOpt[8] the modulation (0 AM, 2 USB, 3 LSB, 4 VSB: NbtvMod), modeOpt[9] 1 = lines across at 4:3 (any raster)
 //   modeOpt[1] colour: 0 the usual one for the system (PAL, NTSC for M), 1 PAL, 2 NTSC, 3 SECAM, 4 none (monochrome)
 //   modeOpt[2] picture: 0 test card, 1 colour bars, 2 grey ramp
-//   modeOpt[3] sound: 0 1 kHz tone with short interruptions, 1 melody, 2 unmodulated carrier, 3 no sound carrier, 4 continuous 1 kHz tone;
+//   modeOpt[3] sound: 0 1 kHz tone with short interruptions, 1 melody, 2 unmodulated carrier, 3 no sound carrier, 4 continuous 1 kHz tone,
+//              5 sync beep (kAtvSyncFlashSec of 1 kHz after each whole second, with the test card's flash);
 //              plus 8 times the second sound system: 1 A2 stereo, 2 A2 dual, 3 A2 mono, 4 NICAM stereo, 5 NICAM dual mono (atv_sound2.h)
 //   modeOpt[4] hum: 0 off, 1 50 Hz, 2 60 Hz (level modeVal[0] percent of the carrier, default 4)
 //   modeOpt[5] 1 = no group-delay pre-correction of the colour (BT.470 Table 3 item 14: 170 ns)

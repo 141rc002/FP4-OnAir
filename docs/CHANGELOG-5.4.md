@@ -4,6 +4,8 @@
 
 ## Analog TV
 
+- The test card has more tests. Edge blocks with corner arrows and a grid check overscan, centring and geometry. Bars below and above black set the black level. A 2T pulse and bar show ringing and smearing, and skin tone, red and blue patches check colour. A strip lights one cell per frame, so dropped or repeated frames show. A hand sweeps round the circle, the field number shows each field, and a white flash at each second comes with a new Sync beep sound, to check that sound and picture are in step.
+- Narrow band TV can send the same test card as a picture.
 - Any raster: set the lines, the frame rate and the aspect yourself, or pick a preset.
 - Manual sync: set the line and frame sync by hand when the automatic lock cannot find it, and set the picture polarity yourself. A polarity set by hand now stays as you set it.
 - USB, LSB and VSB reception, each with a BFO and its own filters.
