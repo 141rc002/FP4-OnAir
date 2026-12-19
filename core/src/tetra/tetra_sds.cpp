@@ -264,7 +264,6 @@ bool parseSdsData(const Bits& b, SdsMsg& o) {
             }
             o.kind = "text"; o.text = t;
             decoded = true;
-        }
         } else if ((o.pid == 0x82 || o.pid == 0x89) && rest >= 4) {
             // text messaging over the SDS transport layer (EN 300 392-2 clause 29.4.2): the message type, for SDS-TRANSFER the delivery
             // report request, service selection, storage, message reference and (stored) validity and forward address, then the timestamp
