@@ -395,20 +395,46 @@ int main(int argc, char** argv) {
         CHECK(num("tx_ends") == ends + 1 && std::string(str("cfg:device/transmittermode")) == "Off" && num("closedevice") == closes);
         CHECK(!tx->fullDuplex());
         CHECK(tone(ring, mag, step) && approx(mag, 0.5, 0.01));
+        // the receiver stays silent after the transmitter was switched on (seen on a V6 ECO): off and on again, once, and it is back
+        {
+            setv("trx_stall_once", 1);
+            const double modeSets = num("set:device/transmittermode");
+            err.clear();
+            CHECK(tx->open(tt, err));
+            CHECK(num("trx_stalls") == 1 && num("set:device/transmittermode") == modeSets + 3 && std::string(str("cfg:device/transmittermode")) == "Stream");
+            CHECK(tx->write(sig.data(), sig.size(), err));
+            CHECK(num("tx_in_gap") == 0);
+            CHECK(tone(ring, mag, step) && approx(mag, 0.5, 0.01));
+            tx->close();
+        }
         // a signal wider than the device's span is refused while it receives
         tt.sampleRate = 30e6; err.clear();
         CHECK(!tx->open(tt, err));
         CHECK(err.find("TX entry") != std::string::npos && std::string(str("cfg:device/transmittermode")) == "Off");
         tt.sampleRate = 1e6;
-        // the receiver stopped while the transmitter sends: the transmitter is told and stops
+        // the receiver stopped while the transmitter sends: the device stays open and the transmitter goes on; it closes it at its end
         err.clear();
         CHECK(tx->open(tt, err));
         CHECK(tx->write(sig.data(), sig.size(), err));
-        rx->stop();
-        err.clear();
-        CHECK(!tx->write(sig.data(), sig.size(), err));
-        CHECK(err.find("receiver") != std::string::npos);
-        tx->close();
+        {
+            const double closesNow = num("closedevice"), sentNow = num("tx_samples");
+            rx->stop();
+            CHECK(num("closedevice") == closesNow);
+            err.clear();
+            CHECK(tx->write(sig.data(), sig.size(), err));
+            CHECK(err.empty() && num("tx_samples") == sentNow + 100000);
+            // ... and the receiver comes back meanwhile: no second open, the transmitter stays on
+            const double opensNow = num("opendevice");
+            err.clear();
+            CHECK(rx->start(t, ring, err));
+            CHECK(num("opendevice") == opensNow && std::string(str("cfg:device/transmittermode")) == "Stream");
+            CHECK(tone(ring, mag, step) && approx(mag, 0.5, 0.01));
+            CHECK(tx->write(sig.data(), sig.size(), err));
+            rx->stop();
+            CHECK(num("closedevice") == closesNow);
+            tx->close();
+            CHECK(num("closedevice") == closesNow + 1);
+        }
         // "txidle" = ready: the transmitter is on from the start and stays on; nothing waits for the receiver
         t.radio = {{"txidle", "ready"}}; err.clear();
         CHECK(rx->start(t, ring, err));
@@ -429,21 +455,54 @@ int main(int argc, char** argv) {
         CHECK(err.find("RX entry") != std::string::npos);
         rx->stop();
         t.centerHz = 433.92e6;
-        // no receiver: the RX+TX entry transmits on its own, as the TX entry does
-        err.clear();
-        CHECK(tx->open(tt, err));
-        CHECK(std::string(str("opentype")) == "spectranv6eco/iqtransmitter" && !tx->fullDuplex());
-        // ... and a receiver is then refused in plain words, on either of its entries
+        // the transmitter first, with no receiver: it opens the device as a transceiver itself, with the transmitter on
         auto rxOnly = native::makeSpectran(eco);
-        err.clear();
-        CHECK(!rx->start(t, ring, err));
-        CHECK(err.find("already open") != std::string::npos);
-        rx->stop();
-        err.clear();
-        CHECK(!rxOnly->start(t, ring, err));
-        CHECK(err.find("already open") != std::string::npos);
-        rxOnly->stop();
-        tx->close();
+        {
+            const double opensNow = num("opendevice"), closesNow = num("closedevice"), sentNow = num("tx_samples");
+            err.clear();
+            CHECK(tx->open(tt, err));
+            if (!err.empty()) std::cerr << "tx open (alone): " << err << '\n';
+            CHECK(std::string(str("opentype")) == "spectranv6eco/iqtransceiver" && tx->fullDuplex() && num("opendevice") == opensNow + 1);
+            CHECK(std::string(str("cfg:device/transmittermode")) == "Stream" && std::string(str("cfg:device/transmitterautomute")) == "true");
+            CHECK(num("cfg:main/centerfreqtx") == 434.5e6 && num("cfg:main/transgain") == -30 && num("cfg:main/spanfreq") == 20e6);
+            CHECK(tx->write(sig.data(), sig.size(), err));
+            CHECK(num("tx_samples") == sentNow + 100000);
+            // the receiver of the RX entry is refused in plain words
+            err.clear();
+            CHECK(!rxOnly->start(t, ring, err));
+            CHECK(err.find("already open") != std::string::npos);
+            rxOnly->stop();
+            // the receiver of the same entry joins: no second open, the transmitter is not touched, both run
+            const double modeSets = num("set:device/transmittermode");
+            err.clear();
+            CHECK(rx->start(t, ring, err));
+            if (!err.empty()) std::cerr << "start (joining): " << err << '\n';
+            CHECK(num("opendevice") == opensNow + 1 && num("set:device/transmittermode") == modeSets);
+            CHECK(num("cfg:main/centerfreqrx") == 433.92e6 && approx(num("cfg:main/demodspanfreq"), 3e6 / 1.5, 1e-3) && rx->sampleRate() == 3e6);
+            CHECK(tone(ring, mag, step) && approx(mag, 0.5, 0.01));
+            CHECK(tx->write(sig.data(), sig.size(), err));
+            // a rate beyond the span is refused while the transmitter sends
+            t.sampleRate = 45e6; err.clear();
+            CHECK(!rx->retune(t, err));
+            CHECK(err.find("stop the transmitter") != std::string::npos);
+            rx->stop();   // (a refused rate stops the receiver; the transmitter keeps the device)
+            CHECK(tx->write(sig.data(), sig.size(), err));
+            t.sampleRate = 3e6; err.clear();
+            CHECK(rx->start(t, ring, err));
+            CHECK(num("opendevice") == opensNow + 1);
+            // the transmitter ends: the receiver keeps the device, the transmitter is switched off ("txidle" off)
+            tx->close();
+            CHECK(num("closedevice") == closesNow && std::string(str("cfg:device/transmittermode")) == "Off");
+            CHECK(tone(ring, mag, step) && approx(mag, 0.5, 0.01));
+            rx->stop();
+            CHECK(num("closedevice") == closesNow + 1);
+            // the transmitter alone, start to end: the device is closed with it
+            err.clear();
+            CHECK(tx->open(tt, err));
+            CHECK(tx->write(sig.data(), sig.size(), err));
+            tx->close();
+            CHECK(num("closedevice") == closesNow + 2 && num("tx_in_gap") == 0);
+        }
         // the receiver on the RX entry: the RX+TX entry's transmitter does not get in
         err.clear();
         CHECK(rxOnly->start(t, ring, err));

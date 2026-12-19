@@ -496,9 +496,9 @@ struct Dev {
     }
 };
 
-// The V6 ECO opened as "spectranv6eco/iqtransceiver": one open device that receives and transmits. The receiver (SpectranSource of the
-// RX+TX entry) opens it and owns it; the transmitter (SpectranTx of that entry) finds it here by serial and sends through it for as long
-// as the receiver runs. Every receiver keeps its device in one of these: only the RX+TX entry's is listed in gTrx.
+// The V6 ECO opened as "spectranv6eco/iqtransceiver": one open device that receives and transmits. The receiver (SpectranSource) and
+// the transmitter (SpectranTx) of the RX+TX entry share one of these by serial (trxRadioFor): the first of the two that starts opens the
+// device, the other one joins it, in either order, and the last one that stops closes it. Every other receiver has one of its own.
 // Measured on a V6 ECO 150XA-6 on a USB 3 port of the computer (RTSA-Suite PRO 3.0.3), the TX port on the RX port through a cable and a
 // limiter, the transmit gain at -30 dB and below:
 //  - the receiver is at main/centerfreqrx (22 MHz to 8 GHz) and delivers 1.5 x main/demodspanfreq around main/demodcenterfreq;
@@ -516,12 +516,22 @@ struct TrxRadio {
     std::atomic<int> waiting{0};         // calls waiting for mu: the stream thread steps aside for them (a std::mutex is not fair)
     std::atomic<int64_t> packets{0};     // received packets: the transmitter waits for them to come again after it switched itself on
     uint64_t opens = 0;                  // (mu) counts the opens: a transmitter attached to an earlier one finds out that it is gone
+    std::atomic<bool> rxAttached{false}; // (written under mu) a receiver has it: it reads the packets
     bool txAttached = false;             // (mu) a transmitter is sending through it
     bool txReady = false;                // (mu) device/transmittermode stays Stream (radio setting "txidle")
+    bool txOn = false;                   // (mu) device/transmittermode is Stream now
     double spanHz = 0;                   // (mu) main/spanfreq: the widest signal the transmitter can send through it
 };
 std::mutex gTrxMu;
-std::map<std::string, std::weak_ptr<TrxRadio>> gTrx;   // (gTrxMu) by serial: the RX+TX entries that are open
+std::map<std::string, std::weak_ptr<TrxRadio>> gTrx;   // (gTrxMu) by serial: the RX+TX entries in use
+// the one TrxRadio of a device's RX+TX entry, for its receiver and its transmitter
+std::shared_ptr<TrxRadio> trxRadioFor(const std::string& serial) {
+    std::lock_guard<std::mutex> g(gTrxMu);
+    for (auto it = gTrx.begin(); it != gTrx.end();) it = it->second.expired() ? gTrx.erase(it) : std::next(it);
+    std::shared_ptr<TrxRadio> r = gTrx[serial].lock();
+    if (!r) gTrx[serial] = r = std::make_shared<TrxRadio>();
+    return r;
+}
 
 // the raw mode's clock and decimation for a rate: the smallest rate at or above it (the slowest clock among equals); the fastest there is
 // when none reaches it
@@ -559,7 +569,8 @@ double spectranRawRateForTest(double want, bool eco, int* clockIdx, int* decimLo
 
 class SpectranSource : public NativeSource {
 public:
-    SpectranSource(std::string type, std::string serial, bool trx = false) : type_(std::move(type)), serial_(std::move(serial)), trx_(trx) {
+    SpectranSource(std::string type, std::string serial, bool trx = false)
+        : type_(std::move(type)), serial_(std::move(serial)), trx_(trx), radio_(trx ? trxRadioFor(serial_) : std::make_shared<TrxRadio>()) {
         const Model* m = modelOf(type_);
         eco_ = m && m->eco;
     }
@@ -577,6 +588,16 @@ protected:
         std::lock_guard<std::mutex> lk(api_);
         lastSet_ = s;
         mode_ = trx_ ? "trx" : radioOption(s, "mode", "iq") == "raw" ? "raw" : "iq";
+        if (trx_ && dev_.started) {
+            // the transmitter of this entry started first and has the device open and running: the receiver joins it
+            centreMin_ = 0;
+            decim_ = 1;
+            if (!apply(s, err, false)) return false;
+            radio_->rxAttached = true;
+            fprintf(stderr, "SPECTRAN: the receiver joins %s %s, which its transmitter has open\n", type_.c_str(), serial_.c_str());
+            fflush(stderr);
+            return true;
+        }
         if (!dev_.openAs(type_, mode_ == "raw" ? "raw" : trx_ ? "iqtransceiver" : "iqreceiver", serial_, err)) {
             if (err.find("already open in OnAir SDR") != std::string::npos) openFailure_ = OpenFailure::Final;   // (trying again does not help)
             return false;
@@ -594,11 +615,7 @@ protected:
             if (!aa::failed(r) && low > 0 && low < 100e6) centreMin_ = low;
         }
         if (!apply(s, err, false) || !dev_.connectStart(err)) return false;
-        if (trx_) {   // from now on the transmitter of this entry finds it
-            std::lock_guard<std::mutex> g(gTrxMu);
-            for (auto it = gTrx.begin(); it != gTrx.end();) it = it->second.expired() ? gTrx.erase(it) : std::next(it);
-            gTrx[serial_] = radio_;
-        }
+        radio_->rxAttached = true;   // (from now on the transmitter of an RX+TX entry sends through it)
         return true;
     }
     bool configure(const TuneSettings& s, std::string& err, bool live) override {
@@ -659,13 +676,14 @@ protected:
         return apply(s, err, false) && dev_.connectStart(err);
     }
     void closeDevice() override {
-        if (trx_) {
-            std::lock_guard<std::mutex> g(gTrxMu);
-            const auto it = gTrx.find(serial_);
-            if (it != gTrx.end() && it->second.lock() == radio_) gTrx.erase(it);
-        }
         std::lock_guard<std::mutex> lk(api_);
-        dev_.close();   // (a transmitter that sends through it finds it closed at its next packet, and stops)
+        radio_->rxAttached = false;
+        if (radio_->txAttached) return;   // (the transmitter of the RX+TX entry goes on sending through it, and closes it when it ends)
+        dev_.close();
+    }
+    bool txBusy() {
+        std::lock_guard<std::mutex> lk(api_);
+        return radio_->txAttached;
     }
     bool waitForStreamStart(std::string& err) override {
         // the API says the real rate in every packet (stepFrequency): the first one is waited for, up to 6 s (a V6 ECO: 1.5 to 3.7 s after the start, measured)
@@ -673,7 +691,8 @@ protected:
         // A V6 ECO now and then starts, says it runs and delivers nothing (measured: about one start in ten, more after it was used in
         // another mode); closing it, AARTSAAPI_ResetDevices and opening it again cures that, at times only the second time. Done twice at
         // most, and only when this program has no other SPECTRAN open (the reset is for all of them).
-        for (int attempt = 0; attempt < 2 && firstRate_.load() <= 0 && run_ && rtsa().ResetDevices; attempt++) {
+        // (not under a transmitter that sends through the device)
+        for (int attempt = 0; attempt < 2 && firstRate_.load() <= 0 && run_ && rtsa().ResetDevices && !txBusy(); attempt++) {
             fprintf(stderr, "SPECTRAN: no samples within %d s of the start: the device is reset and opened again\n", kFirstPacketS);
             fflush(stderr);
             stopStream();
@@ -779,17 +798,23 @@ private:
             } else if (mode_ == "trx") {
                 // main/spanfreq is the band of both directions (the transmitter sends nothing below kTxMinSpanHz); the receiver's rate
                 // is 1.5 x main/demodspanfreq. The transmitter is set up before the start, and left alone when the rate changes later.
+                radio_->txReady = radioOption(s, "txidle", "off") == "ready";
                 if (!dev_.started) {
-                    radio_->txReady = radioOption(s, "txidle", "off") == "ready";
                     std::string e;
                     if (!dev_.setStr(L"device/transmitterautomute", L"true", &e) ||
                         !dev_.setStr(L"device/transmittermode", radio_->txReady ? L"Stream" : L"Off", &e)) {
                         err = "SPECTRAN: " + e;
                         return false;
                     }
+                    radio_->txOn = radio_->txReady;
                 }
                 const double span = std::max(kTxMinSpanHz, want / kIqRateOverSpan);
-                if (!dev_.started || (span > radio_->spanHz + 1.0 && !radio_->txAttached)) {
+                if (dev_.started && radio_->txAttached && span > radio_->spanHz + 1.0) {
+                    err = "SPECTRAN: while it transmits, the RX+TX entry receives at up to " + std::to_string((int)(radio_->spanHz * kIqRateOverSpan / 1e6)) +
+                          " Msps (its span is " + mhz(radio_->spanHz) + "): stop the transmitter for a higher rate";
+                    return false;
+                }
+                if (!dev_.started || span > radio_->spanHz + 1.0) {
                     double took = span;
                     const aa::Result r = dev_.setNum(L"main/spanfreq", span, &took);
                     if (aa::failed(r)) { err = "SPECTRAN: a span of " + mhz(span) + " was refused (" + hexResult(r) + ")"; return false; }
@@ -972,7 +997,7 @@ private:
 
     std::string type_, serial_, mode_ = "iq";   // mode_: iq, raw, or trx (the RX+TX entry)
     bool eco_ = false, trx_ = false;
-    std::shared_ptr<TrxRadio> radio_ = std::make_shared<TrxRadio>();   // the device; the transmitter of an RX+TX entry shares it
+    std::shared_ptr<TrxRadio> radio_;   // the device; the RX+TX entry shares it with its transmitter (trxRadioFor)
     Dev& dev_ = radio_->dev;
     std::mutex& api_ = radio_->mu;  // the device's calls: the stream thread's GetPacket against a retune (and the transmitter)
     std::atomic<double> firstRate_{0};
@@ -1004,12 +1029,19 @@ public:
     ~SpectranTx() override { close(); }
 
     bool open(const TxTune& t, std::string& err) override {
-        if (trx_) {
-            // the RX+TX entry: through the device its receiver has open; with no receiver it transmits on its own, as the TX entry
-            const int a = attach(t, err);
-            if (a >= 0) return a == 1;
-        }
         stuck_ = false;
+        if (trx_) {
+            // the RX+TX entry: through the device its receiver has open; with no receiver the transmitter opens it, and a receiver may join
+            int a = attach(t, err);
+            if (a < 0 && stuck_ && rtsa().ResetDevices) {
+                fprintf(stderr, "SPECTRAN: the device did not start running: once more after a reset\n");
+                fflush(stderr);
+                err.clear();
+                a = attach(t, err, true);
+            }
+            if (a < 0 && err.empty()) err = "SPECTRAN: the device did not open";
+            return a == 1;
+        }
         if (openOnce(t, err)) return true;
         if (!stuck_ || !rtsa().ResetDevices) return false;
         // (the same as for the receiver: a start that stays in its starting state is cured by a reset)
@@ -1061,21 +1093,71 @@ public:
         first_ = true;
         return true;
     }
-    // The transmitter of an RX+TX entry while its receiver runs. 1: it sends through the receiver's device; 0: refused, err says why;
-    // -1: this device has no receiver running in that way
-    int attach(const TxTune& t, std::string& err) {
-        close();
-        std::shared_ptr<TrxRadio> r;
+    // (under r.mu) The transmitter of an RX+TX entry with no receiver running: it opens the device as a transceiver itself, with the
+    // transmitter on. A receiver that starts later joins it (SpectranSource::openDevice). False: err says why (stuck_: it did not run).
+    bool openTrx(TrxRadio& r, const TxTune& t, bool resetFirst, std::string& err) {
+        if (!rtsa().ok) { err = kRtsaMissingMsg; return false; }
+        if (!rtsa().SendPacket || !rtsa().GetMasterStreamTime) { err = "SPECTRAN: this RTSA API library has no transmit functions (AARTSAAPI_SendPacket): install the current RTSA-Suite PRO"; return false; }
+        r.dev.close();
+        r.dev.resetFirst = resetFirst;
+        r.dev.warn.clear();
+        if (!r.dev.openAs(type_, "iqtransceiver", serial_, err)) { r.dev.close(); return false; }
+        r.opens++;
+        r.txAttached = false;
         {
-            std::lock_guard<std::mutex> g(gTrxMu);
-            const auto it = gTrx.find(serial_);
-            if (it != gTrx.end()) r = it->second.lock();
+            const auto it = t.radio.find("txidle");
+            r.txReady = it != t.radio.end() && it->second == "ready";
         }
-        if (!r) return -1;
+        std::string e;
+        double span = std::max(t.sampleRate > 0 ? t.sampleRate : 1e6, kTxMinSpanHz), took = 0;
+        aa::Result res = aa::kOk;
+        r.dev.setStr(L"device/outputformat", L"iq");   // (as the receiver does: the transceiver has the item and refuses it)
+        if (!r.dev.setStr(L"device/transmitterautomute", L"true", &e) ||
+            !r.dev.setStr(L"device/transmittermode", L"Stream", &e)) {
+            err = "SPECTRAN: " + e;
+        } else if (aa::failed(res = r.dev.setNum(L"main/spanfreq", span, &took))) {
+            err = "SPECTRAN: a span of " + mhz(span) + " was refused (" + hexResult(res) + ")";
+        } else {
+            r.spanHz = took;
+            r.txOn = true;
+            r.dev.setNum(L"main/demodspanfreq", 1e6);   // (the receive side, until a receiver joins: little to carry and to throw away)
+            r.dev.setNum(L"main/transgain", t.gainDb);  // (before the transmitter is live; attach() checks the answer)
+            if (r.dev.connectStart(err) && rtsa().GetDeviceState) {
+                const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(8);
+                while (rtsa().GetDeviceState(&r.dev.d) != aa::kRunning) {
+                    if (std::chrono::steady_clock::now() > end) { err = "SPECTRAN: the device did not start running within 8 s (is the TX option enabled on it?)"; stuck_ = true; break; }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                }
+            }
+        }
+        if (!err.empty()) { r.dev.close(); return false; }
+        fprintf(stderr, "SPECTRAN: opened %s %s (trx mode, by its transmitter)\n", type_.c_str(), serial_.c_str());
+        fflush(stderr);
+        return true;
+    }
+    // (under r.mu) the packets nobody receives are taken off the device while the transmitter has it alone
+    static void drain(TrxRadio& r) {
+        if (r.rxAttached.load() || !r.dev.started) return;
+        aa::Packet pk;
+        for (int i = 0; i < 64; i++) {
+            memset(&pk, 0, sizeof pk);
+            pk.cbsize = sizeof pk;
+            if (rtsa().GetPacket(&r.dev.d, 0, 0, &pk) != aa::kOk) break;
+            rtsa().ConsumePackets(&r.dev.d, 0, 1);
+        }
+    }
+    // The transmitter of an RX+TX entry: through the one device of that entry, which its receiver has open or which it opens itself.
+    // 1: it sends through it; 0: refused, err says why; -1: the device did not open (err, stuck_)
+    int attach(const TxTune& t, std::string& err, bool resetFirst = false) {
+        close();
+        const std::shared_ptr<TrxRadio> r = trxRadioFor(serial_);
         Waiting w(*r);
         std::unique_lock<std::mutex> lk(r->mu);
-        if (!r->dev.started) return -1;
-        if (r->txAttached) { err = "SPECTRAN: this device is already transmitting"; return 0; }
+        if (r->dev.started && r->txAttached) { err = "SPECTRAN: this device is already transmitting"; return 0; }
+        const bool own = !r->dev.started;
+        if (own && !openTrx(*r, t, resetFirst, err)) return -1;
+        // (from here on a refusal leaves a device this transmitter opened closed again)
+        struct Undo { TrxRadio& r; bool own; ~Undo() { if (own) r.dev.close(); } } undo{*r, own};
         rate_ = t.sampleRate > 0 ? t.sampleRate : 1e6;
         if (rate_ > r->spanHz + 1.0) {
             err = "SPECTRAN: while it receives, the RX+TX entry sends signals up to " + mhz(r->spanHz) + " wide, and this one needs " + mhz(rate_) +
@@ -1097,34 +1179,52 @@ public:
         }
         centerHz_ = f;
         const uint64_t opens = r->opens;
-        if (!r->txReady) {
+        r->txAttached = true;   // (a receiver that stops from now on leaves the device open)
+        undo.own = false;
+        if (!r->txOn) {
             // the transmitter is off between transmissions: it is switched on, and the receiver delivers nothing for about 2 s (measured).
             // The packets are sent once the receiver delivers again, or after 1.5 s when it never stopped.
+            // Seen once in six such starts on a V6 ECO: the receiver stayed silent until the transmitter was switched off and on again.
+            // So when it is not back within 6 s, that is done, once.
             std::string e;
-            const int64_t before = r->packets.load();
-            if (!r->dev.setStr(L"device/transmittermode", L"Stream", &e)) { err = "SPECTRAN: " + e; return 0; }
-            lk.unlock();
-            const auto t0 = std::chrono::steady_clock::now();
-            auto lastNew = t0;
-            int64_t last = before;
-            bool gap = false;
-            for (;;) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(20));
-                const auto now = std::chrono::steady_clock::now();
-                const int64_t p = r->packets.load();
-                if (p != last) { if (gap) break; last = p; lastNew = now; }
-                else if (now - lastNew > std::chrono::milliseconds(300)) gap = true;
-                if ((!gap && now - t0 > std::chrono::milliseconds(1500)) || now - t0 > std::chrono::seconds(6)) break;
+            if (!r->dev.setStr(L"device/transmittermode", L"Stream", &e)) { r->txAttached = false; err = "SPECTRAN: " + e; return 0; }
+            r->txOn = true;
+            for (int attempt = 0; attempt < 2; attempt++) {
+                const int64_t before = r->packets.load();
+                lk.unlock();
+                const auto t0 = std::chrono::steady_clock::now();
+                auto lastNew = t0;
+                int64_t last = before;
+                bool gap = false, back = false;
+                for (;;) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                    const auto now = std::chrono::steady_clock::now();
+                    const int64_t p = r->packets.load();
+                    if (p != last) { if (gap) { back = true; break; } last = p; lastNew = now; }
+                    else if (now - lastNew > std::chrono::milliseconds(300)) gap = true;
+                    if ((!gap && now - t0 > std::chrono::milliseconds(1500)) || now - t0 > std::chrono::seconds(6)) break;
+                    if (!r->rxAttached.load()) break;   // (the receiver stopped meanwhile: nothing to wait for)
+                }
+                lk.lock();
+                if (!r->dev.started || r->opens != opens) break;
+                if (back || !gap || !r->rxAttached.load() || attempt == 1) break;
+                fprintf(stderr, "SPECTRAN: the receiver delivers nothing 6 s after the transmitter was switched on: the transmitter is switched off and on again\n");
+                fflush(stderr);
+                r->dev.setStr(L"device/transmittermode", L"Off");
+                lk.unlock();
+                std::this_thread::sleep_for(std::chrono::milliseconds(2500));
+                lk.lock();
+                if (!r->dev.started || r->opens != opens) break;
+                r->dev.setStr(L"device/transmittermode", L"Stream");
             }
-            lk.lock();
-            if (!r->dev.started || r->opens != opens) { err = "SPECTRAN: the receiver of this RX+TX entry was stopped"; return 0; }
+            if (!r->dev.started || r->opens != opens) { err = "SPECTRAN: the device was closed while its transmitter was switched on"; return 0; }
         }
-        r->txAttached = true;
         radio_ = r;
         opens_ = opens;
         first_ = true;
-        fprintf(stderr, "SPECTRAN: %s transmits through the device its receiver has open (%s, %.6g Msps)\n", serial_.c_str(), mhz(f).c_str(), rate_ / 1e6);
+        if (!own) fprintf(stderr, "SPECTRAN: %s transmits through the device its receiver has open (%s, %.6g Msps)\n", serial_.c_str(), mhz(f).c_str(), rate_ / 1e6);
         fflush(stderr);
+        if (!r->dev.warn.empty() && own) addNote(err, "SPECTRAN: " + r->dev.warn);
         return 1;
     }
     bool write(const cf32* x, size_t n, std::string& err) override {
@@ -1158,12 +1258,13 @@ public:
             }
         }
         if (radio_) {
-            // the receiver keeps the device; the transmitter is switched off again unless it is to stay ready
+            // a receiver keeps the device, and the transmitter is switched off again unless it is to stay ready; with no receiver it is closed
             Waiting w(*radio_);
             std::lock_guard<std::mutex> lk(radio_->mu);
-            if (radio_->dev.started && radio_->opens == opens_) {
-                if (!radio_->txReady) radio_->dev.setStr(L"device/transmittermode", L"Off");
+            if (radio_->dev.open && radio_->opens == opens_) {
                 radio_->txAttached = false;
+                if (!radio_->rxAttached.load()) radio_->dev.close();
+                else if (!radio_->txReady && radio_->dev.started) { radio_->dev.setStr(L"device/transmittermode", L"Off"); radio_->txOn = false; }
             }
             radio_.reset();
         }
@@ -1181,7 +1282,7 @@ private:
         const double p = atof(it->second.c_str());
         return p > -1000 && p < 1000 ? p : 0;
     }
-    // a call on the receiver's device is announced, so that its stream thread lets it in (TrxRadio::waiting)
+    // a call on the shared device is announced, so that the receiver's stream thread lets it in (TrxRadio::waiting)
     struct Waiting {
         TrxRadio& r;
         explicit Waiting(TrxRadio& x) : r(x) { r.waiting++; }
@@ -1193,6 +1294,7 @@ private:
         Waiting w(*radio_);
         std::lock_guard<std::mutex> lk(radio_->mu);
         if (!radio_->dev.started || radio_->opens != opens_) return aa::kErrorNotOpen;
+        drain(*radio_);
         return rtsa().GetMasterStreamTime(&radio_->dev.d, &now);
     }
     aa::Result sendPacket(const aa::Packet& p) {
@@ -1203,7 +1305,7 @@ private:
         return rtsa().SendPacket(&radio_->dev.d, 0, &p);
     }
     std::string clockLost() const {
-        return radio_ ? "SPECTRAN: the receiver of this RX+TX entry was stopped, and the transmitter with it" : "SPECTRAN: the device's stream clock is not readable (unplugged?)";
+        return "SPECTRAN: the device's stream clock is not readable (unplugged?)";
     }
     // one timed packet; paced so that the queue stays about lead_ ahead of the device's clock
     bool send(float* iq, int64_t m, uint64_t flags, std::string& err) {
@@ -1238,7 +1340,7 @@ private:
     std::string type_, serial_;
     bool eco_ = false, trx_ = false;
     Dev dev_;
-    std::shared_ptr<TrxRadio> radio_;   // the RX+TX entry while its receiver runs: the receiver's device; else nullptr and dev_ is used
+    std::shared_ptr<TrxRadio> radio_;   // the RX+TX entry: the device it shares with its receiver; else nullptr and dev_ is used
     uint64_t opens_ = 0;                // TrxRadio::opens when it attached
     bool stuck_ = false;   // the last openOnce() failed because the device did not reach its running state
     double rate_ = 0, centerHz_ = 0, lead_ = 0.05, next_ = 0;
@@ -1293,7 +1395,7 @@ void listSpectran(std::vector<DeviceInfo>& out) {
                     d.settings = spectranSettings(m.eco, entry);
                     d.canReceive = rx;
                     d.canTransmit = tx;
-                    d.txFullDuplex = entry == kEntryTrx;   // (while its receiver runs; without one it transmits on its own)
+                    d.txFullDuplex = entry == kEntryTrx;   // (the receiver and the transmitter share one open device, in either order)
                     if (tx) {
                         d.txMinRateHz = 1e3; d.txMaxRateHz = m.maxRateHz;
                         d.txGainMinDb = -60; d.txGainMaxDb = 10;

@@ -49,6 +49,7 @@ struct FakeDev {
     bool eco = false;
     std::string serial, mode;   // mode: raw, iqreceiver, iqtransmitter, iqtransceiver
     double gapUntil = 0;        // the receiver of the transceiver delivers nothing until then
+    double stallSince = 0;      // "trx_stall_once": it delivers nothing since then, until the transmitter mode is set again
     bool connected = false, started = false;
     std::map<std::string, std::string> cfg;   // path -> value as text
     double startT = 0;
@@ -297,6 +298,14 @@ FAKE_EXPORT Result AARTSAAPI_ConfigSetString(Device* d, Config* c, const wchar_t
     if (p == "device/transmittermode" && f->started && f->mode == "iqtransceiver" && get("trx_gap") > 0) {
         f->gapUntil = nowSec() + get("trx_gap");
         f->startT += get("trx_gap");   // (nothing is made up for afterwards)
+        if (f->stallSince > 0) { f->startT += nowSec() - f->stallSince; f->stallSince = 0; }
+        // "trx_stall_once": the receiver stays silent after the transmitter was switched on, until the mode is set again (seen on a V6 ECO)
+        if (v == "Stream" && get("trx_stall_once") > 0) {
+            num["trx_stall_once"] = 0;
+            bump("trx_stalls");
+            f->stallSince = nowSec();
+            f->gapUntil = nowSec() + 1e6;
+        }
     }
     f->cfg[p] = v;
     str["cfg:" + p] = v;

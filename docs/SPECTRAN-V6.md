@@ -83,18 +83,21 @@ one of three ways and its TX port is live for as long as it is open in a transmi
 
 - The three are one device: what holds one entry holds the others, and the messages say which entry to choose instead. The RX entry
   is the one the single entry of earlier versions became for receiving (it has the same `--device` name part and serial).
-- **RX+TX.** The receiver opens the device, and the transmitter of the same entry sends through that open device while the receiver
-  runs (`DeviceInfo::txFullDuplex`: the modes that pause the receiver to transmit leave it running). The receiver is at
-  `main/centerfreqrx` and delivers 1.5 x `main/demodspanfreq` around `main/demodcenterfreq`; the transmit frequency is the one the
-  packets carry, so both are free within the device's range. Without a running receiver the RX+TX entry transmits on its own, as the TX
-  entry does.
+- **RX+TX.** The receiver and the transmitter of this entry share one open device, in either order: the one that starts first opens
+  it, the other one joins it without a second open, and the one that stops last closes it (`DeviceInfo::txFullDuplex`: the modes that
+  pause the receiver to transmit leave it running). So the transmitter can be set up and started first and the receiver looked at
+  later, and the receiver can be stopped and started while the transmitter sends. The receiver is at `main/centerfreqrx` and delivers
+  1.5 x `main/demodspanfreq` around `main/demodcenterfreq`; the transmit frequency is the one the packets carry, so both are free
+  within the device's range.
 - **Limits of RX+TX.** It receives from 22 MHz up (below that: the RX entry) and has no raw mode. `main/spanfreq`, the band of both
-  directions, is 20 MHz or the receiver's rate / 1.5 when that is more; a signal wider than it is refused while the receiver runs.
-  When the receiver is stopped, or set up again by a radio setting, while the transmitter sends, the transmitter stops with a message.
+  directions, is set by the one that opens the device: 20 MHz, or more when the receiver's rate / 1.5 or the transmitted signal is
+  wider. While the other one runs it is left alone: a signal wider than it is refused while the receiver runs, and a receive rate
+  above 1.5 x it while the transmitter sends.
 - **TX port between transmissions** (radio setting of the RX+TX entry):
   - **Off** (the default): `device/transmittermode` is Off, so nothing leaves the TX port and its light is off. It is switched to Stream
     when a transmission starts and back when it ends. Each of the two stops the receiver for about 2 s, and the transmission starts
-    when the receiver delivers again.
+    when the receiver delivers again. A transmitter that starts first opens the device with the transmitter on: the receiver that joins
+    is not interrupted then, only when the transmission ends.
   - **Ready**: the transmitter stays on (the light too) with `device/transmitterautomute`; the receiver is not interrupted. Until the
     first transmission a carrier of about -95 dBm leaves the TX port, so the port needs a load or an antenna from the start.
 
@@ -144,7 +147,12 @@ limiter, the transmit gain at -30 dB and below, 433.92 and 435.92 MHz.
   `main/centerfreqrx` (5 ms), `main/reflevel` and the RF amplifier (the reading stays within 0.8 dB over auto, off, amp1 and amp2).
   `main/centerfreqtx` changed while it streams moves nothing: the transmit frequency is the one in the packets.
 - Through OnAir's driver: the RX+TX entry with "Off" delivers nothing for 2.1 s when a transmission starts and for 2 s after it ends,
-  and with "Ready" loses nothing (2.0056 Msps counted of 2 Msps over 14 s with two transmissions).
+  and with "Ready" loses nothing (2.0009 Msps counted of 2 Msps over 14 s with two transmissions). In one of six such starts with
+  "Off" the receiver stayed silent after the transmitter was switched on, until it was switched off and on again; the driver does
+  that itself when the receiver is not back within 6 s.
+- The transmitter first: it opens the transceiver in 3.4 s and sends with nobody receiving (the driver takes the received packets off
+  the device meanwhile). A receiver that starts then delivers within 0.1 s, and stopping and starting it does not disturb the
+  transmission (no write of 50 ms of signal took longer than 55 ms over 16 s).
 - **The USB port matters.** On the USB hub of a monitor this device lost about 0.65 % of the samples at 2 Msps for 21 s of every 43 s
   (its packet times jump then), one start in three delivered nothing, and the transmitter did not follow `device/transmittermode`. On a
   USB 3 port of the computer itself, none of that. A SPECTRAN with gaps or dead starts: try a port of the computer first.
@@ -175,8 +183,9 @@ the fake behaves as the measured V6 ECO (the lowest centres, a span that changes
 tests then check the shift below 5 MHz, a retune and a rate change without a stop, the new start below 8 MHz, the reset after an empty
 start and before the transmitter, and the refusal of a transmit frequency below 22 MHz. For the three entries: what each can do, the
 transceiver's set-up, a transmission through the receiver's open device (no second open, the transmitter on only for it, the packets
-held back while the receiver is silent), a retune and a new rate of the receiver meanwhile, the receiver stopped under a running
-transmitter, "Ready", the refusals (below 22 MHz, a signal wider than the span, one device in two ways) and the entry on its own.
+held back while the receiver is silent, also when it stays silent), a retune and a new rate of the receiver meanwhile, the receiver
+stopped and started under a running transmitter, the transmitter first and the receiver joining it, who closes the device, "Ready",
+and the refusals (below 22 MHz, a signal wider than the span, a rate beyond it, one device in two ways).
 
 ## Test checklist (for someone with the device)
 
@@ -200,4 +209,5 @@ version. Attach the log (the terminal output, or `onair.log` on Windows) to the 
 10. **V6 ECO, both at once (TX port on a load, or on the RX port through at least 30 dB and a limiter).** Receive with the RX+TX entry,
     open the TX window, choose the same entry and send a tone at -30 dB TX gain near the receive frequency. Is it in the waterfall while
     it is sent? With "TX port between transmissions" Off: is the TX port's light off before and after, and how long is the receiver
-    silent at the start and at the end? With Ready: does the receiver go on without a break?
+    silent at the start and at the end? With Ready: does the receiver go on without a break? Then the other order: start the
+    transmission first and the receiver after it; stop and start the receiver while it is sent.
