@@ -63,6 +63,9 @@
 
 ## Fixed
 
+- Closing OnAir could end in a crash report ("terminate called without an active exception") when a background job had run, for example after radio restarts that failed (#871).
+- Android: a SpyServer with an Airspy HF+ or another radio than the Airspy R2 now gets its own gain range and sample rates once connected; the gain stopped at 21 (#962).
+- Horus balloons: a "Listen (USB)" switch plays the dial channel as upper sideband, so a balloon can be tuned by ear (#835).
 - The Schedule window showed the last server's jobs after connecting to another OnAir server, and its buttons acted on that server's job numbers.
 - A job's tick box in the Schedule window on a server stays as the server has it when the change does not go through.
 - ATSC 3.0 let go of the old service's demuxers only on stop, so changing services often kept adding memory.

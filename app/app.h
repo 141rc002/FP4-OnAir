@@ -952,6 +952,7 @@ const char* codecNeedMbe();
 // "Listen" for a decoder mode that is silent by default (HF digital, PSK, JS8Call): the switch, remembered under prefKey
 // (widgets.cpp); the volume is in the top bar. True when the switch changed.
 bool listenControls(App& a, bool& on, const char* prefKey, const char* id, const char* tip);
+void horusListenLeave(App& a);   // horus_ui.cpp: drops the Horus window's listening row when another mode is chosen (every frame)
 int hfDemodLoad(const char* prefKey);                                         // the remembered HfDemod choice (default Auto)
 bool hfDemodControl(App& a, int& choice, const char* prefKey, const char* id, bool sidebandOnly = false);   // the ham front end's demodulator combo; saves on change
 // rows that wrap in a narrow window: flowNext() between the groups of a row (a label and its control, a lamp, a read-out) instead of

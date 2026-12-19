@@ -41,6 +41,7 @@ static void tickReceiver(App& a) {
     dabHistory(a);
     fmHistory(a);
     if (const ModeUi* mu = modeUi(a.family)) if (mu->tick) mu->tick(a);
+    horusListenLeave(a);
     syncAdsbReference(a);
     wideSync(a);
     a.engine.monitor().setMasterVolume(a.volume);
