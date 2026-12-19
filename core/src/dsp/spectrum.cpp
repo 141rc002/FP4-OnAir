@@ -3,6 +3,7 @@
 
 #include "dect2/dsp/gpu_fft.h"
 #include "dect2/dsp/gpu_policy.h"
+#include "dect2/dsp/reassign.h"
 #include "dect2/dsp/spectrum.h"
 #include "dect2/engine/spec_light.h"
 #include "dect2/dsp/zoom_spectrum.h"
@@ -49,6 +50,9 @@ struct Worker {
     size_t n = 0;
     int log2n = 0;
     std::vector<float> window, re, im;
+    // sharper detail (reassign.h): the derivative and time-weighted windows, their transforms, and the block's reassigned power
+    bool rOn = false;
+    std::vector<float> dwin, twin, dre, dim, tre, tim, rout;
     std::vector<cf32> pending;         // a partial block carried across feed() calls
     // Overlapped frames (large transforms): when two blocks do not fit in a frame period (2 n / fs > 1/30 s) the frame rate would fall to
     // fs / 2n (7 a second at 2.4 Msps with 131072 bins). Instead each frame is one transform of the latest n samples, started every fs / 35
@@ -72,6 +76,7 @@ struct Worker {
             window.resize(n); specwin::make(wt, window.data(), (int)n);
             re.assign(n, 0.f); im.assign(n, 0.f);
         }
+        dwin.clear();   // (rebuilt when the sharper detail is on)
         pending.clear();
         fs = sampleRate;
         overlap = fs > 0 && 2.0 * (double)n / fs > 1.0 / 30.0;
@@ -94,6 +99,7 @@ struct SpectrumAnalyzer::Impl {
     int window = 0;             // specwin::Type
     double maxOverlap = -1;     // setMaxOverlap (negative: automatic)
     std::atomic<bool> transform{true};
+    std::atomic<bool> reassign{false};   // setReassign
     std::atomic<size_t> maxBlocks{SpectrumAnalyzer::kDefaultBlocks};   // blocks averaged into one frame (the rest of the samples only count for the stats)
     // fast rows: the request (setFastRows), the queue the rows wait in (takeFastRows)
     double reqRps = 0, reqFs = 0;
@@ -248,6 +254,12 @@ void SpectrumAnalyzer::feed(const cf32* x, size_t n) {
     }
     if (!doFft) { w.pending.clear(); return; }
     if (w.gen != gen) { w.reload(curN, fsNow, winType, maxOv); w.gen = gen; }
+    w.rOn = s.reassign.load(std::memory_order_relaxed);
+    if (w.rOn && w.dwin.size() != w.n) {
+        const size_t m = w.n;
+        w.dwin.resize(m); w.twin.resize(m); reassign::makeWindows(w.window.data(), (int)m, w.dwin.data(), w.twin.data());
+        w.dre.assign(m, 0.f); w.dim.assign(m, 0.f); w.tre.assign(m, 0.f); w.tim.assign(m, 0.f); w.rout.assign(m, 0.f);
+    }
     // fast rows: their own transforms; the frames below are not touched
     if (w.fastGen != reqGen) {
         w.fastGen = reqGen; w.rps = reqRps;
@@ -295,11 +307,24 @@ void SpectrumAnalyzer::feed(const cf32* x, size_t n) {
     const size_t N = w.n;
     // adds the power of the block in w.re / w.im to the frame being made, unless the settings changed meanwhile or the frame is full
     auto add = [&]() {
+        if (w.rOn) {   // the reassigned power is made without the mutex, then summed in
+            std::fill(w.rout.begin(), w.rout.end(), 0.f);
+            reassign::accumulate(w.re.data(), w.im.data(), w.dre.data(), w.dim.data(), w.tre.data(), w.tim.data(), N, w.rout.data());
+        }
         std::lock_guard<std::mutex> lk(s.mu);
         if (w.gen != s.gen || s.blocks >= maxBlocks) return;
         float* acc = s.accum.data(); const float* re = w.re.data(); const float* im = w.im.data();
-        for (size_t i = 0; i < N; i++) acc[i] += re[i] * re[i] + im[i] * im[i];
+        if (w.rOn) { const float* r = w.rout.data(); for (size_t i = 0; i < N; i++) acc[i] += r[i]; }
+        else for (size_t i = 0; i < N; i++) acc[i] += re[i] * re[i] + im[i] * im[i];
         s.blocks++;
+    };
+    // the transform of a block (the latest N samples: a then b); with the sharper detail the derivative and time-weighted ones too
+    auto fft3 = [&](const cf32* a, size_t na, const cf32* b, size_t nb) {
+        windowFft(a, na, b, nb, w.window.data(), w.re.data(), w.im.data(), w.log2n);
+        if (w.rOn) {
+            windowFft(a, na, b, nb, w.dwin.data(), w.dre.data(), w.dim.data(), w.log2n);
+            windowFft(a, na, b, nb, w.twin.data(), w.tre.data(), w.tim.data(), w.log2n);
+        }
     };
     auto full = [&]() {   // display doesn't need every block: when the frame has its blocks, the rest of the samples only count for the stats
         std::lock_guard<std::mutex> lk(s.mu);
@@ -321,7 +346,7 @@ void SpectrumAnalyzer::feed(const cf32* x, size_t n) {
             if (w.pos >= endAt) {
                 if (w.pos >= N && !full()) {
                     const size_t at = (size_t)(w.pos % N);
-                    windowFft(w.ring.data() + at, N - at, w.ring.data(), at, w.window.data(), w.re.data(), w.im.data(), w.log2n);
+                    fft3(w.ring.data() + at, N - at, w.ring.data(), at);
                     add();
                 }
                 w.nextAt += w.hop;
@@ -333,7 +358,7 @@ void SpectrumAnalyzer::feed(const cf32* x, size_t n) {
     // One block: window into split re/im, FFT, add the power. Whole blocks are read straight from the caller's samples; only a partial
     // block at the end is copied (and completed by the next call).
     auto block = [&](const cf32* b) {
-        windowFft(b, N, nullptr, 0, w.window.data(), w.re.data(), w.im.data(), w.log2n);
+        fft3(b, N, nullptr, 0);
         add();
     };
     if (full()) { w.pending.clear(); return; }
@@ -351,7 +376,7 @@ void SpectrumAnalyzer::feed(const cf32* x, size_t n) {
     {
         const int gm = gpupol::liveMode(gpupol::Dsp);
         static constexpr size_t kGpuAutoMin = 1u << 30;   // set from the measurement in docs/GPU-AUDIT-3.7.md: no size beat the CPU, so Auto stays on the CPU
-        const bool want = gm != 0 && (gm == 1 || N >= kGpuAutoMin) && GpuFft::instance().available();
+        const bool want = !w.rOn && gm != 0 && (gm == 1 || N >= kGpuAutoMin) && GpuFft::instance().available();
         if (want && left >= N && !full()) {
             size_t room; { std::lock_guard<std::mutex> lk(s.mu); room = w.gen != s.gen || s.blocks >= maxBlocks ? 0 : maxBlocks - s.blocks; }
             const size_t k = std::min(left / N, room);
@@ -381,6 +406,13 @@ void SpectrumAnalyzer::setWindow(int type) {
     std::lock_guard<std::mutex> lk(p_->mu);
     if (p_->window == type) return;
     p_->window = type;
+    std::fill(p_->accum.begin(), p_->accum.end(), 0.f);
+    p_->blocks = 0; p_->gen++;
+}
+void SpectrumAnalyzer::setReassign(bool on) {
+    std::lock_guard<std::mutex> lk(p_->mu);
+    if (p_->reassign.load() == on) return;
+    p_->reassign = on;
     std::fill(p_->accum.begin(), p_->accum.end(), 0.f);
     p_->blocks = 0; p_->gen++;
 }

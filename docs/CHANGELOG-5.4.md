@@ -34,6 +34,7 @@
 - Waterfall: finer colour steps (16-bit levels with a dithered colour table, no colour bands) and a row per screen pixel of its height (no stretched, blocky rows); the soft look keeps its 512 rows.
 - Waterfall: smooth scrolling. The picture slides by a part of a row on every screen refresh (60 or 120 Hz, the display's own rate) and the spectrum line eases between frames, instead of jumping a row about 30 times a second.
 - Spectrum: the line is anti-aliased at full screen resolution at any point count, with a soft band behind it from the lowest to the highest level inside each pixel (View > Spectrum > Noise spread band).
+- Spectrum: "Sharper detail (reassignment)" puts the power of strong carriers at the frequency they really sit at, so tones and lines come out thinner in the spectrum and waterfall. It costs a few times the spectrum CPU, so it is off by default.
 - Waterfall: an even background. The radio's roll-off at the edges of the span is taken off the picture so the noise is evenly dark across the band; signals keep their level above it (Waterfall settings > Even background, on by default; display only).
 - Android: HD Radio has its own **Sound** tab: the station and logo, emergency alerts, the programs HD1, HD2 ... with song title, artist, album and album art, a **Listen** button per program, and the HDC codec imported in Settings > Codecs (build steps in docs/CODECS.md).
 - Whole span: a skip list. The Skip button of a carrier, or Settings > Skip (MHz), keeps frequencies and ranges from taking one of the decoders (#971).

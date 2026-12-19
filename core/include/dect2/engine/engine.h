@@ -421,6 +421,7 @@ public:
     // decimated and transformed on its own (zoomfft::update decides; an unchanged plan costs nothing). latestZoomSpectrum: its newest frame.
     void setSpectrumWindow(int type) { analyzer_.setWindow(type); zoom_.setWindow(type); }
     int spectrumWindow() const { return analyzer_.window(); }
+    void setSpectrumReassign(bool on) { analyzer_.setReassign(on); }
     void setSpectrumOverlap(double maxOverlap) { analyzer_.setMaxOverlap(maxOverlap); }
     void setSpectrumZoom(double offsetHz, double spanHz, int px, size_t maxBins = zoomfft::kMaxBins);
     zoomfft::Plan spectrumZoomPlan() const;

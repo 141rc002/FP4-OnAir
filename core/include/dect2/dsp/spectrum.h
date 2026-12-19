@@ -60,6 +60,9 @@ public:
     // The window of the transforms (specwin::Type in zoom_spectrum.h; Hann by default). A change drops the accumulated data.
     void setWindow(int type);
     int window() const;
+    // Sharper detail (reassign.h): the power of strong bins moved to where the energy really is. Three transforms a block instead of one,
+    // CPU only. A change drops the accumulated data.
+    void setReassign(bool on);
     // The overlap of long transforms (those for which two blocks do not fit in a frame period): at most this part of a transform is shared
     // with the one before (0 .. 0.95). Negative: automatic, the transforms start fs / 35 apart, but never more than 3/4 overlapped above
     // 2^18 bins (a 1M transform at 2.4 Msps then makes about 9 frames a second instead of 35 transforms a second).

@@ -535,6 +535,10 @@ static void syncSpectrumEngine(App& a) {
     if (a.engine.spectrumFft() != a.specFft) a.engine.setSpectrumFft(a.specFft);
     if (a.engine.spectrumWindow() != a.specWindow) a.engine.setSpectrumWindow(a.specWindow);   // 4.0: the display window and overlap
     {
+        static bool ra = false; static const Engine* rw = nullptr;
+        if (ra != a.specReassign || rw != &a.engine) { ra = a.specReassign; rw = &a.engine; a.engine.setSpectrumReassign(a.specReassign); }
+    }
+    {
         static float ov = -2.f; static const Engine* ow = nullptr;
         if (ov != a.specOverlap || ow != &a.engine) { ov = a.specOverlap; ow = &a.engine; a.engine.setSpectrumOverlap(a.specOverlap); }
     }
