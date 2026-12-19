@@ -29,13 +29,4 @@ struct SondeMapMark {
 std::vector<SondeMapMark> sondeMapMarks(const SondeMapBox& box, const KnownSondeSites* known, const std::vector<SondeSite>& learned,
                                         const SondeMapStation& station, size_t maxKnown = 400);
 
-    mutable std::mutex mu_;
-    std::map<std::string, Done> done_;
-    std::map<std::string, double> asked_;
-    std::string lastUrl_;
-    std::atomic<bool> busy_{false};
-    std::string refusedBase_;       // the address that answered 403 (under mu_)
-    std::thread th_;
-};
-
 }  // namespace dect2
