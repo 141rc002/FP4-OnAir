@@ -115,6 +115,7 @@ struct DrmReceiver::Impl {
     static int dataKey(const SdcApp& a) {
         return a.packet ? (a.shortId * 4 + a.streamId) * 4 + a.packetId : 64 + a.shortId;
     }
+    static int keyService(int key) { return key < 64 ? key / 16 : key - 64; }   // the service (short id) of a dataKey
     void dataServices(const LogicalFrame& f, const SdcInfo& sd) {
         std::lock_guard<std::mutex> lk(dataMu);
         bool active[68]{};
@@ -1848,7 +1849,7 @@ bool DrmReceiver::epgView(int shortId, uint32_t serviceId, DrmEpgView& out) cons
             out = std::move(current);
             return true;
         }
-        if (entry.first / 16 == shortId) {
+        if (Impl::keyService(entry.first) == shortId) {
             out = std::move(current);
             announced = true;
         }
@@ -1857,7 +1858,7 @@ bool DrmReceiver::epgView(int shortId, uint32_t serviceId, DrmEpgView& out) cons
 }
 bool DrmReceiver::takeSlide(int& shortId, DrmSlide& out) {
     std::lock_guard<std::mutex> lk(p_->dataMu);
-    for (auto& kv : p_->dsvc) if (kv.second.takeSlide(out)) { shortId = kv.first < 64 ? kv.first / 16 : kv.first - 64; return true; }
+    for (auto& kv : p_->dsvc) if (kv.second.takeSlide(out)) { shortId = Impl::keyService(kv.first); return true; }
     return false;
 }
 bool DrmReceiver::hasJournaline() const { return p_->jlStream.load() >= 0; }

@@ -60,6 +60,10 @@
 
 ## Fixed
 
+- The Schedule window showed the last server's jobs after connecting to another OnAir server, and its buttons acted on that server's job numbers.
+- A job's tick box in the Schedule window on a server stays as the server has it when the change does not go through.
+- ATSC 3.0 let go of the old service's demuxers only on stop, so changing services often kept adding memory.
+- The DRM programme guide of a service sent in stream mode was matched to the wrong service.
 - TETRA: text messages over the transport layer (protocol 0x82 / 0x89) and plain ASCII under any other protocol or coding scheme show as text, not hex (#973).
 
 - DMR: calls encrypted with ARC4 (enhanced privacy) are decrypted with a key you imported; the receiver never used your DMR keys (#972).

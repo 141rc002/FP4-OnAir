@@ -256,6 +256,7 @@ struct ServerList {
     int64_t activeEnd = 0, now = 0;
     int queued = 0;
     uint64_t seq = 0;
+    uint64_t epoch = 0;     // the connection these came from (Engine::startEpoch)
     bool have = false;
 };
 ServerList SV;
@@ -732,7 +733,8 @@ void drawServer(App& a, dect2::OnAirClient& rc) {
             ImGui::PushID((int)i);
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
-            if (ImGui::Checkbox("##on", &j.enabled)) rc.jobPost("enable", idBody(j.id, j.enabled ? ",\"on\":true" : ",\"on\":false"));
+            bool on = j.enabled;   // the box shows the server's state: it changes when the server's list says so, not if the post fails
+            if (ImGui::Checkbox("##on", &on)) rc.jobPost("enable", idBody(j.id, on ? ",\"on\":true" : ",\"on\":false"));
             ImGui::TableSetColumnIndex(1);
             ImGui::TextUnformatted(j.name.c_str());
             ImGui::TableSetColumnIndex(2);
@@ -803,6 +805,12 @@ void schedulerWindow(App& a) {
         if (ImGui::RadioButton("The OnAir server", S.onServer)) { S.onServer = true; S.editing = false; }
     }
     if (rc) rc->watchJobs(S.onServer);
+    if (rc && a.engine.startEpoch() != SV.epoch) {   // a new connection, maybe to another server: its jobs, never the last server's ids
+        const bool editingServer = S.onServer && S.editing;
+        SV = ServerList();
+        SV.epoch = a.engine.startEpoch();
+        if (editingServer) S.editing = false;
+    }
     if (S.onServer && rc) {
         ImGui::TextDisabled("%s", "These jobs run on the server, with this app shut. Their files stay in the server's recordings folder.");
         drawServer(a, *rc);
