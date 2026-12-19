@@ -553,14 +553,18 @@ void liveRds(bool running) {
 }
 
 void dabServices(TxUi& s) {
+    double& n = s.pv["dab.n"];
+    int k = std::max(1, std::min(4, n > 0 ? (int)n : 1));
     ImGui::SetNextItemWidth(120 * gUi);
-    if (ImGui::SliderInt(tr("Named services"), &s.nsvc, 1, 4)) s.nsvc = std::max(1, std::min(4, s.nsvc));
-    for (int i = 0; i < s.nsvc; i++) {
+    if (ImGui::SliderInt(tr("Services"), &k, 1, 4)) k = std::max(1, std::min(4, k));
+    n = k;
+    s.nsvc = k;
+    for (int i = 0; i < k; i++) {
         char lb[40]; snprintf(lb, sizeof lb, "%s %d", tr("Service"), i + 1);
         ImGui::SetNextItemWidth(220 * gUi);
         ImGui::InputText(lb, s.svc[i], sizeof s.svc[i]);
     }
-    ImGui::TextDisabled("%s", tr("The audio is the built-in tones / melody: this encoder does not take a playlist."));
+    ImGui::TextDisabled("%s", tr("Each service has its own sound, coding and bit rate below. \"Audio input\" is the microphone or file chosen above."));
 }
 
 // the rows the mode draws with its own widget (tx_params.h custom rows)

@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <deque>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
@@ -122,6 +123,87 @@ std::vector<const char*> dcsNames() {
 // the audio input: microphone, file, test tone or silence (the panel's audio-source widget; the file name is the request's file)
 void audioSource(std::vector<D>& v) {
     v.push_back(custom("audio.source", "Audio input", "The microphone, a sound file (MP3, WAV, FLAC, OGG, M4A and the other formats FFmpeg reads), the test tone or silence.", TxPField::File));
+}
+
+// ---------------------------------------------------------------- DAB: the ensemble and up to four services, each with its own sound and coding
+const char* keepKey(const std::string& k) {
+    static std::mutex mu;
+    static std::deque<std::string> pool;
+    std::lock_guard<std::mutex> lk(mu);
+    pool.push_back(k);
+    return pool.back().c_str();
+}
+const std::vector<const char*> kDabPty = {"none", "News", "Current affairs", "Information", "Sport", "Education", "Drama", "Culture", "Science", "Varied",
+    "Pop music", "Rock music", "Easy listening", "Light classical", "Serious classical", "Other music", "Weather", "Finance", "Children's", "Social affairs",
+    "Religion", "Phone-in", "Travel", "Leisure", "Jazz", "Country", "National music", "Oldies", "Folk", "Documentary"};
+const std::vector<double> kDabKbps = {8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 128, 144, 160, 176, 192, 224, 256, 288, 320, 384};
+const std::vector<const char*> kDabKbpsNames = {"8", "16", "24", "32", "40", "48", "56", "64", "72", "80", "88", "96", "104", "112", "128", "144", "160",
+    "176", "192", "224", "256", "288", "320", "384"};
+double dabNum(const std::map<std::string, double>& n, const std::string& k, double def) { const auto it = n.find(k); return it == n.end() ? def : it->second; }
+// what MPEG Layer II allows (ISO 11172-3 at 48 kHz, ISO 13818-3 at 24 kHz) and what the B profiles need (a multiple of 32 kbit/s)
+template <int I> const char* dabKbpsBlock(const std::map<std::string, double>& n, int idx) {
+    const std::string p = "dab.s" + std::to_string(I) + ".";
+    const int kb = (int)kDabKbps[(size_t)idx];
+    const bool mp2 = dabNum(n, p + "codec", 0) >= 0.5, half = dabNum(n, p + "rate", 0) >= 1.5, b = dabNum(n, p + "prot", 2) >= 3.5;
+    if (b && kb % 32) return "The B protection profiles take only multiples of 32 kbit/s (EN 300 401, 6.2.1).";
+    if (mp2 && !half) { static const int ok[] = {32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384}; for (int x : ok) if (x == kb) return nullptr; return "MPEG Layer II at 48 kHz has no such bit rate."; }
+    if (mp2 && half) { if (kb > 160 || kb == 72 || kb == 88 || kb == 104) return "MPEG Layer II at 24 kHz has no such bit rate."; }
+    return nullptr;
+}
+template <int I> const char* dabRateBlock(const std::map<std::string, double>& n, int idx) {
+    const bool mp2 = dabNum(n, "dab.s" + std::to_string(I) + ".codec", 0) >= 0.5;
+    if (idx == 1 && mp2) return "32 kHz is a DAB+ rate; DAB (MP2) has 48 and 24 kHz.";
+    if (idx == 2 && !mp2) return "24 kHz is a DAB (MP2) rate; DAB+ has 48 and 32 kHz.";
+    return nullptr;
+}
+template <int I> void dabService(std::vector<D>& v) {
+    const std::string p = "dab.s" + std::to_string(I) + ".";
+    auto K = [&](const char* k) { return keepKey(p + k); };
+    const std::string w = I == 1 ? std::string() : "dab.n>" + std::to_string(I - 1);
+    const char* when = I == 1 ? nullptr : keepKey(w);
+    const char* whenTone = keepKey(p + "sound=1");
+    const char* whenAac = keepKey(p + "codec=0");
+    D sound = TV(pick(K("sound"), keepKey("Service " + std::to_string(I) + ": sound"), "What this service plays: the audio input (microphone or file), two test tones, a melody or silence.", 0,
+                      {"Audio input", "Two tones", "Melody", "Silence"}), 1);
+    D codec = TV(pick(K("codec"), keepKey("Service " + std::to_string(I) + ": coding"), "DAB+ (AAC) is the modern one and sounds better at a lower bit rate; DAB (MPEG Layer II) is what old receivers play.", 0,
+                      {"DAB+ (AAC)", "DAB (MPEG Layer II)"}), 1);
+    D kbps = pick(K("kbps"), keepKey("Service " + std::to_string(I) + ": bit rate"), "The sub-channel's bit rate. Higher sounds better and takes more of the 1.5 MHz multiplex (all services together must fit).", 7, kDabKbpsNames, 0, kDabKbps);
+    kbps.unit = "kbit/s"; kbps.block = dabKbpsBlock<I>; kbps = TV(kbps, 11);
+    D rate = pick(K("rate"), keepKey("Service " + std::to_string(I) + ": sample rate"), "48 kHz is the usual one. 32 kHz (DAB+) and 24 kHz (DAB) leave more of the bit rate to the sound at low rates.", 0, {"48 kHz", "32 kHz (DAB+)", "24 kHz (DAB)"});
+    rate.block = dabRateBlock<I>; rate = TV(rate, 1);
+    D ch = TV(pick(K("mono"), keepKey("Service " + std::to_string(I) + ": channels"), "Stereo or mono. Mono sounds better at low bit rates.", 0, {"Stereo", "Mono"}), 1);
+    D prot = TV(pick(K("prot"), keepKey("Service " + std::to_string(I) + ": protection"), "Error protection (EEP): 1 is the strongest and takes the most capacity, 4 the weakest. 3-A is what most stations use.", 2,
+                     {"EEP 1-A", "EEP 2-A", "EEP 3-A", "EEP 4-A", "EEP 1-B", "EEP 2-B", "EEP 3-B", "EEP 4-B"}), 0);
+    D sid = TV(hexr(K("sid"), keepKey("Service " + std::to_string(I) + ": service ID"), "The 16-bit service identifier (SId); the first digit is the country code.", 0xCE00 + I, 1, 0xFFFF, "%04X"), 0xC123);
+    D pty = TV(pick(K("pty"), keepKey("Service " + std::to_string(I) + ": programme type"), "The programme type receivers show and search by (FIG 0/17).", 0, kDabPty), 10);
+    D slide = TV(flag(K("slide"), keepKey("Service " + std::to_string(I) + ": slide show"), "Send the station picture as a slide show (MOT in the PAD).", false), 1);
+    D left = TV(num(K("leftHz"), keepKey("Service " + std::to_string(I) + ": left tone"), "The pitch of the left channel's tone.", "Hz", 1000, 50, 15000, "%.0f"), 2000);
+    D right = TV(num(K("rightHz"), keepKey("Service " + std::to_string(I) + ": right tone"), "The pitch of the right channel's tone.", "Hz", 3000, 50, 15000, "%.0f"), 400);
+    add(v, {
+        S(W(sound, when)), A(W(codec, when), TxPGroup::Audio), S(W(kbps, when)), A(W(rate, when), TxPGroup::Audio), A(W(ch, when), TxPGroup::Audio),
+        A(W(prot, when), TxPGroup::Framing), A(W(sid, when), TxPGroup::Framing), A(W(pty, when), TxPGroup::Payload),
+        A(W(slide, whenAac), TxPGroup::Payload),
+        A(W(left, whenTone), TxPGroup::Audio), A(W(right, whenTone), TxPGroup::Audio),
+    });
+}
+void dabRows(std::vector<D>& v) {
+    add(v, {
+        TT(text("dab.ensemble", "Ensemble name", "The ensemble label (up to 16 characters) in the FIC.", TxPField::Network), "ONAIR ENS"),
+        custom("dab.services", "Services", "How many services (1 to 4) and their names (up to 16 characters each).", TxPField::Name),
+        HID(TV(intr("dab.n", "Services", "How many services the ensemble carries.", "", 1, 1, 4), 2)),
+    });
+    audioSource(v);
+    add(v, {
+        A(FLD(num("audio.tone", "Test tone", "The pitch of the test tone, used when the audio input is the test tone.", "Hz", 1000, 100, 15000, "%.0f"), TxPField::ToneHz), TxPGroup::Audio),
+    });
+    dabService<1>(v); dabService<2>(v); dabService<3>(v); dabService<4>(v);
+    add(v, {
+        A(TV(hexr("dab.eid", "Ensemble ID", "The 16-bit ensemble identifier (EId); the first digit is the country code.", 0xCE15, 1, 0xFFFF, "%04X"), 0xC321), TxPGroup::Framing),
+        A(TV(flag("dab.utf8", "Labels in UTF-8", "Send the labels as UTF-8 (FIG 2), so any language's letters show on newer receivers. Old receivers then show no label.", false), 1), TxPGroup::Framing),
+        A(TV(flag("dab.tii", "Transmitter identification (TII)", "Mark the null symbol with this transmitter's TII code, as networks do.", false), 1), TxPGroup::Framing),
+        W(A(TV(intr("dab.tiiMain", "TII main ID", "The pattern number (0 to 69).", "", 1, 0, 69), 5), TxPGroup::Framing), "dab.tii=1"),
+        W(A(TV(intr("dab.tiiSub", "TII sub ID", "The transmitter within the pattern (1 to 23).", "", 1, 1, 23), 9), TxPGroup::Framing), "dab.tii=1"),
+    });
 }
 
 // the audio chain every analog voice shares (tx_voice.cpp AnalogVoice)
@@ -475,10 +557,7 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
         for (auto& d : v) if (!d.custom) d.probeSec = 0.03;
         break;
     case TxPayloadKind::BroadcastAudio:
-        if (id == "dab") add(v, {
-            TT(text("dab.ensemble", "Ensemble name", "The ensemble label (up to 16 characters) in the FIC.", TxPField::Network), "ONAIR ENS"),
-            custom("dab.services", "Service names", "Up to four service labels in the FIC.", TxPField::Name),
-        });
+        if (id == "dab") dabRows(v);
         else if (id == "drm") {   // a full DRM transmitter: live sound (our own AAC-LC encoder), the whole channel coding, the SDC, a slide show
             add(v, {
                 TT(text("drm.label", "Station label", "The station label in the SDC (up to 16 characters).", TxPField::Name), "ONAIR DRM"),

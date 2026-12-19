@@ -744,14 +744,48 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         return nullptr;
     }
 
-    if (m.stdMode == 4) {   // DAB: ensemble and service labels
-        dabgen::TxConfig tc = dabDemoConfig();
-        if (!r.network.empty()) tc.ensembleLabel = r.network;
-        else if (!r.provider.empty()) tc.ensembleLabel = r.provider;
-        if (!r.services.empty()) {
-            for (size_t i = 0; i < r.services.size() && i < tc.services.size(); i++)
-                if (!r.services[i].empty()) tc.services[i].label = r.services[i].substr(0, 16);
-        } else if (!r.name.empty() && !tc.services.empty()) tc.services[0].label = r.name.substr(0, 16);
+    if (m.stdMode == 4) {   // DAB: the ensemble and up to four services, each with its own sound, coding and protection (tx_params.cpp dabRows)
+        dabgen::TxConfig tc;
+        tc.ensembleLabel = !r.network.empty() ? r.network : !r.provider.empty() ? r.provider : "OnAir SDR DAB";
+        if (tc.ensembleLabel.size() > 16 && !r.o("dab.utf8", 0)) tc.ensembleLabel.resize(16);
+        tc.eid = (uint16_t)std::clamp((int)r.o("dab.eid", 0xCE15), 1, 0xFFFF);
+        tc.utf8Labels = r.o("dab.utf8", 0) >= 0.5;
+        if (r.o("dab.tii", 0) >= 0.5) tc.tii = {{std::clamp((int)r.o("dab.tiiMain", 1), 0, 69), std::clamp((int)r.o("dab.tiiSub", 1), 1, 23), 0.0}};
+        // the audio input: the microphone or a file as it comes, the test tone, or silence
+        if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) { auto pull = r.pullAudio; tc.pull48k = [pull](float* st, int n) { pull(st, n); }; }
+        else if (r.audioSrc == 2) {
+            const double step = 2 * M_PI * (r.toneHz > 0 ? r.toneHz : 1000) / 48000;
+            tc.pull48k = [step, ph = 0.0](float* st, int n) mutable {
+                for (int i = 0; i < n; i++) { st[2 * i] = st[2 * i + 1] = 0.5f * (float)std::sin(ph); ph = std::fmod(ph + step, 2 * M_PI); }
+            };
+        }
+        static const int kProtLevel[8] = {0, 1, 2, 3, 0, 1, 2, 3};
+        const int n = std::clamp((int)r.o("dab.n", 1), 1, 4);
+        for (int i = 0; i < n; i++) {
+            const std::string p = "dab.s" + std::to_string(i + 1) + ".";
+            dabgen::TxService sv;
+            sv.subId = i + 1;
+            sv.sid = (uint32_t)std::clamp((int)r.o(p + "sid", 0xCE01 + i), 1, 0xFFFF);
+            const std::string nm = i < (int)r.services.size() && !r.services[(size_t)i].empty() ? r.services[(size_t)i]
+                                 : i == 0 && !r.name.empty() ? r.name : "OnAir SDR " + std::to_string(i + 1);
+            sv.label = tc.utf8Labels ? nm : nm.substr(0, 16);
+            sv.dabPlus = r.o(p + "codec", 0) < 0.5;
+            sv.bitrate = (int)r.o(p + "kbps", 64);
+            const int rateIdx = (int)r.o(p + "rate", 0);
+            sv.sampleRate = rateIdx == 1 && sv.dabPlus ? 32000 : rateIdx == 2 && !sv.dabPlus ? 24000 : 48000;
+            sv.channels = r.o(p + "mono", 0) >= 0.5 ? 1 : 2;
+            const int prot = std::clamp((int)r.o(p + "prot", 2), 0, 7);
+            sv.option = prot >= 4 ? 1 : 0; sv.level = kProtLevel[prot];
+            const int pty = (int)r.o(p + "pty", 0);
+            sv.pty = pty > 0 ? pty : -1;
+            sv.slide = sv.dabPlus && r.o(p + "slide", 0) >= 0.5;
+            const int snd = (int)r.o(p + "sound", 0);
+            sv.live = snd == 0 || snd == 3;
+            sv.melody = snd == 2;
+            sv.leftHz = std::round(r.o(p + "leftHz", 1000)); sv.rightHz = std::round(r.o(p + "rightHz", 3000));
+            if (snd == 3) sv.amplitude = 0;
+            tc.services.push_back(sv);
+        }
         return makeDabSynth(tc, s, rate);
     }
 

@@ -15,6 +15,11 @@
 - Each mode's own screens (tables, maps, decoded text, pictures) fill from the server's results.
 - Scheduled jobs on the server: in Schedule, choose Jobs run on: The OnAir server. The jobs run there with the app shut and record IQ, sound and the decoded results. A past run's results can be shown again on the mode's screens.
 
+## Transmit
+
+- DAB / DAB+ carries your own sound: the microphone or any sound file, coded live as DAB+ (AAC) or DAB (MPEG Layer II).
+- Up to four DAB services, each with its own sound (your audio, two tones, a melody or silence), coding, bit rate, sample rate, stereo or mono, protection level, service ID, programme type and slide show. The ensemble ID, UTF-8 labels and the transmitter's TII code can be set too.
+
 ## Radiosonde prediction
 
 - SondeHub has limited its public flight predictor to approved apps, so OnAir SDR no longer uses it. OnAir SDR's own predictor now does the whole job: while a sonde climbs it shows the path, the burst with its time and height, and the landing with its uncertainty circles.

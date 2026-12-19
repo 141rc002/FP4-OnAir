@@ -295,6 +295,7 @@ TxRequest makeReq(const TxUi& s, const TxModeSpec& mode, bool carrier) {
     r.serviceId = s.serviceId > 0 ? s.serviceId : 1;
     for (int i = 0; i < std::max(1, std::min(4, s.nsvc)); i++) if (s.svc[i][0]) r.services.push_back(s.svc[i]);
     if (r.services.empty() && s.name[0]) r.services.push_back(s.name);
+    if (std::string(mode.id) == "dab") { r.services.clear(); for (int i = 0; i < 4; i++) r.services.push_back(s.svc[i]); }   // by position: service i's name, empty for the default
     r.kind = s.kind;
     r.baudIdx = s.baudIdx;
     r.shiftIdx = s.shiftIdx;
