@@ -83,6 +83,11 @@ static void testTawhiri() {
     const tawhiri::Result er = tawhiri::parse("{\"error\":{\"type\":\"RequestException\",\"description\":\"Parameter 'launch_datetime' not provided in request.\"},\"metadata\":{}}");
     CHECK(!er.ok && has(er.error, "launch_datetime"), "error text: %s", er.error.c_str());
     CHECK(!tawhiri::parse("<html>").ok && !tawhiri::parse("{\"prediction\":[]}").ok, "junk and empty predictions are no prediction");
+    // SondeHub's 403 since December 2026: a refusal with its reason, never asked again; other statuses are no refusal
+    const std::string rf = tawhiri::refusal(403, "Prediction / Tawhiri access is currently limited due to high demand : https://example.org/x");
+    CHECK(has(rf, "refused access") && has(rf, "currently limited"), "403 is a refusal: %s", rf.c_str());
+    CHECK(!has(tawhiri::refusal(403, "<html><body>Forbidden</body></html>"), "<html"), "an HTML answer is not quoted");
+    CHECK(tawhiri::refusal(200, "x").empty() && tawhiri::refusal(500, "x").empty(), "only 403 is a refusal");
 }
 
 static void testPlausible() {

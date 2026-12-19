@@ -14,6 +14,7 @@
 #include "ui/kit/export.h"
 #include "ui/kit/session_list.h"
 #include "ui/kit/mode_frame.h"
+#include "ui/theme.h"
 #include "dect2/export/mode_exports.h"
 #include "dect2/sonde/sonde_land.h"
 #include "dect2/sonde/sonde_course.h"
@@ -62,6 +63,7 @@ struct State {
     std::string predOnceSerial;        // "Predict online now": this sonde's prediction is drawn once, without the tick box
     bool predAskNow = false;           // the button was pressed: ask now, whatever the minimum gap
     float predBurstKm = 30.f, predDescent = 5.f;
+    char predBase[200] = "";               // 5.4: the Tawhiri server; empty = the public SondeHub predictor
     std::string selShown;              // the serial selected() returned last (the one with the ensemble)
 };
 State S;
@@ -85,7 +87,12 @@ void loadState() {
     S.predOnline = d.getB("sondePredOnline", false);
     S.predBurstKm = (float)d.getD("sondePredBurstKm", 30.0);
     S.predDescent = (float)d.getD("sondePredDescent", 5.0);
+    snprintf(S.predBase, sizeof S.predBase, "%s", d.getS("sondePredBase", "").c_str());
 }
+
+// the predictor address: the user's own Tawhiri server, or the public SondeHub one
+constexpr const char* kSondeHubPredictor = "https://api.v2.sondehub.org";
+std::string predictorBase() { std::string b = S.predBase; while (!b.empty() && (b.back() == '/' || b.back() == ' ')) b.pop_back(); return b.empty() ? kSondeHubPredictor : b; }
 
 // the online prediction (Tawhiri through SondeHub) of the selected sonde: dotted, with the burst and the landing, marked "prediction"
 void predictionDraw(ImDrawList* dl, const SondeInfo* sel, float mapW, ImVec2 p0, ImVec2 size) {
@@ -97,7 +104,10 @@ void predictionDraw(ImDrawList* dl, const SondeInfo* sel, float mapW, ImVec2 p0,
     dect2::SondeInfo avg = *sel;   // the climb / fall rate averaged over the landing-average window, not the instantaneous one
     { double v; if (sondeSmoothedVSpeed(*sel, v)) avg.vSpeed = v; }
     if (dect2::tawhiri::requestFor(avg, S.predBurstKm * 1000.0, S.predDescent, now, rq, &why)) {
-        predictor().minGapS = rq.descending && rq.altM < 3000 ? 15 : 60;   // low and falling: the landing point matters, ask every 15 s
+        predictor().base = predictorBase();
+        // the public SondeHub predictor asks apps not to poll it: every 5 minutes, 2 when low and falling. An own server: every minute, 15 s low
+        const bool own = predictor().base != kSondeHubPredictor, low = rq.descending && rq.altM < 3000;
+        predictor().minGapS = own ? (low ? 15 : 60) : (low ? 120 : 300);
         if (S.predOnline) predictor().request(sel->serial, rq, ImGui::GetTime());
         else if (S.predAskNow) { predictor().minGapS = 0; predictor().request(sel->serial, rq, ImGui::GetTime()); S.predAskNow = false; }
     } else S.predAskNow = false;
@@ -132,7 +142,7 @@ void predictionDraw(ImDrawList* dl, const SondeInfo* sel, float mapW, ImVec2 p0,
         note = n;
         if (!predictor().note().empty()) note += " | newest answer not used: " + predictor().note();
     } else if (r.ok == false && !r.error.empty()) note = "Prediction: " + r.error;
-    else note = predictor().busy() ? "Prediction: asking the SondeHub predictor" : "Prediction: " + why;
+    else note = predictor().busy() ? "Prediction: asking the predictor" : "Prediction: " + why;
     if (!note.empty()) {
         (void)mapW;
         dl->AddText(ImVec2(p0.x + 8 * gUi, p0.y + size.y - 2.4f * ImGui::GetTextLineHeight() - 6 * gUi), IM_COL32(255, 200, 80, 230), note.c_str());
@@ -317,9 +327,13 @@ void mapView(App& a, ImVec2 size) {
         sondeChaseControls(a);
         ImGui::Separator();
         if (ImGui::Checkbox(tr("Online flight prediction of the selected sonde (Tawhiri, SondeHub predictor)##sondepred"), &S.predOnline)) plat::prefs().setB("sondePredOnline", S.predOnline);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Sends the sonde's position, altitude, climb or fall rate and time to api.v2.sondehub.org/tawhiri, at most once a minute, and draws the predicted path dotted with the burst and landing. Off: nothing is asked."));
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Sends the sonde's position, altitude, climb or fall rate and time to the predictor below, and draws the predicted path dotted with the burst and landing. The public SondeHub predictor is asked at most every 5 minutes (2 when the sonde is low and falling); your own server every minute. Off: nothing is asked."));
         if (ImGui::Button(tr("Predict online now (one request)##sondepnow"))) { S.predOnceSerial = S.selShown; S.predAskNow = true; }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Asks the public SondeHub predictor (Tawhiri) once for the selected sonde and draws its landing point and path dotted, next to OnAir SDR's own prediction. Nothing is asked until you press it, and nothing repeats unless the tick box above is on. Needs a network connection; if it fails, the reason is shown on the map."));
+        ImGui::SetNextItemWidth(260 * gUi);
+        if (ImGui::InputTextWithHint(tr("predictor##sondepbase"), kSondeHubPredictor, S.predBase, sizeof S.predBase)) plat::prefs().setS("sondePredBase", S.predBase);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The Tawhiri predictor to ask. Empty: the public SondeHub predictor, which has limited access to approved apps since December 2026 and may refuse (HTTP 403). Your own Tawhiri server (SondeHub publishes a docker-compose setup: github.com/projecthorus/tawhiri-docker-compose), for example http://192.168.1.20:8000."));
+        if (predictor().refused()) { ImGui::PushTextWrapPos(420 * gUi); ImGui::TextColored(pal::warnAmber(), "%s", tr("This predictor refused access, so it is not asked again. OnAir SDR's own landing prediction still works.")); ImGui::PopTextWrapPos(); }
         ImGui::SetNextItemWidth(120 * gUi);
         if (ImGui::SliderFloat(tr("burst altitude (km)##sondepb"), &S.predBurstKm, 15, 40, "%.1f")) plat::prefs().setD("sondePredBurstKm", S.predBurstKm);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Height the online predictor assumes the balloon bursts at, while the sonde still climbs. Kilometres. Typical 25 to 35 (a 350 g balloon: about 30)."));

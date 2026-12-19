@@ -59,6 +59,9 @@ struct Result {
 // jumps thousands of km (a fresh burst at low altitude made Tawhiri answer with a wrong flight).
 bool plausible(const Result& res, const Request& r, std::string* why = nullptr);
 Result parse(const std::string& json);   // longitudes back to -180 .. 180
+// 403 from the predictor: access refused (SondeHub limited its public predictor to approved apps in December 2026). The text to show,
+// empty for any other status. The body's own reason is added when it is short plain text.
+std::string refusal(int httpStatus, const std::string& body);
 }  // namespace tawhiri
 
 // One prediction at a time in the background, at most one request per sonde every minGapS (60 s): only when the user turned it on.
@@ -73,6 +76,8 @@ public:
     bool busy() const { return busy_.load(); }
     std::string lastUrl() const;
     std::string note() const;       // why the last answer was not used (the earlier prediction is kept), empty when it was
+    // true once this predictor address refused access (HTTP 403): nothing more is sent to it until the address changes
+    bool refused() const;
 private:
     std::string lastNote_;
     struct Done { tawhiri::Result r; double t = 0; };
@@ -81,6 +86,7 @@ private:
     std::map<std::string, double> asked_;
     std::string lastUrl_;
     std::atomic<bool> busy_{false};
+    std::string refusedBase_;       // the address that answered 403 (under mu_)
     std::thread th_;
 };
 

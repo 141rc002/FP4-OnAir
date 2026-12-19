@@ -96,6 +96,17 @@ double rfc3339(const std::string& s) {   // "2014-08-20T00:39:59.53125Z"
 }
 }  // namespace
 
+std::string refusal(int httpStatus, const std::string& body) {
+    if (httpStatus != 403) return {};
+    std::string m = "the predictor refused access (HTTP 403), so nothing more is sent to it. SondeHub has limited its public predictor to "
+                    "approved apps; OnAir SDR's own landing prediction does not use it. Your own Tawhiri server can be entered in \"me / prediction\"";
+    std::string why;
+    for (char c : body) { if (c == '\n' || c == '\r') c = ' '; if ((unsigned char)c >= 32 && c != '<') why += c; else if (c == '<') { why.clear(); break; } }
+    while (!why.empty() && why.back() == ' ') why.pop_back();
+    if (!why.empty() && why.size() <= 200) m += " (its answer: " + why + ")";
+    return m;
+}
+
 Result parse(const std::string& json) {
     Result r;
     mcp::Json j; std::string err;
@@ -148,14 +159,16 @@ bool SondePredictor::request(const std::string& serial, const tawhiri::Request& 
     {
         std::lock_guard<std::mutex> l(mu_);
         auto it = asked_.find(serial);
+        if (!refusedBase_.empty() && refusedBase_ == base) return false;   // this address refused access: never asked again
         if (it != asked_.end() && now - it->second < minGapS) return false;
         asked_[serial] = now;
         lastUrl_ = tawhiri::url(base, rq);
     }
+    const std::string askedBase = base;
     if (th_.joinable()) th_.join();
     busy_ = true;
     const std::string u = lastUrl();
-    th_ = namedThread("onair-tawhiri", [this, serial, u, now, rq] {
+    th_ = namedThread("onair-tawhiri", [this, serial, u, now, rq, askedBase] {
         iptv::HttpOptions o;
         o.userAgent = std::string("OnAir-") + ONAIR_VERSION;
         o.keepErrorBody = true;
@@ -165,7 +178,11 @@ bool SondePredictor::request(const std::string& serial, const tawhiri::Request& 
         tawhiri::Result res;
         if (u.compare(0, 8, "https://") == 0 && !iptv::httpsAvailable()) res.error = "this build of OnAir SDR has no HTTPS support, so the predictor cannot be reached";
         else if (!iptv::httpRequestAll(u, o, body, hr, 4u << 20)) res.error = hr.error.empty() ? "no answer from the predictor" : hr.error;
-        else {
+        else if (!tawhiri::refusal(hr.status, body).empty()) {
+            res.error = tawhiri::refusal(hr.status, body);
+            std::lock_guard<std::mutex> l(mu_);
+            refusedBase_ = askedBase;
+        } else {
             res = tawhiri::parse(body);
             if (!res.ok && hr.status != 200 && res.error.find("predictor: ") != 0) res.error = "HTTP " + std::to_string(hr.status) + ": " + res.error;
         }
@@ -190,6 +207,7 @@ bool SondePredictor::result(const std::string& serial, tawhiri::Result& out, dou
     return true;
 }
 
+bool SondePredictor::refused() const { std::lock_guard<std::mutex> l(mu_); return !refusedBase_.empty() && refusedBase_ == base; }
 std::string SondePredictor::note() const { std::lock_guard<std::mutex> l(mu_); return lastNote_; }
 std::string SondePredictor::lastUrl() const { std::lock_guard<std::mutex> l(mu_); return lastUrl_; }
 
