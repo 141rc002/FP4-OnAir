@@ -262,13 +262,14 @@ int64_t nowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(C
 
 // a thread that never touches the engine: when the main loop has not moved for 60 s it prints HANG with the stacks (macOS sample) and exits
 void tmpAbrt(int) {   // TEMP instrumentation
+    fflush(stdout);
     void* fr[64]; int n = backtrace(fr, 64);
     fprintf(stderr, "TMPBT %d frames\n", n);
     for (int i = 0; i < n; i++) {
         Dl_info di{}; if (!dladdr(fr[i], &di) || !di.dli_fname) continue;
-        char cmd[1024]; snprintf(cmd, sizeof cmd, "addr2line -Cfip -e '%s' 0x%lx 1>&2", strstr(di.dli_fname, "/") ? di.dli_fname : "/proc/self/exe",
+        char cmd[1024]; snprintf(cmd, sizeof cmd, "addr2line -Cfip -e '%s' 0x%lx 2>&1 | sed 's/^/TMPBT    /' 1>&2", strstr(di.dli_fname, "/") ? di.dli_fname : "/proc/self/exe",
                                  (unsigned long)((char*)fr[i] - (char*)di.dli_fbase - 1));
-        fprintf(stderr, "TMPBT #%d ", i); fflush(stderr);
+        fprintf(stderr, "TMPBT #%d\n", i); fflush(stderr);
         if (system(cmd) != 0) {}
     }
     fflush(stderr);
