@@ -66,7 +66,7 @@ public:
 
     void configure(double inputRateHz);
     void setSignalOffset(double hz);                 // where the dial frequency sits relative to 0 Hz in the input
-    void setCenterHz(double) {}
+    void setCenterHz(double hz);                     // the radio's centre: a change is a retune and clears the receiver's state
     bool ready() const;
     void reset();                                    // a retune: filters, squelch and noise estimate start again
     void feed(const cf32* x, size_t n);
