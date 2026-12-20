@@ -24,6 +24,7 @@
 #include "drm_front.h"
 #include "dect2/channels/channel_find.h"
 #include "drm_internal.h"
+#include "dect2/drm/drm_proto.h"
 #include "dect2/common/diag.h"
 #include <algorithm>
 #include <atomic>
@@ -1726,7 +1727,7 @@ struct DrmReceiver::Impl {
             }
             s.text = textMsgs[i];
             if (sd.label[i].present) s.label = sd.label[i].text;
-            if (sd.lang[i].present) { s.country = sd.lang[i].country; if (!sd.lang[i].language.empty() && sd.lang[i].language[0] != '-') s.languageName = sd.lang[i].language; }
+            if (sd.lang[i].present) { s.country = sd.lang[i].country; const std::string n = drmp::sdcLanguageName(sd.lang[i].language, s.languageName); if (!n.empty()) s.languageName = n; }   // the name, not the ISO code ("chi" showed as is)
             if (sd.audio[i].present) {
                 const SdcAudio& a = sd.audio[i];
                 s.audio = true;

@@ -6,6 +6,7 @@
 #include "dect2/drm/drm_proto.h"
 #include "dect2/common/rs_abi.h"
 #include "dect2/rs/drm.h"
+#include "dect2/tv/ts.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -143,6 +144,15 @@ bool aacSuperFrameParse(const uint8_t* lf, int len, int lenA, int n, AacSuperFra
         at += c.frame_len[i];
     }
     return true;
+}
+
+std::string sdcLanguageName(const std::string& iso, const std::string& facName) {
+    std::string up;
+    for (char ch : iso) { if (ch == '\0' || ch == ' ') break; up += (char)((ch >= 'a' && ch <= 'z') ? ch - 32 : ch); }
+    const bool fac = !facName.empty() && facName != "-";
+    if (up.empty() || up[0] == '-') return fac ? facName : "";
+    const std::string n = isoLanguageName(iso);
+    return n == up && fac ? facName : n;   // isoLanguageName gives an unknown code back in capitals: the FAC's name says more
 }
 
 std::string languageName(int c) { return name(32, [&](uint8_t* o, size_t k) { return onair_drm_language_name(c, o, k); }); }

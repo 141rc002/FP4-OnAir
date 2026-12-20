@@ -515,11 +515,13 @@ void presets(App& a) {
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("Bands"); flowNext(6 * gUi);
     static const struct { const char* name; double mhz; const char* tip; } kP[] = {
+        {"MW", 0.999, "DRM30, medium wave (531 - 1602 kHz; 530 - 1700 kHz in the Americas), on the 9 kHz raster: many DRM stations in India and China"},
         {"SW 49 m", 6.05, "DRM30, short wave 49 m band (5.9 - 6.2 MHz)"},
         {"SW 41 m", 7.325, "DRM30, short wave 41 m band (7.2 - 7.45 MHz)"},
         {"SW 31 m", 9.5, "DRM30, short wave 31 m band (9.4 - 9.9 MHz)"},
         {"SW 25 m", 11.65, "DRM30, short wave 25 m band (11.6 - 12.1 MHz)"},
         {"SW 19 m", 15.1, "DRM30, short wave 19 m band (15.1 - 15.8 MHz)"},
+        {"SW 16 m", 17.6, "DRM30, short wave 16 m band (17.48 - 17.9 MHz)"},
         {"VHF I", 47.1, "DRM+, VHF band I (47 - 68 MHz)"},
         {"VHF II", 87.6, "DRM+, VHF band II (87.5 - 108 MHz), next to the FM stations"},
         {"VHF III", 174.1, "DRM+, VHF band III (174 - 240 MHz), between the DAB blocks"},
