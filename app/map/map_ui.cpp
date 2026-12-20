@@ -5,6 +5,7 @@
 // and to read a clicked position's coordinates, locator, and distance and bearing from the receiver location.
 #include "../app.h"
 #include "../adsb/adsb_map.h"
+#include "../adsb/map_fit.h"
 #include "wx_overlay.h"
 #include "aprs_icon.h"
 #include "ui/kit/theme_tokens.h"
@@ -274,7 +275,7 @@ void layerPanel(const ImVec2& p0, const ImVec2& size) {
     const float w = 190 * gUi;
     const float h = (dect2::LayerCount + 1) * ImGui::GetFrameHeightWithSpacing() + 8 * gUi;
     const ImVec2 a(p0.x + size.x - w - 8 * gUi, p0.y + 8 * gUi);
-    if (a.x < p0.x + 120 * gUi) return;   // no room in a narrow map
+    if (!mapfit::roomForPanel(size.x, w, 8 * gUi, 120 * gUi)) return;   // no room in a narrow map
     ImGui::GetWindowDrawList()->AddRectFilled(a, ImVec2(a.x + w, a.y + h), IM_COL32((adsbmap::panelColour() >> 16) & 255, (adsbmap::panelColour() >> 8) & 255, adsbmap::panelColour() & 255, 205), 4 * gUi);
     ImGui::SetCursorScreenPos(ImVec2(a.x + 6 * gUi, a.y + 4 * gUi));
     ImGui::BeginGroup();
@@ -382,7 +383,7 @@ void mapView(App& a) {
     ImGui::SameLine(0, 6 * gUi);
     adsbmap::tileControls("never the marker or your location");
     layerPanel(p0, size);
-    wxoverlay::controls(a, p0.x + 8 * gUi, p0.y + 8 * gUi + ImGui::GetFrameHeightWithSpacing() * 1.4f, std::min(300.f * gUi, size.x - 220 * gUi));
+    wxoverlay::controls(a, p0.x + 8 * gUi, p0.y + 8 * gUi + ImGui::GetFrameHeightWithSpacing() * 1.4f, std::max(0.f, std::min(300.f * gUi, size.x - 220 * gUi)));
     infoPopup();
     ImGui::SetCursorScreenPos(ImVec2(p0.x + 8 * gUi, p0.y + size.y - ImGui::GetTextLineHeight() - 6 * gUi));
     adsbmap::legend(size.x, "click a marker for details or the map to place the marker, drag to pan, wheel to zoom");

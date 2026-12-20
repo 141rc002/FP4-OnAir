@@ -296,6 +296,11 @@ public:
             rows.push_back(r);
             if (s->car.id == sel_) best = s.get();
         }
+        bool tunedBest = false;
+        if (!best && cfg_.preferTuned) {   // none chosen: the carrier on the tuned frequency (the centre cell) beats a stronger neighbour (#990)
+            for (auto& s : live_) if (std::fabs(hzOf(*s)) < cfg_.stepHz * 0.5 && (!best || s->car.levelDb > best->car.levelDb)) best = s.get();
+            tunedBest = best != nullptr;
+        }
         if (!best) {   // none chosen: the best locked one, else the strongest
             for (auto& s : live_) {
                 auto rank = [](const Slot& q) { return q.tel.state * 1000.0 + q.car.levelDb; };
@@ -310,6 +315,7 @@ public:
             auto talking = [&](const Slot& q) { return ops_.voice && ops_.voice(q.tel); };
             Slot* call = cur && talking(*cur) ? cur : nullptr;
             if (!call) for (auto& s : live_) if (talking(*s) && (!call || s->car.levelDb > call->car.levelDb)) call = s.get();
+            if (tunedBest) call = best;   // the tuned carrier keeps the sound
             const int want = call ? call->car.id : (cur && best && cur->tel.state >= best->tel.state) ? autoPlay_ : (best ? best->car.id : 0);
             if (want != autoPlay_) { autoPlay_ = want; applyAudio(); }
         } else if (autoPlay_ != 0) autoPlay_ = 0;

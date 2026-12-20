@@ -8,7 +8,6 @@
 #include "dect2/common/u8file.h"
 #include "dect2/source/gain.h"
 #include "dect2/audio/audio_rec.h"
-#include "dect2/atv/atv_rec.h"
 #include "dect2/audio/audio_monitor.h"
 #include "dect2/audio/audioout.h"
 #include "dect2/audio/hf_demod.h"
@@ -307,6 +306,7 @@ static void saveMonitorPrefs(const App& a) {
     d.setI("monPort", a.monPort); d.setB("monBindAll", a.monBindAll); d.setB("monWav", a.monWav);
 }
 
+
 void audioMonitorUi(App& a) {
     dect2::AudioMonitor& mon = a.engine.monitor();
     auto save = [&] { saveMonitorPrefs(a); };
@@ -377,7 +377,7 @@ void audioMonitorUi(App& a) {
 
 } // namespace
 
-// the "Hear the signal" button beside the volume (5.4; outside the anonymous namespace, the shells in other files call it): the same switch as "Hear this channel" below, in sight in every mode again (5.3 had
+// the "Hear the signal" button beside the volume (5.4): the same switch as "Hear this channel" below, in sight in every mode again (5.3 had
 // moved it into the sound pop-up's Listen tab, where it was not found)
 void audioMonitorToggle(App& a) { a.monOn = !a.monOn; saveMonitorPrefs(a); }
 
@@ -598,23 +598,6 @@ void recordTick(App& a) {
             if (rs.dropped) a.engine.log("the disk was too slow: some audio is missing from the recording");
         }
     }
-    if (a.atvRecWasActive) {   // the TV recording ends at a retune or a mode change, like an audio recording does
-        dect2::AtvRecorder& rec = dect2::AtvRecorder::instance();
-        const dect2::AtvRecStats rs = rec.stats();
-        if (rs.active) {
-            if (!a.engine.running() || a.engine.standardMode() != a.atvRecMode || std::fabs(a.freqMhz - a.atvRecFreq) > 1e-6) rec.stop();
-        } else {
-            a.atvRecWasActive = false;
-            if (!rs.paths.empty()) a.atvRecDonePath = rs.paths.front();
-            char b[128];
-            snprintf(b, sizeof b, "TV recorded: %.1f s, %llu pictures, %s, to ", rs.seconds, (unsigned long long)rs.frames, sizeText(rs.bytes).c_str());
-            std::string files;
-            for (const std::string& f : rs.paths) files += (files.empty() ? "" : ", ") + f;
-            if (!rs.paths.empty()) a.engine.log(std::string(b) + files);
-            if (!rs.error.empty()) a.engine.log("TV recording stopped: " + rs.error);
-            if (rs.dropped) a.engine.log("the encoder was too slow: some pictures are missing from the recording");
-        }
-    }
     dect2::AudioMonitor& mon = a.engine.monitor();
     dect2::MonitorConfig c;
     c.on = a.monOn; c.demod = dect2::monitorDemodResolve(a.monDemod, a.freqMhz, a.family); c.volume = a.monVol; c.device = a.monDev; c.out2 = a.monOut2; c.device2 = a.monDev2;
@@ -642,68 +625,13 @@ void toggleAudioRecording(App& a) {
     else a.engine.log("audio recording failed: " + err);
 }
 
-static void toggleAtvRecording(App& a) {
-    dect2::AtvRecorder& rec = dect2::AtvRecorder::instance();
-    if (rec.active()) { rec.stop(); return; }
-    if (!a.engine.running()) { a.engine.log("Record TV: start the radio first"); return; }
-    if (!dect2::incognito::maySave() || (!a.atvRecPic && !a.atvRecSnd)) return;
-    dect2::AtvRecOptions o;
-    o.picture = a.atvRecPic; o.sound = a.atvRecSnd; o.oneFile = a.atvRecOne;
-    o.flac = a.audioRecFmt != 0;   // the record format of the sound: WAV, or FLAC (MP3 is not used for TV)
-    const int m = a.engine.standardMode();
-    const std::string base = recordingsDir() + "/" + dect2::AtvRecorder::baseName(dect2::recordingModeId(m), a.freqMhz * 1e6);
-    std::string err;
-    if (rec.start(base, o, err)) { a.atvRecDonePath.clear(); a.atvRecWasActive = true; a.atvRecMode = m; a.atvRecFreq = a.freqMhz; }
-    else a.engine.log("TV recording failed: " + err);
-}
-
-// "Record TV": the decoded picture and the sound of Analog TV, as one .mkv or as a picture .mkv and a sound file (the format beside "Record audio")
-static void atvRecordUi(App& a) {
-    dect2::AtvRecorder& rec = dect2::AtvRecorder::instance();
-    const dect2::AtvRecStats rs = rec.stats();
-    if (rs.active) {
-        char b[96];
-        snprintf(b, sizeof b, "%s  %.1f s  %s###atvrecstop", tr("Stop"), rs.seconds, sizeText(rs.bytes).c_str());
-        ImGui::PushStyleColor(ImGuiCol_Text, pal::badRed());
-        if (ImGui::SmallButton(b)) rec.stop();
-        ImGui::PopStyleColor();
-        if (ImGui::IsItemHovered() && !rs.paths.empty()) ImGui::SetTooltip("%s", rs.paths.front().c_str());
-    } else {
-        const bool can = a.engine.running() && (a.atvRecPic || a.atvRecSnd);
-        ImGui::BeginDisabled(!can || !dect2::incognito::maySave());
-        if (panel::dotButton(tr("Record TV"), can)) toggleAtvRecording(a);
-        ImGui::EndDisabled();
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-            ImGui::SetTooltip("%s", tr(!a.engine.running() ? "Start the radio first" : "Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio."));
-    }
-    flowNext(6 * gUi);
-    ImGui::BeginDisabled(rs.active);
-    if (ImGui::Checkbox(tr("Picture"), &a.atvRecPic)) plat::prefs().setB("atvRecPic", a.atvRecPic);
-    flowNext(6 * gUi);
-    if (ImGui::Checkbox(tr("Sound"), &a.atvRecSnd)) plat::prefs().setB("atvRecSnd", a.atvRecSnd);
-    flowNext(6 * gUi);
-    ImGui::BeginDisabled(!(a.atvRecPic && a.atvRecSnd));
-    if (ImGui::RadioButton(tr("Separate files"), !a.atvRecOne)) { a.atvRecOne = false; plat::prefs().setB("atvRecOne", false); }
-    flowNext(6 * gUi);
-    if (ImGui::RadioButton(tr("One file with both"), a.atvRecOne)) { a.atvRecOne = true; plat::prefs().setB("atvRecOne", true); }
-    ImGui::EndDisabled();
-    ImGui::EndDisabled();
-    if (!a.atvRecDonePath.empty() && !rs.active) {
-        flowNext(6 * gUi);
-        if (ImGui::SmallButton(tr("Show recording##atv"))) dect2::openUrl(a.atvRecDonePath.substr(0, a.atvRecDonePath.find_last_of("/\\")));
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", a.atvRecDonePath.c_str());
-    }
-    flowEnd();
-}
-
 namespace {
 // what the record button shows: "1:23" of the recording that runs (the radio's samples before the sound), empty when none does
 std::string recordTimeText(const App& a) {
     const RecordingStats iq = a.engine.recordingStats();
-    const bool tv = !iq.active && dect2::AtvRecorder::instance().active();
-    const bool audio = !iq.active && !tv && dect2::AudioRecorder::instance().active();
-    if (!iq.active && !audio && !tv) return "";
-    const int t = (int)(iq.active ? iq.seconds : tv ? dect2::AtvRecorder::instance().stats().seconds : dect2::AudioRecorder::instance().stats().seconds);
+    const bool audio = !iq.active && dect2::AudioRecorder::instance().active();
+    if (!iq.active && !audio) return "";
+    const int t = (int)(iq.active ? iq.seconds : dect2::AudioRecorder::instance().stats().seconds);
     char b[32];
     if (t >= 3600) snprintf(b, sizeof b, "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60); else snprintf(b, sizeof b, "%d:%02d", t / 60, t % 60);
     return b;
@@ -737,7 +665,6 @@ void recordButton(App& a) {
     if (hit && on) {
         if (a.engine.recordingStats().active) a.engine.stopRecording();
         if (dect2::AudioRecorder::instance().active()) dect2::AudioRecorder::instance().stop();
-        if (dect2::AtvRecorder::instance().active()) dect2::AtvRecorder::instance().stop();
     } else if (hit || menu) ImGui::OpenPopup("##recpop");
     if (hov) ImGui::SetTooltip("%s", on ? tr("Stop recording") : tr("Record"));
     ImGui::SetNextWindowPos(ImVec2(p.x + w, p.y + h + 2 * gUi), ImGuiCond_Appearing, ImVec2(1.f, 0.f));
@@ -797,7 +724,6 @@ void recordGroupUi(App& a) {
     flowEnd();
     audioRecordUi(a, 2);         // Skip silence  Split  Keep recording: they belong to the audio recording
     flowEnd();
-    if (a.family == 8) { flowNext(6 * gUi); atvRecordUi(a); }   // Analog TV: Record TV  Picture  Sound  Separate files / One file
 }
 
 // the Listen tab of the sound pop-up (the monitor: Hear this channel, its demodulator and volume, the output devices)

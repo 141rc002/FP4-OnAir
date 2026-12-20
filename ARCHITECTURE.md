@@ -88,4 +88,4 @@ Two implementations stay on purpose, both opt-in with the C++ one as the default
 
 ## Notes for outside builds
 
-The Android bridge (`onair-android/native`, outside this repo) includes headers as `dect2/<name>.h`. Since 0.2.7 the headers live in folders: `dect2/remote_api.h` is `dect2/net/remote_api.h`, `dect2/modes.h` is `dect2/engine/modes.h`, `dect2/rx_json.h` is `dect2/results/rx_json.h`, `dect2/adsb_tel.h` is `dect2/adsb/adsb_tel.h`, and so on (mode headers go to their mode folder). `tools/dev/path_moves_0.2.7.txt` lists every old and new path. The bridge only needs `core/include` and the `dect2core` target, so its CMake does not change.
+The Android bridge (`onair-android/native`, outside this repo) includes headers as `dect2/<name>.h`. Since 0.2.7 the headers live in folders: `dect2/remote_api.h` is `dect2/net/remote_api.h`, `dect2/modes.h` is `dect2/engine/modes.h`, `dect2/rx_json.h` is `dect2/results/rx_json.h`, `dect2/adsb_tel.h` is `dect2/adsb/adsb_tel.h`, and so on (mode headers go to their mode folder). The bridge only needs `core/include` and the `dect2core` target, so its CMake does not change.

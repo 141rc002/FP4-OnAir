@@ -254,6 +254,7 @@ struct GeneralReceiver::Impl {
     std::mutex mu;
     Cfg cfgSet, cfg;
     std::atomic<bool> cfgDirty{true}, resetReq{false};
+    std::atomic<double> centreHz{0};
     std::atomic<double> sigOff{0};
     double rate = 0;
     std::atomic<float> volume{1.f};
@@ -645,6 +646,7 @@ struct GeneralReceiver::Impl {
         nco.reset(); dec.reset(); rs.reset(); amssDec.reset(demodRate);
         std::fill(hist.begin(), hist.end(), cf32(0, 0)); hpos = 0;
         acc.assign(kNoiseN, 0.0); accN = 0; fbuf.clear(); noisePsd = -1; noisePsdIn = -1;
+        amp.reset();   // its carrier lock, notches, noise estimate and queued audio belong to the old channel (#988)
         prev = cf32(0, 0); pllPh = 0; pllW = 0; pllWeak = false; car = 0; env = 0; carInit = false; bfoPh = 0; samReset(); nbMean = -1; nbHold = 0; nbG1 = nbG2 = nbFill = cf32(0, 0);
         dcX = dcY = deY = 0; audLp.reset(); dry.reset(); wideLp.reset(); wideLpDry.reset(); wAud.clear(); wDry.clear();
         blkPow = 0; blkN = 0; lvl = -1; open = false; hang = 0; ramp = 0;
@@ -1066,6 +1068,9 @@ GeneralReceiver::~GeneralReceiver() {
 
 void GeneralReceiver::configure(double r) { std::lock_guard<std::mutex> lk(p_->mu); p_->rate = r; p_->cfgDirty = true; p_->resetReq = true; }
 void GeneralReceiver::setSignalOffset(double hz) { p_->sigOff = hz; }
+// The radio's centre moved (a retune): the same offset now holds another station, so nothing of the old one may stay (#988). The first
+// centre it is given is where it starts, not a retune.
+void GeneralReceiver::setCenterHz(double hz) { if (p_->centreHz != hz) { if (p_->centreHz != 0) p_->resetReq = true; p_->centreHz = hz; } }
 bool GeneralReceiver::ready() const { std::lock_guard<std::mutex> lk(p_->mu); return p_->rate >= generalTuning().minSampleRate - 1; }
 void GeneralReceiver::reset() { p_->resetReq = true; }
 void GeneralReceiver::setLogCallback(std::function<void(const std::string&)> cb) { std::lock_guard<std::mutex> lk(p_->mu); p_->logCb = std::move(cb); }

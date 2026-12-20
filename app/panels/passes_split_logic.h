@@ -25,4 +25,17 @@ inline float fracFor(float topH, float avail) {
     return std::min(0.85f, std::max(0.15f, topH / avail));
 }
 
+// Where the map goes in the top row. Wide enough: beside the next-pass panel. Narrower (a small window, a phone): above it, so the map never
+// vanishes while a window is dragged smaller (#984). `u` is the UI scale (gUi).
+struct TopRow { bool sideBySide; float mapW, mapH, detailH; };
+inline TopRow topRow(float W, float topH, float u, float gap) {
+    TopRow r{};
+    r.sideBySide = W >= 760 * u;
+    if (r.sideBySide) { r.mapW = W; r.mapH = topH; r.detailH = topH; return r; }
+    r.mapW = W;
+    r.mapH = std::floor(std::max(80.f * u, topH * 0.55f));
+    r.detailH = std::max(60.f * u, topH - r.mapH - gap);
+    return r;
+}
+
 }  // namespace passsplit

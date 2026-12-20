@@ -19,6 +19,13 @@ int main() {
     CHECK(fracFor(300, 600) == 0.5f, "share of a height");
     CHECK(fracFor(10, 600) == 0.15f && fracFor(590, 600) == 0.85f, "share is clamped");
     CHECK(fracFor(100, 0) == 0, "no space gives the default");
+    {   // #984: the map must still be shown, stacked above the next-pass panel, when the window is dragged narrow
+        const TopRow w = topRow(1000, 400, 1, 8), n = topRow(500, 400, 1, 8), t = topRow(240, 200, 1, 8);
+        CHECK(w.sideBySide, "a wide window keeps the map beside the panel");
+        CHECK(!n.sideBySide && n.mapW == 500 && n.mapH >= 80, "a narrow window stacks a map of full width and real height");
+        CHECK(n.mapH + 8 + n.detailH <= 400 + 1e-3f, "the stack fits the row");
+        CHECK(!t.sideBySide && t.mapW == 240 && t.mapH >= 80 && t.detailH >= 60, "a tiny window still has both");
+    }
     std::printf(failures ? "%d failures\n" : "passes_split: all ok\n", failures);
     return failures ? 1 : 0;
 }

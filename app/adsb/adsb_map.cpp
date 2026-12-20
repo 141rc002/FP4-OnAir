@@ -5,6 +5,7 @@
 #include "dect2/map/scroll_zoom.h"
 #include "dect2/common/thread_name.h"
 #include "adsb_map.h"
+#include "map_fit.h"
 #include "app.h"
 #include "dect2/geo/mbtiles.h"
 #include "dect2/geo/tilecache.h"
@@ -538,6 +539,7 @@ void drawCoordinateGrid(ImDrawList* dl, ImVec2 p0, ImVec2 size, int zoom) {
 
 bool draw(View& v, ImVec2 size) {
     init();
+    size.x = mapfit::width(size.x, ImGui::GetContentRegionAvail().x);   // a screen's "at least 200" floor must not push the map past its panel (#991)
     if (onlineMap) start();
     decodedThisFrame = 0; uploadedThisFrame = 0;
     v.zoom = std::max(kMinZoom, std::min(kMaxZoom, v.zoom));
