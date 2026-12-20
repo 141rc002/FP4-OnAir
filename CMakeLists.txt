@@ -1995,6 +1995,7 @@ if(DECT2_BUILD_TESTS)
       endforeach()
       set_tests_properties(${QA_HOSTILE_TESTS} PROPERTIES LABELS "qa;slow" TIMEOUT 3600 PROCESSORS 2)
       set_tests_properties(qa_sweep_sel qa_switch ${QA_SWEEP_TESTS} PROPERTIES LABELS "qa;slow" TIMEOUT 1800 PROCESSORS 3)   # 5-15 min per shard on a CI runner: full scope only
+      set_tests_properties(${QA_SWEEP_TESTS} PROPERTIES PROCESSORS 4)   # a shard's real-time modes run beside its other modes (test_qa_sweep.cpp)
       # PROCESSORS 3: one at a time on a 4-core runner, beside one single-core test. Four side by side made real-time tries miss slots (ft8 tx,
       # ft2 false decode on noise, a goesgrb abort in run 46003088536; the same modes pass alone, run 46019656537); two side by side still did
       # (nbiot, ft2, tetra in runs 50012659852 and 50076674241, passing alone in 50050712782)

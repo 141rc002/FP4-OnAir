@@ -880,8 +880,9 @@ struct JobPool {
     }
 };
 
+ChildResult spawnArgv(std::vector<char*>& av, std::vector<char*>& ev, double cpuLimit, double wallLimit, bool quiet, bool errToOut = false);
+std::vector<std::string> environCopy() { std::vector<std::string> v; for (char** e = environ; *e; e++) v.push_back(*e); return v; }
 ChildResult spawn(const std::vector<std::string>& args, double cpuLimit, double wallLimit, const EnvSet& env = {}) {
-    ChildResult r;
     // everything that allocates is made before the fork: other threads may be running
     std::vector<std::string> es;
     for (char** e = environ; *e; e++) {
@@ -894,7 +895,11 @@ ChildResult spawn(const std::vector<std::string>& args, double cpuLimit, double 
     ev.push_back(nullptr);
     for (auto& a : args) av.push_back(const_cast<char*>(a.c_str()));
     av.push_back(nullptr);
-    const bool quiet = !getenv("QA_SWEEP_VERBOSE");
+    return spawnArgv(av, ev, cpuLimit, wallLimit, !getenv("QA_SWEEP_VERBOSE"));
+}
+// errToOut: the child's stderr into the same pipe (a whole sweep of one mode: its progress line comes back with its table)
+ChildResult spawnArgv(std::vector<char*>& av, std::vector<char*>& ev, double cpuLimit, double wallLimit, bool quiet, bool errToOut) {
+    ChildResult r;
     int fd[2];
     if (pipe(fd) != 0) { r.status = -1; return r; }
     fcntl(fd[0], F_SETFD, FD_CLOEXEC);
@@ -902,8 +907,9 @@ ChildResult spawn(const std::vector<std::string>& args, double cpuLimit, double 
     const pid_t pid = fork();
     if (pid == 0) {
         dup2(fd[1], 1);
+        if (errToOut) dup2(fd[1], 2);
         close(fd[0]); close(fd[1]);
-        const int dn = open("/dev/null", O_WRONLY);
+        const int dn = errToOut ? -1 : open("/dev/null", O_WRONLY);
         if (dn >= 0 && quiet) dup2(dn, 2);
         rlimit rl; rl.rlim_cur = (rlim_t)cpuLimit; rl.rlim_max = (rlim_t)cpuLimit + 5;
         setrlimit(RLIMIT_CPU, &rl);
@@ -1125,6 +1131,42 @@ int main(int argc, char** argv) {
     std::filesystem::create_directories(tmpDir);
     std::vector<Row> rows;
     int unexpected = 0;
+    // A real-time mode plays its signal at the radio's speed, so its children mostly sleep (28 modes, 2692 s of the nightly sweep's wall
+    // time). In a shard each runs as a sweep of its own (--mode id: the same code, lengths and checks) beside the faster modes, two at a time
+    // (PROCESSORS 4 in CMakeLists.txt); its line joins the table at the end.
+    struct PacedRun { std::string id; std::vector<std::string> args; ChildResult res; };
+    std::vector<PacedRun> pacedRuns;
+    if (modes.empty()) {
+        std::vector<const Entry*> rest;
+        for (auto* e : sel) {
+            const QaLength* q = longRun ? nullptr : lengthFor(e->id);
+            if (!kRealTime.count(e->id) && !(q && q->paced && !knownWhy(e->id, "clean"))) { rest.push_back(e); continue; }
+            char sb[32], nb[32], mb[32];
+            snprintf(sb, sizeof sb, "%.6g", secs); snprintf(nb, sizeof nb, "%.6g", snrDb); snprintf(mb, sizeof mb, "%.0f", maxSamples);
+            PacedRun p;
+            p.id = e->id;
+            p.args = {self, "--mode", e->id, "--seconds", sb, "--snr", nb, "--max-samples", mb};
+            if (longRun) p.args.push_back("--long");
+            if (strict) p.args.push_back("--strict");
+            if (!outPrefix.empty()) { p.args.push_back("--out"); p.args.push_back(tmpDir + "/paced_" + e->id); }
+            pacedRuns.push_back(std::move(p));
+        }
+        sel = rest;
+    }
+    const std::vector<std::string> pacedEnv = environCopy();   // copied now: the loop below changes QA_PACE / QA_T0 while these start
+    std::thread pacedThread([&] {
+        JobPool pool;
+        for (auto& p : pacedRuns)
+            pool.add([&p, &pacedEnv] {
+                std::vector<char*> av, ev;
+                for (auto& a : p.args) av.push_back(const_cast<char*>(a.c_str()));
+                av.push_back(nullptr);
+                for (auto& x : pacedEnv) ev.push_back(const_cast<char*>(x.c_str()));
+                ev.push_back(nullptr);
+                p.res = spawnArgv(av, ev, 7200, 1700, false, true);
+            });
+        pool.run(2);
+    });
     for (auto* e : sel) {
         const auto modeT0 = Clock::now();
         int tries = 0;   // signal lengths tried (QA_TIMING_LOG)
@@ -1387,6 +1429,32 @@ int main(int argc, char** argv) {
         break;
         }
     }
+    pacedThread.join();
+    std::string pacedRows, pacedTsv;
+    for (auto& p : pacedRuns) {
+        const std::string& o = p.res.out;
+        const size_t h = o.find("\nmode ");
+        fputs(o.substr(0, h).c_str(), stderr);   // its progress line
+        const size_t sp = o.rfind(" modes, ");
+        const size_t ls = sp == std::string::npos ? std::string::npos : o.rfind('\n', sp);
+        int pu = -1;
+        size_t nm = 0;
+        if (ls != std::string::npos && sscanf(o.c_str() + ls + 1, "%zu modes, %d unexpected", &nm, &pu) != 2) pu = -1;
+        if (pu < 0 || h == std::string::npos || p.res.timedOut) {
+            unexpected++;
+            pacedRows += p.id + "  [UNEXPECTED its sweep " + (p.res.timedOut ? "hung" : "ended with status " + std::to_string(p.res.status)) + "]\n";
+            continue;
+        }
+        unexpected += pu;
+        const size_t rb = o.find('\n', h + 1) + 1;
+        pacedRows += o.substr(rb, ls + 1 - rb);
+        if (!outPrefix.empty())
+            if (FILE* f = fopen((tmpDir + "/paced_" + p.id + ".tsv").c_str(), "r")) {
+                char line[8192];
+                for (bool head = true; fgets(line, sizeof line, f); head = false) if (!head) pacedTsv += line;
+                fclose(f);
+            }
+    }
     std::error_code ec;
     std::filesystem::remove_all(tmpDir, ec);
     printf("\n%-16s %4s %9s %6s | %-6s %-6s %-6s %-6s %-6s %-6s %-6s %-6s %-6s | %8s %9s %s\n", "mode", "std", "rate Msps", "secs", "clean", "pos", "neg", "snr", "noise", "rate", "rpos", "rnoise", "tx", "cpu", "clean blk", "notes");
@@ -1396,6 +1464,7 @@ int main(int argc, char** argv) {
         for (auto& u : r.unexpected) printf("  [UNEXPECTED %s]", u.c_str());
         printf("\n");
     }
+    fputs(pacedRows.c_str(), stdout);
     if (!outPrefix.empty()) {
         if (FILE* f = fopen((outPrefix + ".tsv").c_str(), "w")) {
             fprintf(f, "id\tname\tstd\trate\tsecs\tobw\tactive\tcpu\tlife\tnote");
@@ -1407,9 +1476,10 @@ int main(int argc, char** argv) {
                 std::string u; for (auto& x : r.unexpected) u += (u.empty() ? "" : "; ") + x;
                 fprintf(f, "\t%s\t%.0f\t%s\n", r.tx.verdict.c_str(), r.txRate, u.c_str());
             }
+            fputs(pacedTsv.c_str(), f);
             fclose(f);
         }
     }
-    printf("%zu modes, %d unexpected failures\n", rows.size(), unexpected);
+    printf("%zu modes, %d unexpected failures\n", rows.size() + pacedRuns.size(), unexpected);
     return unexpected ? 1 : 0;
 }
