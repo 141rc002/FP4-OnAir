@@ -13,6 +13,7 @@
 #include "dect2/hfdl/hfdl_proto.h"
 #include "dect2/vdl2/vdl2_proto.h"
 #include "dect2/mesh/mesh_lora.h"
+#include "dect2/dsp/dsp_compat.h"
 #include "dect2/dsp/simd.h"
 #include <mutex>
 #include <algorithm>
@@ -85,40 +86,18 @@ double fastHopSec(const RadioProfile& r, double settleSec, double blockBytes, do
 namespace {
 using cd = std::complex<double>;
 
-// exp(-j 2 pi k / n) for k < n / 2, kept per size and thread
-const std::vector<cd>& twiddles(size_t n) {
-    thread_local std::map<size_t, std::vector<cd>> kept;
-    std::vector<cd>& t = kept[n];
-    if (t.empty()) {
-        t.resize(std::max<size_t>(1, n / 2));
-        for (size_t k = 0; k < t.size(); k++) { const double a = -2 * M_PI * (double)k / (double)n; t[k] = cd(std::cos(a), std::sin(a)); }
-    }
-    return t;
-}
-
+// In place, forward (exp(-j 2 pi k n / N)), N a power of two: the shared single-precision FFT (fftSplit, the AVX2 / NEON kernels). These spectra
+// are powers and peak bins, where float is ample; the double radix-2 loop this replaced was a fifth of the scan's time (scan_bench, 5.4).
 void fft(std::vector<cd>& a) {
     const size_t n = a.size();
-    for (size_t i = 1, j = 0; i < n; i++) {
-        size_t bit = n >> 1;
-        for (; j & bit; bit >>= 1) j ^= bit;
-        j ^= bit;
-        if (i < j) std::swap(a[i], a[j]);
-    }
-    const std::vector<cd>& tw = twiddles(n);
-    for (size_t len = 2; len <= n; len <<= 1) {
-        const size_t half = len / 2, step = n / len;
-        for (size_t i = 0; i < n; i += len) {
-            double* u = reinterpret_cast<double*>(&a[i]);
-            double* v = reinterpret_cast<double*>(&a[i + half]);
-            for (size_t k = 0; k < half; k++) {
-                const double wr = tw[k * step].real(), wi = tw[k * step].imag();
-                const double vr = v[2 * k] * wr - v[2 * k + 1] * wi, vi = v[2 * k] * wi + v[2 * k + 1] * wr;
-                const double ur = u[2 * k], ui = u[2 * k + 1];
-                u[2 * k] = ur + vr; u[2 * k + 1] = ui + vi;
-                v[2 * k] = ur - vr; v[2 * k + 1] = ui - vi;
-            }
-        }
-    }
+    if (n < 2) return;
+    int lg = 0;
+    while (((size_t)1 << lg) < n) lg++;
+    thread_local std::vector<float> re, im;
+    re.resize(n); im.resize(n);
+    for (size_t i = 0; i < n; i++) { re[i] = (float)a[i].real(); im[i] = (float)a[i].imag(); }
+    fftSplit(re.data(), im.data(), lg, false);
+    for (size_t i = 0; i < n; i++) a[i] = cd(re[i], im[i]);
 }
 
 // the Hann window of n points (periodic), kept per size and thread
