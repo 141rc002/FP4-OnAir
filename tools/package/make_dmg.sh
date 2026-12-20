@@ -24,6 +24,12 @@ cmake $GEN -S . -B $BUILD -DDECT2_PCH=$PCH -DDECT2_FFMPEG_PREFIX="$FFMPEG_PREFIX
 [ -z "${ONAIR_PREBUILD_PART:-}" ] || exec tools/package/prebuild_part.sh $BUILD dect2 onair-server onair-extcap   # release.yml: one compile part only
 cmake --build $BUILD -j"$(sysctl -n hw.ncpu)" --target dect2 onair-server onair-extcap
 df -h .; du -sh $BUILD   # disk after the build (a full runner shows here)
+# release.yml (ONAIR_SYMBOLS_BG): the debug symbols are made while the app is bundled, signed and packed, not after it (4.5 min on Intel).
+# On macOS debug_symbols_zip only reads the programs in $BUILD (dsymutil, no strip); the app gets copies. Its step waits for symbols.rc.
+if [ -n "${ONAIR_SYMBOLS_BG:-}" ]; then
+  rm -f $BUILD/symbols.rc
+  ( cmake --build $BUILD --target debug_symbols_zip > $BUILD/symbols.log 2>&1; echo $? > $BUILD/symbols.rc ) &
+fi
 APP=$BUILD/OnAir.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
