@@ -66,7 +66,8 @@ std::vector<std::string> itemsOf(bool eco) {
                                   "device/outputformat", "device/usbcompression", "device/sclksource", "calibration/preamp", "calibration/rffilter"};
     if (!eco) for (const char* s : {"device/receiverclock", "device/receiverchannel", "device/gaincontrol"}) v.push_back(s);
     else for (const char* s : {"main/centerfreqrx", "main/centerfreqtx", "main/demodcenterfreq", "main/demodspanfreq", "device/transmittermode",
-                               "device/transmitterautomute", "main/startfreq", "main/stopfreq", "main/rbwfreq", "main/fsweep"}) v.push_back(s);
+                               "device/transmitterautomute", "main/startfreq", "main/stopfreq", "main/rbwfreq", "main/fsweep",
+                               "calibration/SpectranV6EcoDCFastOffset1/bypass", "calibration/SpectranV6EcoDCFastOffset1/frequency"}) v.push_back(s);
     return v;
 }
 std::vector<std::string> gPaths;   // Config.d = index + 1 into this

@@ -109,6 +109,7 @@ int main(int argc, char** argv) {
     CHECK(native::makeSpectranTx(eco) == nullptr && native::makeSpectran(ecoTx) == nullptr);
     auto hasKey = [](const DeviceInfo& d, const char* key) { for (const auto& s : d.settings) if (s.key == key) return true; return false; };
     CHECK(hasKey(v6, "clock") && hasKey(v6, "rxchan") && !hasKey(eco, "clock") && !hasKey(eco, "rxchan") && hasKey(eco, "preamp") && hasKey(eco, "mode"));
+    CHECK(hasKey(eco, "dcfix") && hasKey(ecoTrx, "dcfix") && !hasKey(ecoTx, "dcfix") && !hasKey(v6, "dcfix"));   // the ECO's fast DC offset correction: receiving entries only
     CHECK(hasKey(ecoTrx, "txidle") && !hasKey(ecoTrx, "mode") && hasKey(ecoTrx, "txlead") && !hasKey(eco, "txidle") && !hasKey(eco, "txlead") && hasKey(v6, "txlead"));
     CHECK(num("bad_cbsize") == 0);
 
@@ -358,10 +359,15 @@ int main(int argc, char** argv) {
         std::vector<cf32> sig(100000, cf32(0.5f, 0.f));
         t = TuneSettings();
         t.centerHz = 433.92e6; t.sampleRate = 2e6; t.gainDb = 30;
+        t.radio = {{"dcfix", "narrow"}};   // the fast DC offset correction only within 1 kHz of the centre
         auto rx = native::makeSpectran(ecoTrx);
         err.clear();
         CHECK(rx->start(t, ring, err));
         if (!err.empty()) std::cerr << "start: " << err << '\n';
+        CHECK(num("cfg:calibration/SpectranV6EcoDCFastOffset1/frequency") == 1000 && std::string(str("cfg:calibration/SpectranV6EcoDCFastOffset1/bypass")) == "false");
+        t.radio = {{"dcfix", "off"}};      // and off, while it streams
+        CHECK(rx->retune(t, err) && std::string(str("cfg:calibration/SpectranV6EcoDCFastOffset1/bypass")) == "true");
+        t.radio.clear();
         CHECK(std::string(str("opentype")) == "spectranv6eco/iqtransceiver");
         CHECK(num("cfg:main/centerfreqrx") == 433.92e6 && num("cfg:main/demodcenterfreq") == 433.92e6);
         CHECK(num("cfg:main/spanfreq") == 20e6 && approx(num("cfg:main/demodspanfreq"), 2e6 / 1.5, 1e-3));

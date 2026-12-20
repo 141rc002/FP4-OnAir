@@ -314,6 +314,13 @@ std::vector<RadioSetting> spectranSettings(bool eco, Entry entry) {
         v.push_back(choiceSetting("preamp", "RF amplifier",
                                   "calibration/preamp of the V6: the amplifier and the preamplifier in front of the converter. Keep: what the RTSA API chooses.",
                                   {"keep", "Auto", "None", "Amp", "Preamp", "Both"}, {"Keep", "Auto", "None", "Amp", "Preamp", "Both"}, "keep"));
+    if (eco && entry != kEntryTx)
+        v.push_back(choiceSetting("dcfix", "DC offset correction",
+                                  "The device corrects its DC offset fast, and takes a carrier within 400 kHz of the tuned frequency for one:\n"
+                                  "a line of its own then appears 264.8 kHz from the carrier, towards the centre, about 76 dB under the reference level.\n"
+                                  "Keep: as the RTSA API sets it. Narrow: only within 1 kHz of the centre. Off: no fast correction.\n"
+                                  "Narrow or Off for measuring near the centre; the line on the centre itself stayed the same in our measurement.",
+                                  {"keep", "narrow", "off"}, {"Keep", "Narrow (1 kHz)", "Off"}, "keep"));
     if (eco && entry == kEntryRx)
         v.push_back(choiceSetting("sweepfast", "Sweep speed (sweep panel)",
                                   "How the device sweeps by itself for the sweep panel (main/fsweep). Ultra fast (the default): the device's\n"
@@ -904,6 +911,11 @@ private:
         if (agc != "keep") dev_.setStr(L"device/gaincontrol", widen(agc));
         const std::string pre = radioOption(s, "preamp", "keep");
         if (pre != "keep") dev_.setStr(L"calibration/preamp", widen(pre));
+        // the ECO's fast DC offset correction takes a carrier within 400 kHz of the centre for an offset and answers with a line of its own
+        // (264.8 kHz towards the centre from the carrier, about 76 dB under the reference level): narrowed to 1 kHz, or off, for measuring there
+        const std::string dc = eco_ ? radioOption(s, "dcfix", "keep") : "keep";
+        if (dc == "narrow") { dev_.setStr(L"calibration/SpectranV6EcoDCFastOffset1/bypass", L"false"); dev_.setNum(L"calibration/SpectranV6EcoDCFastOffset1/frequency", 1000); }
+        else if (dc == "off") dev_.setStr(L"calibration/SpectranV6EcoDCFastOffset1/bypass", L"true");
         // the gain slider is the reference level; it can be set while streaming (as SDR++ does)
         const double ref = kRefTopDbm - std::clamp(s.gainDb, 0.0, kGainMaxDb);
         double took = ref;

@@ -58,7 +58,7 @@ When an Aaronia USB device (vendor id 2f72) is plugged in but the library is mis
   and the reference level is only taken while `device/gaincontrol` is Manual (the V6's default, and OnAir writes it at every start; the V6 ECO
   has no such item). OnAir reads the level back after setting it: when the device kept another one (a Peak / Power gain control, a refused or
   clipped value) the start / retune message says so and the log has the reason. Auto gain uses the same slider.
-- **Radio settings:** frequency correction (ppm), Mode, RF amplifier (`calibration/preamp`), USB compression, stream clock source (GPS,
+- **Radio settings:** frequency correction (ppm), Mode, RF amplifier (`calibration/preamp`), DC offset correction (V6 ECO), USB compression, stream clock source (GPS,
   PPS, 10 MHz reference), TX lead time; on the V6 also the receiver clock, the RX 1 / RX 2 input and the gain control (manual, peak, power);
   on the V6 ECO's RX+TX entry "TX port between transmissions" in place of Mode. "Keep" leaves the device's own setting alone.
 - **Transmit** (the devices with the TX option): the device is opened as `spectranv6/iqtransmitter`. `main/centerfreq`, `main/spanfreq`
@@ -232,6 +232,16 @@ Later still, the same device, receiving only:
   (+99.9 at 15 and 14.5 MHz), -36.3 to -36.5 dBm from 21 MHz up, -37.8 to -38.0 dBm at 18, 15 and 14.5 MHz, 2.000 Msps throughout.
   A carrier stepped from 15 MHz to 6 GHz by retuning both (1198 points): -35.6 to -38.0 dBm from 30 MHz up, falling to -41.7 dBm
   at 15 MHz. `main/demodcenterfreq` set below 22 MHz comes back adjusted, which is why the receiver is shifted by OnAir.
+- **The fast DC offset correction answers a carrier near the centre with a line of its own.** The RTSA API corrects the receiver's DC offset
+  fast (`calibration/SpectranV6EcoDCFastOffset1`, 400 kHz wide as delivered) and takes a carrier within about 330 kHz of the tuned frequency
+  for an offset: a line appears 264.8 kHz from the carrier, towards the centre. It is the same at 100, 500 and 1500 MHz and at 2, 5 and
+  20 Msps, follows the receiver's centre and not the transmitter's, and sits about 76 dB under the reference level whatever the carrier's
+  level (-65.8 / -75.7 / -85.7 dBm at a reference level of 10 / 0 / -10 dBm), so beside a weak carrier it is as close as 20 dB. With two
+  carriers at +200 and +300 kHz it also gave a line at +100 kHz, 53 dB under them, that looks like a third-order product and is not one.
+  The radio setting **DC offset correction** set to *Narrow (1 kHz)* or *Off* removes both; the line on the centre itself stayed where it
+  was (-94.5 dBm against -94.8 dBm over a few seconds; not watched over a longer time or a change of temperature). The products that are
+  really the device's own (below) read the same within 2 dB with the correction on and off. *Keep* is the default: nothing changes
+  for who does not ask.
 - **A carrier exactly on the centre is taken out** by the receiver (it removes its own oscillator's line there): one sent on the
   centre read up to 40 dB low. Keep a narrow signal some hundred kHz off the centre when its level matters.
 - **The device's own products** (two carriers of -43 dBm each on the cable, 500 kHz apart, third-order products relative to one
