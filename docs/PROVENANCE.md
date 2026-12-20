@@ -30,7 +30,7 @@ OnAir ships no patented speech codec. Codec plug-ins (`onair-codec-<id>`) are in
 3. **Signed tags.** The existing release tags (for example `v0.2.9`) are lightweight, not signed. To make a release provable, create the release tag as a signed annotated tag with the owner's key (`git tag -s v3.0.0`), publish the public key in the repository and on the website, and verify with `git tag -v`. This is a decision for the owner; nothing was signed here.
 4. **Release checksums.** Every release lists SHA-256 sums (`SHA256SUMS`); the updater verifies against GitHub's own digest (docs/UPDATE-MIRROR.md).
 5. **Measured data that only the author's tools can reproduce.** Some tables in the repository are results of OnAir's own test programs, with the method and the seeds written down. They show that the numbers were measured with these tools, not copied:
-   - per-MODCOD DVB-S2 LDPC correction factors (`s2LdpcAlpha`, measured for all 55 S2X MODCODs; branch dec-satTv-030, see docs/CHANGELOG-3.0.md),
+   - per-MODCOD DVB-S2 LDPC correction factors (`s2LdpcAlpha`, measured for all 55 S2X MODCODs; branch dec-satTv-030),
    - the sensitivity and lock-time baseline from `tools/sens/sens_sweep` (docs/SENSITIVITY.md),
    - the DAB and DRM continuity audits (docs/DAB-AUDIT.md, docs/DRM-AUDIT.md), the performance tables (docs/PERFORMANCE*.md), the TX quality tables (docs/TX-OPTIMISATION.md),
    - golden digests in tests (for example `tests/kaal/kaal_golden*.h`) made by the generators next to them.
