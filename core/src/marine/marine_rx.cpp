@@ -263,7 +263,9 @@ void MarineReceiver::Impl::publish() {
         for (const auto& n : nav) if (n.inMessage() && (!d || n.liveBody().size() > d->liveBody().size())) d = &n;
         tel.navtexLive = d != nullptr;
         if (d) {
-            const std::string& b = d->liveBody();
+            const std::string& body = d->liveBody();
+            const size_t lead = std::min(body.find_first_not_of("\n "), body.size());   // blank lines at the start, which the finished message drops too
+            const std::string b = body.substr(lead);
             tel.navtexLiveHeader = d->liveHeader();
             tel.navtexLiveSubject = d->liveHeader().size() >= 2 ? navtexSubjectName(d->liveHeader()[1]) : "";
             tel.navtexLiveText = b.size() > 20000 ? b.substr(b.size() - 20000) : b;   // a runaway body stays a small report

@@ -4886,7 +4886,8 @@ if(DECT2_BUILD_TESTS)
   # 5.4: iridium_engine (a retune timed against the feed), ais_engine and pskdsp_engine (how soon a decode comes in the feed's time) failed on
   # every platform when played faster (CI run 50617904313)
   set(_onair_realtime_tests scan_handover acars_engine mesh_engine iono_engine multitone_engine zwave_engine sarsat_engine engine_mode_switch_stall
-      iridium_engine ais_engine pskdsp_engine)
+      iridium_engine ais_engine pskdsp_engine
+      eczas_engine)   # its test signal carries the computer's clock; the test turns pacing off itself (noPace) for the recordings after it
   get_property(_onair_tests DIRECTORY PROPERTY TESTS)
   foreach(_t ${_onair_tests})
     if(NOT _t IN_LIST _onair_realtime_tests)
