@@ -110,28 +110,8 @@ static void runCase(const Case& k, CaseOut& out) {
     o.hook = gnssfault::hook(k.f, o.rate);
     GloEphemeris eph[kGloSlots];
     bool hasEph[kGloSlots] = {};
-    // Every check below reads the state at the end of the run. Once all of it holds (the fix, every satellite above 10 degrees and both outermost
-    // channels with their ephemeris, tau_GPS) and has held for 5 s more of measurements, the rest of the 70-90 s only repeats it.
-    double doneSince = -1;
-    bool endNow = false;
-    o.until = [&](const GnssTelemetry& t) {
-        int ephHigh = 0, highAll = 0;
-        for (size_t i : glo) {
-            const GnssSimSat& s = sim.sats()[i];
-            if (s.elDeg < 10.0 && s.fcn != -7 && s.fcn != 6) continue;
-            highAll++;
-            for (auto& n : t.nav) if (n.sys == GnssGlonass && n.fcn == s.fcn && n.hasEphemeris) { ephHigh++; break; }
-        }
-        int high = 0;
-        for (size_t i : glo) high += sim.sats()[i].elDeg >= 10.0;
-        bool ok = t.fix.valid && ephHigh >= highAll && t.fix.nSatsPerSystem[GnssGlonass] >= high && t.fix.gloTimeValid;
-        if (k.combined) ok = ok && t.fix.nSatsPerSystem[GnssGps] >= 4 && t.fix.systemInFix[GnssGlonass];
-        if (!ok) { doneSince = -1; return false; }
-        if (doneSince < 0) doneSince = t.signalSecs;
-        return endNow = t.signalSecs - doneSince >= 5.0;
-    };
     o.after = [&](GnssReceiver& rx, size_t done) {
-        if (!endNow && done + o.chunk < (size_t)(k.secs * o.rate)) return;
+        if (done + o.chunk < (size_t)(k.secs * o.rate)) return;
         for (int i = 0; i < kGloSlots; i++) hasEph[i] = rx.getGloEphemeris(i + kGloMinK, eph[i]);
     };
     Run r = run(sim, o);
@@ -180,7 +160,7 @@ static void runCase(const Case& k, CaseOut& out) {
         if (ch && !weak) CHECK(ch->framesBad <= 2, "R%02d: %u strings failed", s.prn, ch->framesBad);
         if (hasEph[slot]) {
             // the orbit the receiver integrates against the simulation's: the geometric range at one instant
-            const double tTrue = sim.trueTime(r.signalSecs - 5.0);
+            const double tTrue = sim.trueTime(k.secs - 5.0);
             const double tau = sim.geometricDelay(i, tTrue);
             double pos[3];
             gloEphemerisState(eph[slot], std::fmod(tTrue - tau + 10800.0 - 18.0, 86400.0), pos, nullptr, nullptr);
