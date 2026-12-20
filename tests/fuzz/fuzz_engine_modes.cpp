@@ -35,6 +35,8 @@
 #include <thread>
 #include <vector>
 #include <signal.h>
+#include <execinfo.h>
+#include <dlfcn.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #if defined(__has_feature)
@@ -259,6 +261,20 @@ int64_t nowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(C
 #define STAGE(name) do { gBeat = nowMs(); printf("    stage: %s\n", name); fflush(stdout); } while (0)
 
 // a thread that never touches the engine: when the main loop has not moved for 60 s it prints HANG with the stacks (macOS sample) and exits
+void tmpAbrt(int) {   // TEMP instrumentation
+    void* fr[64]; int n = backtrace(fr, 64);
+    fprintf(stderr, "TMPBT %d frames\n", n);
+    for (int i = 0; i < n; i++) {
+        Dl_info di{}; if (!dladdr(fr[i], &di) || !di.dli_fname) continue;
+        char cmd[1024]; snprintf(cmd, sizeof cmd, "addr2line -Cfip -e '%s' 0x%lx 1>&2", strstr(di.dli_fname, "/") ? di.dli_fname : "/proc/self/exe",
+                                 (unsigned long)((char*)fr[i] - (char*)di.dli_fbase - 1));
+        fprintf(stderr, "TMPBT #%d ", i); fflush(stderr);
+        if (system(cmd) != 0) {}
+    }
+    fflush(stderr);
+    signal(SIGABRT, SIG_DFL); abort();
+}
+
 void startWatchdog(const std::string& id) {
     gBeat = nowMs();
     std::thread([id] {
@@ -317,6 +333,7 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
     const size_t L = (size_t)std::min(rate * (lng ? 0.2 : 0.03), (double)(lng ? 1 << 20 : 1 << 16));
     const size_t nValid = (size_t)std::min(rate * (lng ? 2.0 : 0.25), (double)(lng ? 1 << 23 : 1 << 20));
     startWatchdog(en.id);
+    signal(SIGABRT, tmpAbrt);
     STAGE("test signal");
     const std::vector<cf32> valid = testSignal(en, rate, nValid);
     printf("    %zu samples of test signal at %.0f Hz\n", valid.size(), rate);
@@ -411,7 +428,7 @@ std::string tail(const std::string& path, size_t maxLines) {
     size_t firstErr = lines.size();
     for (size_t i = 0; i < lines.size(); i++)
         if (lines[i].find("ERROR: AddressSanitizer") != std::string::npos || lines[i].find("runtime error:") != std::string::npos ||
-            lines[i].find("HANG in") != std::string::npos || lines[i].find("LEAK:") != std::string::npos || lines[i].find("ERROR: LeakSanitizer") != std::string::npos) { firstErr = i; break; }
+            lines[i].find("HANG in") != std::string::npos || lines[i].find("Assertion") != std::string::npos || lines[i].find("LEAK:") != std::string::npos || lines[i].find("ERROR: LeakSanitizer") != std::string::npos) { firstErr = i; break; }
     if (firstErr == lines.size()) firstErr = lines.size() > maxLines ? lines.size() - maxLines : 0;
     std::string lastStage;
     for (size_t i = 0; i < firstErr && i < lines.size(); i++) if (lines[i].find("stage:") != std::string::npos || lines[i].find("switch ") != std::string::npos) lastStage = lines[i];
@@ -420,6 +437,7 @@ std::string tail(const std::string& path, size_t maxLines) {
     for (size_t i = firstErr; i < lines.size() && shown < maxLines; i++) {
         const std::string& x = lines[i];
         if (x.find("    #") != std::string::npos && x.find("dect2::") == std::string::npos && x.find(".cpp:") == std::string::npos) continue;   // our frames only
+        if (x.find("TMPBT") != std::string::npos) { out += "      " + x + "\n"; continue; }
         if (x.find("Shadow bytes") != std::string::npos) break;
         out += "      " + x + "\n";
         shown++;
@@ -501,7 +519,7 @@ int main(int argc, char** argv) {
                 else if (WIFSIGNALED(st)) snprintf(why, sizeof why, "signal %d", WTERMSIG(st));
                 else snprintf(why, sizeof why, "exit %d", WEXITSTATUS(st));
                 printf("[%3d/%zu] %-14s FAILED (%s, %.1f s)%s\n%s", done, run.size(), en.id.c_str(), why, el, en.isNew() ? " [3.9 block: reported only]" : "",
-                       tail(live[j].log, 24).c_str());
+                       tail(live[j].log, 80).c_str());
                 if (en.isNew()) newFailed++; else { failed++; failures.push_back(en.id); }
             }
             fflush(stdout);
