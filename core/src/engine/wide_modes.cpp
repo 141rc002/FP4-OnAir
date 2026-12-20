@@ -538,6 +538,7 @@ CarrierCfg WideModes::cfgFor(int m) {
     CarrierCfg c;
     c.stepHz = m == 46 ? 6250.0 : m == 24 || m == 25 || m == 131 ? 25000.0 : 12500.0;
     c.maxCarriers = 8;
+    c.preferTuned = m == 10;    // DMR: tuned to one repeater, a stronger one 12.5 kHz away must not take the panel (#990)
     c.rejectTones = m != 130;   // a spur or the LO's leak is not a carrier; an LTR repeater's carrier is (its data is sub-audible)
     if (m == 24 || m == 25) { c.debounceSec = 0.12; c.holdSec = 30; }   // pages and packets come in short bursts
     if (m == 11) { c.stepHz = 5000; c.maxCarriers = 6; c.rejectTones = false; c.mergeSplit = false; c.trackDrift = false; c.onDb = 3; c.offDb = 1; c.holdSec = 30; c.debounceSec = 0.1; }   // only proven DRM signals are searched (priors): a fade must not end a receiver
