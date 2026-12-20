@@ -4811,6 +4811,19 @@ if(DECT2_PCH AND DECT2_BUILD_TESTS AND TARGET dect2core)
   endif()
 endif()
 
+# Every test plays its recordings and test signals as fast as the receivers take them (DECT2_NOPACE): played at the radio's speed they cost
+# 724 s of 3878 s in the 166 tests that play one (Linux, CI runs 50607645522 / 50607647595, docs/CI-FAST.md). These need the radio's speed:
+# a scan that hands over on a timer, receivers that drop work they cannot keep up with, a mode switch timed against the feed.
+if(DECT2_BUILD_TESTS)
+  set(_onair_realtime_tests scan_handover acars_engine mesh_engine iono_engine multitone_engine zwave_engine sarsat_engine engine_mode_switch_stall)
+  get_property(_onair_tests DIRECTORY PROPERTY TESTS)
+  foreach(_t ${_onair_tests})
+    if(NOT _t IN_LIST _onair_realtime_tests)
+      set_property(TEST ${_t} APPEND PROPERTY ENVIRONMENT DECT2_NOPACE=1)
+    endif()
+  endforeach()
+endif()
+
 # A build from source makes the programs people use. The small tests and developer tools that are declared next to the app's own files are
 # left out of the default target too when the tests are off; "cmake --build build --target <name>" still makes one.
 if(NOT DECT2_BUILD_TESTS)

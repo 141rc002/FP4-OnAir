@@ -161,3 +161,22 @@ Measured on 2026-12-15: a release took 110 to 196 minutes, a nightly full run 13
 | tests of 200 s in the quick check | new tests had no recorded time and counted as 5 s | `tools/ci_times.tsv` from run 49654505553 |
 
 `tools/release/release.sh` starts the packages while `ci.yml` still runs on the commit and drafts nothing before it is green. A branch can warm its own cache: `gh workflow run ccache-warm.yml --ref <branch>`; its quick checks then start from it. An app that prints PASS in the click-through but does not close is stopped after 60 s with a crash report instead of holding the job for 50 minutes.
+
+## 5.4: the tests themselves
+
+Measured on the v5.3 tag run (50271176249, `ONAIR_TEST_LONG=1`): Linux tests 1216 min of wall time (1287 CPU-min), macOS 543 min. The time went into work
+the tests did not need, not into the receivers:
+
+| Where | What it did | Now |
+|---|---|---|
+| T2 tests (7) | slept up to 2-3 s a frame: results reach the callback only through `telemetry()`, so every wait ran to its limit | `T2Receiver::waitDecoded()` |
+| 166 engine tests | played recordings at the radio's speed: 724 of 3878 s | `DECT2_NOPACE=1` for every test (CMakeLists.txt), 8 kept at real time |
+| mode sweep, wideband | 70 M samples a condition for 63 modes: 3970 s, 27 % of the sweep | 16 M first, the full length when a condition fails |
+| mode sweep, real-time modes | 15 modes tried three faster lengths that never passed | straight to the real-time try |
+| mode sweep, known clean failures | 15 modes ran all four lengths: 1302 s | one length |
+| hostile inputs | 1.5 s of quiet after each of 3300 runs | 0.3 s |
+| `sens40b`, `sens40b3`, `sens39c` | 40 dB in 1 dB steps with 10 trials (`sens40b` 40 min) | 4 dB steps with 3 trials, then 1 dB |
+| `sens39a`, `sens39d` | the whole range to -8 dB to check "no worse than the limit" | from 8 dB above the limit down to it (`ONAIR_SENS_FULL=1`: whole range) |
+| `gnss_bench` | 22 s of signal at each C/N0 level after the satellite had locked | ends 4 s after a steady lock |
+| `tx_param_model` | two signals for every parameter row | the defaults' signal reused |
+| sensitivity tests (compile) | the mode registry compiled in each of 15 files (about 20 s each) | `onair_sens_modes`, compiled once |
