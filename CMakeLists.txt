@@ -1471,7 +1471,16 @@ if(DECT2_BUILD_APP)
           file(REMOVE_RECURSE ${_ak_objs})
         else()
           # --force-group-allocation: COMDAT groups become plain sections, so none is deduplicated against onair_rs's copies
-          execute_process(COMMAND ${CMAKE_LINKER} -r --force-group-allocation --whole-archive ${_ak_lib} --no-whole-archive -o ${_ak_tmp}
+          # lld has no --force-group-allocation (before 19), so a CMAKE_LINKER that is lld is swapped for GNU ld for this step only
+          set(_ak_ld ${CMAKE_LINKER})
+          execute_process(COMMAND ${_ak_ld} --version OUTPUT_VARIABLE _ak_ldv ERROR_QUIET)
+          if(_ak_ldv MATCHES "LLD")
+            find_program(_ak_gnu_ld NAMES ld.bfd ld NO_CACHE)
+            if(_ak_gnu_ld)
+              set(_ak_ld ${_ak_gnu_ld})
+            endif()
+          endif()
+          execute_process(COMMAND ${_ak_ld} -r --force-group-allocation --whole-archive ${_ak_lib} --no-whole-archive -o ${_ak_tmp}
                           RESULT_VARIABLE _ak_rc OUTPUT_VARIABLE _ak_out ERROR_VARIABLE _ak_out)
           if(NOT _ak_rc EQUAL 0)
             set(_ak_err "ld -r: ${_ak_out}")
