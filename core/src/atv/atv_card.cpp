@@ -206,7 +206,7 @@ void AtvCard::buildStatic() {
         // the clock strip
         clockY0_ = Y(0.928); clockY1_ = Y(0.966);
         // overscan and centring: black and white blocks along the edges, an arrow into each corner
-        {
+        if (false) {
             const int tb = Y(0.03), sb = X(0.025);
             const Yuv cw = fromRgb(0.9f, 0.9f, 0.9f), ck = fromRgb(0.05f, 0.05f, 0.05f);
             for (int i = 0; i < 24; i++) {
