@@ -289,6 +289,7 @@ struct DvbsReceiver::Impl {
         log(buf);
     }
 
+    uint64_t s1DropSyms = 0, s1DropLogAt = 0;   // symbols the DVB-S queue dropped, and when it was last reported
     void resetState() {
         mode = kSearch;
         inputCount = 0; reportAt = 0;
@@ -300,6 +301,7 @@ struct DvbsReceiver::Impl {
         symTotal = 0; timingNarrow = false; recentred = false;
         huntBuf.clear(); huntSinceTry = 0;
         s1th.stop();
+        s1DropSyms = 0; s1DropLogAt = 0;
         s1.reset(); s1Symbols = 0; s1Mark = 0; s1Lost = false;
         s2.stop();
         packets = 0; packetsBad = 0;
@@ -635,7 +637,13 @@ struct DvbsReceiver::Impl {
     }
 
     void s1Push() {
-        s1th.push(sym.data(), sym.size());
+        if (!s1th.push(sym.data(), sym.size())) {   // the Viterbi thread is behind: this block is lost and the stream breaks (#994), so say so, at most every 2 s of input
+            s1DropSyms += sym.size();
+            if (inputCount >= s1DropLogAt) {
+                s1DropLogAt = inputCount + (uint64_t)(2.0 * fs);
+                log("DVB-S: the decoder cannot keep up, " + std::to_string(s1DropSyms) + " symbols dropped so far");
+            }
+        }
         if (s1Lost.load()) {
             s1th.stop();
             s1Lost = false;
