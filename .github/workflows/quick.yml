@@ -59,6 +59,10 @@ on:
         description: "build the app from nothing as docs/BUILD.md says (no ccache, no tests) and print where the time went; cmake_args apply"
         type: boolean
         default: false
+      trace:
+        description: "source=true: build with clang -ftime-trace and print ClangBuildAnalyzer's report (slowest headers, templates, files); uploaded as an artifact"
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read   # the warm-up artifact of the base integration branch
@@ -80,12 +84,30 @@ jobs:
         if: runner.os == 'macOS'
         run: tools/release/retry.sh brew install cmake ninja pkg-config hackrf soapysdr libusb ffmpeg glfw
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_CCACHE=OFF ${{ inputs.cmake_args }}
+        run: |
+          # trace: clang writes a .json time trace beside each object (what it parsed and instantiated, and for how long)
+          TRACE=""
+          if [ "${{ inputs.trace }}" = "true" ]; then TRACE="-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS=-ftime-trace -DCMAKE_C_FLAGS=-ftime-trace"; fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_CCACHE=OFF $TRACE ${{ inputs.cmake_args }}
       - name: Build
         run: time cmake --build build > build.log 2>&1 || { grep -nE 'error|undefined|FAILED' build.log | head -40; exit 1; }
       - name: Where the time went
         if: always()
         run: python3 tools/build_times.py build
+      - name: Compile-time report (ClangBuildAnalyzer)
+        if: always() && inputs.trace
+        run: |
+          git clone -q --depth 1 --branch v1.6.0 https://github.com/aras-p/ClangBuildAnalyzer.git /tmp/cba
+          cmake -S /tmp/cba -B /tmp/cba/build -G Ninja -DCMAKE_BUILD_TYPE=Release > /dev/null && cmake --build /tmp/cba/build > /dev/null
+          printf '[counts]\nfileParse=40\nfileCodegen=40\ntemplate=40\nfunction=30\nheader=40\nheaderChain=10\n[misc]\nmaxNameLength=150\n' > ClangBuildAnalyzer.ini
+          /tmp/cba/build/ClangBuildAnalyzer --all build trace.bin
+          /tmp/cba/build/ClangBuildAnalyzer --analyze trace.bin | tee trace-report.txt
+      - name: Upload the compile-time report
+        if: always() && inputs.trace
+        uses: actions/upload-artifact@v7
+        with:
+          name: trace-report-${{ inputs.os }}
+          path: trace-report.txt
   quick:
     if: inputs.os != 'windows' && !inputs.source
     name: Quick ${{ inputs.os }}
