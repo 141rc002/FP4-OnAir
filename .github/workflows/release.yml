@@ -327,7 +327,7 @@ jobs:
     name: macOS ${{ matrix.arch }} compile ${{ matrix.part }}/${{ matrix.of }}
     needs: version
     if: needs.version.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'macos')
-    runs-on: ${{ matrix.arch == 'arm64' && 'macos-15' || 'macos-15-intel' }}
+    runs-on: macos-15   # x86_64 too: cross-compiled on Apple Silicon (~110 files/min against the Intel runner's ~68; release-setup, make_dmg.sh)
     timeout-minutes: 60
     # 5 jobs, the free plan's macOS limit: with 3 + 3 one part waited 7 min for a runner. Apple Silicon compiles a part in 7 min, Intel in 12-14
     strategy:
@@ -387,7 +387,7 @@ jobs:
       matrix:
         include:
           - { arch: arm64, os: macos-15 }
-          - { arch: x86_64, os: macos-15-intel }
+          - { arch: x86_64, os: macos-15 }   # cross-compiled on Apple Silicon like its parts; started and clicked through on Intel (macos-start, macos-click)
     steps:
       - uses: actions/checkout@v7
         with: { ref: "${{ needs.version.outputs.src }}" }   # empty = the ref of the run; the nightly warm-up builds the newest integ-<number>
