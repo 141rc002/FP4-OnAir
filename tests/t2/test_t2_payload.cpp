@@ -91,30 +91,15 @@ static void runCase(const Case& c) {
         if (c.dcDb > -100) impair::dc(frame, c.dcDb);   // the radio's DC offset, after the frequency offset (it is the radio's)
         for (size_t o = 0; o < frame.size(); o += 1 << 16) rx.feed(frame.data() + o, std::min<size_t>(1 << 16, frame.size() - o));
         // a radio delivers a frame every 100-250 ms; fed all at once, the data decoder (a thread that drops a frame it is still busy
-        // for) lost half of them on a loaded CI machine. Wait for it to come within a few frames of what was fed (at most 2 s a frame).
+        // for) lost half of them on a loaded CI machine. Each frame's error correction is finished, and its result collected, before the
+        // next frame is fed (it used to poll for up to 2 s a frame and 1-15 s at the end: docs/CI-FAST.md, 5.4)
         RxTelemetry tt; uint64_t sq = 0;
-        for (int w = 0; w < 200; w++) {
-            rx.telemetry(tt, sq);
-            size_t n;
-            { std::lock_guard<std::mutex> lk(mu); n = results.size(); }
-            if ((int)n + 4 >= i) break;
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        }
+        rx.waitDecoded();
+        rx.telemetry(tt, sq);
     }
-    // let the decoder finish: telemetry() collects the finished frames. Done when no frame has come out for 3 s (at most 15 s), not after
-    // a fixed 5 s: the decoder takes a few milliseconds per frame, the rest of the wait was idle. 3 s because on a busy CI machine (all
-    // cases at once, next to other tests) the decoder thread can stall for over a second.
     RxTelemetry t; uint64_t seq = 0;
-    size_t seen = 0;
-    // 1 s with no new result ends the wait (was 3 s on every round trip: an error-correction block takes milliseconds; docs/CI-FAST.md (4.7))
-    for (int i = 0, still = 0; i < 1500 && still < 100; i++) {
-        rx.telemetry(t, seq);
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        size_t n;
-        { std::lock_guard<std::mutex> lk(mu); n = results.size(); }
-        still = n == seen ? still + 1 : 0;
-        seen = n;
-    }
+    rx.waitDecoded();
+    rx.telemetry(t, seq);
     int frames = 0, blocks = 0, ok = 0, same = 0;
     {
         std::lock_guard<std::mutex> lk(mu);
