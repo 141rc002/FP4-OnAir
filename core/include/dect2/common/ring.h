@@ -3,6 +3,7 @@
 
 // Single-producer / single-consumer lock-free ring of complex float samples.
 #pragma once
+#include "dect2/common/cf32.h"
 #include <atomic>
 #include <complex>
 #include <cstddef>
@@ -17,8 +18,6 @@
 #include <thread>
 
 namespace dect2 {
-
-using cf32 = std::complex<float>;
 
 // Samples the engine's ring holds for a radio at `rate` samples/s: a power of two of at least 1.5 s up to 11 Msps, 0.8 s at 20 Msps and 0.6 s at 56.
 // 1 M samples (8 MB) at least: files and sound cards write in pieces and may start slowly. It was 16 M (128 MB) at every rate.

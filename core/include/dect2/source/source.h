@@ -5,13 +5,14 @@
 #pragma once
 #include <functional>
 #include <cstdio>
-#include "dect2/common/ring.h"
-#include "dect2/t2/t2gen.h"
+#include "dect2/common/cf32.h"
+#include "dect2/t2/t2txparams.h"
 #include <cstdlib>
 #include <map>
 #include <memory>
 #include <string>
 #include <vector>
+#include "dect2/common/ring.h"
 
 namespace dect2 {
 
