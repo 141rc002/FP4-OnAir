@@ -5,6 +5,7 @@
 // has no way to transmit these.
 #pragma once
 #include "dect2/common/ring.h"
+#include "dect2/dsp/gen_util.h"
 #include "dect2/mesh/mesh_lora.h"
 #include <cmath>
 #include <complex>
@@ -50,8 +51,8 @@ inline std::vector<uint8_t> toBits(const std::vector<uint8_t>& b, bool msb = tru
 
 inline void addNoise(std::vector<cf32>& x, double sigma, unsigned seed = 7) {
     std::mt19937 g(seed);
-    std::normal_distribution<float> n(0.f, (float)sigma);
-    for (auto& v : x) v += cf32(n(g), n(g));
+    // in blocks: the values of one normal draw at a time (macOS's on every platform), several times faster (a sixth of rclink_crossfire)
+    dect2::genutil::PortableNormal((float)sigma).add(x.data(), x.size(), g);
 }
 
 // LoRa frame at carrier offsetHz, startSec after the first sample
