@@ -180,3 +180,5 @@ the tests did not need, not into the receivers:
 | `gnss_bench` | 22 s of signal at each C/N0 level after the satellite had locked | ends 4 s after a steady lock |
 | `tx_param_model` | two signals for every parameter row | the defaults' signal reused |
 | sensitivity tests (compile) | the mode registry compiled in each of 15 files (about 20 s each) | `onair_sens_modes`, compiled once |
+| tests that include the engine (compile) | 55,000 lines of engine headers read again in each of ~180 test files | a second shared precompiled header with engine.h (`cmake/onair_test_pch_engine.h`); test compiles 2.4 s each, ~145 to 98 min of steps from source |
+| `rx_telemetry.cpp` (compile) | RxTelemetry's copy/move/destroy of ~200 structs at -O3: 134 s, the slowest file | -O1 for that file: 76 s |
