@@ -82,7 +82,7 @@ runs:
           rustup target add x86_64-apple-darwin 2>/dev/null || true   # AccessKit's Rust part (cmake/OnairRust.cmake)
           echo "ONAIR_TARGET_ARCH=x86_64" >> "$GITHUB_ENV"
         fi
-        lipo -archs "$HOME/ffmpeg/lib/libavcodec.dylib" "$([ "$ARCH" = x86_64 ] && echo /usr/local || echo /opt/homebrew)/opt/libusb/lib/libusb-1.0.dylib"
+        for f in "$HOME/ffmpeg/lib/libavcodec.dylib" "$([ "$ARCH" = x86_64 ] && echo /usr/local || echo /opt/homebrew)/opt/libusb/lib/libusb-1.0.dylib"; do echo "$f: $(lipo -archs "$f")"; done
         echo "have=true" >> "$GITHUB_OUTPUT"
     # The Intel runner image of 2026-12-07 brings a Homebrew without bottles for Intel: LLVM, Qt and CMake were compiled from source and the
     # disk image job hit its 6 hours. The formulae of 2026-08-24 still have them (what the last good Intel build, run 48008181725, installed).

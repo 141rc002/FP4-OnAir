@@ -80,7 +80,7 @@ jobs:
         run: |
           set -eu
           D=.github/actions/release-setup/macos_deps.py; P=$(brew --prefix); mkdir -p out
-          lipo -archs "$HOME"/ffmpeg/lib/libavcodec.dylib "$P"/opt/libusb/lib/libusb-1.0.dylib
+          for f in "$HOME"/ffmpeg/lib/libavcodec.dylib "$P"/opt/libusb/lib/libusb-1.0.dylib; do echo "$f: $(lipo -archs "$f")"; done
           if [ "${{ matrix.arch }}" = arm64 ]; then
             python3 $D pack "$P" out/onair-macos-libs-arm64.tar.gz $(python3 $D get tools) $(python3 $D get libs)
             python3 $D pack "$P" out/onair-macos-tools-arm64.tar.gz $(python3 $D get tools)   # for x86_64 compiled on Apple Silicon
