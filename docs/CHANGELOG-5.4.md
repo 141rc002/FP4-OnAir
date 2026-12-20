@@ -91,6 +91,7 @@
 - CW zero beat finds the tone in a narrow passband.
 - The mode list search reacts faster: it no longer scores every mode several times each frame.
 - "Hear the signal" beside the volume works again in every build.
+- MSK144 could crash on silence or on a signal at the top of its band.
 
 ## Thanks
 
