@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
     CHECK(eco.canReceive && !eco.canTransmit && !eco.txFullDuplex && eco.name.find(" RX (") != std::string::npos);
     CHECK(!ecoTx.canReceive && ecoTx.canTransmit && !ecoTx.txFullDuplex && ecoTx.nativeArgs == "spectranv6eco|ECO-1000|tx" && ecoTx.name.find(" TX (") != std::string::npos);
     CHECK(ecoTrx.canReceive && ecoTrx.canTransmit && ecoTrx.txFullDuplex && ecoTrx.nativeArgs == "spectranv6eco|ECO-1000|trx" && ecoTrx.name.find(" RX+TX (") != std::string::npos);
-    CHECK(eco.serial == ecoTx.serial && eco.serial == ecoTrx.serial && ecoTrx.minFreqHz == 22e6);
+    CHECK(eco.serial == ecoTx.serial && eco.serial == ecoTrx.serial && ecoTrx.minFreqHz == 14e6 && ecoTx.minFreqHz == 22e6);
     CHECK(native::makeSpectranTx(eco) == nullptr && native::makeSpectran(ecoTx) == nullptr);
     auto hasKey = [](const DeviceInfo& d, const char* key) { for (const auto& s : d.settings) if (s.key == key) return true; return false; };
     CHECK(hasKey(v6, "clock") && hasKey(v6, "rxchan") && !hasKey(eco, "clock") && !hasKey(eco, "rxchan") && hasKey(eco, "preamp") && hasKey(eco, "mode"));
@@ -389,6 +389,49 @@ int main(int argc, char** argv) {
         t.sampleRate = 3e6; err.clear();
         CHECK(rx->retune(t, err));
         CHECK(approx(num("cfg:main/demodspanfreq"), 2e6, 1e-3) && num("cfg:main/spanfreq") == 20e6 && rx->sampleRate() == 3e6);
+        CHECK(tx->write(sig.data(), sig.size(), err));
+        CHECK(tone(ring, mag, step) && approx(step, kPi / 4, 1e-3));
+        // the transmitter moves while it sends: its next packets say the new frequency (that is what moves a V6 ECO), the gain is taken,
+        // and the rate stays what it was opened with
+        tt.centerHz = 436e6; tt.gainDb = -35; err.clear();
+        CHECK(tx->retune(tt, err));
+        CHECK(num("cfg:main/centerfreqtx") == 436e6 && num("cfg:main/transgain") == -35);
+        CHECK(tx->write(sig.data(), sig.size(), err));
+        CHECK(num("tx_startfreq") == 436e6 - 0.5e6 && num("tx_rate") == 1e6);
+        {
+            TxTune other = tt;
+            other.sampleRate = 2e6; err.clear();
+            CHECK(!tx->retune(other, err));
+            CHECK(err.find("rate") != std::string::npos);
+        }
+        // From 14 to 22 MHz the device stays at 22 MHz, its lowest centre in this mode. The transmitter's packets say the frequency
+        // itself; the receiver runs wider, and what it delivers is shifted and decimated (a carrier 100 kHz above 18 MHz comes out there)
+        tt.centerHz = 18e6; err.clear();
+        CHECK(tx->retune(tt, err));
+        CHECK(num("cfg:main/centerfreqtx") == 22e6);
+        CHECK(tx->write(sig.data(), sig.size(), err));
+        CHECK(num("tx_startfreq") == 18e6 - 0.5e6);
+        setv("tone_hz", 18.1e6);
+        t.centerHz = 18e6; t.sampleRate = 2e6; err.clear();
+        CHECK(rx->retune(t, err));
+        CHECK(num("cfg:main/centerfreqrx") == 22e6 && num("cfg:main/demodcenterfreq") == 22e6 && num("cfg:main/spanfreq") == 20e6);
+        CHECK(rx->sampleRate() == 2e6 && num("cfg:main/demodspanfreq") * 1.5 >= 3 * 4e6 + 2e6 - 1);
+        CHECK(tone(ring, mag, step) && approx(mag, 0.5, 0.02) && approx(step, 2 * kPi * 0.05, 2e-3));
+        CHECK(tx->write(sig.data(), sig.size(), err));   // (the transmitter went on through the receiver's new span)
+        // below 14 MHz: both refuse, and the device is left as it is
+        tt.centerHz = 13e6; err.clear();
+        CHECK(!tx->retune(tt, err));
+        CHECK(err.find("22 MHz") != std::string::npos);
+        t.centerHz = 13e6; err.clear();
+        CHECK(!rx->retune(t, err));
+        CHECK(err.find("RX entry") != std::string::npos);
+        // and back up
+        setv("tone_hz", 0);
+        tt.centerHz = 434.5e6; tt.gainDb = -30; err.clear();
+        CHECK(tx->retune(tt, err));
+        t.centerHz = 435e6; t.sampleRate = 3e6; err.clear();
+        CHECK(rx->retune(t, err));
+        CHECK(num("cfg:main/centerfreqrx") == 435e6 && rx->sampleRate() == 3e6);
         CHECK(tx->write(sig.data(), sig.size(), err));
         CHECK(tone(ring, mag, step) && approx(step, kPi / 4, 1e-3));
         // the end: the end flags, the transmitter off again, the device still open and receiving

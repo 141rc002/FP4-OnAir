@@ -90,7 +90,14 @@ one of three ways and its TX port is live for as long as it is open in a transmi
   later, and the receiver can be stopped and started while the transmitter sends. The receiver is at `main/centerfreqrx` and delivers
   1.5 x `main/demodspanfreq` around `main/demodcenterfreq`; the transmit frequency is the one the packets carry, so both are free
   within the device's range.
-- **Limits of RX+TX.** It receives from 22 MHz up (below that: the RX entry) and has no raw mode. `main/spanfreq`, the band of both
+- **RX+TX from 14 MHz.** The device's lowest centre as a transceiver is 22 MHz, for the receiver, for the band it demodulates
+  (`main/demodcenterfreq`) and for the transmitter alike. From 14 to 22 MHz OnAir leaves the device at 22 MHz and moves the signal
+  inside the 20 MHz the device carries around it: the transmitter's packets say the frequency itself, and the receiver runs wider
+  (up to 30 Msps) and what it delivers is shifted and decimated, as the RX entry does below its lowest centre. Below 14 MHz the
+  RX+TX entry refuses (the RX entry receives there); the TX entry still starts at 22 MHz.
+- **The transmitter moves while it sends.** Frequency and gain of a running transmission can be changed (`TxSink::retune`): the
+  next packets say the new frequency, which reaches the antenna a lead time later. The rate stays what it was opened with.
+- **Limits of RX+TX.** It has no raw mode. `main/spanfreq`, the band of both
   directions, is set by the one that opens the device: 20 MHz, or more when the receiver's rate / 1.5 or the transmitted signal is
   wider. While the other one runs it is left alone: a signal wider than it is refused while the receiver runs, and a receive rate
   above 1.5 x it while the transmitter sends.
@@ -220,6 +227,18 @@ Later still, the same device, receiving only:
     accepted in `iqtransceiver` and refused (0x40000002) in `sweepsa` and `raw`. The limiter that was on the cable before loses 0.5 dB.
   - carrier of the stream above `main/transgain` as the device's own receiver reads it, old scale: 5.5 dB at 100 MHz, 5.7 to
     5.9 dB at 500 MHz, 5.3 dB at 2400 MHz, 3.9 dB at 5800 MHz; so the loop is flat within 0.6 dB up to 2.4 GHz.
+- **RX+TX below 22 MHz and retuned while it runs** (cable from TX to RX, -30 dB): a full-scale carrier 100 kHz above the centre,
+  receiver and transmitter moved together without a stop from 24 to 18, 15, 24, 21, 500, 14.5 and 30 MHz: every time at +100.0 kHz
+  (+99.9 at 15 and 14.5 MHz), -36.3 to -36.5 dBm from 21 MHz up, -37.8 to -38.0 dBm at 18, 15 and 14.5 MHz, 2.000 Msps throughout.
+  A carrier stepped from 15 MHz to 6 GHz by retuning both (1198 points): -35.6 to -38.0 dBm from 30 MHz up, falling to -41.7 dBm
+  at 15 MHz. `main/demodcenterfreq` set below 22 MHz comes back adjusted, which is why the receiver is shifted by OnAir.
+- **A carrier exactly on the centre is taken out** by the receiver (it removes its own oscillator's line there): one sent on the
+  centre read up to 40 dB low. Keep a narrow signal some hundred kHz off the centre when its level matters.
+- **The device's own products** (two carriers of -43 dBm each on the cable, 500 kHz apart, third-order products relative to one
+  carrier): -72 to -79 dBc from 15 to 250 MHz, -80 to -87 dBc at 1 and 2.4 GHz. They do not move with the receiver's centre.
+  Other lines, relative to a single carrier: the transmitter's oscillator on its centre -48 dBc, the carrier's mirror image about
+  the transmitter's centre -55 dBc. The receiver is flat over a third of its rate to each side of its centre; at 0.8 of half the
+  rate it reads 11 dB low.
 - In that mode the device also has a signal generator (`device/generator/...`: tones, steps, sweeps, noise; `device/transmittermode`
   Signal Generator). Not used yet.
 
@@ -252,7 +271,8 @@ start and before the transmitter, and the refusal of a transmit frequency below 
 transceiver's set-up, a transmission through the receiver's open device (no second open, the transmitter on only for it, the packets
 held back while the receiver is silent, also when it stays silent), a retune and a new rate of the receiver meanwhile, the receiver
 stopped and started under a running transmitter, the transmitter first and the receiver joining it, who closes the device, "Ready",
-and the refusals (below 22 MHz, a signal wider than the span, a rate beyond it, one device in two ways).
+the transmitter retuned while it sends, both directions between 14 and 22 MHz with the device left at 22 MHz,
+and the refusals (below 14 MHz, a signal wider than the span, a rate beyond it, one device in two ways).
 For the device's own sweep: the set-up, the spectra averaged into a sweep with its noise floor and its signals, the speed setting,
 a step too fine for the range, the two ways to stop, and the refusal while the device receives.
 

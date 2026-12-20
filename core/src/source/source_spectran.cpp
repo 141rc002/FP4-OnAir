@@ -244,6 +244,13 @@ constexpr double kIqRateOverSpan = 1.5;    // iqreceiver: the packets come at 1.
 // 3.0.3, a 1 Msps tone at 433.92 MHz heard by a second receiver on the TX output): silent at 1 and 10 MHz, there at 20 and 50 MHz.
 constexpr double kTxMinSpanHz = 20e6;
 constexpr double kEcoTxMinHz = 22e6;       // the lowest frequency of the V6 ECO's transmitter, and of its receiver while it can transmit too
+// Below that the RX+TX entry leaves the device at 22 MHz and moves the signal inside the 20 MHz the device carries around it: the
+// transmitter by the frequency its packets say (measured: a carrier sent so at 19 MHz is there, at its level), the receiver by running
+// wider and shifting and decimating as the RX entry does below its lowest centre (main/demodcenterfreq starts at 22 MHz too).
+// This far down, where the band is still flat enough:
+constexpr double kEcoTrxReachHz = 8e6;
+constexpr double kEcoTrxTopRateHz = 30e6;   // 1.5 x the 20 MHz span both directions share
+double ecoTrxDeviceHz(double f) { return f < kEcoTxMinHz && f >= kEcoTxMinHz - kEcoTrxReachHz ? kEcoTxMinHz : f; }
 // receive below the lowest main/centerfreq of the iqreceiver mode (5 MHz on that V6 ECO: a lower value comes back "adjusted" to it and the
 // device stays at 5 MHz): the device stays at its lowest centre and runs `decim` times the rate, and the driver shifts the wanted
 // frequency to zero, filters and decimates. kEcoIqTopRateHz is where the ECO's iqreceiver rate stops growing (measured: 59.2137 Msps).
@@ -815,7 +822,7 @@ private:
                     }
                     radio_->txOn = radio_->txReady;
                 }
-                const double span = std::max(kTxMinSpanHz, want / kIqRateOverSpan);
+                const double span = std::max(kTxMinSpanHz, lowPlan.hwRate / kIqRateOverSpan);
                 if (dev_.started && radio_->txAttached && span > radio_->spanHz + 1.0) {
                     err = "SPECTRAN: while it transmits, the RX+TX entry receives at up to " + std::to_string((int)(radio_->spanHz * kIqRateOverSpan / 1e6)) +
                           " Msps (its span is " + mhz(radio_->spanHz) + "): stop the transmitter for a higher rate";
@@ -827,8 +834,17 @@ private:
                     if (aa::failed(r)) { err = "SPECTRAN: a span of " + mhz(span) + " was refused (" + hexResult(r) + ")"; return false; }
                     radio_->spanHz = took;
                 }
-                const aa::Result r = dev_.setNum(L"main/demodspanfreq", want / kIqRateOverSpan);
-                if (aa::failed(r)) { err = "SPECTRAN: a receive span of " + mhz(want / kIqRateOverSpan) + " was refused (" + hexResult(r) + ")"; return false; }
+                const aa::Result r = dev_.setNum(L"main/demodspanfreq", lowPlan.hwRate / kIqRateOverSpan);
+                if (aa::failed(r)) { err = "SPECTRAN: a receive span of " + mhz(lowPlan.hwRate / kIqRateOverSpan) + " was refused (" + hexResult(r) + ")"; return false; }
+                if (lowPlan.decim != decim_) {
+                    decim_ = lowPlan.decim;
+                    if (decim_ > 1) { ddcI_.design(decim_); ddcQ_.design(decim_); }
+                }
+                if (decim_ > 1) {
+                    fprintf(stderr, "SPECTRAN: %s is below the RX+TX entry's lowest centre (%s): the device stays there at %.6g Msps, shifted and decimated by %d\n",
+                            mhz(lowPlan.centre + lowPlan.shift).c_str(), mhz(kEcoTxMinHz).c_str(), lowPlan.hwRate / 1e6, decim_);
+                    fflush(stderr);
+                }
             } else {
                 // iqreceiver: the span is the rate / 1.5, and must stay within the receiver clock / 1.5 (V6: the slowest clock that does)
                 if (!eco_) {
@@ -926,11 +942,13 @@ private:
         p.centre = ppmCorrectedHz(std::max(s.centerHz, 0.0), radioPpm(s));
         const double want = s.sampleRate > 0 ? s.sampleRate : 2e6;
         p.hwRate = want;
-        if (mode_ != "iq" || !(centreMin_ > 0) || p.centre >= centreMin_) return p;
-        p.shift = p.centre - centreMin_;
-        p.centre = centreMin_;
+        const bool trxLow = mode_ == "trx" && p.centre < kEcoTxMinHz && p.centre >= kEcoTxMinHz - kEcoTrxReachHz;
+        const double cmin = trxLow ? kEcoTxMinHz : centreMin_;
+        if ((mode_ != "iq" && !trxLow) || !(cmin > 0) || p.centre >= cmin) return p;
+        p.shift = p.centre - cmin;
+        p.centre = cmin;
         const Model* m = modelOf(type_);
-        const double top = eco_ ? kEcoIqTopRateHz : (m ? m->maxRateHz : 245.76e6);
+        const double top = trxLow ? kEcoTrxTopRateHz : eco_ ? kEcoIqTopRateHz : (m ? m->maxRateHz : 245.76e6);
         const int most = std::clamp((int)std::floor(top / want), 2, kLowMaxDecim);
         const int least = std::clamp((int)std::ceil(3 * -p.shift / want + 1.5), 2, most);
         // from 2, 3, 4, 6, 8, 12 ... and the one in use kept while it is wide enough and not more than four times too wide: tuning around
@@ -1172,10 +1190,11 @@ public:
             return 0;
         }
         const double f = ppmCorrectedHz(txRadioHz(t), ppmOf(t));
-        double tookHz = f;
-        aa::Result res = r->dev.setNum(L"main/centerfreqtx", f, &tookHz);
+        const double devHz = ecoTrxDeviceHz(f);
+        double tookHz = devHz;
+        aa::Result res = r->dev.setNum(L"main/centerfreqtx", devHz, &tookHz);
         if (aa::failed(res)) { err = "SPECTRAN: the transmitter refused " + mhz(f) + " (" + hexResult(res) + ")"; return 0; }
-        if (std::fabs(tookHz - f) > 1.0) {
+        if (std::fabs(tookHz - devHz) > 1.0) {
             err = "SPECTRAN: the transmitter cannot send on " + mhz(f) + ": the nearest frequency it takes is " + mhz(tookHz);
             return 0;
         }
@@ -1248,6 +1267,28 @@ public:
             first_ = false;
             x += m; n -= m;
         }
+        return true;
+    }
+    // The frequency and the gain while it sends. The frequency is the one the packets say (measured), so it moves with the next packet
+    // written, a lead time later at the antenna; the rate stays.
+    bool retune(const TxTune& t, std::string& err) override {
+        if (!radio_ && !dev_.started) { err = "SPECTRAN: the transmitter is not open"; return false; }
+        if (t.sampleRate > 0 && std::fabs(t.sampleRate - rate_) > 1.0) { err = "SPECTRAN: the transmit rate cannot change while it sends"; return false; }
+        const double f = ppmCorrectedHz(txRadioHz(t), ppmOf(t));
+        if (eco_ && f < kEcoTxMinHz && (!radio_ || ecoTrxDeviceHz(f) != kEcoTxMinHz)) { err = "SPECTRAN: the transmitter cannot send on " + mhz(f) + ": its lowest frequency is " + mhz(kEcoTxMinHz); return false; }
+        aa::Result res;
+        if (radio_) {
+            Waiting w(*radio_);
+            std::lock_guard<std::mutex> lk(radio_->mu);
+            if (!radio_->dev.started || radio_->opens != opens_) { err = "SPECTRAN: the transmitter is not open"; return false; }
+            radio_->dev.setNum(L"main/centerfreqtx", ecoTrxDeviceHz(f));
+            res = radio_->dev.setNum(L"main/transgain", t.gainDb);
+        } else {
+            dev_.setNum(L"main/centerfreq", f);
+            res = dev_.setNum(L"main/transgain", t.gainDb);
+        }
+        if (aa::failed(res)) { err = "SPECTRAN: the transmit gain was refused (" + hexResult(res) + ")"; return false; }
+        centerHz_ = f;
         return true;
     }
     void close() override {
@@ -1397,7 +1438,7 @@ void listSpectran(std::vector<DeviceInfo>& out) {
                     d.maxRateHz = m.maxRateHz;
                     d.gainMinDb = 0; d.gainMaxDb = kGainMaxDb;
                     d.gainNote = "SPECTRAN: the gain sets the reference level, 0 dB = +10 dBm, each dB more is 1 dB lower (30 dB = -20 dBm)";
-                    d.minFreqHz = entry == kEntryTrx || entry == kEntryTx ? kEcoTxMinHz : m.minHz;
+                    d.minFreqHz = entry == kEntryTrx ? kEcoTxMinHz - kEcoTrxReachHz : entry == kEntryTx ? kEcoTxMinHz : m.minHz;
                     d.maxFreqHz = m.maxHz;
                     d.settings = spectranSettings(m.eco, entry);
                     d.canReceive = rx;
