@@ -59,8 +59,8 @@ struct Table {
 void addTable(Out& o, const char* name, const Table& t) { if (!o.tables.empty()) o.tables += ','; o.tables += t.json(name); }
 
 std::string hhmmss(int64_t wall) {
-    time_t t = (time_t)wall; struct tm tm; gmtime_r(&t, &tm);
-    return fmt("%02d:%02d:%02d", tm.tm_hour, tm.tm_min, tm.tm_sec);
+    const int64_t d = ((wall % 86400) + 86400) % 86400;   // UTC time of day from the count itself: no gmtime_r, which MinGW lacks
+    return fmt("%02d:%02d:%02d", (int)(d / 3600), (int)(d / 60 % 60), (int)(d % 60));
 }
 std::string ago(double s) { return s < 90 ? fmt("%.0f s", s) : s < 5400 ? fmt("%.0f min", s / 60) : fmt("%.1f h", s / 3600); }
 std::string num(double v, const char* f) { return fmt(f, v); }
