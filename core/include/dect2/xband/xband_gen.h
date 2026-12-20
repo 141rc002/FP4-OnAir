@@ -22,6 +22,7 @@ struct XbandGenConfig {
     double amp = 0.4;
     int ambiguity = 0;           // 0..7: 90 degree steps, Q rail inverted (a down-converter / sign convention the receiver must settle)
     uint32_t seed = 1;
+    bool perTapReference = false;  // tests: the pulse shape worked out tap by tap, as before the shared-fraction path, to prove both give the same samples
 };
 
 class XbandGenerator {

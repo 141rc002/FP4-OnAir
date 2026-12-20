@@ -174,6 +174,7 @@ the tests did not need, not into the receivers:
 | mode sweep, wideband | 70 M samples a condition for 63 modes: 3970 s, 27 % of the sweep | 16 M first, the full length when a condition fails |
 | mode sweep, real-time modes | 15 modes tried three faster lengths that never passed | straight to the real-time try |
 | mode sweep, known clean failures | 15 modes ran all four lengths: 1302 s | one length |
+| X-band test signal (qa_switch, sweep X-band rows, xband_rx) | `XbandGenerator` worked out the pulse table position of all 16-32 taps a sample and `std::polar` with no carrier offset: 21 % of the sweep | one position a sample (the taps share its fraction exactly), rotation kept while the phase stands still; same samples, checked in xband_rx |
 | hostile inputs | 1.5 s of quiet after each of 3300 runs | 0.3 s |
 | `sens40b`, `sens40b3`, `sens39c` | 40 dB in 1 dB steps with 10 trials (`sens40b` 40 min) | 4 dB steps with 3 trials, then 1 dB |
 | `sens39a`, `sens39d` | the whole range to -8 dB to check "no worse than the limit" | from 8 dB above the limit down to it (`ONAIR_SENS_FULL=1`: whole range) |

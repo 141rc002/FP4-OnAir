@@ -227,6 +227,8 @@ struct XbandGenerator::Impl {
     bool swapRail = false;
     int railPrevI = 0, railPrevQ = 0;
     std::vector<uint8_t> extra;
+    double rotPhase = std::nan("");
+    std::complex<double> rot;
 
     static int scidFor(int p) {
         switch (p) { case kXbNpp: return 159; case kXbJpss2: return 177; case kXbAquaAura: return 154; case kXbTerra: return 42; case kXbMetopDump: return 11; case kXbMetopSg: return 3; default: return 1; }
@@ -398,13 +400,34 @@ struct XbandGenerator::Impl {
             while (symN - kSpan - 2 < (int64_t)sTime) nextSym();
             const int64_t k0 = (int64_t)std::floor(sTime);
             float a = 0, b = 0;
-            for (int64_t k = k0 - kSpan + 1; k <= k0 + kSpan; k++) {
-                if (k < 0) continue;
-                a += I[(size_t)(k & 63)] * h(sTime - (double)k);
-                if (syms == 2) b += Q[(size_t)(k & 63)] * h(sTime - (double)k - (oq ? 0.5 : 0.0));
+            if (sTime >= 2 * kSpan && !c.perTapReference) {
+                // From 16 symbols on, sTime - k is exact (a multiple of sTime's last place, below 9 in size), so every tap's table position is
+                // the first one's less a whole kTabRes per symbol, with the same fraction: one position a sample instead of h() per tap, same values
+                const int64_t kf = k0 - kSpan + 1;
+                const double a0 = (sTime - (double)kf + kSpan) * kTabRes;
+                const int i0 = (int)a0;
+                const float fr = (float)(a0 - i0);
+                const float* tb = tab.data();
+                for (int m = 0; m < 2 * kSpan; m++) {
+                    const int ti = i0 - m * kTabRes;
+                    const size_t r = (size_t)((kf + m) & 63);
+                    const float hv = tb[ti] + fr * (tb[ti + 1] - tb[ti]);
+                    a += I[r] * hv;
+                    if (syms == 2) {
+                        if (!oq) b += Q[r] * hv;
+                        else { const int tq = ti - kTabRes / 2; const float hq = tq >= 0 ? tb[tq] + fr * (tb[tq + 1] - tb[tq]) : 0.f; b += Q[r] * hq; }
+                    }
+                }
+            } else {
+                for (int64_t k = k0 - kSpan + 1; k <= k0 + kSpan; k++) {
+                    if (k < 0) continue;
+                    a += I[(size_t)(k & 63)] * h(sTime - (double)k);
+                    if (syms == 2) b += Q[(size_t)(k & 63)] * h(sTime - (double)k - (oq ? 0.5 : 0.0));
+                }
             }
             std::complex<double> s((double)a * scale, (double)b * scale);
-            s *= std::polar(1.0, phase);
+            if (phase != rotPhase) { rot = std::polar(1.0, phase); rotPhase = phase; }   // no carrier offset: the same rotation every sample
+            s *= rot;
             phase += 2 * kPi * (c.cfoHz + freq) / c.rate;
             freq += c.driftHzPerS / c.rate;
             if (phase > 2 * kPi) phase -= 2 * kPi; else if (phase < -2 * kPi) phase += 2 * kPi;

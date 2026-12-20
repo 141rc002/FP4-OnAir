@@ -171,6 +171,16 @@ int main(int argc, char** argv) {
         {kXbMetopSg, 140e6, 0.02, 20, 0, 0, 0, 1, 3, 0},
     };
     if (L) cs.push_back({kXbTerra, 39.375e6, 0.12, 30, 0, 0, 0, 0, 5, 0});
+    // the generator's shared-fraction pulse path makes exactly the samples of the tap-by-tap one (with offset, drift, clock error and noise)
+    for (int p = 0; p < kXbNumProfiles; p++) if (only < 0 || only == p) {
+        XbandGenConfig g; g.profile = p; g.rate = 2.6 * xbLink(p).symbolRate; g.cfoHz = 3000; g.driftHzPerS = 400; g.clockPpm = 17; g.seed = 11;
+        XbandGenConfig gr = g; gr.perTapReference = true;
+        XbandGenerator fast(g), ref(gr);
+        std::vector<cf32> a(30000), b(30000);
+        bool same = true;
+        for (int blk = 0; blk < 4 && same; blk++) { fast.generate(a.data(), a.size()); ref.generate(b.data(), b.size()); same = std::memcmp(a.data(), b.data(), a.size() * sizeof(cf32)) == 0; }
+        CHECK(same, "%s: the fast pulse path differs from the tap-by-tap one", xbLink(p).name);
+    }
     for (int p = 0; p < kXbNumProfiles; p++) if (xbLink(p).caduBytes > 0 && xbLink(p).fec != kXbFecLdpc && xbLink(p).fec != kXbFecTurbo && (only < 0 || only == p)) {
         // the CADU layer alone (what a .cadu file does): every frame must come through, with symbol errors within the Reed-Solomon power
         auto v = xbandTestCadus(p, 30);
