@@ -86,8 +86,19 @@ FILE* out() {
     return f;
 }
 void note(const std::string& s) { std::fprintf(out(), "ui-drive: %s\n", s.c_str()); std::fflush(out()); }
+struct StepTime { double s; long frames; std::string step; };
+std::vector<StepTime> gStepTimes;           // the steps of the current part of a scenario and their time (lap() names the slowest)
+double now();
 void say(const std::string& s) {
-    { std::lock_guard<std::mutex> lk(gStepMu); gStep = s; }
+    static double t0 = 0;
+    static long f0 = 0;
+    std::string prev;
+    { std::lock_guard<std::mutex> lk(gStepMu); prev = gStep; gStep = s; }
+    const double t = now();
+    const long f = gFrames.load();
+    if (t0 > 0) gStepTimes.push_back({t - t0, f - f0, prev});
+    t0 = t;
+    f0 = f;
     note(s);
 }
 void fail(const std::string& s) {
@@ -659,6 +670,20 @@ void lap(const char* part) {
     const double t = now();
     const long long d = gDrawUs.load();
     if (t0 > 0) note(std::string("time: ") + part + " " + std::to_string(f - f0) + " frames, " + std::to_string((int)(t - t0)) + " s, drawing " + std::to_string((int)((d - d0) / 1000000)) + " s");
+    // 5.4: frames that wait far longer than they draw are something a click left running (a popped-out window presenting every frame took an
+    // Intel crawl to 30 ms a frame for 20 min, release rehearsal 50623369038): fail and name the slowest steps, so it cannot come back unseen
+    if (t0 > 0 && f - f0 >= 300) {
+        const double perFrame = (t - t0) / (f - f0), drawPerFrame = (d - d0) / 1e6 / (f - f0);
+        if (perFrame > 0.010 && perFrame > 10 * drawPerFrame) {   // 10 ms: the fixed Intel crawl ran 4.5 ms a frame with a receiver on
+            std::sort(gStepTimes.begin(), gStepTimes.end(), [](const StepTime& x, const StepTime& y) { return x.s > y.s; });
+            std::string slowest;
+            for (size_t i = 0; i < gStepTimes.size() && i < 5; i++)
+                slowest += "\n  " + std::to_string((int)(gStepTimes[i].s * 1000)) + " ms, " + std::to_string(gStepTimes[i].frames) + " frames: " + gStepTimes[i].step;
+            fail(std::string(part) + ": " + std::to_string((int)(perFrame * 1000)) + " ms a frame but drawing " + std::to_string((int)(drawPerFrame * 1000)) +
+                 " ms: something left running slows every frame; the slowest steps:" + slowest);
+        }
+    }
+    gStepTimes.clear();
     f0 = f;
     t0 = t;
     d0 = d;
