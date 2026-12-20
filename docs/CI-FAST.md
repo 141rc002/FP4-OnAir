@@ -187,6 +187,27 @@ ccache is compressed (`CCACHE_COMPRESS`, zstd) and capped at one full build; the
 Target: the warm caches (2.6 GB), the release caches (~3 GB) and the packages (~1 GB) stay under ~6 GB in steady state; the scheduled
 side caches are saved rarely and are the first LRU victims, never a warm or release cache that was used the same night.
 
+## Compile once (5.4)
+
+A release compiled every program a second time after the release check had compiled and tested them (Linux ~27 of the release's
+minutes, run 50623369038). Now the release check builds the release programs too, and release.yml packages those. The CI test build
+(Ubuntu 24.04, `-g0 -D_GLIBCXX_ASSERTIONS`, tests on) is not the release build, so the check runs the release's own build file next to it.
+- **Linux (done):** `.github/workflows/release-linux.yml` (Ubuntu 22.04 runners, GCC of release-setup, `ONAIR_RELEASE` + `ONAIR_DEBUG_SYMBOLS`
+  = `-g1`, shared FFmpeg + radio libs, `-DONAIR_VERSION` of CMakeLists.txt) is called by ci.yml `release-linux` (scope=full long=true) and
+  by release.yml `linux`. release.yml's `linux-ci` (`tools/release/ci_linux_run.sh`) takes run `<id>` only when it ran on the same SHA and
+  has `linux-<arch>` + `symbols_v<version>_linux-<arch>`: same file, same commit, same version, so the flags match by construction. It
+  downloads them (`run-id`), runs the smoke test, re-uploads; the start checks and click-through run on them as before. Else (beta
+  `-beta.N` version, nightly, `ci_run=none`, no run): compiled as before, with a `::warning::`. The version: CI bakes CMakeLists.txt's,
+  which a tag `v<x.y>` equals (`check_versions.sh --final`).
+- **macOS (arm64, x86_64), to do:** a `release-macos.yml` with macos-parts + the build part of macos (macos-15 / macos-15-intel with the
+  pinned Homebrew, `MACOSX_DEPLOYMENT_TARGET=15.0`, LGPL FFmpeg, tests OFF), uploading the unsigned bundled OnAir.app. Signing and
+  notarisation stay in release.yml (secrets, release.yml:422-432). Blocker: `tools/package/make_dmg.sh` configures, builds, bundles,
+  signs and makes the dmg in one script (configure :22, sign :124-164); it must be split into build+bundle and sign+dmg first.
+- **Windows, to do:** a `release-windows.yml` with windows-parts + windows (cross-built on Linux with Homebrew mingw-w64 and the
+  `ci-windows-prefix` prefix, `make_windows_cross.sh` :39), uploading the zip; the installer and Authenticode signing stay in
+  release.yml `windows-installer` (secrets, release.yml:246-253). CI's own Windows build (MSYS2 UCRT64 on windows-2022, ci.yml
+  compile-windows) is another toolchain and cannot be reused. No blocker beyond the extra jobs in the check.
+
 ## 5.4: the tests themselves
 
 Measured on the v5.3 tag run (50271176249, `ONAIR_TEST_LONG=1`): Linux tests 1216 min of wall time (1287 CPU-min), macOS 543 min. The time went into work

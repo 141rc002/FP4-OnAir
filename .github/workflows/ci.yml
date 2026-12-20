@@ -594,6 +594,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: app-linux-bin, path: dist, retention-days: 3 }
 
+  # Compile once (5.4, docs/CI-FAST.md): the release check also builds the Linux release packages (release-linux.yml: Ubuntu 22.04, GCC,
+  # -g1, the version of CMakeLists.txt) and starts them once; release.yml then takes them (tools/release/ci_linux_run.sh) instead of compiling.
+  release-linux:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'full' && inputs.long == 'true' }}
+    uses: ./.github/workflows/release-linux.yml
+
   gl31:
     needs: [lint, app-linux]
     if: ${{ !cancelled() && needs.app-linux.result == 'success' }}
