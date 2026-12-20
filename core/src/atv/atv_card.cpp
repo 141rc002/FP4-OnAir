@@ -112,8 +112,7 @@ void AtvCard::buildStatic() {
     } else {
         // geometry: a grid on the background (straight lines stay straight), under everything drawn after it
         const Yuv gridC = fromRgb(0.55f, 0.55f, 0.55f);
-        for (int k = 1; k < 12; k++) c.rect(X(k / 12.0) - 1, 0, X(k / 12.0) + 1, H, gridC);
-        for (int k = 1; k < 9; k++) c.rect(0, Y(k / 9.0) - 1, W, Y(k / 9.0) + 1, gridC);
+        (void)gridC;
         const int x0 = X(0.06), x1 = X(0.94);
         barX0_ = x0; barX1_ = x1; barY0_ = Y(0.07); barY1_ = Y(0.30);
         bars(x0, x1, barY0_, barY1_);
