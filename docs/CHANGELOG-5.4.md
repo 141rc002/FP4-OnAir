@@ -83,6 +83,14 @@
 - DRM+: in the VHF bands DRM now gets its 100 kHz width, so the radio's DC spike no longer lands inside the DRM+ channel.
 - Building from source on older Linux systems (glibc before 2.25) failed on a missing header.
 - The analog TV raster window kept its place in every language.
+- AM: after a retune, another station's sound could stay mixed in until a restart. A retune now clears the old station (#988).
+- Pressing the X on a suggested-mode badge tuned to that spot as well. It now only dismisses the badge (#989).
+- DMR: the panel and the sound follow the repeater you tuned, not a stronger neighbour (#990).
+- Android: maps no longer run past the edge of their panel on a phone screen (#991).
+- Passes: the map stays when the window is made narrow; it sits above the next pass (#984).
+- CW zero beat finds the tone in a narrow passband.
+- The mode list search reacts faster: it no longer scores every mode several times each frame.
+- "Hear the signal" beside the volume works again in every build.
 
 ## Thanks
 
