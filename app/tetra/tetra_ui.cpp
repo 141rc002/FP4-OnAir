@@ -218,7 +218,10 @@ void voiceStrip(App& a) {
     ImGui::SameLine();
     if (!gVoice.hasCodec()) {
         // The notice gate runs first; a codec is loaded only after the user accepted it. Nothing is decoded without a codec.
+        // Not installed: the mode's codec banner above (How to install, Discord) and the ? help say it once; no second copy here
         std::unique_ptr<dect2::codec::SpeechCodec> c;
+        const dect2::codec::CodecLookup r = appcodec::speechCodecPoll("tetra", c);
+        if (r.status == dect2::codec::CodecStatus::NotInstalled) return;
         if (appcodec::speechCodecGate("tetra", c) && c) gVoice.setCodec(std::move(c));
         return;
     }
@@ -379,7 +382,10 @@ void scanBar(App& a) {
     ImGui::TextDisabled("Span");
     flowNext(16 * gUi);
     static const char* spans[] = {"390 - 395 MHz (emergency services)", "410 - 430 MHz", "450 - 470 MHz", "Custom", "380 - 400 MHz (whole range)"};
-    ImGui::SetNextItemWidth(220 * gUi);
+    // as wide as its longest choice (plus the arrow) while the line has room: "...(emergency services)" was cut at 220 px
+    float spanW = 0;
+    for (const char* sp : spans) spanW = std::max(spanW, ImGui::CalcTextSize(sp).x);
+    ImGui::SetNextItemWidth(std::min(std::max(80 * gUi, ImGui::GetContentRegionAvail().x), spanW + ImGui::GetFrameHeight() + 2 * ImGui::GetStyle().FramePadding.x));
     ImGui::Combo("##tspan", &S.span, spans, 5);
     if (S.span == 3) {
         flowNext(10 * gUi);

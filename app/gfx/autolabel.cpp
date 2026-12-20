@@ -26,6 +26,8 @@ Label gMarine;   // #597: the Marine VHF channel that plays now, marked at its f
 std::map<std::pair<int, long>, Label> gHeard;   // what was heard on a channel in this session: (source, kHz) -> name
 size_t gPerSrc[autolabel::NumSrc] = {};
 bool gHovered = false;
+std::string gTunedText;   // the name in the spectrum's header bar this frame (autoLabelTuned): left out of the names drawn on the spectrum
+double gTunedMhz = 0;
 std::string gNote;
 double gNoteT = -1e9;
 float gBtnW = 0;
@@ -53,25 +55,6 @@ ImU32 srcColour(int s, int alpha) {
                                               IM_COL32(190, 140, 220, 255), IM_COL32(235, 140, 95, 255), IM_COL32(240, 215, 100, 255)};
     ImU32 o = pal::remap(c[s >= 0 && s < autolabel::NumSrc ? s : 0]);
     return (o & 0x00FFFFFFu) | ((ImU32)alpha << 24);
-}
-
-// The line that shows a name's bandwidth, under its box. A faded end means the band goes on (a neighbour or the plot edge crowds it); an end
-// that is not faded gets a short tick. The fade is anchored at the frequency when that is in view, else at the middle of what is visible.
-void bandwidthLine(ImDrawList* dl, int src, float x0, float x1, float cx, float y, float thickness, bool fadeLeft, bool fadeRight, int alpha) {
-    if (x1 <= x0) return;
-    const ImU32 col = srcColour(src, alpha), clear = col & 0x00FFFFFFu;
-    const float v0 = std::max(x0, dl->GetClipRectMin().x), v1 = std::min(x1, dl->GetClipRectMax().x);
-    const float anchor = cx > v0 && cx < v1 ? cx : 0.5f * (v0 + v1);
-    const float maxFade = 48 * gUi;
-    float s0 = x0, s1 = x1;
-    if (fadeLeft) s0 = x0 + std::min(maxFade, 0.9f * (anchor - x0));
-    if (fadeRight) s1 = x1 - std::min(maxFade, 0.9f * (x1 - anchor));
-    const float h = thickness * 0.5f;
-    if (s1 > s0) dl->AddRectFilled(ImVec2(s0, y - h), ImVec2(s1, y + h), col);
-    if (fadeLeft) dl->AddRectFilledMultiColor(ImVec2(x0, y - h), ImVec2(s0, y + h), clear, col, col, clear);
-    else dl->AddLine(ImVec2(x0, y), ImVec2(x0, y + 3 * gUi), col, thickness);
-    if (fadeRight) dl->AddRectFilledMultiColor(ImVec2(s1, y - h), ImVec2(x1, y + h), col, clear, clear, col);
-    else dl->AddLine(ImVec2(x1, y), ImVec2(x1, y + 3 * gUi), col, thickness);
 }
 
 std::string clip(const std::string& s, size_t n) {
@@ -235,7 +218,7 @@ void popupBody(App& a) {
     ImGui::Separator();
     ImGui::PushTextWrapPos(280 * gUi);
     ImGui::TextDisabled("%s", tr("Names that do not fit are left out. Zoom in to see more of them."));
-    ImGui::TextDisabled("%s", tr("Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth."));
+    ImGui::TextDisabled("%s", tr("Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band."));
     ImGui::PopTextWrapPos();
     if (save) savePrefs(a);
 }
@@ -243,6 +226,19 @@ void popupBody(App& a) {
 } // namespace
 
 bool autoLabelsHovered() { return gHovered; }
+
+std::string autoLabelTuned(const App& a, double loMhz, double hiMhz, double centreMhz) {
+    gTunedText.clear();
+    if (!a.specLabels || a.specLabelMask == 0 || !(hiMhz > loMhz)) return gTunedText;
+    double best = 1e300;
+    for (size_t i : gStore.inRange(loMhz, hiMhz, (unsigned)a.specLabelMask)) {
+        const Label& l = gStore.at(i);
+        if (l.allocation || l.text.empty()) continue;
+        const double d = std::fabs(l.mhz - centreMhz);
+        if (d < best) { best = d; gTunedText = l.text; gTunedMhz = l.mhz; }
+    }
+    return gTunedText;
+}
 
 float autoLabelsButton(App& a, ImVec2 plotMin, ImVec2 plotSize, float rightUsed) {
     const std::string lbl = std::string(tr("Labels")) + "###lblbtn";
@@ -257,7 +253,7 @@ void autoLabelsDraw(App& a, int plotId, ImVec2 plotMin, ImVec2 plotSize, double 
     if (plotId == 0) refresh(a);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImFont* font = ImGui::GetFont();
-    const float fs = ImGui::GetFontSize() * 0.86f, rowH = fs + 4 * gUi, rowGap = 7 * gUi, padX = 3 * gUi, triH = 4 * gUi, barH = std::max(1.f, gUi);   // the gap holds the pointer and the thin bandwidth line
+    const float fs = ImGui::GetFontSize() * 0.86f, rowH = fs + 4 * gUi, rowGap = 7 * gUi, padX = 3 * gUi, triH = 4 * gUi;   // the gap holds the pointer
     // below the axis title and the corner buttons (one text line), and left of the Waterfall button on the waterfall
     const float top = ImGui::GetTextLineHeight() + 8 * gUi, rightKeep = plotId ? 96 * gUi : 0;
     const int rows = std::max(1, std::min(3, (int)((plotSize.y * 0.3f - top) / (rowH + rowGap))));
@@ -290,32 +286,39 @@ void autoLabelsDraw(App& a, int plotId, ImVec2 plotMin, ImVec2 plotSize, double 
     for (size_t i = 0; i < sl.r.placed.size(); i++) {
         const autolabel::Placed& p = sl.r.placed[i];
         const Label& l = gStore.at(p.idx);
-        if (!p.centreIn) continue;
+        if (!p.centreIn || (int)i != hot) continue;
         const float yTop = y0 + p.row * (rowH + rowGap) + rowH + triH;
-        dl->AddLine(ImVec2(p.cx, yTop), ImVec2(p.cx, plotMin.y + plotSize.y), srcColour(l.src, (int)i == hot ? 150 : plotId ? 34 : 46), 1.f);
+        dl->AddLine(ImVec2(p.cx, yTop), ImVec2(p.cx, plotMin.y + plotSize.y), srcColour(l.src, 150), 1.f);
     }
     for (size_t i = 0; i < sl.r.placed.size(); i++) {
         const autolabel::Placed& p = sl.r.placed[i];
         const Label& l = gStore.at(p.idx);
         const float y = y0 + p.row * (rowH + rowGap);
         const bool h = (int)i == hot;
-        if (!h && p.bar1 > p.bar0) bandwidthLine(dl, l.src, p.bar0, p.bar1, p.cx, y + rowH + 1, barH, p.fadeLeft, p.fadeRight, 210);
-        // the pointer: a triangle under the name with its tip at the frequency; a name kept for its band only has a stub arrow at the edge
-        if (p.centreIn) dl->AddTriangleFilled(ImVec2(p.cx - triH * 0.8f, y + rowH + 1), ImVec2(p.cx + triH * 0.8f, y + rowH + 1), ImVec2(p.cx, y + rowH + triH + 1), srcColour(l.src, 255));
+        if (plotId == 0 && !gTunedText.empty() && l.text == gTunedText && l.mhz == gTunedMhz) continue;   // it is in the tuned channel's header bar
+        // the pointer: a short tick under the name at its frequency; a name kept for its band only has a stub arrow at the edge
+        if (p.centreIn) dl->AddLine(ImVec2(p.cx, y + rowH), ImVec2(p.cx, y + rowH + triH), IM_COL32(170, 176, 184, 150), 1.f);
         else {
             const float ex = p.side < 0 ? v.px0 - 2 * gUi : v.px1 + 2 * gUi, d = p.side < 0 ? 1.f : -1.f, ym = y + rowH + triH * 0.5f;
             dl->AddTriangleFilled(ImVec2(ex, ym), ImVec2(ex + d * triH, ym - triH * 0.7f), ImVec2(ex + d * triH, ym + triH * 0.7f), srcColour(l.src, 200));
         }
         const int dim = l.src == autolabel::Band ? 175 : 235;
-        dl->AddRectFilled(ImVec2(p.x0, y), ImVec2(p.x1, y + rowH), h ? IM_COL32(40, 46, 54, 245) : IM_COL32(14, 16, 20, 190));
-        if (h) dl->AddRect(ImVec2(p.x0, y), ImVec2(p.x1, y + rowH), srcColour(l.src, 220));
+        // a flat tag with the colour of its source along the left edge
+        const float rr = 3 * gUi;
+        dl->AddRectFilled(ImVec2(p.x0, y), ImVec2(p.x1, y + rowH), h ? IM_COL32(44, 50, 59, 248) : IM_COL32(27, 32, 39, 235), rr);
+        dl->AddRectFilled(ImVec2(p.x0, y), ImVec2(p.x0 + 3 * gUi, y + rowH), srcColour(l.src, 255), rr, ImDrawFlags_RoundCornersLeft);
         dl->AddText(font, fs, ImVec2(p.x0 + padX + 3 * gUi, y + (rowH - fs) * 0.5f), IM_COL32(236, 238, 240, dim), shown(l, sl.r.detailed).c_str());
     }
-    if (hot >= 0) {   // the name under the pointer shows its whole band, over the others
+    if (hot >= 0) {   // the name under the pointer shades its whole band down the plot
         const autolabel::Placed& p = sl.r.placed[(size_t)hot];
         const Label& l = gStore.at(p.idx);
-        if (l.bwMhz > 0 && !l.allocation)
-            bandwidthLine(dl, l.src, autolabel::xOf(v, l.mhz - l.bwMhz * 0.5), autolabel::xOf(v, l.mhz + l.bwMhz * 0.5), p.cx, y0 + p.row * (rowH + rowGap) + rowH + 1, barH, false, false, 255);
+        if (l.bwMhz > 0 && !l.allocation) {
+            const float bx0 = autolabel::xOf(v, l.mhz - l.bwMhz * 0.5), bx1 = autolabel::xOf(v, l.mhz + l.bwMhz * 0.5);
+            const float yb = y0 + p.row * (rowH + rowGap) + rowH;
+            dl->AddRectFilled(ImVec2(bx0, yb), ImVec2(bx1, plotMin.y + plotSize.y), srcColour(l.src, 30));
+            dl->AddLine(ImVec2(bx0, yb), ImVec2(bx0, plotMin.y + plotSize.y), srcColour(l.src, 120), 1.f);
+            dl->AddLine(ImVec2(bx1, yb), ImVec2(bx1, plotMin.y + plotSize.y), srcColour(l.src, 120), 1.f);
+        }
     }
     dl->PopClipRect();
     if (hot >= 0) {

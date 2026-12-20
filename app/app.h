@@ -912,6 +912,8 @@ void freqdbPanelBody(App& a);        // freqdb_ui.cpp: the Frequencies panel's c
 void satnogsPanelBody(App& a);       // satnogs_ui.cpp: the same for the satellite transmitters
 bool pillButton(const char* label, bool selected, float padX = 11);
 int subNav(const char* id, int& cur, std::initializer_list<const char*> names);
+void tabsWantRoom();        // a tab with a picture (the TV player) asks the receiver column for height: the list under the tabs shrinks
+bool tabsWantedRoom();      // asked in the last frame
 float tagAt(ImDrawList* dl, ImVec2 pos, const char* text, ImU32 bg, ImU32 fg = IM_COL32(225, 232, 240, 255));
 void gaugePill(float width, float frac, ImU32 fill, const char* text);
 void lamp(const char* label, int state /*0 grey 1 green 2 amber 3 red*/, int icon = -1);
@@ -962,6 +964,7 @@ void flowBreak();
 void flowEnd();   // after the last group of a row that ends without flowNext(): its width is measured too
 bool sameLineIf(float w, float spacing = -1);   // SameLine() when something w wide still fits after the last item; true if it did
 std::string ellipsize(std::string s, float w, float size = 0);   // s cut short with "..." to fit w (at this font size, default the current one)
+void pathText(const std::string& path);   // a path cut at the start to fit the line (the file name stays), the whole path on hover
 std::string fitCaption(const std::string& s, float w);           // a caption that fits w: without its "(...)" part, else cut short
 void captionFit(float w, const char* fmt, ...);
 void kvColumn(float col);   // after a key: SameLine() at the value column col, further left in a narrow pane (never over the key); wrap the value                  // TextDisabled() of such a caption, the whole of it on hover (above a plot w wide)
@@ -1430,6 +1433,9 @@ void ghostDraw(App& a, const std::vector<float>& live, double loMhz, double hiMh
 void ghostMenu(App& a, bool& save);
 void ghostTick(App& a);
 void autoLabelsDraw(App& a, int plotId, ImVec2 plotMin, ImVec2 plotSize, double loMhz, double hiMhz);
+// the name of the channel tuned, for the spectrum's header bar: the name (of a source shown) nearest centreMhz inside loMhz .. hiMhz, "" for
+// none. That name then stays out of the names drawn on the spectrum this frame.
+std::string autoLabelTuned(const App& a, double loMhz, double hiMhz, double centreMhz);
 bool autoLabelsHovered();                 // the mouse is on a name: the plot's own click-to-tune stands back
 float autoLabelsButton(App& a, ImVec2 plotMin, ImVec2 plotSize, float rightUsed);   // the "Labels" corner button with the source toggles; returns its width
 // bandplan_ui.cpp and freqdb_ui.cpp: what they offer to the labels, and the click on a database entry

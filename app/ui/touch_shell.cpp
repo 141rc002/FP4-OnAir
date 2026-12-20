@@ -94,7 +94,9 @@ void dock(App& a, ImVec2 disp, float dockH) {
         const int r = dockRow(it, n, h, rep, 0, running);
         if (r >= 0) hit = ids[r];
     } else {
-        add(minus, 0, true); add(freq, 1); add(plus, 2, true); add(stepI, 3);
+        // a phone: "Step: 100 kHz" did not fit its share of the row ("Step: 100 kH"); the value alone then
+        const float share = ImGui::GetContentRegionAvail().x * stepI.weight / (minus.weight + freq.weight + plus.weight + stepI.weight) - 2 * ImGui::GetStyle().FramePadding.x;
+        add(minus, 0, true); add(freq, 1); add(plus, 2, true); add(ImGui::CalcTextSize(stepBtn).x > share ? Item{step, stepI.weight} : stepI, 3);
         const int r1 = dockRow(it, n, h, rep, -1, running);
         if (r1 >= 0) hit = ids[r1];
         n = 0; rep = 0;

@@ -351,7 +351,7 @@ void plots(Studio& s, float height) {
     char id[48];
     snprintf(id, sizeof id, "##tsspec%llu", (unsigned long long)sh.gen);
     if (plt::BeginPlot(id, ImVec2(-1, hs), plt::Flags_NoTitle)) {
-        plt::SetupAxes("kHz", "dB re band");
+        plt::SetupAxes("kHz", "dB");   // relative to the band's mean density (the tooltip below); "dB re band" was cut at the axis
         const double half = sh.sig ? sh.sig->rateHz / 2e3 : 1;
         plt::SetupAxisLimits(plt::X1, -half, half, plt::Cond_Once);
         plt::SetupAxisLimits(plt::Y1, -90, 15, plt::Cond_Once);
@@ -368,11 +368,16 @@ void plots(Studio& s, float height) {
     const float hw = std::max(70 * gUi, height * 0.22f);
     waterfall(sh, ImVec2(ImGui::GetContentRegionAvail().x, hw));
     // time view + constellation
+    // the sliders show what they mean: where in the signal (in %) and how many samples, not 0.000 and a power of ten
+    char posFmt[32], spanFmt[32];
+    snprintf(posFmt, sizeof posFmt, "%.1f %%%%", (double)s.tStart * 100);
+    snprintf(spanFmt, sizeof spanFmt, "%zu", (size_t)std::pow(10.0, (double)s.tSpanLog));
     ImGui::SetNextItemWidth(160 * gUi);
-    ImGui::SliderFloat(tr("Start"), &s.tStart, 0.f, 1.f, "%.3f");
+    ImGui::SliderFloat(tr("Position"), &s.tStart, 0.f, 1.f, posFmt);
     ImGui::SameLine();
     ImGui::SetNextItemWidth(160 * gUi);
-    ImGui::SliderFloat(tr("Span (10^x samples)"), &s.tSpanLog, 1.5f, 5.5f, "%.1f");
+    ImGui::SliderFloat(tr("Length"), &s.tSpanLog, 1.5f, 5.5f, spanFmt);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Span (10^x samples)"));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(110 * gUi);
     ImGui::SliderFloat(tr("Samples/symbol"), &s.symSpan, 0.f, 64.f, s.symSpan < 1 ? "all" : "%.1f");

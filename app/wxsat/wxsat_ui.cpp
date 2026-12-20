@@ -294,6 +294,13 @@ void tab(App& a) {
     const ImVec2 p0 = ImGui::GetCursorScreenPos();
     ImGui::GetWindowDrawList()->AddImage(s.tex->texture(), p0, ImVec2(p0.x + W, p0.y + h), ImVec2(0, 0), ImVec2(1, (float)im->lines / (float)s.texCap));
     ImGui::Dummy(ImVec2(W, h));
+    if (!isGeo(P) && h < ImGui::GetWindowHeight() * 0.5f) {   // the first lines are a thin strip: say what is coming, not an empty panel
+        ImGui::Spacing();
+        ImGui::PushTextWrapPos(0);
+        ImGui::TextDisabled(tr("%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines."), im->lines);
+        if (on) ImGui::TextDisabled("%s", wxsatSummary(t).c_str());
+        ImGui::PopTextWrapPos();
+    }
     if (s.follow) ImGui::SetScrollY(ImGui::GetScrollMaxY());
     ImGui::EndChild();
 }

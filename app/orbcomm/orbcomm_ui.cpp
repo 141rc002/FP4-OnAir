@@ -414,7 +414,7 @@ void tuner(App& a, bool& retune) {
 void decoder(App& a, bool&) {
     (void)a;
     loadState();
-    ImGui::TextDisabled("DOWNLINKS"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled("Downlinks"); ImGui::SameLine(0, 5 * gUi);
     static const char* const kN[] = {"1", "2"};
     int k = S.maxCh - 1;
     ImGui::SetNextItemWidth(std::min(60 * gUi, ImGui::GetContentRegionAvail().x));

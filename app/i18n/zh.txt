@@ -315,7 +315,6 @@ echo	回波
 file	文件
 rate	采样率
 loop	循环
-ext	外部
 Level	电平
 Quality	质量
 signal quality: %s	信号质量：%s
@@ -796,7 +795,6 @@ LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
 SNR	SNR
 SRO	SRO
-TR	TR
 WSJT, 1.8366 MHz	WSJT, 1.8366 MHz
 WSJT, 14.074 MHz	WSJT, 14.074 MHz
 WSJT, 14.076 MHz	WSJT, 14.076 MHz
@@ -5056,7 +5054,7 @@ Band hopping##hfhop	频段跳换##hfhop
 Band: %s	频段：%s
 Bandwidth %.0f Hz (99 %% of the power), %.0f Hz at -3 dB	带宽 %.0f Hz（99 %% 功率），-3 dB 处 %.0f Hz
 Bandwidth at -26 dB	-26 dB 带宽
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	带宽线利用每个名称旁的空白，在邻近标签处淡出。将鼠标悬停在名称上可查看完整带宽。
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	将鼠标悬停在名称上可为其频段加上阴影。当前调谐频道的名称显示在其频段顶部的横条中。
 Bandwidth: %s	带宽：%s
 Bandwidth: a number in MHz, or with k for kHz (250k)	带宽：以 MHz 为单位的数字，或加 k 表示 kHz（250k）
 Bangladesh	孟加拉国
@@ -10397,7 +10395,6 @@ all four (159.400)	全部四个 (159.400)
 One capture of %.1f Msps or more holds AIS 1, AIS 2 and the long-range channels 75 and 76 (message 27)	一次 %.1f Msps 以上的采集可包含 AIS 1、AIS 2 及远程信道 75 和 76（消息 27）
 Hop: AIS 1 + 2 for 1 min, 75 + 76 for 3 min 20 s	跳频：AIS 1 + 2 停留 1 min，75 + 76 停留 3 min 20 s
 For a radio that cannot hold all four channels: message 27 comes every 3 minutes, so a dwell a little longer than that hears every class A ship in range once	适用于无法同时覆盖四个信道的电台：消息 27 每 3 分钟一次，停留略长于此即可听到范围内每艘 A 类船舶一次
-Satellite mode (Doppler +-4.5 kHz, collisions)	卫星模式（多普勒 +-4.5 kHz，碰撞）
 For IQ received by a satellite in low earth orbit: wider channel filters, Doppler tracking, and decoding of bursts that land on top of each other (more CPU)	用于低轨卫星接收的 IQ：更宽的信道滤波器、多普勒跟踪，并解码相互重叠的突发（占用更多 CPU）
 Identify: on	识别：开
 Whole span: on	整个跨度：开
@@ -11193,7 +11190,6 @@ Core network	核心网
 Could not read that file	无法读取该文件
 Current receiver audio in other supported modes (FM, AM, amateur, CB, digital voice ...). Airband and Marine VHF use their own source switches.	其他受支持模式（FM、AM、业余、CB、数字语音等）中的当前接收机音频。航空波段和海事 VHF 使用各自的源开关。
 Custom baud and shift (advanced)	自定义波特率和频移（高级）
-DMR uses AMBE+2. Install the plug-in from the help. Calls are still found and logged.	DMR 使用 AMBE+2。请从帮助中安装插件。通话仍会被找到并记录。
 DVB-NIP: internet data sent over a DVB-S2 satellite carrier. Set the carrier in the tuning bar.	DVB-NIP：通过 DVB-S2 卫星载波发送的互联网数据。请在调谐栏中设置载波。
 Data feeds > My station	数据输出 > 我的电台
 Data feeds > Serial / NMEA output	数据输出 > 串口 / NMEA 输出
@@ -11381,7 +11377,6 @@ Saves the radio's samples (and the sound, when it plays) from a few seconds befo
 Scan again	重新扫描
 Scan finished (%.0f s of signal).	扫描完成（信号 %.0f 秒）。
 Scan the span for pagers	扫描范围内的寻呼机
-Scan ▾	扫描 ▾
 Scanning the band in %d captures, now %d.	正在分 %d 次采集扫描频段，当前第 %d 次。
 Scanning the span: %.0f s of signal. Pages come in bursts, so give it a minute.	正在扫描范围：信号 %.0f 秒。寻呼以突发形式出现，请等待一分钟。
 Scanning: moves to busy channels by itself — turn off Hop across the band to stay on one frequency	扫描：会自动移至繁忙信道——若要停留在单一频率，请关闭在整个频段内跳频
@@ -11471,7 +11466,6 @@ VLF transmitter on air	VLF 发射机开始播出
 Valid ExpressLRS packets	有效的 ExpressLRS 数据包
 Video generator source	视频发生器源
 Voice codec loaded	语音编解码器已加载
-Voice codec missing	缺少语音编解码器
 Waterfall and detector resolution. A larger FFT separates the echo from the beacon line more finely and shows fainter pings, a smaller one follows short pings in time more closely. Restarts the detector.	瀑布图与检测器分辨率。较大的 FFT 能更精细地将回波与信标线分开，并显示更弱的脉冲；较小的 FFT 能更紧密地跟随短脉冲的时间变化。会重启检测器。
 Weak FM sound	弱 FM 声音
 Weather reports (SYNOP land stations, SHIP ships) found in the text, newest first	文本中找到的天气报告（SYNOP 陆地站、SHIP 船舶），最新的在前
@@ -12439,3 +12433,17 @@ not running	未运行
 start MHz	起始 MHz
 stop MHz	终止 MHz
 tune the BFO	调谐 BFO
+Close the details	关闭详情
+Satellite mode	卫星模式
+extended carriers	扩展载波
+tone reservation	音调保留
+DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K).	DVB-T2 扩展载波模式:在信道边缘多放几个载波(8K、16K 和 32K)。
+DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them.	DVB-T2 音调保留:用于降低信号峰值(PAPR)的保留载波。接收机会跳过它们。
+On: the test signal is first-generation DVB-T. Off: DVB-T2.	开:测试信号为第一代 DVB-T。关:DVB-T2。
+%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines.	目前 %d 行。卫星过境时图像向下增长;一次完整过境有几千行。
+Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below.	你的位置尚未设置(0, 0)。地图、过境预报和距离都需要它:请在下方输入你的定位符或坐标。
+No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.	还没有信道。按“开始快速扫描”(左侧的范围)或“全频段”;在两次扫描中都出现的信道会列在这里。
+Scanning. A channel is listed here once it was seen in two sweeps.	正在扫描。某个信道在两次扫描中都出现后会列在这里。
+not in an amateur band: pick one in the band bar below	不在业余频段内:请在下方的频段栏中选择一个
+Traffic	交通
+RDS	RDS

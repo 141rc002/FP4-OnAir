@@ -4,6 +4,7 @@
 // The 4.0 station layer of the Ham view: see ham_station_ui.h.
 #include "dect2/net/netgate.h"
 #include "../ui/typography.h"
+#include "../ui/theme.h"
 #include "dect2/common/incognito.h"
 #include "ham_station_ui.h"
 #include "ham_ops_ui.h"
@@ -169,6 +170,10 @@ void hamStationHeader(App& a, double txAudioHz, const std::string& modeClass, do
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The dial frequency (MHz). The band bar below goes to the frequency you last used on that band in this mode."));
     ImGui::SameLine();
     ImGui::TextDisabled("MHz  %s", ham::rxBandNameFor(hz).c_str());
+    if (ham::rxBandNameFor(hz).empty()) {   // the frequency the receiver had (100 MHz FM) is no amateur band: say where to go
+        ImGui::SameLine();
+        ImGui::TextColored(pal::warnAmber(), "%s", tr("not in an amateur band: pick one in the band bar below"));
+    }
     // the meter: the receive level; S units when the user calibrated it (dBm = dBFS + offset)
     ImGui::SameLine(0, 16 * gUi);
     static float offset = (float)plat::basePrefs().getD("ham.smeterOffset", 0);

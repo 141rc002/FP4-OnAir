@@ -12,6 +12,10 @@
 
 using namespace ui2;
 
+static int gRoomAsked = -10;   // the frame in which a tab last asked for height
+void tabsWantRoom() { gRoomAsked = ImGui::GetFrameCount(); }
+bool tabsWantedRoom() { return ImGui::GetFrameCount() - gRoomAsked <= 1; }
+
 namespace ui2 {
 
 // The spectrum and waterfall at full height in the middle; on the right one column with the mode's data, its tabs and its list (stations,
@@ -56,6 +60,7 @@ static void receiverBody(App& a, float availH) {
     const ImGuiID kShown = ImGui::GetID(("##rcvListShown" + std::to_string(a.family)).c_str());
     const bool listEmpty = stg->GetBool(kEmpty, false);   // measured: this mode's list is only a note, so the tabs take the column
     float listH = std::floor(std::max(150.f * gUi, std::min(colH * 0.45f, colH - 220.f * gUi)));
+    if (tabsWantedRoom()) listH = std::floor(std::max(110.f * gUi, colH * 0.22f));   // the TV player: the picture gets the height, the list a strip
     if (a.splitBottom > 0) listH = clampPx(a.splitBottom * gUi, 110 * gUi, colH - gap - 200 * gUi);
     const float tabsH = std::max(60.f * gUi, listEmpty ? colH : colH - listH - gap);
     beginPane("##right2", ImVec2(0, tabsH));
@@ -195,16 +200,16 @@ void drawShell2(App& a, ImVec2 disp) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 0));
     ImGui::BeginGroup();
     ImGui::PopStyleVar();
+    // disabled controls in the light brightness were grey on grey (#320 for Transmit; LNA / VGA and Whole span in the receiver too)
+    const bool lightDim = a.lightUi;   // held: a click in the body may change the look
+    if (lightDim) ImGui::PushStyleVar(ImGuiStyleVar_DisabledAlpha, 0.85f);
     if (ham) wholeBody("##hambody", bodyH, [&] { hamPanel(a); });
     else if (scan) wholeBody("##scanbody", bodyH, [&] { scanPanel(a); });
-    else if (tx) {
-        // the panel greys out its settings while it transmits and is mostly dim text: in the light brightness that was grey on grey (#320)
-        if (a.lightUi) ImGui::PushStyleVar(ImGuiStyleVar_DisabledAlpha, 0.85f);
-        wholeBody("##txbody", bodyH, [&] { txPanel(a); });
-        if (a.lightUi) ImGui::PopStyleVar();
-    } else if (dockActive(a)) dockBody(a, bodyH);   // View > Docking: the panels are windows in a dock space
+    else if (tx) wholeBody("##txbody", bodyH, [&] { txPanel(a); });
+    else if (dockActive(a)) dockBody(a, bodyH);   // View > Docking: the panels are windows in a dock space
     else if (generalScreenActive(a)) generalScreen(a, bodyH, disp);   // the General receiver's own screen (general/general_screen.cpp)
     else receiveView(a, bodyH, disp);
+    if (lightDim) ImGui::PopStyleVar();
     ImGui::EndGroup();
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - statusH);
     bottomBar(a, disp);

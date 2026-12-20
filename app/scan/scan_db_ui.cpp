@@ -462,8 +462,11 @@ void scanDbHost(App& a, void (*inner)(App&)) {
     if (vw.sub == 1 && modeFolder(a)[0]) sharedView(a);
     else {
         if (modeFolder(a)[0]) {   // the shared list is one click away from the scan, not only a second pill
+            ImGui::PushTextWrapPos(0);   // wraps in a narrow panel (it was cut)
             ImGui::TextDisabled("%s", tr("Not sure what is on air here? See the channels other people have shared."));
-            ImGui::SameLine(); if (ImGui::SmallButton(tr("Shared channels"))) vw.sub = 1;
+            ImGui::PopTextWrapPos();
+            sameLineIf(ImGui::CalcTextSize(tr("Shared channels")).x + 2 * ImGui::GetStyle().FramePadding.x);
+            if (ImGui::SmallButton(tr("Shared channels"))) vw.sub = 1;
         }
         inner(a);
     }

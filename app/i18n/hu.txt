@@ -314,7 +314,6 @@ echo	visszhang
 file	fájl
 rate	sebesség
 loop	ismétlés
-ext	kiterj.
 Level	Szint
 Quality	Minőség
 signal quality: %s	jelminőség: %s
@@ -781,7 +780,6 @@ LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
 SNR	SNR
 SRO	SRO
-TR	TR
 WSJT, 1.8366 MHz	WSJT, 1.8366 MHz
 WSJT, 14.074 MHz	WSJT, 14.074 MHz
 WSJT, 14.076 MHz	WSJT, 14.076 MHz
@@ -4365,7 +4363,6 @@ all four (159.400)	mind a négy (159,400)
 One capture of %.1f Msps or more holds AIS 1, AIS 2 and the long-range channels 75 and 76 (message 27)	Legalább %.1f Msps-es befogás tartalmazza az AIS 1-et, az AIS 2-t és a 75-ös és 76-os hosszú távú csatornákat (27-es üzenet)
 Hop: AIS 1 + 2 for 1 min, 75 + 76 for 3 min 20 s	Ugrás: AIS 1 + 2 1 percig, 75 + 76 3 perc 20 másodpercig
 For a radio that cannot hold all four channels: message 27 comes every 3 minutes, so a dwell a little longer than that hears every class A ship in range once	Olyan rádióhoz, amely nem tartja mind a négy csatornát: a 27-es üzenet 3 percenként jön, így az ennél valamivel hosszabb tartózkodás hatótávon belül minden A osztályú hajót egyszer hall
-Satellite mode (Doppler +-4.5 kHz, collisions)	Műholdas mód (Doppler ±4,5 kHz, ütközések)
 For IQ received by a satellite in low earth orbit: wider channel filters, Doppler tracking, and decoding of bursts that land on top of each other (more CPU)	Alacsony Föld körüli pályán keringő műholdtól érkező IQ-hoz: szélesebb csatornaszűrők, Doppler-követés, és egymásra eső burst-ök dekódolása (több CPU)
 Vessels ever heard: %zu   today: %u, of them new: %u   farthest today: %.0f km	Eddig hallott hajók: %zu   ma: %u, ebből új: %u   legtávolabbi ma: %.0f km
 Farthest ever: class A %.0f km (%s), class B %.0f km (%s), others %.0f km (%s)	Eddigi legtávolabbi: A osztály %.0f km (%s), B osztály %.0f km (%s), egyebek %.0f km (%s)
@@ -5106,8 +5103,6 @@ TACAN radial	TACAN-radiál
 Voice codec loaded	Hangkodek betöltve
 AMBE+2 plug-in. Encrypted calls are shown as ENC and not decoded.	AMBE+2 bővítmény. A titkosított hívások ENC-ként jelennek meg, dekódolás nélkül.
 AMBE+2 through the mbelib you installed. Encrypted calls are not decoded.	AMBE+2 a telepített mbelib-en át. A titkosított hívások nincsenek dekódolva.
-Voice codec missing	Hangkodek hiányzik
-DMR uses AMBE+2. Install the plug-in from the help. Calls are still found and logged.	A DMR AMBE+2-t használ. Telepítse a bővítményt a súgóból. A hívások így is megtalálhatók és naplózhatók.
 Trunked system	Csoportosított rendszer
 Adjacent site	Szomszédos telephely
 rest channel	pihenő csatorna
@@ -5601,7 +5596,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Könyvjelzők
 Signals	Jelek
 MORE  receiver details, history, memories, second mode	TÖBB  vevő részletei, előzmények, memóriák, második mód
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	A sávszélesség-vonalak az egyes nevek melletti szabad helyet használják, és a szomszédos címkéknél elhalványulnak. Vigye az egeret a név fölé a teljes sávszélességért.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Vidd az egeret egy név fölé a sávja árnyékolásához. A behangolt csatorna neve a sávja tetején lévő sávban látható.
 Bandwidth: %s	Sávszélesség: %s
 Identify: on###idbtn	Azonosítás: be###idbtn
 Identify###idbtn	Azonosítás###idbtn
@@ -7837,3 +7832,22 @@ Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Mennyi spektrumot vesz a rádió a frekvencia körül. Az Auto a mód saját szélessége.
 Bottom and top of the level scale (drag)	A szintskála alja és teteje (húzd)
 It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	A német Frequenzplan PDF-jét is beolvassa, amelyet a Bundesnetzagentur oldaláról tölthet le.
+Close the details	Részletek bezárása
+Satellite mode	Műholdas mód
+extended carriers	kiterjesztett vivők
+tone reservation	hangfoglalás
+DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K).	DVB-T2 kiterjesztett vivős mód: néhány további vivő a csatorna szélein (8K, 16K és 32K).
+DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them.	DVB-T2 hangfoglalás: fenntartott vivők, amelyek csökkentik a jel csúcsait (PAPR). A vevő kihagyja őket.
+On: the test signal is first-generation DVB-T. Off: DVB-T2.	Be: a tesztjel első generációs DVB-T. Ki: DVB-T2.
+%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines.	Eddig %d sor. A kép lefelé nő, amíg a műhold elhalad; egy teljes áthaladás néhány ezer sor.
+Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below.	A helyzete még nincs megadva (0, 0). A térképekhez, áthaladásokhoz és távolságokhoz kell: írja be lent a lokátorát vagy a koordinátáit.
+No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.	Még nincsenek csatornák. Nyomja meg a Gyors keresés indítása (a bal oldali tartomány) vagy a Teljes tartomány gombot; minden két söprésben látott csatorna itt jelenik meg.
+Scanning. A channel is listed here once it was seen in two sweeps.	Keresés folyamatban. Egy csatorna akkor jelenik meg itt, ha két söprésben is látszott.
+not in an amateur band: pick one in the band bar below	nem amatőrsávban van: válasszon egyet a lenti sávsávban
+Reset this mode	Mód visszaállítása
+No stations yet: run the band scan.	Még nincsenek állomások: futtassa a sávkeresést.
+excellent	kiváló
+fair	közepes
+poor	gyenge
+Traffic	Közlekedés
+RDS	RDS

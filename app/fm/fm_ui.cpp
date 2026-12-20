@@ -182,7 +182,7 @@ void fmStatus(App& a) {
         const bool ok = live && fm.carrier;
         const float t = ok ? std::min(1.f, std::max(0.f, fm.snrDb / 45.f)) : 0.f;
         const ImU32 col = t < 0.25f ? IM_COL32(176, 66, 58, 255) : t < 0.5f ? IM_COL32(176, 130, 48, 255) : pal::remap(IM_COL32(40, 112, 150, 255));
-        snprintf(b, sizeof b, ok ? "%.0f%%  %s" : "-", t * 100, t > 0.8f ? "excellent" : t > 0.55f ? "good" : t > 0.3f ? "fair" : "poor");
+        snprintf(b, sizeof b, ok ? "%.0f%%  %s" : "-", t * 100, t > 0.8f ? tr("excellent") : t > 0.55f ? tr("good") : t > 0.3f ? tr("fair") : tr("poor"));
         gaugePill(130, t, col, b);
         if (ImGui::IsItemHovered() && live) ImGui::SetTooltip("Audio signal-to-noise ratio %.1f dB (45 dB and up is studio-clean).\nChannel power %.1f dBFS.", fm.snrDb, fm.levelDbfs);
     }
@@ -407,10 +407,15 @@ void fmRadioPanel(App& a) {
     if (std::fabs(rdsBlockFreq - a.freqMhz) > 1e-6 || !run) { rdsBlockMaxH = 0; rdsBlockFreq = a.freqMhz; }
     const float rdsBlockY0 = ImGui::GetCursorPosY();
     if (ImGui::BeginTable("fmtbl", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, 110 * gUi);
+        // the names are translated here (the box was English in every language) and their column is as wide as the longest
+        // ("Typ und Kennzeichen" was cut at 110 px)
+        float kw = 110 * gUi;
+        for (const char* k : {N_("Frequency"), N_("Station"), N_("Programme"), N_("Type and flags"), N_("Sound"), N_("Traffic"), N_("RDS")})
+            kw = std::max(kw, ImGui::CalcTextSize(tr(k)).x + ImGui::GetFontSize() + 12 * gUi);
+        ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, kw);
         ImGui::TableSetupColumn("");
         auto row = [&](Ic ic, const char* k, const char* fmt, auto... v) {
-            ImGui::TableNextRow(); ImGui::TableNextColumn(); iconInline(ic, iconDim(), 0.9f); ImGui::SameLine(0, 5 * gUi); ImGui::TextDisabled("%s", k);
+            ImGui::TableNextRow(); ImGui::TableNextColumn(); iconInline(ic, iconDim(), 0.9f); ImGui::SameLine(0, 5 * gUi); ImGui::TextDisabled("%s", tr(k));
             ImGui::TableNextColumn(); ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::Text(fmt, v...); ImGui::PopTextWrapPos(); ImGui::PopFont();   // wraps in a narrow column
         };
         row(Ic::Antenna, "Frequency", "%.1f MHz", a.freqMhz);
@@ -420,7 +425,7 @@ void fmRadioPanel(App& a) {
         {   // PTY code and the TP / TA / music-speech flags (#436). Always there: a row that comes and goes with RDS sync moves the controls (#853)
             char fl[128] = "-";
             if (live && fm.rdsSync && fm.ptyCode >= 0) snprintf(fl, sizeof fl, "PTY %d%s%s%s  %s", fm.ptyCode, fm.ptyCode == 31 && !fm.rbds ? " (alarm)" : "", fm.trafficProgram ? "  TP" : "", fm.trafficAlert ? "  TA (announcement on air)" : "", fm.music ? tr("music") : tr("speech"));
-            row(Ic::Layers, tr("Type and flags"), "%s", fl);
+            row(Ic::Layers, "Type and flags", "%s", fl);
         }
         {
             char snd[64];

@@ -141,7 +141,7 @@ void dabStatus(App& a) {
     {
         const float t = live && d.state == 2 ? std::min(1.f, std::max(0.f, (float)((d.snrDb - 4.0) / 18.0))) : 0.f;
         const ImU32 col = t < 0.25f ? IM_COL32(176, 66, 58, 255) : t < 0.5f ? IM_COL32(176, 130, 48, 255) : pal::remap(IM_COL32(40, 112, 150, 255));
-        snprintf(b, sizeof b, live && d.state == 2 ? "%.0f%%  %s" : "-", t * 100, t > 0.8f ? "excellent" : t > 0.55f ? "good" : t > 0.3f ? "fair" : "poor");
+        snprintf(b, sizeof b, live && d.state == 2 ? "%.0f%%  %s" : "-", t * 100, t > 0.8f ? tr("excellent") : t > 0.55f ? tr("good") : t > 0.3f ? tr("fair") : tr("poor"));
         gaugePill(130, t, col, b);
         if (ImGui::IsItemHovered() && live) ImGui::SetTooltip("DAB needs roughly 10 dB SNR for error-free audio.\nSNR %.1f dB, FIC blocks ok %d of 12 in the last frame.", d.snrDb, d.ficRecentOk);
     }
@@ -818,8 +818,8 @@ void dabRadioTab(App& a) {
         ImGui::TableSetupColumn("Station");
         ImGui::TableSetupColumn("Type");
         ImGui::TableSetupColumn("Stream");
-        ImGui::TableSetupColumn("Id");
-        ImGui::TableSetupColumn("Now");
+        ImGui::TableSetupColumn("Id", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("0000").x + 8 * gUi);   // the 4 hex digits never wrap ("CE0/1")
+        ImGui::TableSetupColumn("Now", 0, 1.6f);   // the widest share: the programme text
         ImGui::TableHeadersRow();
         for (const auto& kv : ens.services) {
             const DabService& sv = kv.second;
@@ -842,7 +842,8 @@ void dabRadioTab(App& a) {
             ImGui::TableNextColumn(); {
                 const std::string dp = dlPlusShort(sv);
                 const std::string gd = dabSpiNowText(a, sv.sid);
-                ImGui::TextDisabled("%s", dp.empty() ? sv.dls.c_str() : dp.c_str());
+                const char* now = dp.empty() ? sv.dls.c_str() : dp.c_str();
+                ImGui::TextDisabled("%s", *now ? now : gd.empty() ? "-" : "");   // "-" rather than an empty cell before the first text arrives
                 if (!gd.empty()) ImGui::TextDisabled("%s", gd.c_str());   // from the programme guide (SPI)
             }
             ImGui::PopTextWrapPos();

@@ -318,7 +318,6 @@ echo	Echo
 file	Datei
 rate	Rate
 loop	Schleife
-ext	ext.
 #  status bar and quality
 Level	Pegel
 Quality	Qualität
@@ -795,7 +794,6 @@ LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
 SNR	SNR
 SRO	SRO
-TR	TR
 WSJT, 1.8366 MHz	WSJT, 1.8366 MHz
 WSJT, 14.074 MHz	WSJT, 14.074 MHz
 WSJT, 14.076 MHz	WSJT, 14.076 MHz
@@ -5664,7 +5662,6 @@ all four (159.400)	alle vier (159.400)
 One capture of %.1f Msps or more holds AIS 1, AIS 2 and the long-range channels 75 and 76 (message 27)	Eine Aufnahme mit %.1f Msps oder mehr enthält AIS 1, AIS 2 und die Fernkanäle 75 und 76 (Nachricht 27)
 Hop: AIS 1 + 2 for 1 min, 75 + 76 for 3 min 20 s	Wechsel: AIS 1 + 2 für 1 min, 75 + 76 für 3 min 20 s
 For a radio that cannot hold all four channels: message 27 comes every 3 minutes, so a dwell a little longer than that hears every class A ship in range once	Für ein Radio, das nicht alle vier Kanäle halten kann: Nachricht 27 kommt alle 3 Minuten, daher hört eine etwas längere Verweildauer jedes Klasse-A-Schiff in Reichweite einmal.
-Satellite mode (Doppler +-4.5 kHz, collisions)	Satellitenmodus (Doppler +-4.5 kHz, Kollisionen)
 For IQ received by a satellite in low earth orbit: wider channel filters, Doppler tracking, and decoding of bursts that land on top of each other (more CPU)	Für IQ eines Satelliten in niedriger Erdumlaufbahn: breitere Kanalfilter, Doppler-Nachführung und Dekodierung von Bursts, die übereinanderliegen (mehr CPU)
 Vessels ever heard: %zu   today: %u, of them new: %u   farthest today: %.0f km	Jemals gehörte Schiffe: %zu   heute: %u, davon neu: %u   weitester heute: %.0f km
 Farthest ever: class A %.0f km (%s), class B %.0f km (%s), others %.0f km (%s)	Am weitesten jemals: Klasse A %.0f km (%s), Klasse B %.0f km (%s), andere %.0f km (%s)
@@ -6165,8 +6162,6 @@ TACAN radial	TACAN-Radial
 Voice codec loaded	Sprachcodec geladen
 AMBE+2 plug-in. Encrypted calls are shown as ENC and not decoded.	AMBE+2-Plug-in. Verschlüsselte Gespräche werden als ENC angezeigt und nicht dekodiert.
 AMBE+2 through the mbelib you installed. Encrypted calls are not decoded.	AMBE+2 über die installierte mbelib. Verschlüsselte Gespräche werden nicht dekodiert.
-Voice codec missing	Sprachcodec fehlt
-DMR uses AMBE+2. Install the plug-in from the help. Calls are still found and logged.	DMR nutzt AMBE+2. Installiere das Plug-in aus der Hilfe. Gespräche werden trotzdem gefunden und protokolliert.
 Trunked system	Bündelfunksystem
 rest channel	Ruhekanal
 group	Gruppe
@@ -6556,7 +6551,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Lesezeichen
 Signals	Signale
 MORE  receiver details, history, memories, second mode	MEHR  Empfängerdetails, Verlauf, Speicher, zweiter Modus
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	Bandbreitenlinien nutzen den freien Platz neben jedem Namen und blenden bei Nachbarbeschriftungen aus. Fahre über einen Namen, um seine volle Bandbreite zu sehen.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Fahre über einen Namen, um sein Band zu schattieren. Der Name des eingestellten Kanals steht in der Leiste oben an seinem Band.
 Bandwidth: %s	Bandbreite: %s
 Identify: on###idbtn	Kennung: an###idbtn
 Identify###idbtn	Kennung###idbtn
@@ -8225,3 +8220,22 @@ Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Wie viel Spektrum das Funkgerät um die Frequenz herum erfasst. Auto ist die eigene Breite des Modus.
 Bottom and top of the level scale (drag)	Unteres und oberes Ende der Pegelskala (ziehen)
 It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Es liest auch das PDF des deutschen Frequenzplans, heruntergeladen von der Bundesnetzagentur.
+Close the details	Details schließen
+Satellite mode	Satellitenmodus
+extended carriers	erweiterte Träger
+tone reservation	Tonreservierung
+DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K).	DVB-T2-Modus mit erweiterten Trägern: einige Träger mehr an den Rändern des Kanals (8K, 16K und 32K).
+DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them.	DVB-T2-Tonreservierung: reservierte Träger, die die Spitzen des Signals senken (PAPR). Der Empfänger überspringt sie.
+On: the test signal is first-generation DVB-T. Off: DVB-T2.	Ein: Das Testsignal ist DVB-T der ersten Generation. Aus: DVB-T2.
+%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines.	Bisher %d Zeilen. Das Bild wächst nach unten, während der Satellit vorbeizieht; ein ganzer Überflug sind einige tausend Zeilen.
+Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below.	Ihre Position ist noch nicht gesetzt (0, 0). Karten, Überflüge und Entfernungen brauchen sie: Geben Sie unten Ihren Locator oder Ihre Koordinaten ein.
+No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.	Noch keine Kanäle. Drücken Sie Schnellscan starten (der Bereich links) oder Ganzer Bereich; jeder Kanal, der in zwei Durchläufen gesehen wurde, wird hier aufgeführt.
+Scanning. A channel is listed here once it was seen in two sweeps.	Scan läuft. Ein Kanal erscheint hier, sobald er in zwei Durchläufen gesehen wurde.
+not in an amateur band: pick one in the band bar below	in keinem Amateurfunkband: wählen Sie eines in der Bandleiste unten
+Reset this mode	Diesen Modus zurücksetzen
+No stations yet: run the band scan.	Noch keine Sender: Starten Sie den Bandscan.
+excellent	ausgezeichnet
+fair	mittel
+poor	schlecht
+Traffic	Verkehr
+RDS	RDS

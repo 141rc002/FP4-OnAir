@@ -765,7 +765,7 @@ void toolkitSave(App& a) {
     dect2::IridiumReceiver& r = a.engine.iridium();
     const bool on = r.bitsFileOpen();
     ImGui::Spacing();
-    ImGui::TextDisabled("SAVE FOR IRIDIUM-TOOLKIT");
+    ImGui::TextDisabled("Save for iridium-toolkit");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Writes every demodulated burst as gr-iridium iridium-extractor RAW lines.\nRun: iridium-parser.py output.bits > output.parsed\nVoice calls are also listed in the Calls view (sound needs your own codec plug-in).");
     ImGui::TextDisabled("format"); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(std::min(120 * gUi, ImGui::GetContentRegionAvail().x));
@@ -802,10 +802,10 @@ void toolkitSave(App& a) {
     ImGui::AlignTextToFramePadding();
     ImGui::Text("%llu lines", (unsigned long long)r.bitsLines());
     // the full path is always shown: the file goes to the recordings folder unless a full path was typed
-    ImGui::TextDisabled("%s", (on ? r.bitsPath() : bitsPathFor()).c_str());
+    pathText(on ? r.bitsPath() : bitsPathFor());
     if (!S.bitsErr.empty()) ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "%s", S.bitsErr.c_str());
 
-    ImGui::TextDisabled("LIVE COPY (IP)");
+    ImGui::TextDisabled("Live copy (IP)");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Sends every RAW line as it is demodulated to host:port.\nUDP: one datagram a line. TCP: connects to a listener (e.g. nc -l 4242), reconnects when it drops.");
     const bool netLive = r.bitsStreamOpen();
     ImGui::BeginDisabled(netLive);
@@ -837,7 +837,7 @@ void unknownBursts(App& a) {
     dect2::IridiumReceiver& r = a.engine.iridium();
     const bool on = r.unknownLogOpen();
     ImGui::Spacing();
-    ImGui::TextDisabled("UNKNOWN BURSTS");
+    ImGui::TextDisabled("Unknown bursts");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Bursts OnAir SDR finds but cannot read: one text line each (time, frequency, length, level),\nwith the samples of the burst in a .cs8 file next to it if IQ clips is on.\nFor research on bursts OnAir SDR cannot decode yet.");
     ImGui::BeginDisabled(on);
     ImGui::SetNextItemWidth(std::min(160 * gUi, ImGui::GetContentRegionAvail().x));
@@ -880,13 +880,13 @@ void unknownBursts(App& a) {
         ImGui::Text("%.1f MB", (double)r.unknownClipBytes() / (1024.0 * 1024.0));
     }
     if (r.unknownClipsFull()) { ImGui::SameLine(0, 8 * gUi); ImGui::TextColored(pal::warnAmber(), "clips full"); }
-    ImGui::TextDisabled("%s", (on ? r.unknownPath() : pathFor()).c_str());
+    pathText(on ? r.unknownPath() : pathFor());
     if (!S.unkErr.empty()) ImGui::TextColored(pal::badRed(), "%s", S.unkErr.c_str());
 }
 
 void decoder(App& a, bool&) {
     loadState();
-    ImGui::TextDisabled("THRESHOLD"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled("Threshold"); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(std::min(90 * gUi, ImGui::GetContentRegionAvail().x));   // no wider than the side panel
     if (ImGui::SliderFloat("##irthr", &S.thrDb, 8.f, 24.f, "%.0f dB")) plat::prefs().setD("iridiumThr", S.thrDb);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Burst level over the noise floor needed to demodulate a burst. Lower finds weaker bursts but costs more CPU on noise.");
@@ -910,7 +910,7 @@ void synth(App& a, bool& changed) {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Leave out the voice-like traffic bursts.");
     flowNext(); ImGui::TextDisabled("C/N0"); ImGui::SameLine(); ImGui::SetNextItemWidth(90 * gUi);
     float cn0 = sc.modeVal[0] > 0 ? (float)sc.modeVal[0] : 0.f;
-    if (ImGui::SliderFloat("##ircn0", &cn0, 0.f, 80.f, cn0 > 0 ? "%.0f dB-Hz" : "from SNR")) { sc.modeVal[0] = cn0; changed = true; }
+    if (ImGui::SliderFloat("##ircn0", &cn0, 0.f, 80.f, cn0 > 0 ? "%.0f dB-Hz" : "auto (SNR)")) { sc.modeVal[0] = cn0; changed = true; }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Carrier to noise density of a satellite at the zenith; 0 uses the SNR setting (C/N0 = Es/N0 + 44 dB).");
 }
 

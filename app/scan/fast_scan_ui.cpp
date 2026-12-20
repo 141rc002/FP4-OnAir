@@ -547,7 +547,9 @@ void body(App& a) {
         }
     } else ImGui::TextDisabled("%s", tr("The pseudo-spectrum fills in as the scan goes through the bands."));
     // hits
-    { size_t n = 0; for (const Hit& h : S.hits) n += shown(h.id); ImGui::Text(tr("Channels (%zu)"), n); }
+    size_t nShown = 0;
+    for (const Hit& h : S.hits) nShown += shown(h.id);
+    ImGui::Text(tr("Channels (%zu)"), nShown);
     ImGui::SameLine(); ImGui::TextDisabled("%s", tr("locked: "));
     ImGui::SameLine(); ImGui::TextDisabled("%s", S.lockedText.empty() ? "-" : S.lockedText.c_str());
     if (!S.lockedText.empty()) { ImGui::SameLine(); if (ImGui::SmallButton(tr("Clear lockout list"))) { S.lockedText.clear(); saveState(); pushFilters(); } }
@@ -603,6 +605,15 @@ void body(App& a) {
             ImGui::PopID();
         }
         ImGui::EndTable();
+        if (nShown == 0) {   // an empty list says what fills it (it was a blank full-screen table)
+            const ImVec2 t0 = ImGui::GetItemRectMin(), t1 = ImGui::GetItemRectMax();
+            const char* msg = tr(S.running.load() ? "Scanning. A channel is listed here once it was seen in two sweeps."
+                                                  : "No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.");
+            const float ww = std::min(t1.x - t0.x - 24 * gUi, 520 * gUi);
+            const ImVec2 ts = ImGui::CalcTextSize(msg, nullptr, false, ww);
+            ImGui::GetWindowDrawList()->AddText(nullptr, 0.f, ImVec2(std::floor((t0.x + t1.x - ts.x) * 0.5f), std::floor(t0.y + std::min(90.f * gUi, (t1.y - t0.y) * 0.4f))),
+                                                ImGui::GetColorU32(ImGuiCol_TextDisabled), msg, nullptr, ww);
+        }
     }
     for (const Hit& h : S.hits) {
         if (h.id == tune) tuneTo(a, h.freqHz);

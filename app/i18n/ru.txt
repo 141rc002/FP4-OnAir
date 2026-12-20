@@ -306,7 +306,6 @@ echo	эхо
 file	файл
 rate	скор
 loop	цикл
-ext	внеш
 Level	Уровень
 Quality	Качество
 signal quality: %s	качество сигнала: %s
@@ -769,7 +768,6 @@ LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
 SNR	SNR
 SRO	SRO
-TR	TR
 WSJT, 1.8366 MHz	WSJT, 1.8366 MHz
 WSJT, 14.074 MHz	WSJT, 14.074 MHz
 WSJT, 14.076 MHz	WSJT, 14.076 MHz
@@ -4361,7 +4359,6 @@ Channels in the capture: %s%s%s%s	Каналы в захвате: %s%s%s%s
 AIS 1 + 2 (162.000)	AIS 1 + 2 (162.000)
 all four (159.400)	все четыре (159.400)
 Hop: AIS 1 + 2 for 1 min, 75 + 76 for 3 min 20 s	Перебор: AIS 1 + 2 по 1 мин, 75 + 76 по 3 мин 20 с
-Satellite mode (Doppler +-4.5 kHz, collisions)	Режим спутника (Доплер ±4.5 кГц, коллизии)
 Vessels ever heard: %zu   today: %u, of them new: %u   farthest today: %.0f km	Судов услышано всего: %zu, сегодня: %u, из них новых: %u, самый дальний сегодня: %.0f км
 Farthest ever: class A %.0f km (%s), class B %.0f km (%s), others %.0f km (%s)	Самый дальний за всё время: класс A %.0f км (%s), класс B %.0f км (%s), прочие %.0f км (%s)
 Set the receiver position for distances (Tuner, Locate).	Задайте позицию приёмника для расстояний (Тюнер, Определить).
@@ -5139,8 +5136,6 @@ TACAN radial	Радиал TACAN
 Voice codec loaded	Голосовой кодек загружен
 AMBE+2 plug-in. Encrypted calls are shown as ENC and not decoded.	Плагин AMBE+2. Зашифрованные вызовы показываются как ENC и не декодируются.
 AMBE+2 through the mbelib you installed. Encrypted calls are not decoded.	AMBE+2 через установленный вами mbelib. Зашифрованные вызовы не декодируются.
-Voice codec missing	Голосовой кодек отсутствует
-DMR uses AMBE+2. Install the plug-in from the help. Calls are still found and logged.	DMR использует AMBE+2. Установите плагин из справки. Вызовы всё равно находятся и записываются в журнал.
 Trunked system	Транковая система
 Adjacent site	Соседний узел
 rest channel	канал покоя
@@ -5605,7 +5600,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Закладки
 Signals	Сигналы
 MORE  receiver details, history, memories, second mode	ЕЩЁ  подробности приёмника, история, memory, второй режим
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	Линии полосы используют свободное место рядом с каждым именем и гаснут у соседних подписей. Наведите на имя, чтобы увидеть полную полосу.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Наведите курсор на название, чтобы затенить его полосу. Название настроенного канала показано на панели вверху его полосы.
 Bandwidth: %s	Полоса: %s
 Identify: on###idbtn	Определить: вкл.###idbtn
 Identify###idbtn	Определить###idbtn
@@ -7277,3 +7272,22 @@ Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Какую часть спектра радио захватывает вокруг частоты. Авто: собственная ширина режима.
 Bottom and top of the level scale (drag)	Нижняя и верхняя границы шкалы уровня (перетащите)
 It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Также читает PDF немецкого Frequenzplan, загруженный с сайта Bundesnetzagentur.
+Close the details	Закрыть подробности
+Satellite mode	Спутниковый режим
+extended carriers	расширенные несущие
+tone reservation	резервирование тонов
+DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K).	Режим расширенных несущих DVB-T2: несколько дополнительных несущих по краям канала (8K, 16K и 32K).
+DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them.	Резервирование тонов DVB-T2: зарезервированные несущие, снижающие пики сигнала (PAPR). Приёмник их пропускает.
+On: the test signal is first-generation DVB-T. Off: DVB-T2.	Вкл.: тестовый сигнал — DVB-T первого поколения. Выкл.: DVB-T2.
+%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines.	Пока %d строк. Изображение растёт вниз, пока спутник пролетает; целый пролёт — несколько тысяч строк.
+Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below.	Ваше местоположение ещё не задано (0, 0). Оно нужно картам, пролётам и расстояниям: введите ниже локатор или координаты.
+No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.	Каналов пока нет. Нажмите «Запустить быстрый скан» (диапазон слева) или «Весь диапазон»; каждый канал, замеченный в двух проходах, появится здесь.
+Scanning. A channel is listed here once it was seen in two sweeps.	Идёт сканирование. Канал появится здесь, когда его заметят в двух проходах.
+not in an amateur band: pick one in the band bar below	не в любительском диапазоне: выберите его на полосе диапазонов ниже
+Reset this mode	Сбросить этот режим
+No stations yet: run the band scan.	Станций пока нет: запустите сканирование диапазона.
+excellent	отлично
+fair	средне
+poor	плохо
+Traffic	Дорожная информация
+RDS	RDS

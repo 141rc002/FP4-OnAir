@@ -751,7 +751,7 @@ DMR plays one time slot at a time: the **Listen to** box in the DMR panel choose
 **Voice monitor.** Every digital voice mode (DMR, P25, NXDN, dPMR, D-STAR, Yaesu System Fusion, TETRA, M17) has the same strip at the top of its
 tab: locked / searching, codec ready / missing (with an **Install codec...** button that opens the helper above), encrypted, hold and recording,
 and a now-talking card with the talkgroup, the source, the colour code / NAC / RAN, the slot and an error meter, with **Hold** and **Mute**.
-**Help > Voice monitor** (or the strip's button) opens the calls, a searchable call history, the allow / mute / priority lists, names for
+**Tools > Voice monitor** (or the strip's button) opens the calls, a searchable call history, the allow / mute / priority lists, names for
 talkgroups, hold, the hang time, the mode's own volume, a squelch on the bit error rate, the output device and per-call recording (a WAV and a
 JSON file of the details per call, in the app data folder's `voice-recordings`). One call is played at a time per mode, so a call sent on two
 slots or carriers is heard once. Encrypted calls are listed and never decoded or recorded. TETRA can also be told to decode only the 25 kHz

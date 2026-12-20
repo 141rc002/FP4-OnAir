@@ -89,9 +89,18 @@ void rareTick() {
 
 void rareBanner() {
     if (S.alerts.empty()) return;
+    // bottom right, above the status bar: at the top it covered the decoder's status box. It goes by itself 20 s after the last new catch
+    // (the catches stay in the History tab)
+    static size_t seen = 0;
+    static double since = 0;
+    const double now = ImGui::GetTime();
+    if (S.alerts.size() != seen) { seen = S.alerts.size(); since = now; }
+    if (now - since > 20) { S.alerts.clear(); seen = 0; return; }
+    const float fade = (float)std::clamp((20 - (now - since)) / 2, 0.0, 1.0);
     const ImGuiViewport* v = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(ImVec2(v->WorkPos.x + v->WorkSize.x - 12 * gUi, v->WorkPos.y + 40 * gUi), ImGuiCond_Always, ImVec2(1, 0));
-    ImGui::SetNextWindowBgAlpha(0.92f);
+    ImGui::SetNextWindowPos(ImVec2(v->WorkPos.x + v->WorkSize.x - 12 * gUi, v->WorkPos.y + v->WorkSize.y - 40 * gUi), ImGuiCond_Always, ImVec2(1, 1));
+    ImGui::SetNextWindowBgAlpha(0.92f * fade);
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, fade);
     if (ImGui::Begin("##rarecatch", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav)) {
         ImGui::TextColored(ImVec4(1, .8f, .3f, 1), "%s", tr("Rare catch"));
         int drop = -1;
@@ -102,9 +111,10 @@ void rareBanner() {
             if (ImGui::SmallButton(tr("Dismiss"))) drop = i;
             ImGui::PopID();
         }
-        if (drop >= 0) S.alerts.erase(S.alerts.begin() + drop);
+        if (drop >= 0) { S.alerts.erase(S.alerts.begin() + drop); seen = S.alerts.size(); }
     }
     ImGui::End();
+    ImGui::PopStyleVar();
 }
 
 void dossierWindow(App& a) {

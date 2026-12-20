@@ -774,7 +774,7 @@ void tuner(App& a, bool& retune) {
 #else
                               "Direct3D 11 compute (Windows)",
 #endif
-                              gpuOk ? GpuLdpc::instance().deviceName() : "none usable");        ImGui::SameLine(0, 8 * gUi); gpuModeTick(a, "DVB-S/S2");
+                              gpuOk ? GpuLdpc::instance().deviceName() : "none usable");        sameLineIf(ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(tr("Use GPU")).x, 8 * gUi); gpuModeTick(a, "DVB-S/S2");   // the next line when it does not fit ("Use GPL" was cut)
     }
     if (ch) saveState(a);
 }

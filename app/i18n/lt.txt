@@ -318,7 +318,6 @@ echo	aidas
 file	failas
 rate	dažnis
 loop	kartoti
-ext	išor.
 #  status bar and quality
 Level	Lygis
 Quality	Kokybė
@@ -795,7 +794,6 @@ LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
 SNR	SNR
 SRO	SRO
-TR	TR
 WSJT, 1.8366 MHz	WSJT, 1.8366 MHz
 WSJT, 14.074 MHz	WSJT, 14.074 MHz
 WSJT, 14.076 MHz	WSJT, 14.076 MHz
@@ -4391,7 +4389,6 @@ all four (159.400)	visi keturi (159.400)
 One capture of %.1f Msps or more holds AIS 1, AIS 2 and the long-range channels 75 and 76 (message 27)	Vienas %.1f Msps ar didesnio dažnio įrašymas apima AIS 1, AIS 2 ir ilgojo nuotolio kanalus 75 ir 76 (pranešimas 27)
 Hop: AIS 1 + 2 for 1 min, 75 + 76 for 3 min 20 s	Šuolis: AIS 1 + 2 1 min., 75 + 76 3 min. 20 s
 For a radio that cannot hold all four channels: message 27 comes every 3 minutes, so a dwell a little longer than that hears every class A ship in range once	Radijui, kuris negali apimti visų keturių kanalų: pranešimas 27 ateina kas 3 minutes, todėl kiek ilgesnis užsibuvimas nei tai išgirs kiekvieną A klasės laivą diapazone po vieną kartą
-Satellite mode (Doppler +-4.5 kHz, collisions)	Palydovo režimas (Doplerio ±4,5 kHz, susidūrimai)
 For IQ received by a satellite in low earth orbit: wider channel filters, Doppler tracking, and decoding of bursts that land on top of each other (more CPU)	IQ, gautam žemos orbitos palydovu: platesni kanalų filtrai, Doplerio sekimas ir dekodavimas sprogimų, kurie sutampa vienas su kitu (daugiau CPU)
 Vessels ever heard: %zu   today: %u, of them new: %u   farthest today: %.0f km	Kada nors girdėti laivai: %zu   šiandien: %u, iš jų nauji: %u   toliausias šiandien: %.0f km
 Farthest ever: class A %.0f km (%s), class B %.0f km (%s), others %.0f km (%s)	Toliausias kada nors: A klasė %.0f km (%s), B klasė %.0f km (%s), kiti %.0f km (%s)
@@ -5159,8 +5156,6 @@ TACAN radial	TACAN radialas
 Voice codec loaded	Balso kodekas įkeltas
 AMBE+2 plug-in. Encrypted calls are shown as ENC and not decoded.	AMBE+2 papildinys. Šifruoti skambučiai rodomi kaip ENC ir nedekoduojami.
 AMBE+2 through the mbelib you installed. Encrypted calls are not decoded.	AMBE+2 per jūsų įdiegtą mbelib. Šifruoti skambučiai nedekoduojami.
-Voice codec missing	Balso kodeko nėra
-DMR uses AMBE+2. Install the plug-in from the help. Calls are still found and logged.	DMR naudoja AMBE+2. Įdiekite papildinį iš pagalbos. Skambučiai vis tiek randami ir įrašomi.
 Trunked system	Sekama sistema
 Adjacent site	Gretimas centras
 rest channel	poilsio kanalas
@@ -5625,7 +5620,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Žymės
 Signals	Signalai
 MORE  receiver details, history, memories, second mode	DAUGIAU  imtuvo duomenys, istorija, atmintys, antras režimas
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	Juostos pločio linijos naudoja laisvą vietą šalia kiekvieno pavadinimo ir išblunka prie kaimyninių žymų. Užvedę pelę ant pavadinimo, pamatysite visą juostos plotį.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Užveskite pelę ant pavadinimo, kad pažymėtumėte jo juostą. Nustatyto kanalo pavadinimas rodomas juostelėje jo juostos viršuje.
 Bandwidth: %s	Juostos plotis: %s
 Identify: on###idbtn	Atpažinti: įjungta###idbtn
 Identify###idbtn	Atpažinti###idbtn
@@ -8981,3 +8976,19 @@ Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Kokio pločio spektrą radijas priima aplink dažnį. Auto yra paties režimo plotis.
 Bottom and top of the level scale (drag)	Lygio skalės apačia ir viršus (vilkite)
 It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Taip pat nuskaito Vokietijos Frequenzplan PDF, atsisiųstą iš Bundesnetzagentur.
+Close the details	Uždaryti išsamią informaciją
+Satellite mode	Palydovo režimas
+extended carriers	išplėstinės nešlės
+tone reservation	tonų rezervavimas
+DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K).	DVB-T2 išplėstinių nešlių režimas: keletas nešlių daugiau kanalo kraštuose (8K, 16K ir 32K).
+DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them.	DVB-T2 tonų rezervavimas: rezervuotos nešlės, mažinančios signalo smailes (PAPR). Imtuvas jas praleidžia.
+On: the test signal is first-generation DVB-T. Off: DVB-T2.	Įjungta: bandomasis signalas yra pirmosios kartos DVB-T. Išjungta: DVB-T2.
+%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines.	Kol kas %d eilučių. Vaizdas auga žemyn, kol palydovas praskrenda; visas praskridimas – keli tūkstančiai eilučių.
+Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below.	Jūsų padėtis dar nenustatyta (0, 0). Jos reikia žemėlapiams, praskridimams ir atstumams: žemiau įveskite lokatorių arba koordinates.
+No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.	Kanalų dar nėra. Paspauskite Pradėti greitą skenavimą (kairėje esantis diapazonas) arba Visas diapazonas; kiekvienas dviejuose praėjimuose matytas kanalas pateikiamas čia.
+Scanning. A channel is listed here once it was seen in two sweeps.	Skenuojama. Kanalas čia parodomas, kai pamatomas dviejuose praėjimuose.
+not in an amateur band: pick one in the band bar below	ne mėgėjų diapazone: pasirinkite vieną žemiau esančioje diapazonų juostoje
+Reset this mode	Atstatyti šį režimą
+No stations yet: run the band scan.	Stočių dar nėra: paleiskite diapazono skenavimą.
+Traffic	Eismas
+RDS	RDS

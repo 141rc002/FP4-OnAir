@@ -848,7 +848,7 @@ void rightPanel(App& a) {
 
 void tvTab(App& a) {
     subNav("tv", a.subTv, {"Player", "Guide", "Recordings", "Teletext"});
-    if (a.subTv == 0) playerTab(a);
+    if (a.subTv == 0) { tabsWantRoom(); playerTab(a); }
     else if (a.subTv == 1) guideTab(a);
     else if (a.subTv == 2) tvRecordingsTab(a);
     else teletextTab(a);

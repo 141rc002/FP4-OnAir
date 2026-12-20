@@ -185,6 +185,9 @@ void detail(App& a) {
     ImGui::TextColored(pal::heading(), "%s", nameOf(*v).c_str());
     ImGui::SameLine();
     ImGui::TextDisabled("%s", dect2::aisClassText(v->cls));
+    ImGui::SameLine();
+    if (ImGui::SmallButton("x##aisdet")) S.sel = 0;   // closes the details: the list gets the whole width again
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Close the details"));
     char b[96];
     auto kv = [&](const char* k, const char* s) {
         ImGui::TextDisabled("%s", k); kvColumn(96 * gUi);
@@ -503,11 +506,15 @@ void vesselTable(App& a, bool compact) {
         }
         if (!note.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", note.c_str()); }
     }
+    // the full table scrolls sideways with the name kept at the left: fixed widths, so a narrow panel never squeezes the name and type to
+    // nothing (the stretch columns used to give way to the fixed ones)
     ImGuiTableFlags fl = ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_Sortable;
+    if (!compact) fl |= ImGuiTableFlags_ScrollX;
     if (!ImGui::BeginTable(compact ? "##ais_s" : "##ais_f", cols, fl, ImVec2(0, ImGui::GetContentRegionAvail().y))) return;
-    ImGui::TableSetupScrollFreeze(0, 1);
-    ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 0, 0);
-    if (!compact) { ImGui::TableSetupColumn("MMSI", 0, 0, 1); ImGui::TableSetupColumn(tr("Flag"), 0, 0, 7); ImGui::TableSetupColumn(tr("MMSI type"), 0, 0, 8); ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthStretch, 0, 2); }
+    ImGui::TableSetupScrollFreeze(compact ? 0 : 1, 1);
+    if (compact) ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 0, 0);
+    else ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthFixed, 150 * gUi, 0);
+    if (!compact) { ImGui::TableSetupColumn("MMSI", 0, 0, 1); ImGui::TableSetupColumn(tr("Flag"), 0, 0, 7); ImGui::TableSetupColumn(tr("MMSI type"), 0, 0, 8); ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthFixed, 120 * gUi, 2); }
     ImGui::TableSetupColumn("SOG kn", 0, 0, 3);
     ImGui::TableSetupColumn("Heard", ImGuiTableColumnFlags_DefaultSort, 0, 4);
     if (!compact) { ImGui::TableSetupColumn("Pos", 0, 0, 5); ImGui::TableSetupColumn("Ch", 0, 0, 6); }
@@ -671,8 +678,10 @@ void tab(App& a) {
     if (S.view == 8) { reportsView(a); return; }
     if (S.view == 9) { aisSeenView(a); return; }
     if (S.view == 10) { aisArrivalsView(a); return; }
-    const float cw = std::min(320.f * gUi, W * 0.34f);
-    ImGui::BeginChild("##ais_l", ImVec2(W - cw - 8 * gUi, H));
+    // the station's details beside the list or map only once one is picked: until then the list has the whole width
+    const bool picked = live(a) && findVessel(a.rx.ais, S.sel) != nullptr;
+    const float cw = picked ? std::min(320.f * gUi, W * 0.34f) : 0.f;
+    ImGui::BeginChild("##ais_l", ImVec2(picked ? W - cw - 8 * gUi : W, H));
     if (S.view == 0) {
         aisFilterBar(a);
         if (aisUiFilter().active()) { ImGui::SameLine(); ImGui::TextDisabled("%s", tr("some stations are hidden")); }
@@ -680,6 +689,7 @@ void tab(App& a) {
     }
     else vesselTable(a, false);
     ImGui::EndChild();
+    if (!picked) return;
     ImGui::SameLine();
     ImGui::BeginChild("##ais_r", ImVec2(0, H));
     detail(a);

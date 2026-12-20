@@ -619,7 +619,7 @@ void tuner(App& a, bool& retune) {
 
 void decoder(App& a, bool&) {
     loadState();
-    ImGui::TextDisabled("CHANNELS"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled("Channels"); ImGui::SameLine(0, 5 * gUi);
     static int maxCh = 8;
     ImGui::SetNextItemWidth(std::min(80 * gUi, ImGui::GetContentRegionAvail().x));   // no wider than the side panel
     if (ImGui::SliderInt("##sdch", &maxCh, 1, 8) && a.engine.running()) a.engine.sonde().setMaxChannels(maxCh);

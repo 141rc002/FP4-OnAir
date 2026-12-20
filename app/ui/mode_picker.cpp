@@ -10,6 +10,7 @@
 #include "mode_picker_logic.h"
 #include "mode_visibility.h"
 #include "scale.h"
+#include <cfloat>
 #include <cstring>
 #include "input_map.h"
 #include "ui_drive.h"
@@ -203,7 +204,7 @@ void modePicker(App& a) {
     if (!S.open && !ImGui::IsPopupOpen(kTitle)) return;
 
     const ImVec2 disp = io.DisplaySize;
-    const float railW = std::floor(188 * gUi);   // the groups, left of the list
+    const float railW = std::floor(214 * gUi);   // the groups, left of the list ("Weather sats - low rate" and its count were cut at 188)
     const bool phone = a.touchUi || disp.x < 700 * gUi;
     const bool big = plat::prefs().getI("modePickerStyle", 0) == 1;   // the large window with the mode cards instead of the list under the button
     const bool full = phone || big;
@@ -503,9 +504,13 @@ void modePicker(App& a) {
         ImGui::BeginChild("##mpgrid", ImVec2(listW, bodyH));
         ImDrawList* dl = ImGui::GetWindowDrawList();
         const int cols = S.lastCols = 2;
-        const float colW = std::floor((listW - ImGui::GetStyle().ScrollbarSize) / cols), nameW = std::floor(146 * gUi), pad = std::floor(9 * gUi), sr = 5 * gUi;
+        const float colW = std::floor((listW - ImGui::GetStyle().ScrollbarSize) / cols), pad = std::floor(9 * gUi), sr = 5 * gUi;
         ImFont* medium = typo::fonts().medium ? typo::fonts().medium : ImGui::GetFont();
         const float fs = ImGui::GetFontSize();
+        // the name column as wide as the longest name shown (146 px cut "STL link (studio-to-transm..."), at most 60 % of the column
+        float nameW = std::floor(146 * gUi);
+        for (const Sec& s : secs) for (int mi : s.idx) nameW = std::max(nameW, medium->CalcTextSizeA(fs, FLT_MAX, 0.f, kModes[mi].name).x + 10 * gUi);
+        nameW = std::floor(std::min(nameW, colW * 0.6f));
         int flatI = 0, hoveredFlat = -1;
         for (const Sec& s : secs) {
             if (secs.size() > 1 || S.group < 0) {

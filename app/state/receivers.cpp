@@ -6,6 +6,7 @@
 #include "rxbar.h"
 #include "tune_worker.h"
 #include "listen_freq.h"
+#include "state_internal.h"
 #include "../ui/kit/kit.h"
 #include "../ui/typography.h"
 #include "adsb/adsb_acars.h"
@@ -73,7 +74,14 @@ App* create(int id) {
     a.engine.player().setHardwareDecode(plat::prefs().getB("hwVideo", true));
     {
         PrefScope ps(id);
+        const bool fresh = !plat::prefs().has("family");
         loadPrefs(a);
+        if (fresh) {   // a receiver never opened before starts as a copy of RX 1's mode and frequency (it opened on DJI drones 522 MHz)
+            a.family = first.family; a.sub = first.sub;
+            setFamilyFlags(a, a.family);
+            a.freqMhz = first.freqMhz;
+            a.tune.centerHz = first.tune.centerHz;
+        }
     }
     a.lightUi = first.lightUi; a.highContrast = first.highContrast; a.touchUi = first.touchUi; a.touchScale = first.touchScale; a.touchSize = first.touchSize;   // one look for the whole window
     a.volume = first.volume; a.muted = first.rxForcedMute ? first.rxSavedMuted : first.muted;

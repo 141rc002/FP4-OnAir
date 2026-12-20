@@ -154,11 +154,13 @@ float freqDigitsImpl(App& a, double& mhzRef, double lo, double hi, const std::fu
         }
         if (hov) dl->AddRectFilled(ImVec2(x, o.y), ImVec2(x + cw, o.y + ch), IM_COL32(255, 255, 255, 18));
         if (buf[i] != '0') leading = false;
-        const bool dim = leading && i < kD - 3;   // leading zeros are shown dim, like SDR++
+        // leading zeros stay as faint place holders (a click on one still tunes in GHz): "0.000.522.000.000" read as a number
+        const bool dim = leading && i < kD - 3;
+        const ImVec4 faint(T.dim.x, T.dim.y, T.dim.z, 0.32f);
         char c[2] = {buf[i], 0};
-        dl->AddText(ImVec2(x + (cw - cs.x) * 0.5f, o.y), u32(dim ? ImVec4(T.dim.x * 0.84f, T.dim.y * 0.84f, T.dim.z * 0.84f, 1) : T.bright), c);
+        dl->AddText(ImVec2(x + (cw - cs.x) * 0.5f, o.y), u32(dim ? faint : T.bright), c);
         x += cw;
-        if (i < kD - 1 && (kD - 1 - i) % 3 == 0) { dl->AddText(ImVec2(x - cs.x * 0.275f, o.y), u32(T.dim), "."); x += cs.x * 0.45f; }   // the dot centred in the gap
+        if (i < kD - 1 && (kD - 1 - i) % 3 == 0) { dl->AddText(ImVec2(x - cs.x * 0.275f, o.y), u32(dim ? faint : T.dim), "."); x += cs.x * 0.45f; }   // the dot centred in the gap
     }
     if (hovIdx >= 0) { arrowOwner = myId; arrowCol = hovIdx; }
     else if (arrowOwner == myId) arrowCol = -1;
@@ -305,8 +307,8 @@ float freqDigitsFor(App& a, double& mhz, const std::function<void(double)>& tune
 }
 
 // The start / stop button: a glyph and the word on a bordered key, `size` high.
-bool runButton(bool running, float size, const char* tip) {
-    const char* word = tr(running ? "Stop" : "Start");
+bool runButton(bool running, float size, const char* tip, bool rxWord) {
+    const char* word = tr(running ? "Stop" : rxWord ? "Receive" : "Start");
     const float w = std::floor(std::max(size * 68.f / 30.f, size * 0.9f + ImGui::CalcTextSize(word).x + 10 * gUi));
     const bool clicked = ImGui::InvisibleButton((std::string(tip ? tip : "") + "##run").c_str(), ImVec2(w, size));   // the tip is the name (#667)
     const bool hov = ImGui::IsItemHovered();

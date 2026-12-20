@@ -5,6 +5,7 @@
 // setting and per category, a marker for what differs from the default, and an Advanced foldout per category. The rows are in
 // settings_table.h; here each row is bound to the field that holds its value (the same fields the old menus use, saved by
 // app/state/prefs.cpp), so a row without a field is not shown. Docs: docs/SETTINGS.md.
+#include <algorithm>
 #include "dect2/audio/clip_min.h"
 #include "typography.h"
 #include "dect2/common/incognito.h"
@@ -84,7 +85,7 @@ const std::map<std::string, Bind>& binds() {
         std::map<std::string, Bind> m;
         NB("powerLowMode", a.powerLowMode); NB("powerHidden", a.powerHidden); NB("reduceCpuHidden", a.reduceCpuHidden);
         NB("discordOn", a.discordOn); NB("discordFreq", a.discordFreq);
-        NB("uiTextScale", a.uiTextScale);
+        NB("uiTextScale", a.uiTextScale); NB("uiTextScaleApp", a.uiTextScale);
         NB("touchUi", a.touchUi); NB("touchScale", a.touchScale); NB("touchSize", a.touchSize); NB("perfOverlay", a.perfOverlay);
         NB("wfMap3", a.wf.map); NB("wfAutoFloor", a.wf.autoTrack); NB("wfGamma", a.wf.gamma); NB("wfBright", a.wf.brightness); NB("wfSat", a.wf.sat);
         NB("wfContrast", a.wf.contrast); NB("wfClock", a.wf.clockLabels); NB("wfAvg", a.wf.rowAverage); NB("audioBoostDb", a.audioBoostDb); NB("wfRowTau", a.wf.rowTau); NB("wfLowPass", a.wfLowPass);
@@ -188,7 +189,7 @@ void writeVal(App& a, const Info& i, const Val& v) {
 
 // the three custom rows that have a default to go back to
 bool customChanged(const App& a, const Info& i) {
-    if (!strcmp(i.key, "themeMode")) return a.lightUi || a.highContrast;
+    if (!strcmp(i.key, "themeMode") || !strcmp(i.key, "themeModeApp")) return a.lightUi || a.highContrast;
     if (!strcmp(i.key, "uiLang")) return !a.uiLang.empty();
     if (!strcmp(i.key, "startMode")) return plat::prefs().getI("startFamily", -1) >= 0;
     if (!strcmp(i.key, "audioDevDefault")) return !plat::prefs().getS("audioDevDefault", "").empty();
@@ -197,7 +198,7 @@ bool customChanged(const App& a, const Info& i) {
     return false;
 }
 void customReset(App& a, const Info& i) {
-    if (!strcmp(i.key, "themeMode")) { a.lightUi = false; a.highContrast = false; savePrefs(a); }
+    if (!strcmp(i.key, "themeMode") || !strcmp(i.key, "themeModeApp")) { a.lightUi = false; a.highContrast = false; savePrefs(a); }
     else if (!strcmp(i.key, "uiLang")) setUiLanguage(a, "");
     else if (!strcmp(i.key, "startMode")) { plat::prefs().setI("startFamily", -1); plat::prefs().setS("startSub", ""); }
     else if (!strcmp(i.key, "audioDevDefault")) { plat::prefs().setS("audioDevDefault", ""); audioDefaultDeviceChanged(); }
@@ -206,7 +207,7 @@ void customReset(App& a, const Info& i) {
 }
 bool resettable(const Info& i) {
     if (!isCustom(i)) return true;
-    for (const char* k : {"themeMode", "uiLang", "startMode", "audioDevDefault", "keysEditor", "mapColours"}) if (!strcmp(i.key, k)) return true;
+    for (const char* k : {"themeMode", "themeModeApp", "uiLang", "startMode", "audioDevDefault", "keysEditor", "mapColours"}) if (!strcmp(i.key, k)) return true;
     return false;
 }
 
@@ -419,10 +420,22 @@ void customRow(App& a, const Info& i) {
     else if (k == "a11yShortcuts") {   // 5.1 (#667)
         int n = 0;
         const a11y::Shortcut* sc = a11y::shortcuts(n);
-        for (int j = 0; j < n; j++) { ImGui::TextDisabled("%s", sc[j].keys); ImGui::SameLine(190 * gUi); ImGui::TextUnformatted(tr(sc[j].what)); }
+        // the keys as wide as the longest, the words wrap beside them; a narrow column puts the words under the keys ("Say the freque" was cut)
+        float kw = 0;
+        for (int j = 0; j < n; j++) kw = std::max(kw, ImGui::CalcTextSize(sc[j].keys).x);
+        kw += 12 * gUi;
+        const bool beside = ImGui::GetContentRegionAvail().x >= kw + 140 * gUi;
+        const float x0 = ImGui::GetCursorPosX();
+        ImGui::PushTextWrapPos(0);
+        for (int j = 0; j < n; j++) {
+            ImGui::TextDisabled("%s", sc[j].keys);
+            if (beside) ImGui::SameLine(x0 + kw); else ImGui::SetCursorPosX(x0 + 12 * gUi);
+            ImGui::TextUnformatted(tr(sc[j].what));
+        }
+        ImGui::PopTextWrapPos();
     }
     else if (k == "a11yHelp") { if (ImGui::Button(tr("Open the accessibility guide"))) dect2::openUrl("https://on-air.dev/docs/ACCESSIBILITY"); }
-    else if (k == "themeMode") ui2::themeChoice(a, false);
+    else if (k == "themeMode" || k == "themeModeApp") ui2::themeChoice(a, false);
     else if (k == "restoreView") { if (ImGui::Button(tr("Restore the default view"))) ui2::restoreDefaultView(a); }
     else if (k == "timeDisplay") ui2::timeDisplayChoice(false);
     else if (k == "startMode") startModeRow();
@@ -568,7 +581,9 @@ void control(App& a, const Info& i) {
         if (!act) es = cur.s;
         char b[512];
         snprintf(b, sizeof b, "%s", es.c_str());
-        if (ImGui::InputText("##v7", b, sizeof b)) es = b;
+        // an empty name box shows what an empty value means (the IQ file name was a blank box with no example)
+        const char* hint = !strcmp(i.key, "recNamePattern") ? "onair_{mode}_{freq}MHz_{rate}Msps_{date}-{time}" : "";
+        if (ImGui::InputTextWithHint("##v7", hint, b, sizeof b)) es = b;
         act = ImGui::IsItemActive();
         if (ImGui::IsItemDeactivatedAfterEdit()) { cur.s = es; writeVal(a, i, cur); }
     } else customRow(a, i);
@@ -599,12 +614,29 @@ void highlighted(const char* text, const std::vector<std::pair<size_t, size_t>>&
 void rows(App& a, const std::vector<size_t>& idx, bool showCat) {
     const std::vector<Info>& t = table();
     if (idx.empty()) return;
-    if (!ImGui::BeginTable("##rows", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX)) return;
-    ImGui::TableSetupColumn("a", ImGuiTableColumnFlags_WidthStretch, 0.46f);
-    ImGui::TableSetupColumn("b", ImGuiTableColumnFlags_WidthStretch, 0.42f);
-    ImGui::TableSetupColumn("c", ImGuiTableColumnFlags_WidthFixed, 78.f * gUi);
+    int part = 0;
+    const auto begin = [&] {
+        if (!ImGui::BeginTable(("##rows" + std::to_string(part++)).c_str(), 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX)) return false;
+        ImGui::TableSetupColumn("a", ImGuiTableColumnFlags_WidthStretch, 0.46f);
+        ImGui::TableSetupColumn("b", ImGuiTableColumnFlags_WidthStretch, 0.42f);
+        ImGui::TableSetupColumn("c", ImGuiTableColumnFlags_WidthFixed, 78.f * gUi);
+        return true;
+    };
+    if (!begin()) return;
     for (size_t n : idx) {
         const Info& i = t[n];
+        if (!strcmp(i.key, "privacyInfo") || !strcmp(i.key, "castInfo")) {   // a paragraph: the page's whole width, not squeezed into the value column
+            ImGui::EndTable();
+            ImGui::Spacing();
+            ImGui::TextUnformatted(tr(i.label));
+            ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr(i.tip)); ImGui::PopTextWrapPos();
+            ImGui::Spacing();
+            if (!begin()) return;
+            continue;
+        }
+        // Streamer: the Hide switches act only while Streamer mode is on, so they are greyed out while it is off
+        const bool idle = !strncmp(i.key, "streamerHide", 12) && !plat::prefs().getB("streamerMode", false);
+        if (idle) ImGui::BeginDisabled();
         ImGui::PushID(i.key);
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
@@ -618,13 +650,14 @@ void rows(App& a, const std::vector<size_t>& idx, bool showCat) {
         if (i.tip[0] && i.kind != Kind::Custom) { if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(i.tip)); }
         else if (i.tip[0] && showCat && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(i.tip));
         if (showCat) ImGui::TextDisabled("%s%s", tr(i.cat), i.advanced ? " / Advanced" : "");
-        if (i.restart) ImGui::TextDisabled("%s", tr("restart needed"));
+        if (i.restart) { const std::string r = std::string("(") + tr("restart needed") + ")"; sameLineIf(ImGui::CalcTextSize(r.c_str()).x); ImGui::TextDisabled("%s", r.c_str()); }
         ImGui::TableSetColumnIndex(1);
         control(a, i);
         ImGui::TableSetColumnIndex(2);
         if (ch && resettable(i))
             if (ImGui::SmallButton(tr("Reset"))) resetOne(a, i);
         ImGui::PopID();
+        if (idle) ImGui::EndDisabled();
     }
     ImGui::EndTable();
 }
@@ -647,7 +680,11 @@ void settingsWindow(App& a) {
     const std::vector<Info>& t = table();
     if (getenv("DECT2_SETTINGS_DEBUG")) for (const Info& i : t) if (!isCustom(i) && bindOf(i) && changedNow(a, i)) { const Val v = readVal(a, i); fprintf(stderr, "settings: %s differs: %g / %s (default %g)\n", i.key, v.d, v.s.c_str(), i.def); }
     static const std::vector<std::string> cats = categories(t);
-    firstWindowSize(880 * gUi, 600 * gUi);
+    {   // larger on a large screen (it opened at about 600 x 400 on 1440 x 900, with cramped long pages), and never smaller than its pages need
+        const ImVec2 d = ImGui::GetIO().DisplaySize;
+        firstWindowSize(std::max(880 * gUi, std::min(1180 * gUi, d.x * 0.62f)), std::max(600 * gUi, std::min(820 * gUi, d.y * 0.75f)));
+        ImGui::SetNextWindowSizeConstraints(ImVec2(std::min(d.x, 640 * gUi), std::min(d.y, 420 * gUi)), ImVec2(FLT_MAX, FLT_MAX));
+    }
     if (!ImGui::Begin(trw("Settings##settingswin"), &settingsOpen())) { ImGui::End(); return; }
     if (a.touchUi) ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10 * gUi, 12 * gUi));
     if (U.focusSearch) { ImGui::SetKeyboardFocusHere(); U.focusSearch = false; }
@@ -680,6 +717,11 @@ void settingsWindow(App& a) {
     for (size_t n : all) {
         const Info& i = t[n];
         if (!isCustom(i) && !bindOf(i)) continue;   // no field behind it: not shown
+        if (!searching) {   // the GPS rows that belong to the chosen receiver only (gpsd host and port showed with GPS receiver None)
+            const long gps = plat::prefs().getI("sondeChaseSrc", 0);
+            if ((!strcmp(i.key, "sondeChaseHost") || !strcmp(i.key, "sondeChasePort")) && gps != 2) continue;
+            if (!strcmp(i.key, "sondeChasePath") && gps != 1) continue;
+        }
         (i.advanced && !searching ? adv : plain).push_back(n);
     }
     int keyHits = 0;
@@ -697,6 +739,11 @@ void settingsWindow(App& a) {
         ImGui::SameLine();
         if (ImGui::SmallButton(tr("Reset this page"))) for (const Info& i : t) if (catName == i.cat) resetOne(a, i);
         ImGui::Separator();
+        if (catName == kLocation && plat::prefs().getD("adsbLat", 0) == 0 && plat::prefs().getD("adsbLon", 0) == 0) {   // 0, 0 is not a place anyone lives
+            ImGui::PushTextWrapPos(0);
+            ImGui::TextColored(pal::warnAmber(), "%s", tr("Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below."));
+            ImGui::PopTextWrapPos();
+        }
     }
     if (!searching && catName == kKeys) {   // the key editor needs the page's whole width
         plain.erase(std::remove_if(plain.begin(), plain.end(), [&](size_t n) { return !strcmp(t[n].key, "keysEditor"); }), plain.end());

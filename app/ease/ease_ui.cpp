@@ -374,8 +374,12 @@ void codecNotice(App& a) {
         ImGui::TextColored(pal::warnAmber(), "%s", tr("The voice codec for this mode is not installed. Calls and data still decode, the sound stays off."));
         ImGui::PopTextWrapPos();
         const CodecHelp c = n == "NXDN" ? CodecHelp::NxdnAmbe : n.rfind("dPMR", 0) == 0 ? CodecHelp::DpmrAmbe : n == "D-STAR" ? CodecHelp::DstarAmbe : n.rfind("P25", 0) == 0 ? CodecHelp::P25Imbe : CodecHelp::DmrAmbe;
-        if (n != "TETRA") { codecHelpButton(c, tr("How to install")); ImGui::SameLine(); }
-        appcodec::discordCodecButton(true); ImGui::SameLine();
+        // each button goes to the next line when it does not fit (the last one, Hide, was cut in a narrow panel)
+        const auto bw = [](const char* l) { return ImGui::CalcTextSize(l, nullptr, true).x + 2 * ImGui::GetStyle().FramePadding.x; };
+        if (n != "TETRA") codecHelpButton(c, tr("How to install"));
+        if (n != "TETRA") sameLineIf(bw(appcodec::discordCodecLabel()));
+        appcodec::discordCodecButton(true);
+        sameLineIf(bw(tr("Hide##codecnote")));
         if (ImGui::SmallButton(tr("Hide##codecnote"))) plat::prefs().setB(key.c_str(), true);
         return;
     }

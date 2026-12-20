@@ -224,7 +224,14 @@ int subNav(const char* id, int& cur, std::initializer_list<const char*> names) {
     }
     ImGui::PushID(id);
     int i = 0;
-    for (const char* n : names) { if (i) sameLineIf(ImGui::CalcTextSize(n).x + 22 * gUi, 6 * gUi); if (pillButton(n, cur == i)) cur = i; i++; }   // wraps in a narrow tab
+    for (const char* e : names) {   // translated here: the pills showed English in every language ("Player", "Guide" ...)
+        const char* n = tr(e);
+        ImGui::PushID(i);   // the English name keeps the id
+        if (i) sameLineIf(ImGui::CalcTextSize(n).x + 22 * gUi, 6 * gUi);
+        if (pillButton(n, cur == i)) cur = i;
+        ImGui::PopID();
+        i++;
+    }   // wraps in a narrow tab
     ImGui::PopID();
     ImGui::Spacing();
     return cur;
@@ -311,6 +318,22 @@ std::string ellipsize(std::string s, float w, float size) {
         if (!s.empty() && (unsigned char)s.back() >= 0xC0) s.pop_back();
     }
     return s.empty() ? s : s + "...";
+}
+
+void pathText(const std::string& path) {
+    // a file or folder path in the width left on the line: cut at the start ("...") so the file name stays, the whole path on hover
+    const float w = std::max(40.f, ImGui::GetContentRegionAvail().x);
+    std::string s = path;
+    if (ImGui::CalcTextSize(s.c_str()).x > w) {
+        size_t i = 0;
+        while (i < s.size() && ImGui::CalcTextSize(("..." + s.substr(i)).c_str()).x > w) {
+            i++;
+            while (i < s.size() && ((unsigned char)s[i] & 0xC0) == 0x80) i++;   // not in the middle of a UTF-8 character
+        }
+        s = "..." + s.substr(i);
+    }
+    ImGui::TextDisabled("%s", s.c_str());
+    if (s != path && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", path.c_str());
 }
 
 std::string fitCaption(const std::string& s, float w) {

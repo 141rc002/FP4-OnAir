@@ -692,7 +692,7 @@ void tuner(App& a, bool& retune) {
 void decoder(App& a, bool&) {
     loadState();
     (void)a;
-    ImGui::TextDisabled("THRESHOLD"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled("Threshold"); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(std::min(90 * gUi, ImGui::GetContentRegionAvail().x));   // no wider than the side panel
     if (ImGui::SliderFloat("##acthr", &S.thrDb, 3.f, 20.f, "%.0f dB")) plat::prefs().setD("acarsThr", S.thrDb);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Carrier over noise needed to start decoding a channel. Lower finds weaker aircraft but also decodes noise.");

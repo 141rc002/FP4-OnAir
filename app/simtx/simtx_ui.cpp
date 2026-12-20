@@ -346,7 +346,10 @@ void simtxSwitch(App& a, float rowH) {
         x += w;
     }
     ImGui::EndDisabled();
-    ImGui::SetCursorScreenPos(ImVec2(x + 8 * gUi, o.y));
+    if (s.on) {   // the count stands apart from the switch: a divider and room either side (it sat cramped against it)
+        dl->AddLine(ImVec2(x + 8 * gUi, o.y + rowH * 0.25f), ImVec2(x + 8 * gUi, o.y + rowH * 0.75f), kit::u32(t.border));
+        ImGui::SetCursorScreenPos(ImVec2(x + 16 * gUi, o.y));
+    } else ImGui::SetCursorScreenPos(ImVec2(x + 8 * gUi, o.y));
     if (s.on) {
         char b[64];
         snprintf(b, sizeof b, "%zu on air##stxlist", s.poll.marks().size());

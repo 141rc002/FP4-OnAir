@@ -1491,7 +1491,6 @@ all four (159.400)
 One capture of %.1f Msps or more holds AIS 1, AIS 2 and the long-range channels 75 and 76 (message 27)
 Hop: AIS 1 + 2 for 1 min, 75 + 76 for 3 min 20 s
 For a radio that cannot hold all four channels: message 27 comes every 3 minutes, so a dwell a little longer than that hears every class A ship in range once
-Satellite mode (Doppler +-4.5 kHz, collisions)
 For IQ received by a satellite in low earth orbit: wider channel filters, Doppler tracking, and decoding of bursts that land on top of each other (more CPU)
 Vessels ever heard: %zu   today: %u, of them new: %u   farthest today: %.0f km
 Farthest ever: class A %.0f km (%s), class B %.0f km (%s), others %.0f km (%s)
@@ -2257,8 +2256,6 @@ TACAN radial
 Voice codec loaded
 AMBE+2 plug-in. Encrypted calls are shown as ENC and not decoded.
 AMBE+2 through the mbelib you installed. Encrypted calls are not decoded.
-Voice codec missing
-DMR uses AMBE+2. Install the plug-in from the help. Calls are still found and logged.
 Trunked system
 Adjacent site
 rest channel
@@ -2603,7 +2600,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks
 Signals
 MORE  receiver details, history, memories, second mode
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.
 Bandwidth: %s
 Identify: on###idbtn
 Identify###idbtn
@@ -2661,3 +2658,22 @@ Survey
 Schedule
 Uses
 Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)
+Close the details
+Satellite mode
+extended carriers
+tone reservation
+DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K).
+DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them.
+On: the test signal is first-generation DVB-T. Off: DVB-T2.
+%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines.
+Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below.
+No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.
+Scanning. A channel is listed here once it was seen in two sweeps.
+not in an amateur band: pick one in the band bar below
+Reset this mode
+No stations yet: run the band scan.
+excellent
+fair
+poor
+Traffic
+RDS

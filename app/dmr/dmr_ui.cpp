@@ -225,7 +225,8 @@ void callTable(App& a, float h) {
         kit::exportBar(x, "dmr_calls", note, "dmrxc");
         h = std::max(40.f * gUi, h - ImGui::GetFrameHeightWithSpacing());
     }
-    if (!ImGui::BeginTable("##dmrcalls", 10 + (wideActive(a) ? 2 : 0), ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, h))) return;
+    // scrolls sideways when the panel is narrower than the columns, instead of squeezing them to dots
+    if (!ImGui::BeginTable("##dmrcalls", 10 + (wideActive(a) ? 2 : 0), ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_ScrollX | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, h))) return;
     ImGui::TableSetupScrollFreeze(0, 1);
     if (wideActive(a)) { ImGui::TableSetupColumn("Carrier", ImGuiTableColumnFlags_WidthFixed, 66 * gUi); ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthFixed, 110 * gUi); }   // #837
     ImGui::TableSetupColumn("Time", ImGuiTableColumnFlags_WidthFixed, 48 * gUi);
@@ -236,7 +237,7 @@ void callTable(App& a, float h) {
     ImGui::TableSetupColumn("Dur s", ImGuiTableColumnFlags_WidthFixed, 48 * gUi);
     ImGui::TableSetupColumn("Voice fr", ImGuiTableColumnFlags_WidthFixed, 58 * gUi);
     ImGui::TableSetupColumn("FEC err", ImGuiTableColumnFlags_WidthFixed, 52 * gUi);
-    ImGui::TableSetupColumn("Alias / note", ImGuiTableColumnFlags_WidthStretch, 1.f);
+    ImGui::TableSetupColumn("Alias / note", ImGuiTableColumnFlags_WidthFixed, 160 * gUi);
     ImGui::TableSetupColumn("Flags", ImGuiTableColumnFlags_WidthFixed, 110 * gUi);
     ImGui::TableHeadersRow();
     if (on) {
@@ -276,7 +277,7 @@ void messageTable(App& a, float h) {
         kit::exportBar(x, "dmr_msgs", note, "dmrxm");
         h = std::max(40.f * gUi, h - ImGui::GetFrameHeightWithSpacing());
     }
-    if (!ImGui::BeginTable("##dmrmsg", 7 + (wideActive(a) ? 2 : 0), ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, h))) return;
+    if (!ImGui::BeginTable("##dmrmsg", 7 + (wideActive(a) ? 2 : 0), ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_ScrollX | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, h))) return;
     ImGui::TableSetupScrollFreeze(0, 1);
     if (wideActive(a)) { ImGui::TableSetupColumn("Carrier", ImGuiTableColumnFlags_WidthFixed, 66 * gUi); ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthFixed, 110 * gUi); }   // #837
     ImGui::TableSetupColumn("Time", ImGuiTableColumnFlags_WidthFixed, 48 * gUi);
@@ -285,7 +286,7 @@ void messageTable(App& a, float h) {
     ImGui::TableSetupColumn("To", ImGuiTableColumnFlags_WidthFixed, 74 * gUi);
     ImGui::TableSetupColumn("Format", ImGuiTableColumnFlags_WidthFixed, 180 * gUi);
     ImGui::TableSetupColumn("CRC", ImGuiTableColumnFlags_WidthFixed, 36 * gUi);
-    ImGui::TableSetupColumn("Text", ImGuiTableColumnFlags_WidthStretch, 1.f);
+    ImGui::TableSetupColumn("Text", ImGuiTableColumnFlags_WidthFixed, 260 * gUi);
     ImGui::TableHeadersRow();
     if (on) {
         for (size_t i = t.messages.size(); i-- > 0;) {
@@ -386,8 +387,9 @@ void callsView(App& a) {
     const bool on = live(a);
     const float W = ImGui::GetContentRegionAvail().x;
     const float gap = 8 * gUi;
-    const float cardH = ImGui::GetTextLineHeightWithSpacing() * 4.f + ImGui::GetFrameHeight() + 14 * gUi;
     const float cw = (W - gap) * 0.5f;
+    // room for the rows a narrow card wraps to (the counters go to a second line), so nothing ends cut at the bottom
+    const float cardH = ImGui::GetTextLineHeightWithSpacing() * (cw < 300 * gUi ? 6.f : 5.f) + ImGui::GetFrameHeight() + 14 * gUi;
     {   // the voice monitor's strip, the same in every voice mode
         voiceui::Link l;
         l.live = on; l.locked = on && t.state == 2; l.codecName = "AMBE+2"; l.codecId = "ambe2";
@@ -407,7 +409,7 @@ void callsView(App& a) {
         const bool plug = dect2::codec::pluginLoaded("ambe2", &vp);
         const bool mbe = plug || dect2::dmrAmbeAvailable(&vp);
         if (mbe) helpHint(tr("Voice codec loaded"), plug ? tr("AMBE+2 plug-in. Encrypted calls are shown as ENC and not decoded.") : tr("AMBE+2 through the mbelib you installed. Encrypted calls are not decoded."));
-        else helpHint(tr("Voice codec missing"), tr("DMR uses AMBE+2. Install the plug-in from the help. Calls are still found and logged."));
+        // missing: the codec banner at the top of the panel and the AMBE+2 chip already say it
         if (mbe) ImGui::TextDisabled("%s", vp.c_str());
         voiceKeysLink(a);   // encrypted DMR is detected and skipped (docs/KEYS.md); the Keys window explains what is supported
         ImGui::AlignTextToFramePadding();

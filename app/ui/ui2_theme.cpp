@@ -39,7 +39,7 @@ void dataFolderChoice() {
     static char buf[512];
     static bool init = false;
     if (!init) { init = true; snprintf(buf, sizeof buf, "%s", plat::dataDir().c_str()); }
-    ImGui::TextDisabled("%s", tr("Data folder (applies after a restart; existing files are not moved)"));
+    ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("Data folder (applies after a restart; existing files are not moved)")); ImGui::PopTextWrapPos();   // wraps: it was cut in the value column
     ImGui::SetNextItemWidth(-1);
     ImGui::InputText("##datafolder", buf, sizeof buf);
     if (ImGui::SmallButton(tr("Browse..."))) { const std::string d = plat::openFolderDialog(); if (!d.empty()) snprintf(buf, sizeof buf, "%s", d.c_str()); }
@@ -183,7 +183,8 @@ static void applyUiThemeBase(App& a) {
     c[ImGuiCol_SliderGrab] = mixc(T.frame, T.dim, 0.7f);   // darker than the value text drawn over it ("0.00 kHz" read as "0.00|kHz" with a bright one)
     c[ImGuiCol_SliderGrabActive] = T.accent; c[ImGuiCol_CheckMark] = T.accent;
     c[ImGuiCol_NavCursor] = T.accent;   // the keyboard focus ring
-    c[ImGuiCol_ScrollbarBg] = T.bg; c[ImGuiCol_ScrollbarGrab] = T.button; c[ImGuiCol_ScrollbarGrabHovered] = hov; c[ImGuiCol_ScrollbarGrabActive] = T.accent;
+    c[ImGuiCol_ScrollbarBg] = T.bg; c[ImGuiCol_ScrollbarGrab] = ImVec4(T.dim.x, T.dim.y, T.dim.z, 0.55f);   // visible on the panels (the button colour was not: cut rows looked like the end)
+    c[ImGuiCol_ScrollbarGrabHovered] = hov; c[ImGuiCol_ScrollbarGrabActive] = T.accent;
     c[ImGuiCol_TableRowBgAlt] = ImVec4(0, 0, 0, 0); c[ImGuiCol_TableHeaderBg] = T.rail; c[ImGuiCol_TableBorderLight] = fade(T.edge, 0.6f); c[ImGuiCol_TableBorderStrong] = T.edge;
     plt::Style& p = plt::GetStyle();
     for (int i = 0; i < 8; i++) p.AutoColors[i] = T.series[i];

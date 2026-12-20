@@ -306,6 +306,11 @@ std::vector<DeviceInfo> onAirTxDevices() {
     return out;
 }
 
+bool isOnAirTxDevice(const DeviceInfo& d) {
+    for (const DeviceInfo& t : onAirTxDevices()) if (t.kind == d.kind && t.board == d.board && t.nativeArgs == d.nativeArgs) return true;
+    return false;
+}
+
 bool parseShareLink(const std::string& text, NetRadio& r) {
     static const std::string pre = "rtltcp://";
     const std::string t = trimWs(text);

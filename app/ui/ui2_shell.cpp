@@ -142,7 +142,7 @@ void sideDisplayBody(App& a) {
     if (ImGui::Checkbox(tr("Peak hold"), &a.peakHold)) savePrefs(a);
     ImGui::SameLine(0, 12 * gUi);
     wfAutoButton(a);
-    ImGui::SameLine(0, 6 * gUi);
+    sameLineIf(ImGui::CalcTextSize(tr("Reset spectrum")).x + 2 * ImGui::GetStyle().FramePadding.x, 6 * gUi);   // wraps: cut as "Spektrum zur..." in German
     if (ImGui::Button(tr("Reset spectrum"))) resetSpectrum(a);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Restore the default spectrum and waterfall levels and the usual half-and-half split (does not change panel layout)"));
 }
@@ -658,6 +658,7 @@ static void fullMenus(App& a) {
     mapSendServerMenu(a, tools);   // its pop-ups are drawn every frame, open menu or not
     if (tools) {
         toolMenu(a, menugroups::Menu::Advanced);
+        if (ImGui::MenuItem(tr("Voice monitor"))) voiceui::open();   // a tool, not help (it was under Help)
         ImGui::Separator();
         if (ImGui::MenuItem(tr("Browse all modes..."), "M")) modePickerOpen(a);
         {   // the list under the mode button, or the large window with a card for each mode
@@ -678,7 +679,6 @@ static void fullMenus(App& a) {
         if (ImGui::MenuItem(tr("Hardware"))) a.hardwareOpen = true;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("This computer, the minimum requirements and which video and audio formats work here"));
         if (ImGui::MenuItem(tr("Voice codecs"))) a.voiceCodecsOpen = true;
-        if (ImGui::MenuItem(tr("Voice monitor"))) voiceui::open();
         if (ImGui::MenuItem(tr("Website"))) dect2::openUrl("https://on-air.dev/");
         if (ImGui::MenuItem(tr("Join the OnAir SDR Discord"))) dect2::openUrl(appcodec::discordInviteUrl());
         if (ImGui::MenuItem(tr("Credits and licences"))) { a.creditsOpen = true; a.creditsTab = 1; }
@@ -731,7 +731,7 @@ float menuBar(App& a) {
 }
 
 // The control row: Start / Stop, the frequency, the bookmark star, the mode, the signal and converter levels; at the right end the sound (mute,
-// volume, sound settings) and Record. A narrow window gives up the memories first, then the levels, then the width of the volume slider.
+// volume, sound settings) and Record. A narrow window takes width from the volume slider, then from the levels, then hides the levels and the memories.
 void topBar(App& a, ImVec2 disp) {
     (void)disp;
     const float rowH = std::floor(46 * gUi), bh = std::floor(30 * gUi);
@@ -745,7 +745,9 @@ void topBar(App& a, ImVec2 disp) {
         const bool running = a.engine.running();
         const ImVec2 o = ImGui::GetCursorScreenPos();
         const float right = o.x + ImGui::GetContentRegionAvail().x, gap = std::floor(12 * gUi);
-        if (runButton(running, bh) || (!running && a.wizStart)) { if (running) a.engine.stop(); else startReceiver(a); a.wizStart = false; }
+        // on the Transmit view the button says Receive: "Start" there read as starting the transmitter, which has its own ARM button
+        const bool txView = currentView() == View::Tx;
+        if (runButton(running, bh, txView ? tr(running ? "Stop the receiver" : "Start the receiver") : nullptr, txView) || (!running && a.wizStart)) { if (running) a.engine.stop(); else startReceiver(a); a.wizStart = false; }
         const float digitsH = 27 * gUi;
         ImGui::SetCursorScreenPos(ImVec2(ImGui::GetItemRectMax().x + gap, o.y + std::floor((bh - digitsH * 1.2f) * 0.5f)));
         float x = freqDigits(a, 27.f) + 6 * gUi;
@@ -762,11 +764,16 @@ void topBar(App& a, ImVec2 disp) {
             ImGui::SetCursorScreenPos(ImVec2(x - gap * 0.5f, o.y));
             x = generalDemodChip(a) + gap;
         }
+        // a narrow window shrinks before it hides: the volume slider first (330 down to 150 px), then the meters (248 down to 130 px); the
+        // Memory button goes only when even that does not fit, the meters before it
         const float memW = ImGui::CalcTextSize(tr("Memory")).x + 2 * ImGui::GetStyle().FramePadding.x;
-        float volW = std::floor(std::clamp(right - x, 200.f * gUi, 330.f * gUi));
-        const float meterW = std::floor(248 * gUi), room = right - volW - x;
-        if (room >= meterW + gap) { signalMeters(a, x, o.y, meterW, bh); x += meterW + gap; }
-        if (right - volW - x >= memW + gap) {   // the quick list: favourites and the most recent, Store current..., the Memory panel
+        const float meterFull = std::floor(248 * gUi), meterMin = std::floor(130 * gUi);
+        const float volW = std::floor(std::clamp(right - x - (memW + gap) - (meterFull + gap), 150.f * gUi, 330.f * gUi));
+        const float room = right - volW - x;
+        const bool memFits = room >= memW + gap;
+        const float meterRoom = room - (memFits ? memW + gap : 0.f) - gap;
+        if (meterRoom >= meterMin) { const float mw = std::floor(std::min(meterFull, meterRoom)); signalMeters(a, x, o.y, mw, bh); x += mw + gap; }
+        if (memFits) {   // the quick list: favourites and the most recent, Store current..., the Memory panel
             ImGui::SetCursorScreenPos(ImVec2(x, o.y));
             memoryToolbarButton(a);
         }

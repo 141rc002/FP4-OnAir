@@ -41,7 +41,7 @@ void endPane();
 extern bool gFreqHovered;
 float freqDigits(App& a, float fontSize = 30.f);
 float freqDigitsFor(App& a, double& mhz, const std::function<void(double)>& tune, float fontSize = 30.f);   // the readout for another frequency (TX)
-bool runButton(bool running, float size, const char* tip = nullptr);
+bool runButton(bool running, float size, const char* tip = nullptr, bool rxWord = false);   // rxWord: "Receive" instead of "Start"
 bool section(const char* title, bool openByDefault = true);
 void signalMeters(App& a, float x, float y, float w, float h);   // the SNR and ADC bars of the control row
 void volumeControl(App& a, float w, bool record = true);   // mute, volume, the sound settings and the record button

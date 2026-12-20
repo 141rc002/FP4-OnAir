@@ -79,7 +79,8 @@ static void statusLamps(App& a, bool run, const RxTelemetry& rx, AdcStatus adc) 
         const bool pl = run && ps.active;
         lamp("Video", !pl || !ps.hasVideo ? 0 : (ps.shown > 0 && ps.videoQueue > 2) ? 1 : 2, (int)Ic::Tv); flowNext(12 * gUi);
         lamp("Audio", !pl || !ps.hasAudio ? 0 : (ps.audioBufferMs > 150) ? 1 : 2, (int)Ic::Speaker); flowNext(10 * gUi);
-        ImGui::TextDisabled("|"); flowNext(10 * gUi);
+        // a wider gap before the state on the same line; no bar: on a wrapped line the "|" stood alone at the start
+        ImGui::Dummy(ImVec2(ImGui::GetCursorScreenPos().x > ImGui::GetItemRectMax().x ? 10 * gUi : 0.f, 1)); flowNext(0);   // always one item: flowNext counts them
 }
 
 // line 1, after the lamps: lock state and the signal mode (standard, FFT, guard interval, pilots, PLP)

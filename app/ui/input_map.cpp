@@ -272,8 +272,15 @@ void editor() {
                 ImGui::TableSetColumnIndex(0);
                 ImGui::AlignTextToFramePadding();
                 if (!s.actionIsDefault(i)) { ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.25f, 1), "*"); ImGui::SameLine(0, 4 * gUi); }
+                // the action and its "(over the spectrum)" note wrap in the column instead of being cut by the Key column
+                ImGui::PushTextWrapPos(0);
                 ImGui::TextUnformatted(tr(d.label));
-                if (d.scope != Scope::Global) { ImGui::SameLine(); ImGui::TextDisabled("(%s)", tr(scopeName(d.scope))); }
+                if (d.scope != Scope::Global) {
+                    const std::string note = std::string("(") + tr(scopeName(d.scope)) + ")";
+                    sameLineIf(ImGui::CalcTextSize(note.c_str()).x);
+                    ImGui::TextDisabled("%s", note.c_str());
+                }
+                ImGui::PopTextWrapPos();
                 const std::vector<int> cf = conflictsWith(s, i);
                 const std::vector<int> sh = shadowedBy(s, i);
                 if ((!cf.empty() || !sh.empty()) && ImGui::IsItemHovered()) {

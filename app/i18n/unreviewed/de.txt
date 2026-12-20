@@ -77,6 +77,7 @@ Frequency only
 Group
 Groups
 Guide
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.
 ICAO address
 Image (PNG / PPM)
 Image (PPM)
@@ -2129,3 +2130,22 @@ Survey
 Schedule
 Uses
 Sound settings (Alt+Up / Alt+Down: volume, Alt+M: mute)
+Close the details
+Satellite mode
+extended carriers
+tone reservation
+DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K).
+DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them.
+On: the test signal is first-generation DVB-T. Off: DVB-T2.
+%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines.
+Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below.
+No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.
+Scanning. A channel is listed here once it was seen in two sweeps.
+not in an amateur band: pick one in the band bar below
+Reset this mode
+No stations yet: run the band scan.
+excellent
+fair
+poor
+Traffic
+RDS

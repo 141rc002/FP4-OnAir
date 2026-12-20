@@ -134,6 +134,23 @@ static PaceInfo paceFrame(GLFWwindow* window, App& app, const DevOpts& o, double
 
 // true when the main window has nothing to draw this frame (minimised, or hidden with the CPU saver); the pop-out keeps playing
 static bool minimisedFrame(GLFWwindow* window, App& app, const DevOpts& o, int& w, int& h) {
+#if !defined(__EMSCRIPTEN__)
+    {   // the desktop layout needs about 760 x 480 points (the layout check's smallest is 1008 x 513): smaller, the mode button and the control row were squeezed to nothing. The touch
+        // layout is made for narrow screens and keeps no limit beyond the usual one.
+        static int lastTouch = -1;
+        const int t = touch::on() ? 1 : 0;
+        if (t != lastTouch) {
+            lastTouch = t;
+            float xs = 1, ys = 1;
+            glfwGetWindowContentScale(window, &xs, &ys);
+#if defined(__APPLE__)
+            xs = ys = 1;   // macOS counts window sizes in points
+#endif
+            if (t) glfwSetWindowSizeLimits(window, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE);
+            else glfwSetWindowSizeLimits(window, (int)(760 * xs), (int)(480 * ys), GLFW_DONT_CARE, GLFW_DONT_CARE);
+        }
+    }
+#endif
     glfwGetFramebufferSize(window, &w, &h);
     // Remote Desktop disconnected or screen locked: no window is drawn (any GL call can crash the driver) until the desktop is back (#783)
     if (!o.shotPath && !uidrive::active() && ::power::sessionAway()) { glfwWaitEventsTimeout(0.25); return true; }

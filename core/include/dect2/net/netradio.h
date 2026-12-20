@@ -101,6 +101,7 @@ std::string makeShareLink(const std::string& host, int port, const std::string& 
 // The sources that take what OnAir's own transmitter sends over the network (tx_netsink.h): "OnAir TX (UDP)" and "OnAir TX (TCP)" on the default port.
 // Always in the radio list; the stream says its rate and centre frequency, so the receiver tunes itself.
 std::vector<DeviceInfo> onAirTxDevices();
+bool isOnAirTxDevice(const DeviceInfo& d);   // one of those: never picked as the receiver's radio by itself (it shows nothing until OnAir transmits)
 DeviceInfo simtxRadioDevice(const std::string& host, int port);   // a SimTX game server as a radio (source_simtx.cpp, dect2/net/simtx.h)
 // "host:port" of r as the radio's device entry keys it (nativeArgs of a native radio)
 std::string netRadioHostPort(const NetRadio& r);

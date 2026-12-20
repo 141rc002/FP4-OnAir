@@ -159,9 +159,13 @@ std::string bwText(double hz) {
     if (hz >= 1e6) snprintf(b, sizeof b, "%.3g MHz", hz / 1e6); else snprintf(b, sizeof b, "%.4g kHz", hz / 1e3);
     return b;
 }
+// in MHz, at least 3 decimals and no trailing zeros past them: "65.800", "0.0172" (the dotted Hz "65.800.000" had no unit)
 std::string readout(uint64_t hz) {
-    std::string d = std::to_string((unsigned long long)hz), o;
-    for (size_t i = 0; i < d.size(); i++) { if (i && (d.size() - i) % 3 == 0) o += '.'; o += d[i]; }
+    char b[32];
+    snprintf(b, sizeof b, "%.6f", hz / 1e6);
+    std::string o = b;
+    const size_t dot = o.find('.');
+    while (o.size() > dot + 4 && o.back() == '0') o.pop_back();
     return o;
 }
 
@@ -267,7 +271,7 @@ void table(App& a, float h) {
     if (ImGui::BeginTable("##freqtable", 7, tf, ImVec2(0, h))) {
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableSetupColumn("*", ImGuiTableColumnFlags_NoResize | ImGuiTableColumnFlags_NoHide, 24 * gUi);
-        ImGui::TableSetupColumn(tr("Frequency"), ImGuiTableColumnFlags_WidthFixed, 112 * gUi);
+        ImGui::TableSetupColumn(tr("Frequency (MHz)"), ImGuiTableColumnFlags_WidthFixed, 112 * gUi);
         ImGui::TableSetupColumn(tr("Mode"), ImGuiTableColumnFlags_WidthFixed, 110 * gUi);
         ImGui::TableSetupColumn(tr("Name"), ImGuiTableColumnFlags_WidthStretch, 3.f);
         ImGui::TableSetupColumn(tr("Bandwidth"), ImGuiTableColumnFlags_WidthFixed | ImGuiTableColumnFlags_DefaultHide, 76 * gUi);

@@ -65,9 +65,11 @@ void syncTab(App& a) {
     ImGui::SameLine();
     ImGui::BeginChild("hist", ImVec2(0, rowH));
     float hh = std::max(ImGui::GetContentRegionAvail().y / 3 - 4, 5.f * ImGui::GetTextLineHeight());   // a short tab: the three scroll instead of shrinking
-    historyPlot("##hc", "CFO (Hz)", a.hCfo, ImVec2(-1, hh));
-    historyPlot("##hs", "CP-SNR (dB)", a.hSnr, ImVec2(-1, hh));
-    historyPlot("##ht", "timing (samples)", a.hTiming, ImVec2(-1, hh));
+    // the name above each plot, not as its axis label: in a narrow column the label sat on the trace
+    const float capH = ImGui::GetTextLineHeightWithSpacing();
+    ImGui::TextDisabled("CFO (Hz)"); historyPlot("##hc", nullptr, a.hCfo, ImVec2(-1, hh - capH));
+    ImGui::TextDisabled("CP-SNR (dB)"); historyPlot("##hs", nullptr, a.hSnr, ImVec2(-1, hh - capH));
+    ImGui::TextDisabled("timing (samples)"); historyPlot("##ht", nullptr, a.hTiming, ImVec2(-1, hh - capH));
     ImGui::EndChild();
 }
 
@@ -524,11 +526,14 @@ void constellationsTab(App& a) {
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + gap);
     int drawn = 0;
     char cap[96];
-    auto caption = [&](const char* fmt, auto... args) {   // as wide as the plot below it at most: the whole caption on hover
+    auto caption = [&](const char* fmt, auto... args) {   // wraps at the plot's width ("P2 cells, equ..." was cut); two lines kept so the plots line up
         snprintf(cap, sizeof cap, fmt, args...);
-        const std::string c = fitCaption(cap, side);
-        ImGui::TextDisabled("%s", c.c_str());
-        if (c != cap && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", cap);
+        const float y0 = ImGui::GetCursorPosY();
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + side);
+        ImGui::TextDisabled("%s", cap);
+        ImGui::PopTextWrapPos();
+        const float two = 2 * ImGui::GetTextLineHeight() + ImGui::GetStyle().ItemSpacing.y;
+        if (side < 300 * gUi && ImGui::GetCursorPosY() - y0 < two) ImGui::Dummy(ImVec2(1, two - (ImGui::GetCursorPosY() - y0)));
     };
     if (show[0]) {
     drawn++;

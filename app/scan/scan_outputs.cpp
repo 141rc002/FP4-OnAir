@@ -151,15 +151,18 @@ void scanTabCommon(App& a) {
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("Forgets the scan results. The live service list is not touched."));
     ImGui::SameLine();
     ImGui::Checkbox(tr("Show services from all scanned transponders"), &a.scanShowAll);
-    if (ImGui::BeginTable("scan", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
-        ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn(tr("Transponder MHz"), ImGuiTableColumnFlags_WidthFixed, 110 * gUi);
+    bool satScan = false;   // "Transponder" only for a satellite scan; a terrestrial one lists channels
+    for (const auto& r : res) if (r.seen && r.standard.rfind("DVB-S", 0) == 0) satScan = true;
+    // scrolls sideways in a narrow panel instead of squeezing the headers to "m..."
+    if (ImGui::BeginTable("scan", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_ScrollX | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupScrollFreeze(1, 1);
+        ImGui::TableSetupColumn(tr(satScan ? "Transponder MHz" : "Channel MHz"), ImGuiTableColumnFlags_WidthFixed, 110 * gUi);
         ImGui::TableSetupColumn("level", ImGuiTableColumnFlags_WidthFixed, 90 * gUi);
         ImGui::TableSetupColumn("result", ImGuiTableColumnFlags_WidthFixed, 80 * gUi);
         ImGui::TableSetupColumn("mode", ImGuiTableColumnFlags_WidthFixed, 240 * gUi);
         ImGui::TableSetupColumn("SNR", ImGuiTableColumnFlags_WidthFixed, 60 * gUi);
         ImGui::TableSetupColumn("PLP", ImGuiTableColumnFlags_WidthFixed, 180 * gUi);
-        ImGui::TableSetupColumn("services");
+        ImGui::TableSetupColumn("services", ImGuiTableColumnFlags_WidthFixed, 320 * gUi);
         ImGui::TableHeadersRow();
         for (size_t i = 0; i < res.size(); i++) {
             auto& r = res[i];

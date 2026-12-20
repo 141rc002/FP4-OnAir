@@ -127,7 +127,7 @@ void pushProtoFilter(App& a) { const int k = protoFilter(); a.engine.nfc().setPr
 void tick(App& a) { pushProtoFilter(a); }
 
 void decoder(App& a, bool&) {
-    ImGui::TextDisabled("PROTOCOL"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled("Protocol"); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(std::min(170 * gUi, ImGui::GetContentRegionAvail().x));
     if (ImGui::Combo("##nfcproto", &protoFilter(), kProtoNames, IM_ARRAYSIZE(kProtoNames))) { plat::prefs().setI("nfcProtoFilter", protoFilter()); pushProtoFilter(a); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("List the frames, tags and NDEF records of one protocol only. Every frame is still decoded.");

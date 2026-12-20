@@ -387,7 +387,11 @@ static void synthSourceOptionsBody(App& a, bool running) {
         if (ch && running) a.engine.retune(a.tune);
         return;
     }
-    if (a.family == 0) { if (ImGui::Checkbox(tr("DVB-T"), &sc.dvbt)) ch = true; flowNext(); }
+    if (a.family == 0) {
+        if (ImGui::Checkbox(tr("DVB-T"), &sc.dvbt)) ch = true;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("On: the test signal is first-generation DVB-T. Off: DVB-T2."));
+        flowNext();
+    }
     if (a.family == 1) {
         ImGui::TextDisabled("%s", tr("ATSC 8-VSB, 6 MHz"));
     } else if (a.family == 2) {
@@ -419,7 +423,8 @@ static void synthSourceOptionsBody(App& a, bool running) {
         ImGui::EndCombo();
     }
     flowNext();
-    if (ImGui::Checkbox(tr("ext"), &sc.tx.ext)) ch = true;
+    if (ImGui::Checkbox(tr("extended carriers"), &sc.tx.ext)) ch = true;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K)."));
     flowNext(); ImGui::SetNextItemWidth(62 * gUi);
     {
         char ppl[8]; snprintf(ppl, sizeof ppl, "PP%d", sc.tx.pp + 1);
@@ -429,7 +434,8 @@ static void synthSourceOptionsBody(App& a, bool running) {
         }
     }
     flowNext();
-    if (ImGui::Checkbox(tr("TR"), &sc.tx.tr)) ch = true;
+    if (ImGui::Checkbox(tr("tone reservation"), &sc.tx.tr)) ch = true;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them."));
     }
     flowNext(a.family == 1 || a.family == 2 ? 14 * gUi : -1); ImGui::TextDisabled("%s", tr("SNR")); ImGui::SameLine(); ImGui::SetNextItemWidth(90 * gUi);
     float snr = (float)sc.snrDb; if (ImGui::SliderFloat("##ssnr", &snr, 0, 40, "%.0f dB")) { sc.snrDb = snr; ch = true; }

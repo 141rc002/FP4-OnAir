@@ -52,6 +52,9 @@ inline const std::vector<Info>& table() {
         {"discordOn", kGeneral, N_("Show in Discord"), N_("Rich Presence: tell Discord which mode you listen to. Off until you turn it on."), "presence", K::Bool, 0, 0, 0, nullptr, nullptr, "", true},
         {"discordFreq", kGeneral, N_("Show the frequency in Discord"), N_("Include the tuned frequency in the Discord status."), "presence", K::Bool, 1, 0, 0, nullptr, nullptr, "", true},
         // ---- Appearance
+        // the theme and the text size are looked for here: the same settings as under Accessibility, shown on both pages (audit 5.3)
+        {"themeModeApp", kAppearance, N_("Light or high contrast"), N_("Dark (default), light, or black/white/yellow high contrast."), "theme light dark contrast accessibility", K::Custom},
+        {"uiTextScaleApp", kAppearance, N_("Text size"), N_("Scale of all text and controls (also Ctrl+ and Ctrl-)."), "ui scale zoom font size", K::Float, 1, 0.8, 2, nullptr, nullptr, "", false, false, "%.2f"},
         {"meterStyle", kAppearance, N_("Meters"), N_("Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones."), "meter dial needle analogue gain level bar s-meter", K::Choice, 0, 0, 0, N_("Bars|Analogue dials")},
         {"restoreView", kAppearance, N_("Restore the default view"), N_("No workspace, no docking, no touch mode. Also Ctrl+Shift+M and View > Restore the default view."), "reset layout menu bar hidden compact classic", K::Custom},
         {"touchUi", kAppearance, N_("Touch interface"), N_("Big buttons, an on-screen keypad and a full-screen mode picker for tablets."), "tablet android large rows", K::Bool, 0},
@@ -224,9 +227,9 @@ inline const std::vector<Info>& table() {
         {"udpPort", kNetwork, N_("UDP output port"), N_("The UDP port that the transport stream is sent to."), "", K::Int, 0, 0, 65535, nullptr, nullptr, "", true},
         {"udpRtp", kNetwork, N_("UDP output as RTP"), N_("Wrap the transport stream in RTP packets. Off: plain UDP."), "", K::Bool, 0, 0, 0, nullptr, nullptr, "", true},
         {"mapTileUrl", kNetwork, N_("Map tile server"), N_("Address of the map tiles with {z} {x} {y}. Empty: OpenStreetMap (https://tile.openstreetmap.org/{z}/{x}/{y}.png). Tiles of another server are cached apart. The server sees which map area you look at."), "map tiles osm openstreetmap server url cache", K::Text, 0, 0, 0, nullptr, nullptr, "", true, true},
-        {"mapColours", kNetwork, N_("Map colours"), N_("The background (sea) colour, grid, outline, text and tile tint of every map, with presets and a reset. The default look is unchanged until you pick a colour."), "map background colour color sea grid tint dark light", K::Custom},
+        {"mapColours", kAppearance, N_("Map colours"), N_("The background (sea) colour, grid, outline, text and tile tint of every map, with presets and a reset. The default look is unchanged until you pick a colour."), "map background colour color sea grid tint dark light", K::Custom},
         {"mapCapMb", kNetwork, N_("Map tile cache size (MB)"), N_("When the tiles take more room, the ones used longest ago are deleted."), "map cache disk tiles", K::Int, 500, 20, 100000},
-        {"badgesLink", kNetwork, N_("Map badges"), N_("Sign in with GitHub and earn badges for what you share to the live map (Server > Badges). Off until you sign in and turn on Earn badges; your profile and the leaderboard are on map.on-air.dev."), "badges github sign in profile leaderboard map share stats achievements", K::Link},
+        {"badgesLink", kPrivacy, N_("Map badges"), N_("Sign in with GitHub and earn badges for what you share to the live map (Server > Badges). Off until you sign in and turn on Earn badges; your profile and the leaderboard are on map.on-air.dev."), "badges github sign in profile leaderboard map share stats achievements", K::Link},
         {"mapKeepTiles", kNetwork, N_("Keep map tiles between runs"), N_("Off: the tiles of a session are deleted when OnAir SDR ends."), "map cache keep", K::Bool, 1, 0, 0, nullptr, nullptr, "", true, true},
         // ---- Privacy
         // ---- Streamer

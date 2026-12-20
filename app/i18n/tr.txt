@@ -314,7 +314,6 @@ echo	yankı
 file	dosya
 rate	hız
 loop	döngü
-ext	harici
 Level	Seviye
 Quality	Kalite
 signal quality: %s	sinyal kalitesi: %s
@@ -778,7 +777,6 @@ LoRa, 433.175 MHz	LoRa, 433.175 MHz
 LoRa, 433.775 MHz	LoRa, 433.775 MHz
 SNR	SNR
 SRO	SRO
-TR	TR
 WSJT, 1.8366 MHz	WSJT, 1.8366 MHz
 WSJT, 14.074 MHz	WSJT, 14.074 MHz
 WSJT, 14.076 MHz	WSJT, 14.076 MHz
@@ -4709,7 +4707,6 @@ all four (159.400)	dördü birden (159.400)
 One capture of %.1f Msps or more holds AIS 1, AIS 2 and the long-range channels 75 and 76 (message 27)	%.1f Msps ve üzeri tek bir yakalama AIS 1, AIS 2 ve 75 ile 76 uzun menzil kanallarını (mesaj 27) tutar
 Hop: AIS 1 + 2 for 1 min, 75 + 76 for 3 min 20 s	Atlama: AIS 1 + 2 1 dk, 75 + 76 3 dk 20 sn
 For a radio that cannot hold all four channels: message 27 comes every 3 minutes, so a dwell a little longer than that hears every class A ship in range once	Dört kanalın hepsini tutamayan bir alıcı için: mesaj 27 her 3 dakikada bir gelir, bu yüzden bundan biraz uzun bir bekleme menzildeki her A Sınıfı gemiyi bir kez duyar
-Satellite mode (Doppler +-4.5 kHz, collisions)	Uydu modu (Doppler +-4,5 kHz, çakışmalar)
 For IQ received by a satellite in low earth orbit: wider channel filters, Doppler tracking, and decoding of bursts that land on top of each other (more CPU)	Alçak yörüngedeki bir uydunun aldığı IQ için: daha geniş kanal filtreleri, Doppler izleme ve üst üste düşen patlamaların çözülmesi (daha fazla işlemci)
 Vessels ever heard: %zu   today: %u, of them new: %u   farthest today: %.0f km	Duyulan gemiler: %zu   bugün: %u, bunların yeni olanı: %u   bugün en uzak: %.0f km
 Farthest ever: class A %.0f km (%s), class B %.0f km (%s), others %.0f km (%s)	Şimdiye kadarki en uzak: A Sınıfı %.0f km (%s), B Sınıfı %.0f km (%s), diğerleri %.0f km (%s)
@@ -5444,8 +5441,6 @@ TACAN radial	TACAN radyali
 Voice codec loaded	Ses kodeği yüklendi
 AMBE+2 plug-in. Encrypted calls are shown as ENC and not decoded.	AMBE+2 eklentisi. Şifreli çağrılar ENC olarak gösterilir ve çözülmez.
 AMBE+2 through the mbelib you installed. Encrypted calls are not decoded.	Kurduğunuz mbelib üzerinden AMBE+2. Şifreli çağrılar çözülmez.
-Voice codec missing	Ses kodeği eksik
-DMR uses AMBE+2. Install the plug-in from the help. Calls are still found and logged.	DMR AMBE+2 kullanır. Eklentiyi yardımdan kurun. Çağrılar yine de bulunur ve kaydedilir.
 Trunked system	Trunk sistemi
 Adjacent site	Komşu site
 rest channel	dinlenme kanalı
@@ -5892,7 +5887,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Yer imleri
 Signals	Sinyaller
 MORE  receiver details, history, memories, second mode	DAHA FAZLA  alıcı ayrıntıları, geçmiş, bellekler, ikinci mod
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	Bant genişliği çizgileri her adın yanındaki boş alanı kullanır ve komşu etiketlerde solar. Tam bant genişliği için bir adın üzerine gelin.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Bandını gölgelemek için bir adın üzerine gelin. Ayarlı kanalın adı, bandının üstündeki çubukta görünür.
 Bandwidth: %s	Bant genişliği: %s
 Identify: on###idbtn	Tanımla: açık###idbtn
 Identify###idbtn	Tanımla###idbtn
@@ -7763,3 +7758,22 @@ Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	Radyonun frekans çevresinde yakaladığı spektrum miktarı. Otomatik, modun kendi genişliğidir.
 Bottom and top of the level scale (drag)	Seviye ölçeğinin altı ve üstü (sürükleyin)
 It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	Bundesnetzagentur'dan indirilen Alman Frequenzplan PDF'sini de okur.
+Close the details	Ayrıntıları kapat
+Satellite mode	Uydu modu
+extended carriers	genişletilmiş taşıyıcılar
+tone reservation	ton rezervasyonu
+DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K).	DVB-T2 genişletilmiş taşıyıcı modu: kanalın kenarlarında birkaç taşıyıcı daha (8K, 16K ve 32K).
+DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them.	DVB-T2 ton rezervasyonu: sinyalin tepelerini düşüren ayrılmış taşıyıcılar (PAPR). Alıcı bunları atlar.
+On: the test signal is first-generation DVB-T. Off: DVB-T2.	Açık: test sinyali birinci nesil DVB-T. Kapalı: DVB-T2.
+%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines.	Şimdiye kadar %d satır. Uydu geçerken resim aşağı doğru büyür; tam bir geçiş birkaç bin satırdır.
+Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below.	Konumunuz henüz ayarlanmadı (0, 0). Haritalar, geçişler ve mesafeler buna ihtiyaç duyar: aşağıya konum bulucunuzu veya koordinatlarınızı yazın.
+No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.	Henüz kanal yok. Hızlı taramayı başlat (soldaki aralık) veya Tüm aralık düğmesine basın; iki taramada görülen her kanal burada listelenir.
+Scanning. A channel is listed here once it was seen in two sweeps.	Taranıyor. Bir kanal iki taramada görüldüğünde burada listelenir.
+not in an amateur band: pick one in the band bar below	amatör bantta değil: aşağıdaki bant çubuğundan birini seçin
+Reset this mode	Bu modu sıfırla
+No stations yet: run the band scan.	Henüz istasyon yok: bant taramasını çalıştırın.
+excellent	mükemmel
+fair	orta
+poor	zayıf
+Traffic	Trafik
+RDS	RDS

@@ -401,17 +401,23 @@ void saveSvcEnc(const TxUi& s, int i) {
 }
 
 void muxIdentity(TxUi& s) {
+    // the label left of its field, as in Settings (it sat on the right, which is hard to scan); the id stays the label
+    auto lrow = [](const char* label, float w) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(label);
+        ImGui::SameLine(std::max(std::floor(180 * gUi), ImGui::GetItemRectSize().x + 12 * gUi));
+        ImGui::SetNextItemWidth(w * gUi);
+        return std::string("##") + label;
+    };
     typo::separatorText(tr("Multiplex"));
-    ImGui::SetNextItemWidth(200 * gUi);
-    ImGui::InputText(tr("Network name"), s.network, sizeof s.network);
-    ImGui::SetNextItemWidth(200 * gUi);
-    ImGui::InputText(tr("Provider"), s.provider, sizeof s.provider);
-    ImGui::SetNextItemWidth(100 * gUi);
-    ImGui::InputInt(tr("First service ID"), &s.serviceId);
+    ImGui::InputText(lrow(tr("Network name"), 200).c_str(), s.network, sizeof s.network);
+    ImGui::InputText(lrow(tr("Provider"), 200).c_str(), s.provider, sizeof s.provider);
+    ImGui::InputInt(lrow(tr("First service ID"), 100).c_str(), &s.serviceId);
     if (s.serviceId < 1) s.serviceId = 1;
-    ImGui::SetNextItemWidth(120 * gUi);
-    if (ImGui::SliderInt(tr("Services"), &s.nsvc, 1, 4)) s.nsvc = std::max(1, std::min(4, s.nsvc));
+    if (ImGui::SliderInt(lrow(tr("Services"), 120).c_str(), &s.nsvc, 1, 4)) s.nsvc = std::max(1, std::min(4, s.nsvc));
+    ImGui::PushTextWrapPos(0);   // it was cut at the right edge
     ImGui::TextDisabled("%s", tr("Each service is its own programme (own video and audio PIDs in the PAT / PMT / SDT). The whole-mux MPEG-TS above, if set, replaces this."));
+    ImGui::PopTextWrapPos();
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));   // wrapped: it is long
     helpHint(tr("Video generator source"), tr("Source \"Video generator\": the live stream of Advanced > Signal generators > Digital video generator N (Output: Transmitter), e.g. the same picture in H.264 and in H.265. Then only the generator services are sent."));
     ImGui::PopStyleColor();
@@ -419,12 +425,10 @@ void muxIdentity(TxUi& s) {
     for (int i = 0; i < s.nsvc; i++) {
         char lb[48];
         snprintf(lb, sizeof lb, "%s %d", tr("Service name"), i + 1);
-        ImGui::SetNextItemWidth(220 * gUi);
-        ImGui::InputText(lb, s.svc[i], sizeof s.svc[i]);
+        ImGui::InputText(lrow(lb, 220).c_str(), s.svc[i], sizeof s.svc[i]);
         const char* srcn[] = {tr("Test card"), tr("Video file"), tr("Camera / capture card"), tr("Video generator")};
         snprintf(lb, sizeof lb, "%s %d", tr("Programme source"), i + 1);
-        ImGui::SetNextItemWidth(220 * gUi);
-        if (ImGui::BeginCombo(lb, srcn[std::max(0, std::min(3, s.svcSrc[i]))])) {
+        if (ImGui::BeginCombo(lrow(lb, 220).c_str(), srcn[std::max(0, std::min(3, s.svcSrc[i]))])) {
             for (int k = 0; k < 4; k++) if (ImGui::Selectable(srcn[k], s.svcSrc[i] == k)) s.svcSrc[i] = k;
             ImGui::EndCombo();
         }
@@ -432,8 +436,7 @@ void muxIdentity(TxUi& s) {
             snprintf(lb, sizeof lb, "%s %d", tr("Generator"), i + 1);
             const int cur = std::max(1, std::min(dect2::vgen::kMaxInstances, s.svcGen[i]));
             const std::string curName = std::to_string(cur) + (dect2::vgen::generatorRate(cur) > 0 ? " *" : "");
-            ImGui::SetNextItemWidth(120 * gUi);
-            if (ImGui::BeginCombo(lb, curName.c_str())) {
+            if (ImGui::BeginCombo(lrow(lb, 120).c_str(), curName.c_str())) {
                 for (int g = 1; g <= dect2::vgen::kMaxInstances; g++) {
                     const std::string n = std::to_string(g) + (dect2::vgen::generatorRate(g) > 0 ? " *" : "");
                     if (ImGui::Selectable(n.c_str(), g == cur)) s.svcGen[i] = g;
@@ -451,14 +454,12 @@ void muxIdentity(TxUi& s) {
             static const char* resn[] = {"Default (640x360)", "1920x1080", "1280x720", "720x576", "720x480"};
             static const char* codn[] = {"MPEG-2", "H.264", "HEVC (H.265)"};
             snprintf(lb, sizeof lb, "%s %d", tr("Resolution"), i + 1);
-            ImGui::SetNextItemWidth(160 * gUi);
-            if (ImGui::BeginCombo(lb, resn[std::max(0, std::min(4, s.svcRes[i]))])) {
+            if (ImGui::BeginCombo(lrow(lb, 160).c_str(), resn[std::max(0, std::min(4, s.svcRes[i]))])) {
                 for (int k = 0; k < 5; k++) if (ImGui::Selectable(resn[k], s.svcRes[i] == k)) s.svcRes[i] = k;
                 ImGui::EndCombo();
             }
             snprintf(lb, sizeof lb, "%s %d", tr("Video codec"), i + 1);
-            ImGui::SetNextItemWidth(160 * gUi);
-            if (ImGui::BeginCombo(lb, codn[std::max(0, std::min(2, s.svcCodec[i]))])) {
+            if (ImGui::BeginCombo(lrow(lb, 160).c_str(), codn[std::max(0, std::min(2, s.svcCodec[i]))])) {
                 for (int k = 0; k < 3; k++) {
                     const bool have = dect2::muxCodecAvailable(k);
                     ImGui::BeginDisabled(!have);
@@ -475,29 +476,26 @@ void muxIdentity(TxUi& s) {
             snprintf(lb, sizeof lb, "%s %d", tr("Video bit rate"), i + 1);
             const char* vm[] = {tr("Default (1200 kbit/s)"), tr("Auto (share of the channel)"), tr("Custom")};
             int mode = s.svcVKbps[i] < 0 ? 1 : s.svcVKbps[i] > 0 ? 2 : 0;
-            ImGui::SetNextItemWidth(200 * gUi);
-            if (ImGui::BeginCombo(lb, vm[mode])) {
+            if (ImGui::BeginCombo(lrow(lb, 200).c_str(), vm[mode])) {
                 for (int k = 0; k < 3; k++) if (ImGui::Selectable(vm[k], mode == k)) s.svcVKbps[i] = k == 0 ? 0 : k == 1 ? -1 : (s.svcVKbps[i] > 0 ? s.svcVKbps[i] : 1200);
                 ImGui::EndCombo();
             }
             if (s.svcVKbps[i] > 0) {
                 ImGui::SameLine();
                 snprintf(lb, sizeof lb, "kbit/s##vk%d", i);
-                ImGui::SetNextItemWidth(100 * gUi);
+                ImGui::SetNextItemWidth(100 * gUi);   // beside the bit rate choice, its unit on the right
                 ImGui::InputInt(lb, &s.svcVKbps[i], 100, 1000);
                 s.svcVKbps[i] = std::max(100, std::min(100000, s.svcVKbps[i]));
             }
             snprintf(lb, sizeof lb, "%s %d", tr("Audio bit rate (kbit/s)"), i + 1);
-            ImGui::SetNextItemWidth(100 * gUi);
-            if (ImGui::InputInt(lb, &s.svcAKbps[i], 16, 64)) s.svcAKbps[i] = s.svcAKbps[i] <= 0 ? 0 : dect2::muxAudioKbps(s.svcAKbps[i]);
+            if (ImGui::InputInt(lrow(lb, 100).c_str(), &s.svcAKbps[i], 16, 64)) s.svcAKbps[i] = s.svcAKbps[i] <= 0 ? 0 : dect2::muxAudioKbps(s.svcAKbps[i]);
             if (s.svcAKbps[i] == 0) { ImGui::SameLine(); ImGui::TextDisabled("%s", tr("0 = default (128)")); }
             if (s.modeId == "atsc") ImGui::TextDisabled("%s", tr("The sound is MP2; ATSC receivers may expect AC-3."));
             if (e0[0] != s.svcRes[i] || e0[1] != s.svcCodec[i] || e0[2] != s.svcVKbps[i] || e0[3] != s.svcAKbps[i]) saveSvcEnc(s, i);
         }
         if (s.svcSrc[i] == 1) {
             snprintf(lb, sizeof lb, "%s %d", tr("Video file"), i + 1);
-            ImGui::SetNextItemWidth(220 * gUi);
-            ImGui::InputText(lb, s.svcFile[i], sizeof s.svcFile[i]);
+            ImGui::InputText(lrow(lb, 220).c_str(), s.svcFile[i], sizeof s.svcFile[i]);
             ImGui::SameLine();
             snprintf(lb, sizeof lb, "%s##svcfile%d", tr("Browse…"), i);
             if (ImGui::Button(lb)) { const std::string p = openFileDialog(); if (!p.empty()) snprintf(s.svcFile[i], sizeof s.svcFile[i], "%s", p.c_str()); }
@@ -505,8 +503,7 @@ void muxIdentity(TxUi& s) {
             snprintf(lb, sizeof lb, "%s %d", tr("Camera"), i + 1);
             const char* cur = tr("Default camera");
             for (const auto& d : cams) if (s.svcCam[i][0] && std::string(s.svcCam[i]) == d.id) { cur = d.name.c_str(); break; }
-            ImGui::SetNextItemWidth(280 * gUi);
-            if (ImGui::BeginCombo(lb, cur)) {
+            if (ImGui::BeginCombo(lrow(lb, 280).c_str(), cur)) {
                 if (ImGui::Selectable(tr("Default camera"), s.svcCam[i][0] == 0)) s.svcCam[i][0] = 0;
                 for (const auto& d : cams) {
                     const bool sel = std::string(s.svcCam[i]) == d.id;

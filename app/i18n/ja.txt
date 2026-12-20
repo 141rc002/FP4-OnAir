@@ -312,7 +312,6 @@ echo	エコー
 file	ファイル
 rate	レート
 loop	ループ
-ext	外部
 #  status bar and quality
 Level	レベル
 Quality	品質
@@ -787,7 +786,6 @@ LoRa, 433.175 MHz	LoRa、433.175 MHz
 LoRa, 433.775 MHz	LoRa、433.775 MHz
 SNR	SNR
 SRO	SRO
-TR	TR
 WSJT, 1.8366 MHz	WSJT、1.8366 MHz
 WSJT, 14.074 MHz	WSJT、14.074 MHz
 WSJT, 14.076 MHz	WSJT、14.076 MHz
@@ -4380,7 +4378,6 @@ all four (159.400)	4 つすべて (159.400)
 One capture of %.1f Msps or more holds AIS 1, AIS 2 and the long-range channels 75 and 76 (message 27)	%.1f Msps 以上の取り込みには、AIS 1、AIS 2 と長距離チャンネル 75、76 (メッセージ 27) が入ります
 Hop: AIS 1 + 2 for 1 min, 75 + 76 for 3 min 20 s	移動: AIS 1 + 2 を 1 分、75 + 76 を 3 分 20 秒
 For a radio that cannot hold all four channels: message 27 comes every 3 minutes, so a dwell a little longer than that hears every class A ship in range once	4 チャンネルを保持できない無線機の場合: メッセージ 27 は 3 分ごとに届くため、それより少し長く滞在すれば範囲内のクラス A 船をすべて 1 回ずつ受信できます
-Satellite mode (Doppler +-4.5 kHz, collisions)	衛星モード (ドップラー ±4.5 kHz、衝突)
 For IQ received by a satellite in low earth orbit: wider channel filters, Doppler tracking, and decoding of bursts that land on top of each other (more CPU)	低軌道衛星で受信した IQ 向け: チャンネルフィルターを広げ、ドップラーを追跡し、重なったバーストも復号します (CPU 負荷は増えます)
 Vessels ever heard: %zu   today: %u, of them new: %u   farthest today: %.0f km	これまでに受信した船: %zu 隻　今日: %u 隻、うち新規: %u 隻　今日の最遠: %.0f km
 Farthest ever: class A %.0f km (%s), class B %.0f km (%s), others %.0f km (%s)	これまでの最遠: クラス A %.0f km (%s)、クラス B %.0f km (%s)、その他 %.0f km (%s)
@@ -5148,8 +5145,6 @@ TACAN radial	TACAN ラジアル
 Voice codec loaded	音声コーデック読み込み済み
 AMBE+2 plug-in. Encrypted calls are shown as ENC and not decoded.	AMBE+2 プラグイン。暗号化された通話は ENC と表示され、デコードしません。
 AMBE+2 through the mbelib you installed. Encrypted calls are not decoded.	インストールした mbelib による AMBE+2。暗号化された通話はデコードしません。
-Voice codec missing	音声コーデックがありません
-DMR uses AMBE+2. Install the plug-in from the help. Calls are still found and logged.	DMR は AMBE+2 を使用します。ヘルプからプラグインをインストールしてください。通話は引き続き検出され、記録されます。
 Trunked system	トランキングシステム
 Adjacent site	隣接サイト
 rest channel	待機チャンネル
@@ -5614,7 +5609,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	ブックマーク
 Signals	信号
 MORE  receiver details, history, memories, second mode	もっと見る  受信機の詳細、履歴、メモリー、2 つ目のモード
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	帯域線は各名称の横の空きスペースを使い、隣の表示と重なる部分は薄くなります。名称にカーソルを合わせると帯域全体を表示します。
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	名前にカーソルを合わせると、その帯域が網掛け表示されます。受信中のチャンネル名は、その帯域の上部のバーに表示されます。
 Bandwidth: %s	帯域: %s
 Identify: on###idbtn	識別: オン###idbtn
 Identify###idbtn	識別###idbtn
@@ -7046,3 +7041,22 @@ Frequency zoom (right = narrowest view, down to about 1 kHz). The wheel over the
 How much spectrum the radio captures around the frequency. Auto is the mode's own width.	無線機が周波数の周りで取り込む範囲。自動はモード固有の幅です。
 Bottom and top of the level scale (drag)	レベル目盛の下端と上端 (ドラッグ)
 It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	ドイツの Frequenzplan（Bundesnetzagentur からダウンロードした PDF）も読み込めます。
+Close the details	詳細を閉じる
+Satellite mode	衛星モード
+extended carriers	拡張キャリア
+tone reservation	トーン予約
+DVB-T2 extended carrier mode: a few more carriers at the edges of the channel (8K, 16K and 32K).	DVB-T2 拡張キャリアモード: チャンネルの両端に少し多くのキャリアを置きます (8K、16K、32K)。
+DVB-T2 tone reservation: reserved carriers that lower the peaks of the signal (PAPR). The receiver skips them.	DVB-T2 トーン予約: 信号のピークを下げる予約キャリア (PAPR)。受信機はそれらを飛ばします。
+On: the test signal is first-generation DVB-T. Off: DVB-T2.	オン: テスト信号は第 1 世代の DVB-T。オフ: DVB-T2。
+%d lines so far. The picture grows downward while the satellite passes; a whole pass is a few thousand lines.	これまでに %d 行。衛星の通過中に画像は下へ伸びます。1 回の通過全体は数千行です。
+Your position is not set yet (0, 0). Maps, passes and distances need it: type your locator or coordinates below.	位置がまだ設定されていません (0, 0)。地図、通過予報、距離に必要です。下にロケーターか座標を入力してください。
+No channels yet. Press Start fast scan (the range on the left) or Whole span; each channel seen in two sweeps is listed here.	まだチャンネルはありません。高速スキャン開始 (左の範囲) か全範囲を押してください。2 回のスイープで見えたチャンネルがここに並びます。
+Scanning. A channel is listed here once it was seen in two sweeps.	スキャン中。2 回のスイープで見えたチャンネルがここに表示されます。
+not in an amateur band: pick one in the band bar below	アマチュアバンド外です: 下のバンドバーで選んでください
+Reset this mode	このモードをリセット
+No stations yet: run the band scan.	まだ局はありません: バンドスキャンを実行してください。
+excellent	非常に良好
+fair	まずまず
+poor	不良
+Traffic	交通情報
+RDS	RDS

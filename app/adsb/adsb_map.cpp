@@ -948,12 +948,21 @@ void tileControls(const char* privacy, bool fullBtn) {
     const float tileW = ImGui::CalcTextSize("tiles").x + 2 * st.FramePadding.x;
     const float gridW = ImGui::CalcTextSize("grid").x + 2 * st.FramePadding.x;
     const float gap = 6 * gUi;
-    const float need = tileW + gap + gridW + 10 * gUi + ImGui::GetFrameHeight() + st.ItemInnerSpacing.x + ImGui::CalcTextSize("online map").x
-                       + (canFull ? ImGui::CalcTextSize(tr("Exit full screen")).x + 2 * st.FramePadding.x + 6 * gUi : 0.f);
-    if (ImGui::GetCursorScreenPos().x + need > gOrigin.x + gSize.x - 8 * gUi) ImGui::SetCursorScreenPos(ImVec2(gOrigin.x + 8 * gUi, ImGui::GetItemRectMax().y + 4 * gUi));
-    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float onlineW = ImGui::GetFrameHeight() + st.ItemInnerSpacing.x + ImGui::CalcTextSize("online map").x;
+    const float fullW = ImGui::CalcTextSize(gFullOn ? tr("Exit full screen") : tr("Full screen")).x + 2 * st.FramePadding.x;
+    // each button goes on the line it fits on, else under the one before it at the map's left edge: on a narrow map (Iridium's side
+    // panel) the row used to run past the right edge with the switch drawn over the grid button
+    const float left = gOrigin.x + 8 * gUi, rightEdge = gOrigin.x + gSize.x - 8 * gUi;
+    const auto place = [&](float w, bool first) {
+        const ImVec2 c = ImGui::GetCursorScreenPos();
+        const float x = first ? c.x : ImGui::GetItemRectMax().x + gap;
+        const float y = first ? c.y : ImGui::GetItemRectMin().y;
+        if (x + w > rightEdge && x > left + 1) ImGui::SetCursorScreenPos(ImVec2(left, ImGui::GetItemRectMax().y + 4 * gUi));
+        else ImGui::SetCursorScreenPos(ImVec2(x, y));
+    };
+    place(tileW, true);
     tilesMenu(ImVec4(0.06f, 0.07f, 0.08f, 0.85f));
-    ImGui::SetCursorScreenPos(ImVec2(at.x + tileW + gap, at.y));
+    place(gridW, false);
     // The button opens settings like the tiles button. Visibility is controlled
     // inside the popup and persisted together with the formatting preferences.
     ImGui::PushStyleColor(ImGuiCol_Button, showCoordinateGrid ? ImVec4(0.15f, 0.35f, 0.43f, 0.90f) : ImVec4(0.06f, 0.07f, 0.08f, 0.85f));
@@ -996,7 +1005,7 @@ void tileControls(const char* privacy, bool fullBtn) {
         ImGui::TextDisabled("Thickness: %.1f px", gridThicknessTenths / 10.0f);
         ImGui::EndPopup();
     }
-    ImGui::SetCursorScreenPos(ImVec2(at.x + tileW + gap + gridW + 10 * gUi, at.y));
+    place(onlineW + 4 * gUi, false);
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.8f, 0.82f, 0.84f, 1));
     if (ImGui::Checkbox("online map", &onlineMap)) { plat::prefs().setB("adsbMap", onlineMap); plat::prefs().flush(); }
     ImGui::PopStyleColor();
@@ -1006,7 +1015,7 @@ void tileControls(const char* privacy, bool fullBtn) {
                           keepNew ? "keep them on this computer until you delete them (the tiles menu)" : "keep them only until OnAir SDR closes (the tiles menu)",
                           privacy ? ", " : "", privacy ? privacy : "");
     if (canFull) {
-        ImGui::SameLine(0, 6 * gUi);
+        place(fullW, false);
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.06f, 0.07f, 0.08f, 0.85f));
         static bool autoFull = std::getenv("ONAIR_MAP_FULL") != nullptr;   // dev: screenshots of the full-screen view (--shot) enter it by themselves
         const bool autoHit = autoFull && !gFullOn && (autoFull = false, true);

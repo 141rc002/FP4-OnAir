@@ -1573,7 +1573,11 @@ void passPanel(App& a, const Row* r, double now, float w, float h) {
 void filterBar(App& a) {
     plat::Prefs& pr = plat::prefs();
     bool ch = false;
-    ImGui::SetNextItemWidth(130 * gUi);
+    {   // as wide as its words (130 px cut "peak over 10 deg", more so translated)
+        char w[64];
+        snprintf(w, sizeof w, tr("peak over %.0f deg"), 80.0);
+        ImGui::SetNextItemWidth(std::max(130 * gUi, ImGui::CalcTextSize(w).x + 2 * ImGui::GetStyle().FramePadding.x + 20 * gUi));
+    }
     if (ImGui::SliderFloat("##minel", &S.minEl, 0, 80, tr("peak over %.0f deg"))) { pr.setD("passMinEl", S.minEl); ch = true; }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Lists a pass when it climbs at least this high. A listed pass is still received from horizon to horizon."));
     ImGui::SameLine();

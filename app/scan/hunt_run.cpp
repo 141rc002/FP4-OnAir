@@ -30,6 +30,7 @@
 #include <atomic>
 #include <memory>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <mutex>
 #include <thread>
@@ -337,7 +338,14 @@ void tick(App& a) {
 
 void dropdown(App& a, double viewLoHz, double viewHiHz) {
     const bool run = S.active.load();
-    if (ImGui::SmallButton(run ? tr("Scan: on") : tr("Scan \xE2\x96\xBE"))) ImGui::OpenPopup("##huntpop");
+    // the drop-down arrow is drawn: the font has no U+25BE, which showed as "Scan ?"
+    const bool open = ImGui::SmallButton((std::string(run ? tr("Scan: on") : tr("Scan")) + (run ? "" : "    ") + "##huntbtn").c_str());
+    if (!run) {
+        const ImVec2 r1 = ImGui::GetItemRectMax(), r0 = ImGui::GetItemRectMin();
+        const float t = std::floor(ImGui::GetFontSize() * 0.22f), cx = r1.x - ImGui::GetStyle().FramePadding.x - 2 * t, cy = std::floor((r0.y + r1.y) * 0.5f);
+        ImGui::GetWindowDrawList()->AddTriangleFilled(ImVec2(cx - t, cy - t * 0.6f), ImVec2(cx + t, cy - t * 0.6f), ImVec2(cx, cy + t * 0.8f), ImGui::GetColorU32(ImGuiCol_Text));
+    }
+    if (open) ImGui::OpenPopup("##huntpop");
     if (!ImGui::BeginPopup("##huntpop")) return;
     ImGui::SetNextItemWidth(120 * gUi);
     ImGui::InputText(tr("Range MHz"), S.range, sizeof S.range);

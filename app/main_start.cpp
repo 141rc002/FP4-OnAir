@@ -6,6 +6,7 @@
 // The flags are listed where they are parsed (parseDevFlags); none of them is saved.
 #include "station/station_loc.h"
 #include "dect2/audio/dolby_audio.h"
+#include "dect2/net/netradio.h"
 #include <algorithm>
 #include <cstdio>
 #include "dect2/packs/datasets.h"
@@ -89,7 +90,8 @@ void startApp(App& app, int argc, char** argv) {
     for (int i = 1; i < argc; i++) if (std::string(argv[i]) == "--safe-start") safeStart = true;
     if (safeStart) app.engine.log("safe start: no radio opened by itself; saved network radios are in the settings file, see docs/NETWORK_RADIOS.md");
     for (int i = 0; i < (int)app.devices.size() && !safeStart; i++)
-        if (app.devices[i].isRadio() && app.devices[i].canReceive) { app.devIdx = i; break; }
+        if (app.devices[i].isRadio() && app.devices[i].canReceive && !dect2::isOnAirTxDevice(app.devices[i])) { app.devIdx = i; break; }   // the TX loopback
+        // stream was taken as the first radio: a first start without a radio then showed nothing, not the test signal
     if (!safeStart) {   // the radio RX 1 had at the last exit, when it is in the list (before, RX 1 always took the first radio, #314)
         const std::string had = plat::prefs().getS("devName", "");
         for (int i = 2; i < (int)app.devices.size() && !had.empty(); i++)
