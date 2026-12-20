@@ -310,11 +310,58 @@ std::vector<Cand> syncScan(const Spectrogram& sg, const std::vector<int8_t>& syn
     return out;
 }
 
+namespace {
+// toneEnergy's rotation for a symbol wholly inside y: it depends only on the frequency and the position in the symbol (blocks from 0), so
+// fineFit makes it once per frequency and each symbol is two dot products of the same values summed in the same order
+struct ToneRot { double freq = 0; std::vector<float> cr, ci; };
+void toneRot(double rate, int n, double freq, ToneRot& t) {
+    const double w = 2 * M_PI * freq / rate;
+    const float cs = (float)std::cos(w), sn = (float)std::sin(w);
+    t.freq = freq; t.cr.resize((size_t)n); t.ci.resize((size_t)n);
+    constexpr int kBlock = 64;
+    for (long b = 0; b < n; b += kBlock) {
+        const long e = std::min((long)n, b + kBlock);
+        float cr = (float)std::cos(w * (double)b), ci = (float)-std::sin(w * (double)b);
+        for (long k = b; k < e; k++) {
+            t.cr[(size_t)k] = cr; t.ci[(size_t)k] = ci;
+            const float r = cr * cs + ci * sn;
+            ci = ci * cs - cr * sn;
+            cr = r;
+        }
+    }
+}
+double toneEnergyRot(const std::vector<float>& y, long start, int n, const ToneRot& t) {
+    const long i1 = std::min((long)n, (long)y.size() - start);
+    double ar = 0, ai = 0;
+    constexpr int kBlock = 64;
+    for (long b = 0; b < i1; b += kBlock) {
+        const long e = std::min(i1, b + kBlock);
+        const float* p = &y[(size_t)(start + b)];
+        const float* tc = &t.cr[(size_t)b];
+        const float* ts = &t.ci[(size_t)b];
+        float sr = 0, si = 0;
+        for (long k = 0; k < e - b; k++) { sr += p[k] * tc[k]; si += p[k] * ts[k]; }
+        ar += sr; ai += si;
+    }
+    return ar * ar + ai * ai;
+}
+} // namespace
+
 double fineFit(const std::vector<float>& y, double rate, int N, const std::vector<int8_t>& syncTone, double toneStep, long& start, double& freq, double df) {
+    std::vector<ToneRot> rots;
     auto energy = [&](long s0, double f) {
+        rots.clear();
         double e = 0;
-        for (size_t i = 0; i < syncTone.size(); i++)
-            if (syncTone[i] >= 0) e += toneEnergy(y, rate, s0 + (long)i * N, N, f + syncTone[i] * toneStep);
+        for (size_t i = 0; i < syncTone.size(); i++) {
+            if (syncTone[i] < 0) continue;
+            const long st = s0 + (long)i * N;
+            const double fr = f + syncTone[i] * toneStep;
+            if (st < 0 || st >= (long)y.size()) { e += toneEnergy(y, rate, st, N, fr); continue; }
+            const ToneRot* t = nullptr;
+            for (const ToneRot& r : rots) if (r.freq == fr) { t = &r; break; }
+            if (!t) { rots.emplace_back(); toneRot(rate, N, fr, rots.back()); t = &rots.back(); }
+            e += toneEnergyRot(y, st, N, *t);
+        }
         return e;
     };
     long bs = start;

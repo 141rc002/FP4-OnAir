@@ -28,12 +28,13 @@ const uint8_t kNprc[126] = {1,0,0,1,1,0,0,0,1,1,1,1,1,1,0,1,0,1,0,0,
                             1,1,1,1,1,1};
 
 struct Gf {
-    uint8_t ex[256], lg[64];
+    uint8_t ex[256], lg[64], mt[64][64];   // mt[a][b] = a * b
     Gf() {
         int x = 1;
         for (int i = 0; i < 63; i++) { ex[i] = (uint8_t)x; lg[x] = (uint8_t)i; x <<= 1; if (x & 64) x ^= 0x43; }
         for (int i = 63; i < 256; i++) ex[i] = ex[i - 63];
         lg[0] = 0;
+        for (int a = 0; a < 64; a++) for (int b = 0; b < 64; b++) mt[a][b] = mul((uint8_t)a, (uint8_t)b);
     }
     uint8_t mul(uint8_t a, uint8_t b) const { return a && b ? ex[lg[a] + lg[b]] : 0; }
     uint8_t inv(uint8_t a) const { return ex[(63 - lg[a]) % 63]; }
@@ -83,93 +84,102 @@ void rsEncode63(const uint8_t* dgen, uint8_t* sent) {
 }
 
 int rsDecode63(uint8_t* cw, const int* era, int ne) {
+    // GF(64) is exact, so the table products, fixed arrays and stepped powers below give the same codeword as the plain formulas; the decoder
+    // runs for every erasure set tried (most of a JT65 decode), and the vectors, branches and modulo per product were most of its time
     const Gf& f = gf();
+    const auto& M = f.mt;
     if (ne > kNroots) return -1;
+    auto syndromesZero = [&](const uint8_t* w, int* S) {
+        bool zero = true;
+        for (int j = 0; j < kNroots; j++) {
+            const uint8_t* ma = M[f.pw(kFcr + j)];
+            uint8_t s = 0;
+            for (int i = 0; i < 63; i++) s = (uint8_t)(ma[s] ^ w[i]);
+            if (S) S[j] = s;
+            if (s) { zero = false; if (!S) return false; }
+        }
+        return zero;
+    };
     int S[kNroots];
-    bool zero = true;
-    for (int j = 0; j < kNroots; j++) {
-        const uint8_t a = f.pw(kFcr + j);
-        uint8_t s = 0;
-        for (int i = 0; i < 63; i++) s = (uint8_t)(f.mul(s, a) ^ cw[i]);
-        S[j] = s;
-        if (s) zero = false;
-    }
-    if (zero) return 0;
+    if (syndromesZero(cw, S)) return 0;
     // erasure locator
-    std::vector<uint8_t> gam(1, 1);
+    uint8_t gam[kNroots + 1] = {1};
+    int gamN = 1;
     for (int e = 0; e < ne; e++) {
-        const uint8_t X = f.pw(62 - era[e]);
-        std::vector<uint8_t> q(gam.size() + 1, 0);
-        for (size_t i = 0; i < gam.size(); i++) { q[i] ^= gam[i]; q[i + 1] ^= f.mul(gam[i], X); }
-        gam = q;
+        const uint8_t* mx = M[f.pw(62 - era[e])];
+        gam[gamN] = 0;
+        for (int i = gamN - 1; i >= 0; i--) gam[i + 1] ^= mx[gam[i]];
+        gamN++;
     }
     // modified syndromes T = gam * S mod x^51
-    std::vector<uint8_t> T(kNroots, 0);
+    uint8_t T[kNroots];
     for (int j = 0; j < kNroots; j++) {
         uint8_t t = 0;
-        for (int i = 0; i <= ne && i <= j; i++) t ^= f.mul(gam[(size_t)i], (uint8_t)S[j - i]);
-        T[(size_t)j] = t;
+        for (int i = 0; i <= ne && i <= j; i++) t ^= M[gam[i]][S[j - i]];
+        T[j] = t;
     }
     // Berlekamp-Massey on T[ne .. 50]
     const int nn = kNroots - ne;
-    std::vector<uint8_t> C(1, 1), B(1, 1);
+    uint8_t C[2 * kNroots + 2] = {1}, B[2 * kNroots + 2] = {1}, Cn[2 * kNroots + 2];
+    int Cs = 1, Bs = 1;
     int L = 0, m = 1;
     uint8_t b = 1;
     for (int n = 0; n < nn; n++) {
-        uint8_t d = T[(size_t)(ne + n)];
-        for (int i = 1; i <= L && i < (int)C.size(); i++) d ^= f.mul(C[(size_t)i], T[(size_t)(ne + n - i)]);
+        uint8_t d = T[ne + n];
+        for (int i = 1; i <= L && i < Cs; i++) d ^= M[C[i]][T[ne + n - i]];
         if (!d) { m++; continue; }
-        const uint8_t coef = f.mul(d, f.inv(b));
-        std::vector<uint8_t> Cn = C;
-        if (Cn.size() < B.size() + (size_t)m) Cn.resize(B.size() + (size_t)m, 0);
-        for (size_t i = 0; i < B.size(); i++) Cn[i + (size_t)m] ^= f.mul(coef, B[i]);
-        if (2 * L <= n) { B = C; L = n + 1 - L; b = d; m = 1; }
+        const uint8_t* mc = M[f.mul(d, f.inv(b))];
+        int Cns = Cs;
+        std::memcpy(Cn, C, (size_t)Cs);
+        if (Cns < Bs + m) { std::memset(Cn + Cns, 0, (size_t)(Bs + m - Cns)); Cns = Bs + m; }
+        for (int i = 0; i < Bs; i++) Cn[i + m] ^= mc[B[i]];
+        if (2 * L <= n) { std::memcpy(B, C, (size_t)Cs); Bs = Cs; L = n + 1 - L; b = d; m = 1; }
         else m++;
-        C = Cn;
+        std::memcpy(C, Cn, (size_t)Cns); Cs = Cns;
     }
     if (ne + 2 * L > kNroots) return -1;
     // total locator
-    std::vector<uint8_t> lam(gam.size() + C.size() - 1, 0);
-    for (size_t i = 0; i < gam.size(); i++) for (size_t j = 0; j < C.size(); j++) lam[i + j] ^= f.mul(gam[i], C[j]);
-    int deg = (int)lam.size() - 1;
-    while (deg > 0 && lam[(size_t)deg] == 0) deg--;
+    uint8_t lam[3 * kNroots + 3] = {};
+    const int lamN = gamN + Cs - 1;
+    for (int i = 0; i < gamN; i++) for (int j = 0; j < Cs; j++) lam[i + j] ^= M[gam[i]][C[j]];
+    int deg = lamN - 1;
+    while (deg > 0 && lam[deg] == 0) deg--;
     if (deg != ne + L) return -1;
-    // Chien search
+    // Chien search: term i at position p is lam[i] alpha^(-(62-p) i); p = 0 gives alpha^i, each next p one more factor alpha^i
     int pos[64], np = 0;
+    uint8_t term[3 * kNroots + 3];
+    for (int i = 0; i <= deg; i++) term[i] = M[lam[i]][f.pw(i)];
     for (int p = 0; p < 63; p++) {
-        const int xinvExp = -(62 - p);   // X^-1 = alpha^-(62-p)
         uint8_t v = 0;
-        for (int i = 0; i <= deg; i++) v ^= f.mul(lam[(size_t)i], f.pw(xinvExp * i));
+        for (int i = 0; i <= deg; i++) { v ^= term[i]; term[i] = M[term[i]][f.pw(i)]; }
         if (v == 0) { if (np >= 63) return -1; pos[np++] = p; }
     }
     if (np != deg) return -1;
     // evaluator omega = S * lam mod x^51
-    std::vector<uint8_t> om(kNroots, 0);
+    uint8_t om[kNroots];
     for (int i = 0; i < kNroots; i++) {
         uint8_t t = 0;
-        for (int j = 0; j <= deg && j <= i; j++) t ^= f.mul(lam[(size_t)j], (uint8_t)S[i - j]);
-        om[(size_t)i] = t;
+        for (int j = 0; j <= deg && j <= i; j++) t ^= M[lam[j]][S[i - j]];
+        om[i] = t;
     }
     uint8_t out[63];
     std::memcpy(out, cw, 63);
     for (int k = 0; k < np; k++) {
         const int p = pos[k];
         const int xe = 62 - p;
+        // num = sum om[i] a^i and den = sum over odd i of lam[i] a^(i-1), a = alpha^-xe, by Horner
+        const uint8_t* ma = M[f.pw(-xe)];
+        const uint8_t* ma2 = M[f.pw(-2 * xe)];
         uint8_t num = 0;
-        for (int i = 0; i < kNroots; i++) num ^= f.mul(om[(size_t)i], f.pw(-xe * i));
+        for (int i = kNroots - 1; i >= 0; i--) num = (uint8_t)(ma[num] ^ om[i]);
         uint8_t den = 0;
-        for (int i = 1; i <= deg; i += 2) den ^= f.mul(lam[(size_t)i], f.pw(-xe * (i - 1)));
+        for (int i = (deg % 2 ? deg : deg - 1); i >= 1; i -= 2) den = (uint8_t)(ma2[den] ^ lam[i]);
         if (!den) return -1;
         const uint8_t e = f.mul(f.mul(num, f.pw(xe * (1 - kFcr))), f.inv(den));
         out[p] ^= e;
     }
     // the result must be a codeword
-    for (int j = 0; j < kNroots; j++) {
-        const uint8_t a = f.pw(kFcr + j);
-        uint8_t s = 0;
-        for (int i = 0; i < 63; i++) s = (uint8_t)(f.mul(s, a) ^ out[i]);
-        if (s) return -1;
-    }
+    if (!syndromesZero(out, nullptr)) return -1;
     int changed = 0;
     for (int i = 0; i < 63; i++) if (out[i] != cw[i]) changed++;
     std::memcpy(cw, out, 63);
