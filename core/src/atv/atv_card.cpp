@@ -143,7 +143,7 @@ void AtvCard::buildStatic() {
         {
             const int py0 = Y(0.49), py1 = Y(0.58), px0 = x0, px1 = X(0.30), bw = (px1 - px0) / 7;
             c.rect(px0, py0, px1, py1, fromRgb(0, 0, 0));
-            const float lv[3] = {-0.04f, 0.04f, 0.10f};
+            const float lv[3] = {0.0f, 0.04f, 0.10f};
             for (int i = 0; i < 3; i++) { Yuv b{lv[i], 0.f, 0.f}; c.rect(px0 + bw * (2 * i + 1), py0, px0 + bw * (2 * i + 2), py1, b); }
         }
         // a 2T sine-squared pulse and a bar with 2T edges, on black: ringing, overshoot and smearing of the video chain
