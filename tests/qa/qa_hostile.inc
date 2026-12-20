@@ -88,10 +88,12 @@ int hostileChild(const Entry& en, double rate, int kind, const std::string& path
     const auto t0 = Clock::now();
     // The file's length is known. Once all of it is read and nothing has moved for kQuiet, the run goes on to the retune and the stop (which
     // joins every decoder thread). The 8 s stall limit stays for an input that stops before its end: sat out after every one of the 3300
-    // files, it made the sweep 16 tests of 30 minutes, nearly all of it sleep.
+    // files, it made the sweep 16 tests of 30 minutes, nearly all of it sleep. The quiet time was 1.5 s, after the receiver had already taken
+    // the whole file: 3300 x 1.5 s, still half of each shard (docs/CI-FAST.md, 5.4). 0.3 s lets the decoder threads take what is queued;
+    // the stop below joins them under the watchdog, which is where a hang shows.
     std::error_code fec;
     const double fileSec = (double)std::filesystem::file_size(path, fec) / (kHostile[kind].f32 ? 8 : 4) / std::max(1.0, rate);
-    const auto kQuiet = std::chrono::milliseconds(1500);
+    const auto kQuiet = std::chrono::milliseconds(300);
     double last = -1; auto lastMove = t0;
     RxTelemetry rx; uint64_t seq = 0;
     for (;;) {

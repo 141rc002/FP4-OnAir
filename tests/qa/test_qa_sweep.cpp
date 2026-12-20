@@ -83,6 +83,15 @@ const Known kKnown[] = {
 #include "qa_known.inc"
     {nullptr, nullptr}
 };
+// The first signal of a wideband mode: at most this many samples (16 M: 8 s at 2 Msps). A mode at tens or hundreds of Msps used to get the
+// whole per-file limit on every condition (70 M samples, 280 MB written and read 8 times: 60-230 s a mode, 27 % of the long run); the
+// ladder below still goes to the full length when the short signal holds too few blocks, and attempt 1 when a condition fails.
+constexpr double kFirstSamples = 16e6;
+// The modes that pass only on the real-time try (their decoders run on their own threads and skip what they cannot keep up with, or follow
+// the slots by the clock): in CI run 50271176249 every one of them failed the three faster tries
+const std::set<std::string> kRealTime = {"cdma2000", "cell", "dji", "ft8", "gsmr", "hfbeacon", "nbiot", "nr", "oneweb", "pactor2", "pactor3",
+                                         "sonde", "starlink", "tdscdma", "umts"};
+
 const char* knownWhy(const std::string& id, const char* cond) {
     const std::string k1 = id + "/" + cond, k2 = id + "/*";
     for (const Known* k = kKnown; k->key; k++) if (k1 == k->key || k2 == k->key) return k->why;
@@ -1085,9 +1094,13 @@ int main(int argc, char** argv) {
     std::vector<Row> rows;
     int unexpected = 0;
     for (auto* e : sel) {
-        Row r; r.id = e->id; r.name = e->name; r.stdMode = e->stdMode; r.rate = e->rate;
         const auto modeT0 = Clock::now();
         int tries = 0;   // signal lengths tried (QA_TIMING_LOG)
+        // attempt 0 starts a wideband mode on a short signal (kFirstSamples); a mode with an unexpected failure after that runs again at its full
+        // length (attempt 1), so the short start never fails a mode that passes at the full length
+        for (int attempt = 0; attempt < 2; attempt++) {
+        Row r; r.id = e->id; r.name = e->name; r.stdMode = e->stdMode; r.rate = e->rate;
+        bool firstShort = false;
         fprintf(stderr, "[%s] ", e->id.c_str()); fflush(stderr);
         // the signal length: --seconds, longer (x4, then 120 s) when the clean run decoded nothing, within --max-samples per file
         // (32 s holds two 15 s FT8 slots and a NAVTEX message; the long run reaches the 2 min WSPR slot). The engine reads the file as fast as
@@ -1097,6 +1110,14 @@ int main(int argc, char** argv) {
         unsetenv("QA_T0");
         std::vector<double> lens = longRun ? std::vector<double>{secs, secs * 4, 120, 32} : std::vector<double>{secs, 8, 32, 32};
         if (e->id == "time") lens = {secs, 8, 150, 32};   // a minute code takes more than a minute: the second marker, then a whole frame
+        // (docs/CI-FAST.md, 5.4; measured in the long run 50271176249, where the sweep took 249 min)
+        // a mode that only decodes at the radio's speed goes straight to the real-time try: its faster tries never passed
+        const bool realTime = kRealTime.count(e->id) > 0;
+        if (realTime) lens = {lens.back()};
+        // a known failure of the clean signal is a "too short" one: the short run tries only the first length (the rest never passed it), the
+        // long run only its longest length read as fast as it goes (qrss and dfcw pass there; the real-time 32 s never passed one)
+        const bool knownClean = !realTime && knownWhy(e->id, "clean") != nullptr;
+        if (knownClean) lens = {longRun ? lens[lens.size() - 2] : lens.front()};
         double actual = e->rate;
         bool done = false;
         bool txDone = false;
@@ -1139,11 +1160,12 @@ int main(int argc, char** argv) {
             const double want = lens[li];
             if (done) break;
             tries++;
-            const bool paced = li + 1 == lens.size();
+            const bool paced = li + 1 == lens.size() && !knownClean;
             if (paced) setenv("QA_PACE", "1", 1);
             r.paced = paced;
             const double rr = e->rate > 0 ? e->rate : 9.142857e6;
             double s = std::min(want, maxSamples / rr);
+            if (li == 0 && attempt == 0 && !paced && !knownClean && s * rr > kFirstSamples) { s = kFirstSamples / rr; firstShort = true; }
             if (!paced && want > secs && s <= r.secs + 0.5) continue;   // no longer run possible
             r.secs = s;
             char rs[64], ss[64], sn[32];
@@ -1295,6 +1317,10 @@ int main(int argc, char** argv) {
             if (bad && !why) r.unexpected.push_back("tx " + v);
             if (!bad && why && v != "-" && strict) r.unexpected.push_back("tx passes now: drop it from qa_known.inc");
         }
+        if (firstShort && !r.unexpected.empty()) {   // the short first signal was not enough: the whole mode again at its full length
+            fprintf(stderr, "(%zu unexpected at %.2f s: again at the full length) ", r.unexpected.size(), r.secs);
+            continue;
+        }
         unexpected += (int)r.unexpected.size();
         fprintf(stderr, "%s %s %s %s %s rate %s %s %s tx %s cpu %.4f %s%s\n", r.c[0].verdict.c_str(), r.c[1].verdict.c_str(), r.c[2].verdict.c_str(), r.c[3].verdict.c_str(), r.c[4].verdict.c_str(), r.c[5].verdict.c_str(), r.c[6].verdict.c_str(), r.c[7].verdict.c_str(), r.tx.verdict.c_str(), r.cost,
                 r.note.c_str(), r.unexpected.empty() ? "" : "  <-- UNEXPECTED");
@@ -1306,6 +1332,8 @@ int main(int argc, char** argv) {
             }
         }
         rows.push_back(r);
+        break;
+        }
     }
     std::error_code ec;
     std::filesystem::remove_all(tmpDir, ec);
