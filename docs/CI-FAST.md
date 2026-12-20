@@ -162,6 +162,31 @@ Measured on 2026-12-15: a release took 110 to 196 minutes, a nightly full run 13
 
 `tools/release/release.sh` starts the packages while `ci.yml` still runs on the commit and drafts nothing before it is green. A branch can warm its own cache: `gh workflow run ccache-warm.yml --ref <branch>`; its quick checks then start from it. An app that prints PASS in the click-through but does not close is stopped after 60 s with a crash report instead of holding the job for 50 minutes.
 
+## Cache budget (5.4)
+
+GitHub keeps 10 GB of Actions cache per repository and evicts the least recently used beyond that; on 2026-12-20 the caches stood at 10.97 GB
+(29 entries, 4.65 GB of them one feature branch's) and a release had compiled from nothing because its caches had gone. Now only main (its
+pushes, the nightly schedule) and tags save a compile or package cache; every other branch only restores, falling back to main's keys. Every
+ccache is compressed (`CCACHE_COMPRESS`, zstd) and capped at one full build; the release jobs evict what the run did not use before saving
+(`ccache --evict-older-than 12h`), soak likewise (6h), and ccache-warm.yml's merge jobs trim the merged cache to the cap (`tools/ci_cache_trim.py`).
+`tools/ci_cache_prune.py` keeps only the newest entry of each ccache and debs family.
+
+| Cache (key prefix) | Saved by | Cap | Entries |
+|---|---|---|---|
+| `ccache-linux-warm-main-` | ccache-warm.yml merge, main only | 800M | 1 |
+| `ccache-macos-warm-main-` | ccache-warm.yml merge, main only | 800M | 1 |
+| `ccache-windows-warm-main-` | ccache-warm.yml merge, main only | 1G | 1 |
+| `ccache-release-{linux,macos}-<arch>-`, `ccache-release-windows-` | release.yml nightly (main) | 1G each | 5 (~0.5-1 GB used) |
+| `ccache-soak-`, `ccache-sanitize-*`, `ccache-sens-`, `ccache-full-*`, `ccache-app-*`, `ccache-uidrive-mac-`, `ccache-web-e2e-`, `ccache-android-*` | their own workflows, main/tags only | 1G (ui-drive 800M) | 1 each, saved only when that scheduled job runs on main |
+| `web-ccache-` | web-build.yml, main/tags only | 3G | 1 |
+| `ccache-<os>-delta-<branch>-` | quick.yml, main only (in effect never: quick runs on branches) | 2G | 0 |
+| `debs-Linux-<arch>-<set>-<hash>-<month>` | `.github/actions/linux-deps`, main only, once a month | the package set (~143 MB) | 1 per set |
+| `msys2-pkgs-` | msys2/setup-msys2 itself (every branch, see below) | ~0.55 GB | 1 per package list |
+| `ffmpeg-8.0-shared-*` | ci-full.yml / release.yml | 3 MB | 1 per arch |
+
+Target: the warm caches (2.6 GB), the release caches (~3 GB) and the packages (~1 GB) stay under ~6 GB in steady state; the scheduled
+side caches are saved rarely and are the first LRU victims, never a warm or release cache that was used the same night.
+
 ## 5.4: the tests themselves
 
 Measured on the v5.3 tag run (50271176249, `ONAIR_TEST_LONG=1`): Linux tests 1216 min of wall time (1287 CPU-min), macOS 543 min. The time went into work

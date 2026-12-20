@@ -52,7 +52,7 @@ jobs:
           python3 tools/ci_pch_sum.py --build-dir build --targets all
           cmake --build build -j 4 --target onair-server
       - name: Save ccache
-        if: always()
+        if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         uses: actions/cache/save@v6
         with:
           path: .ccache

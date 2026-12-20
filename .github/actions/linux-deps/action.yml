@@ -21,6 +21,7 @@ runs:
       with:
         path: ~/debs
         key: debs-${{ runner.os }}-${{ runner.arch }}-${{ inputs.set-name }}-${{ hashFiles('.github/actions/linux-deps/action.yml') }}-${{ steps.month.outputs.m }}
+        restore-keys: debs-${{ runner.os }}-${{ runner.arch }}-${{ inputs.set-name }}-${{ hashFiles('.github/actions/linux-deps/action.yml') }}-
     - shell: bash
       env: { EXTRA: "${{ inputs.extra }}" }
       run: |
@@ -36,7 +37,7 @@ runs:
         sudo rm -rf ~/debs/partial ~/debs/lock
         sudo chmod -R a+rX ~/debs
         du -sh ~/debs
-    - if: steps.debs.outputs.cache-hit != 'true'
+    - if: steps.debs.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'   # one entry per package set and month, from main only (docs/CI-FAST.md "Cache budget")
       uses: actions/cache/save@v6
       with:
         path: ~/debs
