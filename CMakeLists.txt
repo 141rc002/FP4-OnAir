@@ -4815,7 +4815,10 @@ endif()
 # 724 s of 3878 s in the 166 tests that play one (Linux, CI runs 50607645522 / 50607647595, docs/CI-FAST.md). These need the radio's speed:
 # a scan that hands over on a timer, receivers that drop work they cannot keep up with, a mode switch timed against the feed.
 if(DECT2_BUILD_TESTS)
-  set(_onair_realtime_tests scan_handover acars_engine mesh_engine iono_engine multitone_engine zwave_engine sarsat_engine engine_mode_switch_stall)
+  # 5.4: iridium_engine (a retune timed against the feed), ais_engine and pskdsp_engine (how soon a decode comes in the feed's time) failed on
+  # every platform when played faster (CI run 50617904313)
+  set(_onair_realtime_tests scan_handover acars_engine mesh_engine iono_engine multitone_engine zwave_engine sarsat_engine engine_mode_switch_stall
+      iridium_engine ais_engine pskdsp_engine)
   get_property(_onair_tests DIRECTORY PROPERTY TESTS)
   foreach(_t ${_onair_tests})
     if(NOT _t IN_LIST _onair_realtime_tests)
