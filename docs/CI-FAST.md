@@ -181,6 +181,7 @@ the tests did not need, not into the receivers:
 | `tx_param_model` | two signals for every parameter row | the defaults' signal reused |
 | mode sweep, files | the transmitter's file made on every signal length tried (thrown away with the length), silence quantised and written sample by sample | transmitter file once, for the length kept; silence a truncated (all-zero) file |
 | sensitivity tests (compile) | the mode registry compiled in each of 15 files (about 20 s each) | `onair_sens_modes`, compiled once |
+| 12 tests + TETRA DMO generator | built `std::normal_distribution` with a spread of 0 (and `std::poisson_distribution` with a mean of 0) for the clean case: aborts under `_GLIBCXX_ASSERTIONS` | N(0,1) scaled by the spread, Poisson 0 draws one uniform: same values and random stream |
 
 Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows run the same subset as in a wide check: every platform
 test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different
