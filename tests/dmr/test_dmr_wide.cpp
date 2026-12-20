@@ -319,6 +319,31 @@ static void testBankAbsoluteRow() {
     for (auto& r : t.wide) CHECK(std::fabs(centre + r.hz - chan) < 1.0, "bank: row at %.6f MHz, want %.6f", (centre + r.hz) / 1e6, chan / 1e6);
 }
 
+// #990: tuned to one repeater with a stronger one 12.5 kHz away, the panel shows the tuned one (its colour code and its row), not the neighbour
+static void testTunedBeatsNeighbour() {
+    struct C { double hz, rms; int cc; uint32_t seed; };
+    const C cs[2] = {{0, 0.04, 2, 11}, {12500, 0.12, 4, 22}};   // [0] tuned (colour code 2), [1] the neighbour, 10 dB stronger (colour code 4)
+    std::unique_ptr<DmrSignal> sig[2];
+    for (int k = 0; k < 2; k++) {
+        DmrGenConfig g; g.rate = kFs; g.cc = cs[k].cc; g.seed = cs[k].seed; g.cfoHz = cs[k].hz; g.rms = cs[k].rms; g.snrDb = 35; g.traffic = 2;
+        sig[k].reset(new DmrSignal(g));
+    }
+    WideModes wm;
+    wm.configure(10, kFs, 0);
+    std::vector<cf32> sum, tmp;
+    const size_t blk = (size_t)(kFs * 0.1);
+    uint64_t seq = 0; RxTelemetry t;
+    for (double s = 0; s < 8.0; s += 0.1) {
+        sum.assign(blk, cf32(0, 0)); tmp.resize(blk);
+        for (auto& g : sig) { g->generate(tmp.data(), blk); for (size_t i = 0; i < blk; i++) sum[i] += tmp[i]; }
+        wm.feed(10, sum.data(), blk);
+        wm.telemetry(10, t, seq);
+    }
+    CHECK(t.wide.size() == 2, "tuned vs neighbour: %zu rows, want 2", t.wide.size());
+    for (auto& r : t.wide) CHECK(r.selected == (std::fabs(r.hz) < 1.0), "row at %+.0f Hz: selected=%d", r.hz, (int)r.selected);
+    CHECK(t.dmr.cc == cs[0].cc, "the panel shows colour code %d, the tuned repeater has %d (the neighbour %d)", t.dmr.cc, cs[0].cc, cs[1].cc);
+}
+
 int main() {
     testAbsoluteFrequency();
     testBankAbsoluteRow();
@@ -328,6 +353,7 @@ int main() {
     testSnap();
     testFinder();
     testDmrBank();
+    testTunedBeatsNeighbour();
     printf(fails ? "FAILED %d\n" : "ok\n", fails);
     return fails ? 1 : 0;
 }
