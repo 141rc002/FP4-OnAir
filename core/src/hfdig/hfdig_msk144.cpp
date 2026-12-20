@@ -150,8 +150,10 @@ public:
             double fcv;
             rat[(size_t)k] = lines(spec, bi, fcv);
             fcEst[(size_t)k] = (float)fcv;
-            const float v = std::max(spec[(size_t)bi - 1], std::max(spec[(size_t)bi], spec[(size_t)bi + 1])) + std::max(spec[(size_t)bi + off - 1], std::max(spec[(size_t)bi + off], spec[(size_t)bi + off + 1]));
-            det[(size_t)k] = bi > 2 ? v : 0.f;
+            // no line found (silence, noise 0) leaves bi at 0: spec[bi - 1] would be out of range
+            float v = 0.f;
+            if (bi > 2) v = std::max(spec[(size_t)bi - 1], std::max(spec[(size_t)bi], spec[(size_t)bi + 1])) + std::max(spec[(size_t)bi + off - 1], std::max(spec[(size_t)bi + off], spec[(size_t)bi + off + 1]));
+            det[(size_t)k] = v;
         }
         int biAvg;
         double fcAvg;
