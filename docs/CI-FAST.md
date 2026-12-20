@@ -184,6 +184,10 @@ the tests did not need, not into the receivers:
 | sensitivity tests (compile) | the mode registry compiled in each of 15 files (about 20 s each) | `onair_sens_modes`, compiled once |
 | tests that include the engine (compile) | 55,000 lines of engine headers read again in each of ~180 test files | a second shared precompiled header with engine.h (`cmake/onair_test_pch_engine.h`); test compiles 2.4 s each, ~145 to 98 min of steps from source |
 | `rx_telemetry.cpp` (compile) | RxTelemetry's copy/move/destroy of ~200 structs at -O3: 134 s, the slowest file | -O1 for that file: 76 s |
+| `specx_idmatrix` | measured each capture three times (blind, right and wrong frequency): spectrum FFTs, ROS detector, down-conversion | `sigid::identifyEach()`: one measurement, three rankings (555 -> 346 s alone) |
+| `fuzz_engine_modes_N` | one mode's child at a time, about half of its 7 s waiting (300 ms drain per input, timed lifecycle steps) | two children at once, `ONAIR_FUZZ_JOBS=2` (294 -> 156 s alone) |
+| `ofdm_csi_isdbt` | decoded all 14 frames of a run that already had its packets | stops there (528 -> 514 s: the packets arrive late in the run) |
+| `custom_bandwidth_all_N` | each of the 4 parts ran the same four DVB-T2 capture-width locks | one width per part |
 
 Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows run the same subset as in a wide check: every platform
 test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different
