@@ -1817,15 +1817,15 @@ void drawWindow(App& a) {
     } else if (showMap) {   // narrow: the map on top, the next-pass panel under it
         const passsplit::TopRow tr2 = passsplit::topRow(W - leftW - (leftW > 0 ? gap : 0.f), topH, gUi, gap);
         ImGui::BeginGroup();
-        ImGui::BeginChild("##passmap", ImVec2(tr2.mapW, tr2.mapH), 0, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::BeginChild("##passmapN", ImVec2(tr2.mapW, tr2.mapH), 0, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         bigMap(r, now, tr2.mapW, tr2.mapH);
         ImGui::EndChild();
-        ImGui::BeginChild("##passdetail", ImVec2(0, tr2.detailH));
+        ImGui::BeginChild("##passdetailN", ImVec2(0, tr2.detailH));
         passPanel(a, r, now, std::max(160.f, ImGui::GetContentRegionAvail().x), ImGui::GetContentRegionAvail().y);
         ImGui::EndChild();
         ImGui::EndGroup();
     } else {
-        ImGui::BeginChild("##passdetail", ImVec2(0, topH));
+        ImGui::BeginChild("##passdetailT", ImVec2(0, topH));
         passPanel(a, r, now, std::max(160.f, ImGui::GetContentRegionAvail().x), ImGui::GetContentRegionAvail().y);
         ImGui::EndChild();
     }
