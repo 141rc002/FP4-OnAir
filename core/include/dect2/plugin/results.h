@@ -25,7 +25,8 @@ struct Cell { int32_t type = 0; int64_t i = 0; double d = 0; std::string s; };
 struct Table { std::string id, title; std::vector<Col> cols; std::deque<std::vector<Cell>> rows; uint64_t rowsTotal = 0; };
 struct Status { std::string key, text; int32_t lamp = 0; };
 struct Plot { std::string id, title; int32_t kind = 0; std::vector<float> data; double x0 = 0, dx = 1; };
-struct Image { std::string id; int32_t format = 0; uint32_t w = 0, h = 0; std::vector<uint8_t> bytes; };
+struct Image { std::string id; int32_t format = 0;   // 0 RGBA, 1 PNG, 2 JPEG
+    uint32_t w = 0, h = 0; std::vector<uint8_t> bytes; };
 struct MapPoint { std::string id, label; double lat = 0, lon = 0; };
 
 struct Snapshot {

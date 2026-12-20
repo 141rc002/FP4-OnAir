@@ -66,6 +66,7 @@ path = [
   "sdk/examples/**",
   "sdk/rust/**",
   "sdk/cmake/**",
+  "docs/KA-LINK.md",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors"

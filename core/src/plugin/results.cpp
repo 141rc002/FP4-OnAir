@@ -103,11 +103,12 @@ int Results::setPlot(const std::string& id, const std::string& title, int32_t ki
 
 int Results::setImage(const std::string& id, int32_t format, uint32_t w, uint32_t h, const uint8_t* data, size_t size) {
     std::lock_guard<std::mutex> lk(mu_);
-    if (!goodId(id) || !data || !size || (format != 0 && format != 1)) return kBadArg;
+    if (!goodId(id) || !data || !size || (format < 0 || format > 2)) return kBadArg;
     if (size > kMaxImageBytes) return refuse();
     if (format == 0) {
         if (!w || !h || w > kMaxImageSide || h > kMaxImageSide || (uint64_t)w * h * 4 != size) return kBadArg;
-    } else if (size < 8 || memcmp(data, "\x89PNG\r\n\x1a\n", 8) != 0) return kBadArg;
+    } else if (format == 2) { if (size < 4 || data[0] != 0xFF || data[1] != 0xD8) return kBadArg; }   // JPEG (KA Link pictures)
+    else if (size < 8 || memcmp(data, "\x89PNG\r\n\x1a\n", 8) != 0) return kBadArg;
     Image* im = findId(images_, id);
     if (!im) { if (images_.size() >= kMaxImages) return refuse(); images_.emplace_back(); im = &images_.back(); im->id = id; }
     im->format = format; im->w = w; im->h = h;
