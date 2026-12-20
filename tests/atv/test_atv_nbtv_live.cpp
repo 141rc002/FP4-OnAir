@@ -51,7 +51,7 @@ float scene(double u, double v, int col) {
 
 struct Image { int w = 0, h = 0; std::vector<float> y; };
 
-struct Case { const char* name; int sig; int lines; double fps; double secs; };
+struct Case { const char* name; int sig; int lines; double fps; double secs; double rate = 0; size_t chunk = 65536; };
 
 struct Result {
     int pictures = 0, shiftedPics = 0, maxShifted = 0, maxStrips = 0, badLineCount = 0, lost = 0, flips = 0;
@@ -86,6 +86,7 @@ Result run(const Case& z) {
             }
         return true;
     };
+    if (z.rate > 0) r.tune.sampleRate = z.rate;     // an SDR's own rate, not the one the generator would choose
     const double fs = txRequestRate(*m, r, {});
     std::string err;
     auto tx = makeTxGenerator(*m, r, fs, err);
@@ -113,7 +114,7 @@ Result run(const Case& z) {
     const double cfo = 1500, cnrDb = 30;
     std::mt19937 rng(12345);
     double ph = 0, sigma = -1;
-    std::vector<cf32> x(65536);
+    std::vector<cf32> x(z.chunk);
     const size_t total = (size_t)(z.secs * fs);
     for (size_t done = 0; done < total; done += x.size()) {
         tx->generate(x.data(), x.size());
@@ -222,6 +223,11 @@ int main() {
         {"60 lines AM", 2, 60, 12.5, 4},
         {"120 lines FM", 3, 120, 12.5, 4},
         {"1000 lines AM", 2, 1000, 1, 5},
+        {"300 lines AM 10 Msps", 2, 300, 12.5, 4, 10e6, 65536},
+        {"300 lines FM 10 Msps", 3, 300, 12.5, 4, 10e6, 65536},
+        {"300 lines AM 20 Msps", 2, 300, 12.5, 4, 20e6, 65536},
+        {"300 lines AM 4k blocks", 2, 300, 12.5, 4, 0, 4096},
+        {"300 lines AM 10 Msps 8k blocks", 2, 300, 12.5, 4, 10e6, 8192},
     };
     for (const Case& z : cases) {
         const Result r = run(z);
