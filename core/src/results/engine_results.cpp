@@ -177,6 +177,8 @@ int Engine::loadResults(const std::string& dir) {
         const std::filesystem::path p = u8path(dir) / (std::string(s.name) + ".bin");
         std::string blob;
         if (!readFile(p, blob)) continue;
+        std::error_code ec0;
+        if (blob.empty()) { dect2::saveRemove(p, ec0); continue; }   // an empty file of an older build: nothing to load, nothing to say
         if (s.load(blob)) { n++; resHash_[s.name] = results::detail::fnv1a(blob); continue; }
         std::error_code ec;
         dect2::saveRemove(p, ec);
@@ -197,6 +199,15 @@ int Engine::saveResults(const std::string& dir) {
         const uint64_t h = results::detail::fnv1a(blob);
         auto it = resHash_.find(s.name);
         if (it != resHash_.end() && it->second == h) continue;
+        if (blob.empty()) {   // a receiver that keeps nothing (or an empty list): no file. An empty one failed to load at the next start and
+                              // logged "the saved dtr list is from another version" on a fresh profile
+            std::error_code ec0;
+            const std::filesystem::path p = u8path(dir) / (std::string(s.name) + ".bin");
+            if (std::filesystem::exists(p, ec0)) dect2::saveRemove(p, ec0);
+            resHash_[s.name] = h;
+            n++;
+            continue;
+        }
         if (!writeFile(u8path(dir) / (std::string(s.name) + ".bin"), blob)) continue;
         resHash_[s.name] = h;
         n++;
