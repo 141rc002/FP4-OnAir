@@ -84,7 +84,6 @@ Result run(const Case& z) {
                 y[(size_t)j * w + i] = im.y[(size_t)j * w + i] = s;
                 u[(size_t)j * w + i] = v[(size_t)j * w + i] = 0.f;
             }
-        while (images->size() > 10) images->erase(images->begin());
         return true;
     };
     const double fs = txRequestRate(*m, r, {});
