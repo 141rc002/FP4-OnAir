@@ -13,8 +13,8 @@
 #                       are used, which needs the prefix of tools/release/upload_win_prefix.sh on the draft release ci-windows-prefix
 #   --dist DIR          where the files are collected (default: ./release-dist-<version>); files already there are reused
 #   --reuse-runs        do not start the builds; use the newest finished successful runs of the commit (release.yml per platform, android.yml)
-#   --skip-ci-check     do not require green CI runs on the commit (refused together with --publish); a ci.yml run still going is waited for
-#                       while the packages build
+#   --skip-ci-check     do not require a green "CI full long (release check)" run on the commit (refused together with --publish); without
+#                       it a run of that kind still going is waited for before the builds start (tools/release/ci_full_state.sh)
 #   --no-draft          stop after collecting the assets (dry run: no GitHub release object is created)
 #   --publish           after the draft is complete and verified, make it public (GitHub creates the tag v<version> on the commit then)
 #
@@ -52,14 +52,14 @@ echo "commit $SHA on pub/$REF"
 bash tools/release/check_versions.sh "$V" --final || die "version / credits / changelog checks failed (above)"
 tools/gate/run.sh --no-compile || die "the quick gate failed (above)"
 if [ $SKIPCI = 0 ]; then
-  # the quick CI (ci.yml) must be green on exactly this commit
-  # The builds need not wait for the tests: both run at once, and step 3 goes on only when ci.yml is green on this very commit.
-  ci_state() { gh run list --repo $REPO --workflow ci.yml --commit "$SHA" --json databaseId,conclusion,status --jq 'if any(.[]; .conclusion=="success") then "green" else ([.[]|select(.status!="completed")|.databaseId]|first // "none") end'; }
+  # the release's tests ("CI full long (release check)": ci.yml with scope=full long=true) must be green on exactly this commit, BEFORE the
+  # builds start. 5.3 ran them side by side: the 56 test jobs took the 20 runners and the release's own jobs waited 7-25 min each (docs/CI-FAST.md).
+  ci_state() { tools/release/ci_full_state.sh $REPO "$SHA"; }
   c=$(ci_state)
   case $c in
-    green) echo "ci.yml green on $SHA";;
-    none) die "no successful or running ci.yml run on $SHA. Run it (gh workflow run ci.yml --repo $REPO --ref $REF), or the laptop worker with the same selection (tools/ci_local.sh), or pass --skip-ci-check";;
-    *) echo "ci.yml is still running on $SHA (run $c): the packages build meanwhile, and nothing is drafted before it is green"; CIWAIT=$c;;
+    green) echo "CI full long green on $SHA";;
+    none) die "no successful or running 'CI full long (release check)' run on $SHA. Run it (gh workflow run ci.yml --repo $REPO --ref $REF -f scope=full -f long=true), or pass --skip-ci-check";;
+    running*) CIWAIT=${c#running }; echo "CI full long is still running on $SHA (run $CIWAIT): the builds start once it is green";;
   esac
 fi
 # the Nix flake (nix.yml, started by hand): a warning only, the flake is not a release asset
@@ -104,6 +104,10 @@ wait_run() { # id label
   done
 }
 
+if [ -n "$CIWAIT" ]; then
+  wait_run "$CIWAIT" "ci.yml" || die "the tests failed on $SHA: no release from it"
+  [ "$(ci_state)" = green ] || die "CI full long is not green on $SHA"
+fi
 mkdir -p "$DIST"
 say "2. Build every asset"
 T0=$(date +%s)
@@ -124,10 +128,6 @@ else
   wait_run "$AID" "Android" & p4=$!
   bad=0; for p in $p1 $p2 $p3 $p4; do wait "$p" || bad=1; done
   [ $bad = 0 ] || die "a build failed (above); fix it, push, and start again, or run the failed jobs by hand and use --reuse-runs"
-fi
-if [ -n "$CIWAIT" ]; then
-  wait_run "$CIWAIT" "ci.yml" || die "the tests failed on $SHA: no release from it"
-  [ "$(ci_state)" = green ] || die "ci.yml is not green on $SHA"
 fi
 # #803: Windows files go on a release only from a run whose "Windows start check" job (a real Windows machine starts
 # the zip's and the installer's OnAir.exe) passed. No local Windows files (--windows), no runs without the check.

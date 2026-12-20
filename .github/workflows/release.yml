@@ -94,6 +94,19 @@ jobs:
             skip=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft,assets --jq 'if (.isDraft | not) and (.assets | length) >= 10 then "true" else "false" end' 2>/dev/null || echo false)
           fi
           echo "skip=${skip}" >> "$GITHUB_OUTPUT"
+      # A v* tag builds a release only from a commit that passed the release's tests: tags no longer start ci.yml (its full run took the runners
+      # this run's jobs then waited for, 7-25 min each: docs/CI-FAST.md), so a tag on an untested commit stops here, before any build.
+      - name: Tests passed on this commit (CI full long)
+        if: startsWith(github.ref, 'refs/tags/v') && steps.skip.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          st=$(tools/release/ci_full_state.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA")
+          if [ "$st" != green ]; then
+            echo "::error::$GITHUB_SHA has no successful 'CI full long (release check)' run ($st). Run it: gh workflow run ci.yml -R $GITHUB_REPOSITORY --ref <branch> -f scope=full -f long=true; when it is green, run this workflow again on the tag."
+            exit 1
+          fi
+          echo "CI full long is green on $GITHUB_SHA"
 
   # ccache and the version: dect2core passes -DONAIR_VERSION="<version>" to every file. In direct mode that command line misses, and ccache
   # then looks the file up in preprocessor mode, whose hash leaves -D options out: only files that use ONAIR_VERSION miss. (4.5's 0.07 % hits
