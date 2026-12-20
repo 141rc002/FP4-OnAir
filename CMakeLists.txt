@@ -4683,7 +4683,9 @@ if(DECT2_BUILD_TESTS)
   # CPU-budget checks that a loaded runner fails (sonde_all_rf: 2.7x real time against a limit of 3 next to a test of 777 s on Windows,
   # run 46026040650; hfdl_speed: 0.33/0.48/0.68 x real time alone, 1.36 at 16 Msps beside other tests, run 46178054008): the timing
   # tier, two at a time, a failure tried once more
-  foreach(_t sonde_all_rf hfdl_speed)
+  # dvbs_live: a 15 Msym/s carrier paced like a radio needs about three cores of its own; beside three other DVB-S tests at -j 4 it lost
+  # samples with any front end (run 50656634492), alone it passed (run 50658816795)
+  foreach(_t sonde_all_rf hfdl_speed dvbs_live)
     if(TEST ${_t})
       set_property(TEST ${_t} APPEND PROPERTY LABELS timing)
     endif()
