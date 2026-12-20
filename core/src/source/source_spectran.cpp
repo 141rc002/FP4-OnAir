@@ -289,6 +289,7 @@ RadioSetting numberSetting(const std::string& key, const std::string& label, con
 }
 
 // The entries of one device. A V6 has one for everything (kEntryAll: it receives or transmits, one after the other); a V6 ECO has three.
+constexpr double kEcoDcWidthHz = 400e3;   // the width of the ECO's fast DC offset correction as the RTSA API sets it (read on a V6 ECO 150XA-6)
 enum Entry { kEntryAll, kEntryRx, kEntryTx, kEntryTrx };
 
 std::vector<RadioSetting> spectranSettings(bool eco, Entry entry) {
@@ -316,11 +317,13 @@ std::vector<RadioSetting> spectranSettings(bool eco, Entry entry) {
                                   {"keep", "Auto", "None", "Amp", "Preamp", "Both"}, {"Keep", "Auto", "None", "Amp", "Preamp", "Both"}, "keep"));
     if (eco && entry != kEntryTx)
         v.push_back(choiceSetting("dcfix", "DC offset correction",
-                                  "The device corrects its DC offset fast, and takes a carrier within 400 kHz of the tuned frequency for one:\n"
-                                  "a line of its own then appears 264.8 kHz from the carrier, towards the centre, about 76 dB under the reference level.\n"
-                                  "Keep: as the RTSA API sets it. Narrow: only within 1 kHz of the centre. Off: no fast correction.\n"
-                                  "Narrow or Off for measuring near the centre; the line on the centre itself stayed the same in our measurement.",
-                                  {"keep", "narrow", "off"}, {"Keep", "Narrow (1 kHz)", "Off"}, "keep"));
+                                  "The device corrects its DC offset fast over a width around the tuned frequency, 400 kHz as the RTSA API sets it.\n"
+                                  "That keeps the noise near the centre low, but a carrier nearer the centre than about 0.8 of the width is taken\n"
+                                  "for an offset: a line of its own then appears 0.66 of the width from the carrier, towards the centre, about\n"
+                                  "76 dB under the reference level. Narrower: carriers further out are left alone, and the noise near the centre\n"
+                                  "rises (by about 5 dB at 100 kHz, 10 dB at 20 kHz, 13 dB with Off, within some ten kHz of the centre).\n"
+                                  "Keep: as the RTSA API sets it, and back to that after another choice.",
+                                  {"keep", "100000", "20000", "off"}, {"Keep (400 kHz)", "100 kHz", "20 kHz", "Off"}, "keep"));
     if (eco && entry == kEntryRx)
         v.push_back(choiceSetting("sweepfast", "Sweep speed (sweep panel)",
                                   "How the device sweeps by itself for the sweep panel (main/fsweep). Ultra fast (the default): the device's\n"
@@ -466,6 +469,13 @@ struct Dev {
     bool has(const wchar_t* path) {
         aa::Config c{nullptr};
         return !aa::failed(rtsa().ConfigFind(&d, &root, &c, path));
+    }
+    // the value an item has now; false when the item or the library's getter is missing
+    bool getNum(const wchar_t* path, double& v) {
+        auto& api = rtsa();
+        aa::Config c{nullptr};
+        if (!api.ConfigGetFloat || aa::failed(api.ConfigFind(&d, &root, &c, path))) return false;
+        return !aa::failed(api.ConfigGetFloat(&d, &c, &v));
     }
     // got: the value the device took (read back when it says it adjusted it and the library can tell)
     aa::Result setNum(const wchar_t* path, double value, double* got = nullptr) {
@@ -911,11 +921,25 @@ private:
         if (agc != "keep") dev_.setStr(L"device/gaincontrol", widen(agc));
         const std::string pre = radioOption(s, "preamp", "keep");
         if (pre != "keep") dev_.setStr(L"calibration/preamp", widen(pre));
-        // the ECO's fast DC offset correction takes a carrier within 400 kHz of the centre for an offset and answers with a line of its own
-        // (264.8 kHz towards the centre from the carrier, about 76 dB under the reference level): narrowed to 1 kHz, or off, for measuring there
+        // the ECO's fast DC offset correction takes a carrier nearer the centre than about 0.8 of its width (400 kHz as delivered) for an offset
+        // and answers with a line of its own, 0.66 of the width from the carrier; narrower or off, the noise near the centre rises instead
         const std::string dc = eco_ ? radioOption(s, "dcfix", "keep") : "keep";
-        if (dc == "narrow") { dev_.setStr(L"calibration/SpectranV6EcoDCFastOffset1/bypass", L"false"); dev_.setNum(L"calibration/SpectranV6EcoDCFastOffset1/frequency", 1000); }
-        else if (dc == "off") dev_.setStr(L"calibration/SpectranV6EcoDCFastOffset1/bypass", L"true");
+        const wchar_t* const dcBypass = L"calibration/SpectranV6EcoDCFastOffset1/bypass";
+        const wchar_t* const dcWidth = L"calibration/SpectranV6EcoDCFastOffset1/frequency";
+        const double dcHz = atof(dc.c_str());   // a number: that width in Hz
+        if (dcHz >= 1000 || dc == "off") {
+            if (!dcChanged_) {   // what the device had, for Keep to put back (the device keeps a change until it is opened anew)
+                double w = 0;
+                dcWidth0_ = dev_.getNum(dcWidth, w) && w >= 1000 ? w : kEcoDcWidthHz;
+                dcChanged_ = true;
+            }
+            if (dcHz >= 1000) { dev_.setStr(dcBypass, L"false"); dev_.setNum(dcWidth, dcHz); }
+            else dev_.setStr(dcBypass, L"true");
+        } else if (dcChanged_) {
+            dev_.setStr(dcBypass, L"false");
+            dev_.setNum(dcWidth, dcWidth0_);
+            dcChanged_ = false;
+        }
         // the gain slider is the reference level; it can be set while streaming (as SDR++ does)
         const double ref = kRefTopDbm - std::clamp(s.gainDb, 0.0, kGainMaxDb);
         double took = ref;
@@ -1046,6 +1070,8 @@ private:
     double centreMin_ = 0, shift_ = 0, ddcRate_ = 0;
     double startedHz_ = 0;                                   // the device's centre when it was last started (kEcoLowBandHz)
     double wantedHz_ = 0, deviceHz_ = 0, ddcShift_ = 0;     // the frequency asked for, the device's centre for it, the shift last tuned
+    bool dcChanged_ = false;                                 // the fast DC offset correction was narrowed or switched off by the radio setting
+    double dcWidth0_ = 0;                                    // its width before that
     bool saidOff_ = false;                                   // the log already says that the device is not where it was asked to be
     TuneSettings lastSet_;                                   // (api_) what was last asked for: for the open after a reset
     double expectRate_ = 0;                                  // the packet rate planned at the last set-up (0: any)

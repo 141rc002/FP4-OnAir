@@ -359,15 +359,17 @@ int main(int argc, char** argv) {
         std::vector<cf32> sig(100000, cf32(0.5f, 0.f));
         t = TuneSettings();
         t.centerHz = 433.92e6; t.sampleRate = 2e6; t.gainDb = 30;
-        t.radio = {{"dcfix", "narrow"}};   // the fast DC offset correction only within 1 kHz of the centre
+        t.radio = {{"dcfix", "20000"}};   // the fast DC offset correction 20 kHz wide
         auto rx = native::makeSpectran(ecoTrx);
         err.clear();
         CHECK(rx->start(t, ring, err));
         if (!err.empty()) std::cerr << "start: " << err << '\n';
-        CHECK(num("cfg:calibration/SpectranV6EcoDCFastOffset1/frequency") == 1000 && std::string(str("cfg:calibration/SpectranV6EcoDCFastOffset1/bypass")) == "false");
+        CHECK(num("cfg:calibration/SpectranV6EcoDCFastOffset1/frequency") == 20000 && std::string(str("cfg:calibration/SpectranV6EcoDCFastOffset1/bypass")) == "false");
         t.radio = {{"dcfix", "off"}};      // and off, while it streams
         CHECK(rx->retune(t, err) && std::string(str("cfg:calibration/SpectranV6EcoDCFastOffset1/bypass")) == "true");
         t.radio.clear();
+        // Keep again: back to what the device had (the stand-in has no width of its own: the 400 kHz read on a V6 ECO)
+        CHECK(rx->retune(t, err) && std::string(str("cfg:calibration/SpectranV6EcoDCFastOffset1/bypass")) == "false" && num("cfg:calibration/SpectranV6EcoDCFastOffset1/frequency") == 400e3);
         CHECK(std::string(str("opentype")) == "spectranv6eco/iqtransceiver");
         CHECK(num("cfg:main/centerfreqrx") == 433.92e6 && num("cfg:main/demodcenterfreq") == 433.92e6);
         CHECK(num("cfg:main/spanfreq") == 20e6 && approx(num("cfg:main/demodspanfreq"), 2e6 / 1.5, 1e-3));

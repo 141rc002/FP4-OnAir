@@ -233,15 +233,25 @@ Later still, the same device, receiving only:
   A carrier stepped from 15 MHz to 6 GHz by retuning both (1198 points): -35.6 to -38.0 dBm from 30 MHz up, falling to -41.7 dBm
   at 15 MHz. `main/demodcenterfreq` set below 22 MHz comes back adjusted, which is why the receiver is shifted by OnAir.
 - **The fast DC offset correction answers a carrier near the centre with a line of its own.** The RTSA API corrects the receiver's DC offset
-  fast (`calibration/SpectranV6EcoDCFastOffset1`, 400 kHz wide as delivered) and takes a carrier within about 330 kHz of the tuned frequency
-  for an offset: a line appears 264.8 kHz from the carrier, towards the centre. It is the same at 100, 500 and 1500 MHz and at 2, 5 and
-  20 Msps, follows the receiver's centre and not the transmitter's, and sits about 76 dB under the reference level whatever the carrier's
-  level (-65.8 / -75.7 / -85.7 dBm at a reference level of 10 / 0 / -10 dBm), so beside a weak carrier it is as close as 20 dB. With two
-  carriers at +200 and +300 kHz it also gave a line at +100 kHz, 53 dB under them, that looks like a third-order product and is not one.
-  The radio setting **DC offset correction** set to *Narrow (1 kHz)* or *Off* removes both; the line on the centre itself stayed where it
-  was (-94.5 dBm against -94.8 dBm over a few seconds; not watched over a longer time or a change of temperature). The products that are
-  really the device's own (below) read the same within 2 dB with the correction on and off. *Keep* is the default: nothing changes
-  for who does not ask.
+  fast over a width around the tuned frequency (`calibration/SpectranV6EcoDCFastOffset1`, 400 kHz as delivered). A carrier nearer the
+  centre than about 0.8 of that width is taken for an offset, and a line appears 0.66 of the width from the carrier, towards the centre:
+  264.8 kHz with 400 kHz, 132.4 kHz with 200 kHz, 66.5 kHz with 100 kHz. It is the same at 100, 500 and 1500 MHz and at 2, 5 and 20 Msps,
+  follows the receiver's centre and not the transmitter's, and sits about 76 dB under the reference level whatever the carrier's level
+  (-65.8 / -75.7 / -85.7 dBm at a reference level of 10 / 0 / -10 dBm), so beside a weak carrier it is as close as 20 dB. Two carriers at
+  +200 and +300 kHz also gave a line at +100 kHz, 53 dB under them, that looks like a third-order product and is not one.
+  The same correction is what keeps the noise near the centre low. Noise density by distance from the centre (dBm/Hz at a reference level
+  of 0 dBm, 145.5 MHz, no signal in the band):
+
+  | Width | 2-5 kHz | 5-10 kHz | 10-20 kHz | 20-50 kHz | 50-100 kHz | 100-200 kHz | A line of its own for a carrier within |
+  |---|---|---|---|---|---|---|---|
+  | Keep (400 kHz) | -131.4 | -133.9 | -135.0 | -134.9 | -134.8 | -135.0 | about 330 kHz |
+  | 100 kHz | -129.7 | -130.1 | -130.1 | -130.9 | -132.7 | -134.6 | about 85 kHz |
+  | 20 kHz | -124.2 | -125.2 | -127.4 | -130.4 | -132.7 | -134.5 | about 17 kHz (not measured) |
+  | Off | -121.7 | -124.8 | -127.3 | -130.3 | -132.7 | -134.5 | never |
+
+  The radio setting **DC offset correction** chooses between these. The device keeps a change until it is opened anew, so *Keep* after
+  another choice puts back the width it had. The products that are really the device's own (below) read the same within 2 dB with the
+  correction on and off. *Keep* is the default: nothing changes for who does not ask.
 - **A carrier exactly on the centre is taken out** by the receiver (it removes its own oscillator's line there): one sent on the
   centre read up to 40 dB low. Keep a narrow signal some hundred kHz off the centre when its level matters.
 - **The device's own products** (two carriers of -43 dBm each on the cable, 500 kHz apart, third-order products relative to one
