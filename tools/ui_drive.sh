@@ -32,7 +32,9 @@ for run in "$@"; do
       DECT2_UIDRIVE="$scenario" DECT2_UIDRIVE_UI="$ui" DECT2_UIDRIVE_SHARD="${shard:-1/1}" DECT2_UIDRIVE_LOG="$(native "$log")" \
       "$APP" > "$D/stdout.txt" 2> "$D/stderr.txt" &
   pid=$!
-  ( s=0; while [ $s -lt "$LIMIT" ]; do sleep 5; s=$((s + 5)); kill -0 $pid 2>/dev/null || exit 0; done
+  # 5.4: a macOS run still going after 5 min (the slowest part takes ~2) is sampled once: its threads' stacks say what eats the time
+  ( s=0; while [ $s -lt "$LIMIT" ]; do sleep 5; s=$((s + 5)); kill -0 $pid 2>/dev/null || exit 0
+      [ $s -eq 300 ] && [ "$(uname -s)" = Darwin ] && sample $pid 3 -file "$D/sample.txt" > /dev/null 2>&1; done
     echo "ui-drive: TIMEOUT after $LIMIT s" >> "$log"; kill -9 $pid 2>/dev/null ) &
   guard=$!
   wait $pid; rc=$?

@@ -842,15 +842,42 @@ void input() {
     gEvents.clear();
 }
 
+// 5.4: the frame rate, said in the log when it falls below 120 frames a second or comes back (with the step and the script's share), so a
+// click that leaves something running is found from the log (release rehearsal 50623369038: an Intel crawl at 33 frames a second for 20 min)
+void watchRate(double scriptS) {
+    static long f0 = 0;
+    static double t0 = 0, s0 = 0;
+    static bool slow = false;
+    s0 += scriptS;
+    const long f = gFrames.load();
+    if (f - f0 < 300) return;
+    const double t = now();
+    if (t0 > 0) {
+        const double fps = (f - f0) / std::max(1e-6, t - t0);
+        if ((fps < 120) != slow) {
+            slow = !slow;
+            std::string step;
+            { std::lock_guard<std::mutex> lk(gStepMu); step = gStep; }
+            note("time: " + std::to_string((int)fps) + " frames/s from about here, the script " + std::to_string((int)(100 * s0 / std::max(1e-6, t - t0))) + "% of it: " + step);
+        }
+    }
+    f0 = f;
+    t0 = t;
+    s0 = 0;
+}
+
 void frameEnd(App&, GLFWwindow* w) {
     if (!gOn) return;
     gFrames++;
     if (!gDone) {
         gLast.swap(gNow);
+        const double tw = now();
         std::unique_lock<std::mutex> lk(gSync->mu);
         gSync->scriptTurn = true;
         gSync->cv.notify_all();
         gSync->cv.wait(lk, [] { return !gSync->scriptTurn; });
+        lk.unlock();
+        watchRate(now() - tw);
     }
     gNow.clear();
     gNowAt.clear();
