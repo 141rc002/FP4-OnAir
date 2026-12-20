@@ -58,6 +58,15 @@ class XheAacTest {
         assertTrue(s.line().contains("in 10") && s.line().contains("flushes 1"))
     }
 
+    @Test fun dabPlusUses960SamplesPerCoreFrame() {
+        for ((profile, frames) in listOf(2 to 960, 5 to 1920, 29 to 1920)) {
+            val n = XheSupport.dabFrameSamples(byteArrayOf((profile shl 3).toByte()))
+            assertEquals(frames, n)
+            assertEquals(if (profile == 2) 20_000L else 40_000L, XheSupport.frameDurationUs(n, 48000))
+            assertEquals(if (profile == 2) 30_000L else 60_000L, XheSupport.frameDurationUs(n, 32000))
+        }
+    }
+
     @Test fun frameLengthComesFromTheConfigAndRate() {
         // ASC: 31, 42-32, rate 24 kHz (index 6), 1 channel, USAC rate index 6, coreSbrFrameLengthIndex 3 (1024 core, 2:1 SBR = 2048 out)
         val bits = StringBuilder()

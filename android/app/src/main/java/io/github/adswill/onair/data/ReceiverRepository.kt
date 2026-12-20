@@ -553,6 +553,7 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
     }
 
     /** CDR: the service whose sound plays; -1 the first audio service. */
+    fun dabListen(serviceId: Int) { if (engine.ready) engine.post("dabListen") { it.dabListen(serviceId) } }
     fun cdrListen(serviceId: Int) { if (engine.ready) engine.post("cdrListen") { it.cdrListen(serviceId) } }
 
     /** DRM (#645): the newest slide show picture when newer than [lastSeq]; null when none or the engine is not ready. */

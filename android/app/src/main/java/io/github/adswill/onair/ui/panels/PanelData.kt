@@ -14,6 +14,7 @@ import io.github.adswill.onair.model.ResultTable
 
 /** The engine standards that have a dedicated panel (the numbers of results_json.cpp's dispatch). */
 object Std {
+    const val DAB = 3
     const val FM = 6
     const val ADSB = 12
     const val AIS = 15

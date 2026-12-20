@@ -274,6 +274,7 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     Bridge& b = *gB;
     std::lock_guard<std::mutex> lk(b.mu);
     if (b.eng.running()) b.eng.stop();
+    if (b.eng.dabSelected() != -1) b.eng.dabSelect(-1);
     b.sourceKind = kind;
     std::string devErr;
     b.dev = makeDevice(kind, jstr(e, host), port, &devErr);
@@ -307,6 +308,7 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     b.eng.setStandard(b.std);
     applySubMode(b.eng, b.sub);
     b.specSeq = 0; b.rxSeq = 0;
+    if (b.std == 4) b.eng.dabSelect(DabReceiver::kAutoDabPlus);
     const bool ok = b.eng.start(b.dev, b.tune, b.file);
     b.eng.cdr().setListen(b.cdrListen);
     b.lastError = ok ? "" : (b.eng.sourceNote().empty() ? "could not start the source" : b.eng.sourceNote());
@@ -317,6 +319,7 @@ FN(void, nativeStop)(JNIEnv*, jobject) {
     if (!gB) return;
     std::lock_guard<std::mutex> lk(gB->mu);
     gB->eng.stop();
+    if (gB->eng.dabSelected() != -1) gB->eng.dabSelect(-1);
     onair::voiceStop();
 }
 // The phone's power saver and the screen: fewer spectrum and telemetry updates while either asks for it (power/power.h); decoding is not touched
@@ -335,7 +338,10 @@ FN(void, nativeRetune)(JNIEnv*, jobject, jdouble hz) {
     b.tune.centerHz = hz;
     // a new frequency forgets the old station (its RDS name and text, its queued sound), as the desktop does for FM and the modes after the TV
     // standards (#463: the next station kept the previous one's RDS); the gain and radio calls below keep using retune()
-    if (b.eng.running()) { if (moved && b.std >= 6) b.eng.retuneReset(b.tune); else b.eng.retune(b.tune); }
+    if (b.eng.running()) {
+        if (moved && b.std == 4) b.eng.dabSelect(DabReceiver::kAutoDabPlus);
+        if (moved && (b.std == 4 || b.std >= 6)) b.eng.retuneReset(b.tune); else b.eng.retune(b.tune);
+    }
 }
 FN(void, nativeSetGain)(JNIEnv*, jobject, jdouble db, jboolean agc) {
     if (!gB) return;
@@ -460,6 +466,18 @@ FN(jstring, nativeRecStats)(JNIEnv* e, jobject) {
                      std::to_string(r.droppedSamples) + "\t" + (gB->eng.recordingCapReached() ? "1" : "0") + "\t" + r.error + "\t" + r.path);
 }
 FN(void, nativeRecStop)(JNIEnv*, jobject) { if (!gB) return; gB->eng.stopRecording(); }
+
+// A row may be from a previous ensemble. Check the service again before selecting it.
+FN(void, nativeDabListen)(JNIEnv*, jobject, jint serviceId) {
+    if (!gB) return;
+    std::lock_guard<std::mutex> lk(gB->mu);
+    if (gB->std != 4 || !gB->eng.running()) return;
+    const DabEnsemble ens = gB->eng.dabEnsemble();
+    auto it = ens.services.find(serviceId);
+    if (it == ens.services.end()) return;
+    const auto* a = it->second.audio();
+    if (a && !a->ca && a->ascty == 63 && ens.subs.count(a->subId)) gB->eng.dabSelect(a->subId);
+}
 
 // CDR (#463): the service whose DRA+ sound plays; -1 the first audio service, 0 none
 FN(void, nativeCdrListen)(JNIEnv*, jobject, jint serviceId) {
