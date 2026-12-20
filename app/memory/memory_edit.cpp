@@ -129,7 +129,7 @@ uint64_t editDialogs() {
             ImGui::SameLine(); ImGui::SetNextItemWidth(70 * gUi); ImGui::InputDouble("dB##mgain", &e.m.gainDb, 0, 0, "%.1f");
         }
         // the mode's raw settings (fmChanKhz=0 ...) are for the few who edit them: folded until opened
-        if (ImGui::TreeNode(tr("Options"))) {
+        if (ImGui::TreeNode(trw("Options##meditopts"))) {
             ImGui::InputTextMultiline("##mopts", e.opts, sizeof e.opts, ImVec2(w, 62 * gUi));
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The mode's settings, one key=value per line (demodulator, de-emphasis, widths ...)."));
             ImGui::TreePop();

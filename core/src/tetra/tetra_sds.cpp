@@ -301,8 +301,9 @@ bool parseSdsData(const Bits& b, SdsMsg& o) {
                 o.text = t; decoded = true;
             }
         }
-        // any other protocol identifier: plain ASCII as text (after at most 2 header octets), else the raw bits as hex, not dots
-        if (!decoded && rest >= 24) {
+        // any other protocol identifier: plain ASCII as text (after at most 2 header octets), else the raw bits as hex, not dots. Not for the
+        // identifiers that are binary by definition (EN 300 392-2 table 29.21): OTAK key management (1), end-to-end encrypted (8), location (10)
+        if (!decoded && rest >= 24 && o.pid != 0x01 && o.pid != 0x08 && o.pid != 0x0A) {
             std::string t;
             int skip = 0;
             if (asciiPayload(b, payloadAt, rest, 2, t, skip)) {

@@ -21,7 +21,7 @@ int main() {
         const size_t at = src.find(r, panel);
         if (at == std::string::npos || at < last) { printf("above the controls: %s\n", r); fails++; }
     }
-    check(src.find("row(Ic::Layers, tr(\"Type and flags\"), \"%s\", fl);", panel) < last, "Type and flags is one unconditional row showing \"-\" without data");
+    check(src.find("row(Ic::Layers, \"Type and flags\", \"%s\", fl);", panel) < last, "Type and flags is one unconditional row showing \"-\" without data");
     if (!fails) printf("fm_panel_rows: all passed\n");
     return fails ? 1 : 0;
 }
