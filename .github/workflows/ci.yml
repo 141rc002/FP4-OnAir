@@ -37,7 +37,7 @@ concurrency:
 # ccache around every compile; one cache per os + shard (the shards build different files), restored from the newest older one,
 # saved also when the run failed. Paths are made relative (BASEDIR) so another checkout directory still hits.
 env:
-  # 5.0: macOS and Windows run a subset of the wide scope (tools/ci_select.py --subset): cheap and platform tests always, 1/4 of the rest by run
+  # 5.0: macOS and Windows run a subset of the wide (5.4: and full) scope (tools/ci_select.py --subset): cheap and platform tests always, 1/4 of the rest by run
   SUBSET: "4/${{ github.run_number }}"
   # the plan's job limit (repository variable CI_MAX_JOBS: 20 on GitHub Free, 40 on Pro; tools/ci_plan.py sizes the shards from it)
   CI_MAX_JOBS: ${{ vars.CI_MAX_JOBS || '20' }}

@@ -181,3 +181,8 @@ the tests did not need, not into the receivers:
 | `tx_param_model` | two signals for every parameter row | the defaults' signal reused |
 | mode sweep, files | the transmitter's file made on every signal length tried (thrown away with the length), silence quantised and written sample by sample | transmitter file once, for the length kept; silence a truncated (all-zero) file |
 | sensitivity tests (compile) | the mode registry compiled in each of 15 files (about 20 s each) | `onair_sens_modes`, compiled once |
+
+Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows run the same subset as in a wide check: every platform
+test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different
+quarter each run. Linux runs every test. In run 50600326009 the decoder tests were 746 of the 852 test minutes on macOS and Windows, the
+same maths Linux had checked; the Windows shards ran 34 min each after waiting up to 33 min for a runner.
