@@ -12546,3 +12546,4 @@ Nothing moves on its own: sections open and close at once, pop-ups and panels ap
 Open every group	展开每个分组
 The modes you star or pick appear here.	你加星标或选用过的模式会显示在这里。
 The whole mode list, with search and favourites (M)	完整的模式列表，含搜索和收藏 (M)
+%.0f MHz/s, the radio sweeps by itself, %d averages, %.2f ms per sweep	%.0f MHz/s，电台自行扫描，%d 次平均，每次扫描 %.2f ms
