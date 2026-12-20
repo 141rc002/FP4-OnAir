@@ -76,19 +76,32 @@ int main() {
         CHECK(nearBy(on, 0.354, 0.04) && nearBy(on2, 0.354, 0.04), "tone rms %.3f %.3f (half scale: 0.354)", on, on2);
         CHECK(off < 0.02 && off2 < 0.02, "gap rms %.4f %.4f", off, off2);
     }
-    // ---- the sync beep: 80 ms of 1 kHz just after each whole second (with the test card's white flash), quiet the rest of the second
+    // ---- the sync beep: 80 ms of 1 kHz just after each whole second (with the test card's white flash), quiet the rest of the second.
+    // The receiver gives sound only once it has locked, so the first sound sample is not time 0: the beeps are timed from each other.
     {
         AtvGenConfig c; c.sys = kAtvG; c.colour = kAtvPal; c.sound = 5; c.cnrDb = 40; c.rate = 10e6;
-        const Run r = run(c, 2.6);
-        for (int k = 1; k <= 2; k++) {
-            const double beep = rms(r.audio, (size_t)((k + 0.015) * 48000), (size_t)((k + 0.065) * 48000)), quiet = rms(r.audio, (size_t)((k + 0.3) * 48000), (size_t)((k + 0.9) * 48000));
-            size_t on = (size_t)((k - 0.2) * 48000);   // the first sample of the beep: above a quarter of its swing
+        const Run r = run(c, 3.6);
+        size_t onset[3] = {0, 0, 0};
+        size_t from = (size_t)(0.3 * 48000);
+        for (int k = 0; k < 3; k++) {   // each beep: the first sample above a quarter of its swing, after a quiet stretch
+            size_t on = from;
             while (on < r.audio.size() && std::fabs(r.audio[on]) < 0.125) on++;
-            const double onMs = ((double)on / 48000 - k) * 1000;
-            printf("sync beep %d: rms %.3f in the beep, %.4f between, starts %.1f ms after the whole second\n", k, beep, quiet, onMs);
-            CHECK(beep > 0.25 && quiet < 0.02, "sync beep %d: rms %.3f in the beep, %.4f between", k, beep, quiet);
-            CHECK(onMs > -1 && onMs < 15, "sync beep %d starts %.1f ms after the whole second", k, onMs);
-            CHECK(nearBy(peakTone(r.audio, (size_t)((k + 0.015) * 48000), (size_t)((k + 0.065) * 48000)), 1000, 25), "sync beep %d is 1 kHz", k);
+            onset[k] = on;
+            from = on + (size_t)(0.5 * 48000);
+        }
+        CHECK(onset[2] < r.audio.size(), "sync beep: three beeps in %zu samples", r.audio.size());
+        for (int k = 1; k <= 2 && onset[2] < r.audio.size(); k++) {
+            const double gapMs = (double)(onset[k] - onset[k - 1]) / 48.0;
+            const size_t on = onset[k];
+            const double beep = rms(r.audio, on + 10 * 48, on + 60 * 48), quiet = rms(r.audio, on + 250 * 48, on + 850 * 48);
+            size_t off = on + 40 * 48;   // the end of the beep: the last sample above a quarter of its swing within 150 ms
+            for (size_t i = off; i < std::min(r.audio.size(), on + 150 * 48); i++) if (std::fabs(r.audio[i]) >= 0.125) off = i;
+            const double lenMs = (double)(off - on) / 48.0;
+            printf("sync beep %d: %.1f ms after the one before, %.1f ms long, rms %.3f in the beep, %.4f between\n", k, gapMs, lenMs, beep, quiet);
+            CHECK(nearBy(gapMs, 1000, 2), "sync beep %d: %.1f ms after the one before (once a second)", k, gapMs);
+            CHECK(nearBy(lenMs, 80, 8), "sync beep %d: %.1f ms long (80)", k, lenMs);
+            CHECK(beep > 0.3 && quiet < 0.02, "sync beep %d: rms %.3f in the beep, %.4f between", k, beep, quiet);
+            CHECK(nearBy(peakTone(r.audio, on + 10 * 48, on + 60 * 48), 1000, 25), "sync beep %d is 1 kHz", k);
         }
     }
     // ---- an unmodulated carrier gives silence, no carrier gives nothing and no sound flag
