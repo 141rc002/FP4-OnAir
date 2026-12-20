@@ -214,10 +214,17 @@ void lowpass(std::vector<cd>& z, double cutHz, double rate) {
         sum += h[i];
     }
     std::vector<cd> o(z.size());
-    for (size_t i = 0; i < z.size(); i++) {
+    const size_t head = std::min(z.size(), (size_t)L - 1);
+    for (size_t i = 0; i < head; i++) {   // the first outputs see fewer than L samples
         cd a(0, 0);
-        for (int k = 0; k < L && k <= (int)i; k++) a += z[i - (size_t)k] * h[k];
+        for (int k = 0; k <= (int)i; k++) a += z[i - (size_t)k] * h[k];
         o[i] = a / sum;
+    }
+    for (size_t i = head; i < z.size(); i++) {   // the rest without the check in the inner loop (it kept the compiler from unrolling it)
+        double ar = 0, ai = 0;
+        const cd* zp = z.data() + i;
+        for (int k = 0; k < L; k++) { ar += zp[-k].real() * h[k]; ai += zp[-k].imag() * h[k]; }
+        o[i] = cd(ar, ai) / sum;
     }
     z.swap(o);
 }
@@ -316,21 +323,28 @@ Proof proveSync(const HuntTarget& t, const cf32* iq, size_t n, double rate, doub
     if (minLen < 32 && envCv > 0.42) { char b[96]; snprintf(b, sizeof b, "%s: no carrier (envelope spread %.2f)", t.name.c_str(), envCv); pr.what = b; return pr; }
     double best = 0;
     int bestHits = 0;
+    std::vector<double> s, c1, c2, q;
     for (int k = 0; k < 8; k++) {
-        std::vector<double> s;
+        s.clear();
         for (double pos = sps * k / 8.0; pos < (double)fm.size() - 1; pos += sps) s.push_back(fm[(size_t)pos]);
+        // running sums of the symbols and their squares: a window's mean and spread without a pass over it (5.4: a pass per position and
+        // pattern was a sixth of the scan's time). The pattern is taken about its mean, so its products need no mean of the window.
+        c1.assign(s.size() + 1, 0.0);
+        c2.assign(s.size() + 1, 0.0);
+        for (size_t i = 0; i < s.size(); i++) { c1[i + 1] = c1[i] + s[i]; c2[i + 1] = c2[i] + s[i] * s[i]; }
         std::vector<size_t> hits;   // symbol positions of the best pattern's hits
         for (const auto& p : sp.pats) {
             const size_t L = p.size();
             double pm = 0, pp = 0;
             for (double v : p) pm += v;
             pm /= L;
-            for (double v : p) pp += (v - pm) * (v - pm);
+            q.resize(L);
+            for (size_t j = 0; j < L; j++) { q[j] = p[j] - pm; pp += q[j] * q[j]; }
             for (size_t i = 0; i + L <= s.size(); i++) {
-                double sm = 0, ss = 0, sc = 0;
-                for (size_t j = 0; j < L; j++) sm += s[i + j];
-                sm /= L;
-                for (size_t j = 0; j < L; j++) { const double a = s[i + j] - sm; ss += a * a; sc += a * (p[j] - pm); }
+                const double sm = (c1[i + L] - c1[i]) / L;
+                const double ss = (c2[i + L] - c2[i]) - (double)L * sm * sm;
+                double sc = 0;
+                for (size_t j = 0; j < L; j++) sc += s[i + j] * q[j];
                 if (ss < 1e-9 || pp < 1e-9) continue;
                 const double r = sc / std::sqrt(ss * pp);
                 best = std::max(best, r);

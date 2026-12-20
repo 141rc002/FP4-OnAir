@@ -191,6 +191,8 @@ int main() {
         const size_t start = (size_t)(rng() % maxStart);   // drawn for every sweep, so the shards together look at the same places as one run
         if (sw % std::max(1, shards) != shard - 1) continue;
         const cf32* win = iqBand.data() + start;
+        // the window's power spectrum once for every mode, as the hunt does (it computed the same spectrum again for each mode)
+        const std::vector<double> sp = hopPower(win, nWin);
         for (size_t m = 0; m < kNumModes; m++) {
             const HuntTarget* t = huntTarget(kModes[m].id);
             CHECK(t != nullptr);
@@ -202,7 +204,7 @@ int main() {
 
             // stage 1: candidates by power and width, snapped to the raster. The hunt tries four a look and passes over those that failed before,
             // so it comes to the weaker ones in time; here every one of them is proven in every sweep (the weak AM station is behind five spurs).
-            auto cands = huntLook(win, nWin, kRate, *t, t->bwHz, kThresholdDb);
+            auto cands = huntLookPower(sp, kRate, *t, t->bwHz, kThresholdDb);
             std::vector<HuntCandidate> keep;
             for (auto c : cands) {
                 const double fs = std::round((kCentre + c.offHz) / t->rasterHz) * t->rasterHz;
