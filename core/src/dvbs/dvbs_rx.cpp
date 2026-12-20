@@ -20,6 +20,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <thread>
@@ -420,6 +421,9 @@ struct DvbsReceiver::Impl {
         DvbsFront::Config c;
         c.fs = fs; c.symbolRate = rs; c.centerHz = r.centerHz; c.rollOff = roll;
         front.configure(c);
+        // a live radio at 12 Msym/s and up outruns one thread (#994): the timing loop runs on a thread of its own. A file keeps the single thread
+        // (it waits for the decoder, so speed is not the matter). ONAIR_DVBS_PIPE=0/1 forces it off/on (the perf test measures both)
+        { const char* e = std::getenv("ONAIR_DVBS_PIPE"); front.setPipelined(e && *e ? *e != '0' : !blocking.load()); }
         front.timer().setLoop(0.02, 0.707);
         rsUsed = rs; rollUsed = roll;
         symTotal = 0; timingNarrow = false; recentred = false;
