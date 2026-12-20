@@ -307,10 +307,6 @@ static void saveMonitorPrefs(const App& a) {
     d.setI("monPort", a.monPort); d.setB("monBindAll", a.monBindAll); d.setB("monWav", a.monWav);
 }
 
-// the "Hear the signal" button beside the volume (5.4): the same switch as "Hear this channel" below, in sight in every mode again (5.3 had
-// moved it into the sound pop-up's Listen tab, where it was not found)
-void audioMonitorToggle(App& a) { a.monOn = !a.monOn; saveMonitorPrefs(a); }
-
 void audioMonitorUi(App& a) {
     dect2::AudioMonitor& mon = a.engine.monitor();
     auto save = [&] { saveMonitorPrefs(a); };
@@ -380,6 +376,10 @@ void audioMonitorUi(App& a) {
 }
 
 } // namespace
+
+// the "Hear the signal" button beside the volume (5.4; outside the anonymous namespace, the shells in other files call it): the same switch as "Hear this channel" below, in sight in every mode again (5.3 had
+// moved it into the sound pop-up's Listen tab, where it was not found)
+void audioMonitorToggle(App& a) { a.monOn = !a.monOn; saveMonitorPrefs(a); }
 
 void systemInfoText(std::string& os, std::string& cpu, std::string& gpu) {
     os = osName();
