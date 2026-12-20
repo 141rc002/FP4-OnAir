@@ -438,11 +438,6 @@ precedence = "closest"
 SPDX-FileCopyrightText = "Copyright holder of the spoken test phrase: not recorded in the repository"
 SPDX-License-Identifier = "LicenseRef-Unknown"
 
-[[annotations]]
-path = "voice_listen/LISTEN.txt"
-precedence = "closest"
-SPDX-FileCopyrightText = "Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors"
-SPDX-License-Identifier = "GPL-3.0-or-later"
 
 # Gradle wrapper (Apache-2.0, the gradlew script carries its own SPDX tag)
 [[annotations]]

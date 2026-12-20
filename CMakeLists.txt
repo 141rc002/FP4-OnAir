@@ -4062,6 +4062,17 @@ if(DECT2_BUILD_TESTS)
     target_include_directories(test_${t40name} PRIVATE core/include)
     add_test(NAME ${t40name} COMMAND test_${t40name})
   endforeach()
+  # small checks that were in the tree but never in the build (found 5.4): they run now
+  foreach(tn ant/test_anttcx:anttcx common/test_mesh_report:mesh_report general/test_cwzerobeat:cwzerobeat mesh/test_meshcore_channels:meshcore_channels
+             railway/test_klwtrend:klwtrend rclink/test_crsftrend:crsftrend x40/test_merconst:merconst x40/test_ppmapply:ppmapply)
+    string(REPLACE ":" ";" tnp ${tn})
+    list(GET tnp 0 tnsrc)
+    list(GET tnp 1 tnname)
+    add_executable(test_${tnname} tests/${tnsrc}.cpp)
+    target_link_libraries(test_${tnname} PRIVATE dect2core)
+    target_include_directories(test_${tnname} PRIVATE core/include)
+    add_test(NAME ${tnname} COMMAND test_${tnname})
+  endforeach()
   add_executable(test_am_clear tests/general41/test_am_clear.cpp)   # AM clarity: musical noise, flutter, leveler distortion, NR gain on weak signals
   target_link_libraries(test_am_clear PRIVATE dect2core)
   target_include_directories(test_am_clear PRIVATE core/include)
