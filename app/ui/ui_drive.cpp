@@ -13,6 +13,7 @@
 #include "ui_drive.h"
 #include "../app.h"
 #include "../i18n/i18n.h"
+#include "../scan/fast_scan_ui.h"
 #include "imgui_internal.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
@@ -433,6 +434,19 @@ void setRunning(bool want) {
     while (now() - t0 < (want ? 0.6 : 0.2)) wait();   // a started receiver runs for a while with the interface on it
 }
 
+// 5.4: a panel's background work (Signal Lab's analysis, a fast scan opening the radio) shows or enables its controls only when it ends.
+// With frames 15x faster after the pop-out fix the crawl got there first and missed them (candidates, Bytes, Mode Builder, scan settings):
+// wait by the clock, not by frames, and fail when the work never ends
+void waitIdle(const std::string& step) {
+    if (!protolabBusy() && !fastscanui::running()) return;
+    const double t0 = now();
+    while (protolabBusy() || fastscanui::running()) {
+        if (now() - t0 > 60) { fail("buttons: " + step + ": background work still running after 60 s (" + (protolabBusy() ? "Signal Lab analysis" : "fast scan") + ")"); return; }
+        wait();
+    }
+    wait(3);   // the result is drawn the frame after
+}
+
 // a shortcut typed while a text box has the keyboard goes into the box: leave the box first
 void leaveBox() { if (GImGui->ActiveId) { ImGui::ClearActiveID(); wait(2); } }
 ImGuiID pickerBox() {
@@ -645,6 +659,7 @@ struct Crawl {
             const std::set<ImGuiID> before = windowIds();
             click(id);
             wait(3);
+            waitIdle(where + ": " + text);
             std::set<ImGuiID> fresh;
             for (ImGuiID w : windowIds()) if (!before.count(w)) fresh.insert(w);
             if (!fresh.empty() && depth > 0) {
@@ -726,6 +741,7 @@ void scenarioButtons(int shard, int shards) {
             replaceText(box, n);
             press(ImGuiKey_Enter);
             wait(6);
+            waitIdle("palette: " + n);
             std::set<ImGuiID> fresh;
             for (ImGuiID w : windowIds()) if (!before.count(w)) fresh.insert(w);
             if (!fresh.empty()) c.windows(n, fresh, 2);

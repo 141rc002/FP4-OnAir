@@ -1090,6 +1090,7 @@ void msgdbSearchFor(App& a, const std::string& text);   // opens the Messages wi
 std::vector<std::pair<std::string, std::string>> msgdbQuickSearch(const std::string& text, size_t n);   // best n matches: {label, text}
 void msgdbWindow(App& a);   // msgdb_ui.cpp: the Messages window (Decode > Messages); also starts the database and its feed
 void protolabWindow(App& a);   // protolab_ui.cpp: the Protocol lab window (Analyse > Signal Lab > Protocol lab)
+bool protolabBusy();             // protolab_ui.cpp: an analysis is running (the click-through test waits for its result)
 void esp32Window(App& a);       // app/esp32/esp32_ui.cpp: the nRF24 / ESP32 radio window (Tools menu, nRF24 mode)
 void signallabWindow(App& a);  // signallab_ui.cpp: the Signal Lab window (Analyse > Signal Lab)
 void modeBuilderWindow(App& a);   // modebuilder_ui.cpp: the Mode Builder window (Analyse > Mode Builder)
