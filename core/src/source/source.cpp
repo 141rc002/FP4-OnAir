@@ -11,6 +11,7 @@
 #include "dect2/common/stable_random.h"
 #include "dect2/source/hamlib_rig.h"
 #include "dect2/source/source.h"
+#include "dect2/t2/t2gen.h"
 #include "native_common.h"
 #include "fd_path.h"
 #ifndef _WIN32
