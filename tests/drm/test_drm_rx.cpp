@@ -33,7 +33,7 @@ static void checkDefault(const char* what, const Result& r, int mode, int occ, i
         const DrmService& s = t.services[0];
         CHECK(s.label == "OnAir SDR DRM", "%s: label '%s'", what, s.label.c_str());
         CHECK(s.id == 0xE12345, "%s: service id %06X", what, s.id);
-        CHECK(s.audio && s.language == 5 && s.languageName == "eng", "%s: language %d '%s'", what, s.language, s.languageName.c_str());
+        CHECK(s.audio && s.language == 5 && s.languageName == "English", "%s: language %d '%s'", what, s.language, s.languageName.c_str());
         CHECK(s.country == "ae", "%s: country '%s'", what, s.country.c_str());
         CHECK(s.programmeType == 10 && s.programmeName == "Pop music", "%s: programme type %d '%s'", what, s.programmeType, s.programmeName.c_str());
         CHECK(s.audioCoding == 0 && s.audioRateHz == 24000 && s.audioMode == 0, "%s: audio %d %d Hz mode %d", what, s.audioCoding, s.audioRateHz, s.audioMode);

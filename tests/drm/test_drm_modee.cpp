@@ -70,7 +70,7 @@ static void run(const Case& c) {
     CHECK(t.services.size() == 1, "%s: %zu services", c.name, t.services.size());
     if (t.services.size() == 1) {
         const DrmService& s = t.services[0];
-        CHECK(s.label == (E ? "OnAir SDR DRM+" : "OnAir SDR DRM") && s.id == 0xE12345 && s.languageName == "eng" && s.country == "ae", "%s: service '%s' %06X '%s' '%s'", c.name, s.label.c_str(),
+        CHECK(s.label == (E ? "OnAir SDR DRM+" : "OnAir SDR DRM") && s.id == 0xE12345 && s.languageName == "English" && s.country == "ae", "%s: service '%s' %06X '%s' '%s'", c.name, s.label.c_str(),
               s.id, s.languageName.c_str(), s.country.c_str());
         CHECK(s.audio && s.audioCoding == 0 && s.audioRateHz == 24000, "%s: audio %d %d Hz", c.name, s.audioCoding, s.audioRateHz);
         if (E) CHECK(s.bitrateBps > 30000, "%s: %d bit/s", c.name, s.bitrateBps);
