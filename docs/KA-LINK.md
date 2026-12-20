@@ -137,3 +137,20 @@ The app reports progress in `status`/`log` and may send `{"type":"tx_done","chan
 ## 8. Security
 
 Localhost only. The token in the manifest (readable only by the user) must match. The app never opens files outside what the user chose in OnAir or in the app.
+
+## 9. Implementation notes (KA Link 1.0, decided while building libkalink)
+
+These close gaps in the text above. A conforming peer follows them.
+
+- **Both sides ping**: each side sends `ping` every 2 s and answers every `ping` with `pong` (same `t`). Any received frame counts as life; 10 s without one closes. The hello must arrive within 5 s of connecting.
+- **First message** must be `hello`; anything else gets `error` code `hello` and a close.
+- **Error codes**: `token`, `protocol`, `hello` (close the connection); `mode`, `dir`, `format`, `rate`, `channel`, `open` (refuse one open, connection stays).
+- **`modes` message**: `{"type":"modes","modes":[...]}`, same objects as in `welcome`; replaces the earlier list.
+- **`underrun` message**: OnAir tells the app `{"type":"underrun","channel":2,"samples":N}` (zeros inserted), like `dropped` for receive. Optional for OnAir.
+- **`opened`** carries `channel`, `mode`, `rate`, `format`; `open` must give `rate` or the mode's `rate` is used. Channel ids are chosen by OnAir (>= 1), unique per connection.
+- **Credit** is additive. Receive: the app grants, OnAir spends; samples beyond credit are dropped, never queued. Transmit: OnAir grants samples (the app caps the sum at 4 s) and the app never sends more IQ than granted. A `credit` that has an `input` field is the app granting live input (`ms` for audio, `frames` for video); one without is IQ credit, sent by the receiver of the IQ.
+- **TX frame counter**: the app's counter in tx IQ frames counts the samples the app has sent; OnAir's own stream counter (with inserted zeros) is separate.
+- **Unknown message type or channel**: ignored. IQ frames shorter than 16 bytes or for unknown channels are ignored.
+- **App-wide `set`** (channel 0) goes to the app, not to a mode. Settings for a mode arrive on its open channel.
+- **Fallback port** (7373, no token): only when the app is started for it; the token check is then off.
+- **Binary layout** (all little endian): IQ `cs16` = int16 I, int16 Q (scale 1/32768); `cs8` = int8 pairs (1/128); `cf32` = float32 pairs. Audio payload: rate u32, channels u8, float32 PCM. Video: codec u8, width u16, height u16, pts u64, data. Image: format u8, id u32, file. Data: kind u8, name length u16, name, bytes.
