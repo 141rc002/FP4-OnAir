@@ -210,3 +210,7 @@ Scanning. A channel is listed here once it was seen in two sweeps.
 not in an amateur band: pick one in the band bar below
 Traffic
 RDS
+ACARS and VDL2 aggregators
+FlightDeck (ACARS and VDL2)
+Sends the ACARS and VDL2 messages you decode to FlightDeck (acars.tryflightdeck.com). It uses the ACARS and VDL2 feeds of the Programs tab, so they stop going to a local program while this is on.
+FlightDeck takes ADS-B only through its ADSB.im feeder, and air traffic control audio from its own receiver setup.

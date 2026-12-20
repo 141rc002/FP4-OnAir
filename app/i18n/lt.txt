@@ -8992,3 +8992,7 @@ Reset this mode	Atstatyti šį režimą
 No stations yet: run the band scan.	Stočių dar nėra: paleiskite diapazono skenavimą.
 Traffic	Eismas
 RDS	RDS
+ACARS and VDL2 aggregators	ACARS ir VDL2 agregatoriai
+FlightDeck (ACARS and VDL2)	FlightDeck (ACARS ir VDL2)
+Sends the ACARS and VDL2 messages you decode to FlightDeck (acars.tryflightdeck.com). It uses the ACARS and VDL2 feeds of the Programs tab, so they stop going to a local program while this is on.	Siunčia jūsų dekoduotus ACARS ir VDL2 pranešimus į FlightDeck (acars.tryflightdeck.com). Naudojami skirtuko Programos ACARS ir VDL2 srautai, todėl, kol tai įjungta, jie nebesiunčiami vietinei programai.
+FlightDeck takes ADS-B only through its ADSB.im feeder, and air traffic control audio from its own receiver setup.	FlightDeck ADS-B priima tik per savo ADSB.im tiektuvą, o skrydžių valdymo garsą – tik iš savo imtuvo sąrankos.

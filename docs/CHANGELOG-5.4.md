@@ -52,6 +52,7 @@
 - Airband: an Airport column, and channel lists you can save, load and bring back.
 - Channelised voice: right-click a channel to ignore it.
 - ADS-B map: a helicopter icon.
+- Feeds: one tick sends the ACARS and VDL2 messages you decode to FlightDeck (Settings > Feeds > Upload).
 - Map: the info box of a station has a Track choice: normal, highlighted with each report and its length, or hidden.
 - FM: listening to the SCA audio subcarriers (67 and 92 kHz) is offered on every station, each marked when it is heard.
 - Quansheng UV-K1 / UV-K5 V3 with the KScope app on the F4HWN firmware: Advanced > Quansheng scope shows the levels the radio sweeps over its USB cable, and a click makes the radio listen there (Mac and Linux).

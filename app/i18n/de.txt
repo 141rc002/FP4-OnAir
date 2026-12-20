@@ -8239,3 +8239,7 @@ fair	mittel
 poor	schlecht
 Traffic	Verkehr
 RDS	RDS
+ACARS and VDL2 aggregators	ACARS- und VDL2-Aggregatoren
+FlightDeck (ACARS and VDL2)	FlightDeck (ACARS und VDL2)
+Sends the ACARS and VDL2 messages you decode to FlightDeck (acars.tryflightdeck.com). It uses the ACARS and VDL2 feeds of the Programs tab, so they stop going to a local program while this is on.	Sendet die dekodierten ACARS- und VDL2-Meldungen an FlightDeck (acars.tryflightdeck.com). Dafür werden die ACARS- und VDL2-Feeds des Tabs Programme genutzt; solange dies an ist, gehen sie nicht an ein lokales Programm.
+FlightDeck takes ADS-B only through its ADSB.im feeder, and air traffic control audio from its own receiver setup.	FlightDeck nimmt ADS-B nur über seinen ADSB.im-Feeder an und Flugfunk-Audio nur über sein eigenes Empfänger-Setup.

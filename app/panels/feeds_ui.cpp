@@ -397,6 +397,27 @@ void tabUpload(App& a, dect2::FeedConfig& c, bool& changed) {
     typo::separatorText(tr("ADS-B aggregators"));
     ImGui::TextDisabled("%s", tr("Send to aggregators (each target is off until you tick it, with your own account details)"));
     targetRows(c, false, changed);
+    typo::separatorText(tr("ACARS and VDL2 aggregators"));
+    {   // FlightDeck takes acarsdec and dumpvdl2 JSON over UDP (acars.tryflightdeck.com, ports 5550 and 5555: their "Feed data" page).
+        // One tick points the two Programs feeds there and turns them on; unticking turns them off. The ports are acarshub's, the default.
+        static const char* const kHost = "acars.tryflightdeck.com";
+        ImGui::PushID("flightdeck");
+        bool on = c.on[dect2::kFeedAcars] && c.on[dect2::kFeedVdl2] && c.acarsHost == kHost && c.vdl2Host == kHost;
+        if (ImGui::Checkbox(tr("FlightDeck (ACARS and VDL2)"), &on)) {
+            if (on) { c.acarsHost = c.vdl2Host = kHost; c.acarsPort = 5550; c.vdl2Port = 5555; }
+            c.on[dect2::kFeedAcars] = c.on[dect2::kFeedVdl2] = on;
+            changed = true;
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Sends the ACARS and VDL2 messages you decode to FlightDeck (acars.tryflightdeck.com). It uses the ACARS and VDL2 feeds of the Programs tab, so they stop going to a local program while this is on."));
+        if (on) {
+            const dect2::FeedStatus s = dect2::Feeds::get().status(dect2::kFeedAcars);
+            chip(levelOf(true, s.active, !s.lastError.empty()), chipText(true, !s.lastError.empty(), s.active, s.state));
+        }
+        ImGui::PushTextWrapPos(0);
+        ImGui::TextDisabled("%s", tr("FlightDeck takes ADS-B only through its ADSB.im feeder, and air traffic control audio from its own receiver setup."));
+        ImGui::PopTextWrapPos();
+        ImGui::PopID();
+    }
     typo::separatorText(tr("AIS aggregators"));
     targetRows(c, true, changed);
     ImGui::TextDisabled("%s", tr("Privacy: aggregators publish what you send, and they know your station's position from your account there. Beast and NMEA data carry no key of yours; "
