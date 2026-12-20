@@ -8215,3 +8215,5 @@ Standards	Normas
 Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls.	Escolha que normas de cinco tons são descodificadas. Desative as que não são usadas onde está: a voz num repetidor FM local pode ser lida como chamadas EIA.
 Hear the signal	Ouvir o sinal
 Stop hearing the signal	Deixar de ouvir o sinal
+Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Limpa todos os dados anteriores: as listas descodificadas de todos os modos, em cada recetor aberto (pergunta antes)
+Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Esvazia as listas descodificadas deste modo. "Limpar tudo", à direita da barra de menus, esvazia todos os modos.

@@ -7859,3 +7859,5 @@ Standards	Szabványok
 Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls.	Válassza ki, mely öthangos szabványokat dekódolja. Kapcsolja ki azokat, amelyeket a környékén nem használnak: egy helyi FM átjátszó beszéde EIA hívásnak olvasható.
 Hear the signal	A jel meghallgatása
 Stop hearing the signal	A jel hallgatásának leállítása
+Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Törli az összes korábbi adatot: minden mód dekódolt listáit minden nyitott vevőn (előbb rákérdez)
+Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Kiüríti ennek a módnak a dekódolt listáit. A menüsor jobb oldalán lévő „Összes törlése” minden módot kiürít.

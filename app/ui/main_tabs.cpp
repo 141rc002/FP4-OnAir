@@ -149,6 +149,13 @@ static void mainTabsInner(App& a) {
     if (gTightTabs) ImGui::PopStyleVar();
     if (bar) {
         gMainTabBar = ImGui::GetCurrentTabBar();
+        // Clear, at the right end of the tab row in every mode (5.4): each mode's own Clear sits in its list, which the layout hides while the
+        // list is short, so in most modes there was none in sight
+        if (ImGui::TabItemButton(tr("Clear##modeclear"), ImGuiTabItemFlags_Trailing | ImGuiTabItemFlags_NoTooltip)) {
+            a.engine.clearResults(engineStd(a));
+            a.engine.log("results: this mode's decoded lists cleared");
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode."));
         if (const ModeUi* mu = modeUi(a.family)) {   // a mode added after FM: its own tabs
             if (mu->tab && tabItem(mu->tabName ? mu->tabName : "Mode", mu->tabIcon)) { adsbmap::FullScope fs(&a, [&a, mu]{ mu->tab(a); }); easeui::codecNotice(a); mu->tab(a); ImGui::EndTabItem(); }
             else if (!mu->tab && mu->stream && tabItem(N_("TV"), Ic::Tv)) { adsbmap::FullScope fs(&a, [&a]{ tvTab(a); }); tvTab(a); ImGui::EndTabItem(); }

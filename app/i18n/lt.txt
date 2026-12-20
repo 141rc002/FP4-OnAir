@@ -9000,3 +9000,5 @@ Standards	Standartai
 Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls.	Pasirinkite, kuriuos penkių tonų standartus dekoduoti. Išjunkite tuos, kurie jūsų vietovėje nenaudojami: kalba vietiniame FM retransliatoriuje gali būti perskaityta kaip EIA iškvietimai.
 Hear the signal	Klausytis signalo
 Stop hearing the signal	Nebeklausyti signalo
+Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Išvalo visus ankstesnius duomenis: visų režimų iškoduotus sąrašus kiekviename atidarytame imtuve (pirma paklausia)
+Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Ištuština šio režimo iškoduotus sąrašus. „Išvalyti viską“ meniu juostos dešinėje ištuština visus režimus.

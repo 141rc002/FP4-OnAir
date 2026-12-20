@@ -2157,3 +2157,5 @@ Standards
 Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls.
 Hear the signal
 Stop hearing the signal
+Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)
+Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.

@@ -8077,3 +8077,5 @@ Standards	Standard
 Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls.	Scegli quali standard a cinque toni decodificare. Disattiva quelli non usati nella tua zona: la voce su un ripetitore FM locale può essere letta come chiamate EIA.
 Hear the signal	Ascolta il segnale
 Stop hearing the signal	Smetti di ascoltare il segnale
+Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Cancella tutti i dati precedenti: gli elenchi decodificati di ogni modo, su ogni ricevitore aperto (chiede prima)
+Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Svuota gli elenchi decodificati di questo modo. «Cancella tutto», a destra della barra dei menu, svuota tutti i modi.

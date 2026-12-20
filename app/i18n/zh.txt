@@ -12455,3 +12455,5 @@ Standards	标准
 Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls.	选择要解码的五音标准。关闭您所在地区不使用的标准:本地 FM 中继台上的语音可能被识别为 EIA 呼叫。
 Hear the signal	收听信号
 Stop hearing the signal	停止收听信号
+Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	清除所有以前的数据：每个已打开接收机上所有模式的解码列表（会先询问）
+Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	清空此模式的解码列表。菜单栏右侧的“全部清除”会清空所有模式。

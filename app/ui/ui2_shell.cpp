@@ -618,6 +618,12 @@ static void menuBarRight(App& a, float rightEdge) {
     if (discordButton()) dect2::openUrl(appcodec::discordInviteUrl());
     next();
     updateButton(a);
+    next();
+    // Clear all, back in sight (5.4): 5.3 had left it only in the File menu. The question before it clears is clearAllDialog()
+    ImGui::PushStyleColor(ImGuiCol_Text, dimText);
+    if (ImGui::SmallButton(tr("Clear all##clearall"))) clearAllAsk();
+    ImGui::PopStyleColor();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)"));
     gBarRestW = ImGui::GetItemRectMax().x - x0;
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(4);
