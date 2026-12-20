@@ -536,6 +536,9 @@ public:
     void setPipelined(bool on);
     // A recording or a test: a PLP frame waits for the error correction instead of being dropped when it falls behind (off: live radios)
     void setBlocking(bool on);
+    // Waits until the error correction has finished every PLP frame fed so far; the next telemetry() then hands their results to the
+    // PLP callback. For synchronous feeding (recordings, tests): a test waits on this instead of sleeping.
+    void waitDecoded();
     bool telemetry(RxTelemetry& out, uint64_t lastSeq);
     // Called (on the receiver thread) for every decoded PLP frame, in order.
     // LDPC compute backend: 0 = CPU, 1 = GPU, 2 = auto (GPU once the CPU can't keep up)

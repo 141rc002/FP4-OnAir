@@ -1551,6 +1551,7 @@ void generalPlotMouse(App& a, int plotId) {
         return;
     }
     if (!hov) return;
+    if (generalAutoHovered()) { gPressOnPlot = false; return; }   // the mouse is on a suggested-mode badge (its Decode / X): that press is the badge's, nothing tunes (#989)
     // a right click on the VFO band: its menu (the demodulators and the filter presets), instead of the spectrum's own
     if (hit != genlayout::Hit::None && dragtune::menuOpens(specDragTunes(a) ? dragtune::Tune : dragtune::Pan, ImGui::IsMouseClicked(ImGuiMouseButton_Right),
                                                            ImGui::IsMouseReleased(ImGuiMouseButton_Right), std::sqrt(ImGui::GetIO().MouseDragMaxDistanceSqr[ImGuiMouseButton_Right]))) {
@@ -1581,7 +1582,7 @@ void generalPlotMouse(App& a, int plotId) {
         if (ImGui::IsMouseReleased(0)) return;   // a release here is the end of a pan of the scale, not a click
     }
     const ImVec2 dd = ImGui::GetMouseDragDelta(0, 0);
-    if (genlayout::plotClickTunes(gPressOnPlot, ImGui::IsMouseReleased(0), S.dragged, dd.x, dd.y)) { gPressOnPlot = false; setListen(a, to, a.centreTuning); return; }
+    if (genlayout::plotClickTunes(gPressOnPlot, ImGui::IsMouseReleased(0), S.dragged, dd.x, dd.y, generalAutoHovered())) { gPressOnPlot = false; setListen(a, to, a.centreTuning); return; }
     if (std::fabs(to - listenHz(a)) > 0.5) {
         const double lx[2] = {to / 1e6, to / 1e6}, ly[2] = {lim.Y.Min, lim.Y.Max};
         plt::Spec ls; ls.LineColor = ImVec4(0.95f, 0.25f, 0.25f, 0.5f); ls.LineWeight = 1.f;

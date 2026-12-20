@@ -1118,6 +1118,11 @@ std::vector<std::pair<std::string, std::string>> msgdbQuickSearch(const std::str
 void msgdbWindow(App& a);   // msgdb_ui.cpp: the Messages window (Decode > Messages); also starts the database and its feed
 void protolabWindow(App& a);   // protolab_ui.cpp: the Protocol lab window (Analyse > Signal Lab > Protocol lab)
 void kscopeWindow(App& a);      // app/kscope/kscope_ui.cpp: a Quansheng UV-K1 / K5 V3 as a level scanner over USB
+bool protolabBusy();             // protolab_ui.cpp: an analysis is running (the click-through test waits for its result)
+bool modebuilderBusy();          // modebuilder_ui.cpp: a test signal is being made and decoded (the click-through test waits for the frames)
+bool passesBusy();               // passes_ui.cpp: the orbit download runs (its button is disabled until it ends)
+bool roomsBusy();                // rooms_send.cpp: the availability check runs (the consent box opens when it ends)
+bool websharePreviewBusy();      // webshare.cpp: a connection test or preview runs (its controls are disabled meanwhile)
 void esp32Window(App& a);       // app/esp32/esp32_ui.cpp: the nRF24 / ESP32 radio window (Tools menu, nRF24 mode)
 void signallabWindow(App& a);  // signallab_ui.cpp: the Signal Lab window (Analyse > Signal Lab)
 void modeBuilderWindow(App& a);   // modebuilder_ui.cpp: the Mode Builder window (Analyse > Mode Builder)

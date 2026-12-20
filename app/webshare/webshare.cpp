@@ -1546,3 +1546,5 @@ void drawPopups(App& a) {
 }
 
 } // namespace webshare
+
+bool websharePreviewBusy() { return webshare::g.testRunning > 0 || webshare::g.previewRunning > 0; }

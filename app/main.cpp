@@ -448,6 +448,7 @@ static void frame(void* p) {
         last = now;
         const double tUi0 = glfwGetTime();
         receiversFrame(app, io.DisplaySize);
+        if (uidrive::active()) uidrive::addWorkTime(glfwGetTime() - tUi0);   // the click-through's log: building the windows is the frame's own work too
         debugReportFrame(app);   // Ctrl+D, the watchdog's heartbeat, the debug report window
         perfOverlayDraw(app);
         popOutFrame(app);
@@ -468,10 +469,15 @@ static void frame(void* p) {
         const std::string autoPath = autoShot ? gAutomationShotPath : std::string();
         if (autoShot) gAutomationShotPath.clear();
         static gfx::SameFrame onScreen;
-        const bool mustDraw = o.shotPath || autoShot || uidrive::active();   // a picture of the window is wanted: every frame
-        if (!mustDraw && (pi.occluded || onScreen.unchanged(ImGui::GetDrawData(), w, h, clear, gfx::gPictureEpoch, glfwGetTime()))) {
+        const bool mustDraw = o.shotPath || autoShot || uidrive::drawThisFrame();   // a picture of the window is wanted: every frame
+        if (uidrive::active() && !mustDraw) { gfxBackend->skipFrame(); }   // DECT2_UIDRIVE_DRAW_EVERY: the click-through's frames between drawn ones
+        else if (!mustDraw && (pi.occluded || onScreen.unchanged(ImGui::GetDrawData(), w, h, clear, gfx::gPictureEpoch, glfwGetTime()))) {
             gfxBackend->skipFrame(); perfSkipped();   // nobody can see it, or it is the picture on the screen already: no GPU work
-        } else gfxBackend->endFrame(ImGui::GetDrawData(), shotNow ? o.shotPath : autoShot ? autoPath.c_str() : nullptr);
+        } else {
+            const double tDraw0 = uidrive::active() ? glfwGetTime() : 0;
+            gfxBackend->endFrame(ImGui::GetDrawData(), shotNow ? o.shotPath : autoShot ? autoPath.c_str() : nullptr);
+            if (uidrive::active()) uidrive::addWorkTime(glfwGetTime() - tDraw0);   // the click-through's log: drawing's share of its time
+        }
         popOutPresent();
         ownWindowPresent();
         if (shotNow) {

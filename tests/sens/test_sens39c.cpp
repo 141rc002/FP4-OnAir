@@ -143,9 +143,19 @@ int main() {
         Prep P;
         if (!prepare(m, P)) { printf("%-8s no valid output on the clean test signal\n", m.id.c_str()); fails++; continue; }
         const int n = 10;
+        // the threshold (the lowest SNR, in 1 dB steps, where n trials pass 90 %): 4 dB steps with 3 trials down to the first miss, the coarse
+        // point checked with n trials (up 1 dB while it misses), then 1 dB steps with n trials below it. The same figure as n trials at every
+        // dB from the top, which took most of the long run's 40 minutes (docs/CI-FAST.md, 5.4).
         double thr = NAN;
-        for (double s = m.snrHi; s >= m.snrHi - 40; s -= 1) {
-            if (rate(m, P, s, 0, 0, n, threads) >= 0.9) thr = s; else if (!std::isnan(thr)) break;
+        for (double s = m.snrHi; s >= m.snrHi - 40; s -= 4) {
+            if (rate(m, P, s, 0, 0, 3, threads) >= 0.99) thr = s; else if (!std::isnan(thr)) break;
+        }
+        if (!std::isnan(thr)) {
+            const double top = thr;
+            while (thr <= m.snrHi && rate(m, P, thr, 0, 0, n, threads) < 0.9) thr += 1;
+            if (thr > m.snrHi) thr = NAN;
+            else if (thr == top)
+                for (double s = thr - 1; s >= m.snrHi - 40; s -= 1) { if (rate(m, P, s, 0, 0, n, threads) >= 0.9) thr = s; else break; }
         }
         if (std::isnan(thr)) { printf("%-8s no threshold above %.0f dB\n", m.id.c_str(), m.snrHi - 40); continue; }
         double lock = -1;

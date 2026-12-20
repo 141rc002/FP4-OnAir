@@ -67,7 +67,7 @@ jobs:
         if: always()
         run: ccache -s
       - name: Save ccache
-        if: always()
+        if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))   # branches only restore (docs/CI-FAST.md "Cache budget")
         uses: actions/cache/save@v6
         with:
           path: .ccache
@@ -116,7 +116,7 @@ jobs:
         if: always()
         run: ccache -s
       - name: Save ccache
-        if: always()
+        if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))   # branches only restore (docs/CI-FAST.md "Cache budget")
         uses: actions/cache/save@v6
         with:
           path: .ccache
@@ -167,7 +167,7 @@ jobs:
         if: always()
         run: ccache -s
       - name: Save ccache
-        if: always()
+        if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))   # branches only restore (docs/CI-FAST.md "Cache budget")
         uses: actions/cache/save@v6
         with:
           path: .ccache
