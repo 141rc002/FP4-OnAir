@@ -65,7 +65,9 @@ runs:
         (cd "$W" && for f in $F; do grep "  $f\$" "$PIN"; done | shasum -a 256 -c) || { echo "::error::a downloaded macOS dependency file does not match macos-deps.sha256"; exit 1; }
         if [ "$ARCH" = x86_64 ]; then
           # Homebrew's Intel prefix, as the Intel Homebrew would have made it (make_dmg.sh and bundle_macos.py read only /usr/local)
-          for d in bin etc include lib opt sbin share var Cellar Frameworks; do sudo mkdir -p "/usr/local/$d"; sudo chown "$(id -un)" "/usr/local/$d"; done
+          # -R: the image has root-owned folders inside (lib/pkgconfig, share/man), into which the links go
+          for d in bin etc include lib opt sbin share var Cellar Frameworks; do sudo mkdir -p "/usr/local/$d"; done
+          sudo chown -R "$(id -un)" /usr/local/{bin,etc,include,lib,opt,sbin,share,var,Cellar,Frameworks}
         fi
         pids=""
         for f in $F; do
@@ -76,7 +78,7 @@ runs:
           esac
           tar -xzUf "$W/$f" -C "$T" & pids="$pids $!"
         done
-        for p in $pids; do wait "$p"; done
+        for p in $pids; do wait "$p" || { echo "::error::unpacking a macOS dependency file failed (the tar messages above)"; exit 1; }; done
         rm -rf "$W"
         if [ "$ARCH" = x86_64 ]; then
           rustup target add x86_64-apple-darwin 2>/dev/null || true   # AccessKit's Rust part (cmake/OnairRust.cmake)
