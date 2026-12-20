@@ -6678,3 +6678,7 @@ Hear the signal	Escuchar la señal
 Stop hearing the signal	Dejar de escuchar la señal
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Borra todos los datos anteriores: las listas decodificadas de todos los modos, en cada receptor abierto (pregunta antes)
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Vacía las listas decodificadas de este modo. «Borrar todo», a la derecha de la barra de menús, vacía todos los modos.
+Record TV	Grabar TV
+Separate files	Archivos separados
+One file with both	Un archivo con ambos
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Guarda la imagen y el sonido que recibe. La imagen es MPEG-2 en un archivo .mkv; el sonido es WAV o FLAC según lo elegido junto a Grabar audio.

@@ -446,6 +446,7 @@ void loadPrefs(App& a) {
     a.dtmbAuto = d.getB("dtmbAuto", true);
     a.audioRecFmt = std::max(0, std::min(2, (int)d.getI("audioRecFmt", d.getB("genMp3", false) ? 2 : d.getB("genFlac", false) ? 1 : 0)));
     a.audioRecGate = d.getB("audioRecGate", false); a.audioRecSplit = d.getB("audioRecSplit", false); a.audioRecKeep = d.getB("audioRecKeep", false);
+    a.atvRecPic = d.getB("atvRecPic", true); a.atvRecSnd = d.getB("atvRecSnd", true); a.atvRecOne = d.getB("atvRecOne", true);
     dect2::clipmin::setSeconds(d.getD("clipMinSec", 0.0));
     a.monOn = d.getB("monOn", false); a.monDemod = std::max(0, std::min(4, (int)d.getI("monDemod", 4)));
     a.monVol = (float)d.getD("monVol", 1.0); a.monVol2 = (float)d.getD("monVol2", 1.0);

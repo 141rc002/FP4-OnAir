@@ -8,6 +8,7 @@
 //                                    sound channel  -> 48 kHz mono -> sound device
 #include "dect2/atv/atv_sound2.h"
 #include "dect2/atv/atv_btsc.h"
+#include "dect2/atv/atv_rec.h"
 #include "dect2/atv/atv_rx.h"
 #include "atv_dsp.h"
 #include "atv_front.h"
@@ -122,11 +123,16 @@ struct AtvReceiver::Impl {
     // Every picture, from the decoders and from the snow below, gets the next number of one sequence, so the interface can tell which is newer
     uint64_t frameSeq = 0;
     void publishFrame(std::shared_ptr<const AtvFrame> f) {
-        std::lock_guard<std::mutex> lk(mu);
-        if (!f) return;
-        auto c = std::make_shared<AtvFrame>(*f);
-        c->seq = ++frameSeq;
-        latest = std::move(c);
+        std::shared_ptr<const AtvFrame> c;
+        {
+            std::lock_guard<std::mutex> lk(mu);
+            if (!f) return;
+            auto n = std::make_shared<AtvFrame>(*f);
+            n->seq = ++frameSeq;
+            latest = n;
+            c = std::move(n);
+        }
+        if (fs > 0) AtvRecorder::offerFrame(c, (double)nIn / fs);   // the recording takes the picture on its own thread (atv_rec.h)
     }
 
     // ---- the untuned picture ("snow"), for hunting weak signals: while there is no picture signal the detected video of the channel is drawn
@@ -719,6 +725,7 @@ struct AtvReceiver::Impl {
             std::lock_guard<std::mutex> lk(tapMu);
             if (tap) tap(audioBuf.data(), stereo ? audioR.data() : audioBuf.data(), n);
         }
+        if (fs > 0) AtvRecorder::offerAudio(audioBuf.data(), stereo ? audioR.data() : audioBuf.data(), n, (double)nIn / fs);
         if (silent.load()) return;
         if (!audio) {
             audio = std::make_unique<AudioOut>();

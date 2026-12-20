@@ -12457,3 +12457,7 @@ Hear the signal	收听信号
 Stop hearing the signal	停止收听信号
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	清除所有以前的数据：每个已打开接收机上所有模式的解码列表（会先询问）
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	清空此模式的解码列表。菜单栏右侧的“全部清除”会清空所有模式。
+Record TV	录制电视
+Separate files	分开的文件
+One file with both	合成一个文件
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	保存接收到的图像和声音。图像为 .mkv 文件中的 MPEG-2；声音为 WAV 或 FLAC，按录音旁的选择。

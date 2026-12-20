@@ -2196,3 +2196,7 @@ Hear the signal
 Stop hearing the signal
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.
+Record TV
+Separate files
+One file with both
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.

@@ -7787,3 +7787,7 @@ Hear the signal	Sinyali dinle
 Stop hearing the signal	Sinyali dinlemeyi durdur
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Önceki tüm verileri siler: açık her alıcıdaki tüm modların çözülmüş listeleri (önce sorar)
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Bu modun çözülmüş listelerini boşaltır. Menü çubuğunun sağındaki "Tümünü temizle" tüm modları boşaltır.
+Record TV	TV kaydet
+Separate files	Ayrı dosyalar
+One file with both	İkisi tek dosyada
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Aldığınız görüntüyü ve sesi kaydeder. Görüntü .mkv dosyasında MPEG-2'dir; ses, Ses kaydet yanında seçildiği gibi WAV veya FLAC'tır.

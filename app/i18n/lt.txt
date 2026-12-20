@@ -9002,3 +9002,7 @@ Hear the signal	Klausytis signalo
 Stop hearing the signal	Nebeklausyti signalo
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Išvalo visus ankstesnius duomenis: visų režimų iškoduotus sąrašus kiekviename atidarytame imtuve (pirma paklausia)
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Ištuština šio režimo iškoduotus sąrašus. „Išvalyti viską“ meniu juostos dešinėje ištuština visus režimus.
+Record TV	Įrašyti TV
+Separate files	Atskiri failai
+One file with both	Vienas failas su abiem
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Išsaugo gautą vaizdą ir garsą. Vaizdas yra MPEG-2 .mkv faile; garsas yra WAV arba FLAC, kaip pasirinkta prie Įrašyti garsą.

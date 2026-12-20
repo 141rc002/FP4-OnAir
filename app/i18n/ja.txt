@@ -7070,3 +7070,7 @@ Hear the signal	信号を聞く
 Stop hearing the signal	信号を聞くのをやめる
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	これまでのデータをすべて消去します：開いているすべての受信機の全モードのデコード一覧（先に確認します）
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	このモードのデコード一覧を空にします。メニューバー右側の「すべて消去」は全モードを空にします。
+Record TV	TVを録画
+Separate files	別々のファイル
+One file with both	両方を1つのファイルに
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	受信した映像と音声を保存します。映像は.mkvファイルのMPEG-2、音声は音声録音の横で選んだWAVまたはFLACです。
