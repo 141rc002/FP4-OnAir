@@ -92,7 +92,7 @@ jobs:
           chmod +x dist/dect2
           export LD_LIBRARY_PATH="$PWD/dist${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           xvfb-run -a -s "-screen 0 1360x900x24" tools/ui_drive.sh "$PWD/dist/dect2" out ${{ matrix.runs }}
-      - name: Where the time went (frames, seconds, drawing)
+      - name: Where the time went (frames, seconds, working)
         if: always()
         run: |
           grep -h 'ui-drive: time:\|ui-drive: SUMMARY' out/*/drive.log || true

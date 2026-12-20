@@ -232,6 +232,8 @@ void curMode(App& a, std::string& mode, double& freq) {
 
 }  // namespace
 
+bool roomsBusy() { return gWantConsent; }
+
 bool roomsLive() { return gPhase.load() == kLive; }
 
 void roomsFeedRow(const std::vector<float>& dbfs, float minDb, float maxDb) {

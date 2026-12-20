@@ -249,7 +249,10 @@ void modePicker(App& a) {
     for (int i = 0; i < kNumModes; i++) {
         const ModeDef& m = kModes[i];
         Item& it = items[i];
-        it.name = m.name; it.groupIdx = m.group; it.tags = m.tags; it.text = baseText[i]; it.head = baseHead[i]; it.desc = baseDesc[i];
+        if (it.name != m.name || it.text != baseText[i] || it.head != baseHead[i] || it.desc != baseDesc[i]) {   // the same strings every frame: no copies, the search scores kept
+            it.name = m.name; it.text = baseText[i]; it.head = baseHead[i]; it.desc = baseDesc[i]; it.scoredOk = false;
+        }
+        it.groupIdx = m.group; it.tags = m.tags;
         it.active = modeSelected(a, m); it.hidden = modeHiddenNow(a, m) || (onlyMyRegion && !myCountry.empty() && m.name && dect2::ease::modeNotUsedIn(m.name, myCountry)); it.fav = favs.count(m.name) > 0; it.fits = modeFit(a, m).ok;
     }
     const std::vector<std::string> recent = recentOf(a);

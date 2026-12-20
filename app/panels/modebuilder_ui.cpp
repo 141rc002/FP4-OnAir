@@ -1067,6 +1067,8 @@ void customStatus(App&) {
 
 }   // namespace
 
+bool modebuilderBusy() { return S.run == 1; }
+
 extern const ModeUi kModeBuilderUi;
 const ModeUi kModeBuilderUi = {
     .sideTitle = "FRAMES",
