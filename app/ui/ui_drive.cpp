@@ -866,9 +866,22 @@ void watchRate(double scriptS) {
     s0 = 0;
 }
 
-void frameEnd(App&, GLFWwindow* w) {
+// A click that put a panel in an OS window of its own (Pop out) is undone once that window has been made and drawn this frame: it presented
+// every frame after, and on an Intel runner each picture waits ~30 ms for the display (release rehearsal 50623369038: the Frequencies
+// pop-out took the buttons crawl 2/2 from 59 s to 21 min). The next frame closes it, which the crawl then also covers.
+void putBackOwnWindows(App& a) {
+    const bool freq = frequenciesInOwnWindow(), map = mapInOwnWindow();
+    if (!freq && !map && !a.popOut) return;
+    note(std::string("putting back the window that was popped out:") + (freq ? " Frequencies" : "") + (map ? " Map" : "") + (a.popOut ? " video" : ""));
+    if (freq) frequenciesSetOwnWindow(false);
+    if (map) mapSetOwnWindow(false);
+    a.popOut = false;
+}
+
+void frameEnd(App& a, GLFWwindow* w) {
     if (!gOn) return;
     gFrames++;
+    putBackOwnWindows(a);
     if (!gDone) {
         gLast.swap(gNow);
         const double tw = now();
