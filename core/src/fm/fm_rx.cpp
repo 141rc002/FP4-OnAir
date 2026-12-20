@@ -598,7 +598,7 @@ struct FmReceiver::Impl {
             if (declickNow) dip[i] = std::norm(raw) < 0.3f * cmaP;
             prev = c; prevRaw = raw;
             pwSum += std::norm(c);
-            envSum += std::abs(c);
+            envSum += std::sqrt(std::norm(c));   // not std::abs: on libstdc++ that is a hypotf call a sample (8% of fm_neighbour with the canceller's)
         }
         if (declickNow) { clicks += declick(freq, dip, clickL, cn / fo); if (split) declick(freqR, dip, clickLR, cn / fo); }
         pwN += cn;

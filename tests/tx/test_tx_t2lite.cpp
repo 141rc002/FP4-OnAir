@@ -198,17 +198,11 @@ void roundTrip(const std::vector<TxParamDef>& rows, const char* name, const Set&
         sent[i & 0xff] = gen.lastBbFrames();
         for (auto& x : f) x += cf32{noise(rng), noise(rng)};
         for (size_t o = 0; o < f.size(); o += 1 << 16) rx.feed(f.data() + o, std::min<size_t>(1 << 16, f.size() - o));
-        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+        rx.waitDecoded();   // each frame's error correction finished before the next is fed (no sleeps: docs/CI-FAST.md, 5.4)
     }
     RxTelemetry t;
-    size_t seen = 0;
-    for (int i = 0, still = 0; i < 800 && still < 150; i++) {
-        rx.telemetry(t, 0);
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-        std::lock_guard<std::mutex> k(mu);
-        still = res.size() == seen ? still + 1 : 0;
-        seen = res.size();
-    }
+    rx.waitDecoded();
+    rx.telemetry(t, 0);   // hands every finished frame to the callback
     int same = 0, bad = 0;
     std::lock_guard<std::mutex> k(mu);
     for (const auto& x : res) {
@@ -246,11 +240,10 @@ void resampled(const TxModeSpec& mode, const std::vector<TxParamDef>& rows) {
     for (int i = 0; i < 60; i++) {   // about 2 s
         gen->generate(buf.data(), buf.size());
         rx.feed(buf.data(), buf.size());
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        rx.waitDecoded();
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(1500));
     RxTelemetry t;
-    rx.telemetry(t, 0);
+    rx.telemetry(t, 0);   // hands every finished frame to the callback
     std::lock_guard<std::mutex> k(mu);
     CHECK(t.l1preOk && t.l1pre.s1 == 3, "2 Msps: S1 %d", t.l1pre.s1);
     CHECK(ok > 0 && bad == 0, "2 Msps: %d good, %d bad blocks", ok, bad);

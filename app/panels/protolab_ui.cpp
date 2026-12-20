@@ -575,6 +575,8 @@ void windowPanel(App& a) {
 }
 }   // namespace
 
+bool protolabBusy() { return S.run == 1; }
+
 void protolabWindow(App& a) {
     if (a.rxId != 1) {   // one lab for the program: RX 1's window
         if (App* f = receiverById(1)) { f->protolabOpen = a.protolabOpen; protolabWindow(*f); a.protolabOpen = f->protolabOpen; }

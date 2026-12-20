@@ -190,7 +190,11 @@ static void checkMode(const TxModeSpec& m, const TxParamCtx& c) {
         else on.num[d.key] = changedValue(d);
         const double sec = std::max(probe, d.probeSec);
         std::vector<cf32> x, y;
-        if (!make(m, c, rows, off, d.needsAudio, sec, x, keys, err)) { FAIL("%s: no generator with %s revealed: %s", tag.c_str(), d.key, err.c_str()); continue; }
+        // a row shown with the defaults compares against the defaults' signal, made above and shown to repeat exactly (a == a2): making it
+        // again for every row was half of this test's time
+        const bool same = !d.needsAudio && sec == probe && off.num == base.num && off.txt == base.txt;
+        if (same) x = a;
+        else if (!make(m, c, rows, off, d.needsAudio, sec, x, keys, err)) { FAIL("%s: no generator with %s revealed: %s", tag.c_str(), d.key, err.c_str()); continue; }
         if (!make(m, c, rows, on, d.needsAudio, sec, y, keys, err)) { FAIL("%s: no generator with %s changed: %s", tag.c_str(), d.key, err.c_str()); continue; }
         checkKeys(d.key);
         rowsChecked++;

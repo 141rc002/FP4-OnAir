@@ -40,7 +40,7 @@ static void run(const Cfg& c) {
     std::mt19937 rng(3); dect2::normal_distribution<float> nd(0.f, 1.f);
     const auto began = std::chrono::steady_clock::now();
     std::vector<cf32> f;
-    size_t groupBase = 0;
+    RxTelemetry t; uint64_t q = 0;
     const int span = c.pI * c.iJump, frames = c.groups * span;
     for (int i = 0; i < frames + 1; i++) {   // one more frame: a frame's data comes out when the next one has been fed
         cur = i;
@@ -53,18 +53,13 @@ static void run(const Cfg& c) {
             const float sg = (float)std::sqrt(pw / std::pow(10.0, c.snr / 10) / 2);
             for (auto& v : f) v += cf32{nd(rng), nd(rng)} * sg;
         }
-        auto wanted = [&] { std::lock_guard<std::mutex> k(mu); return res.size(); };
-        const size_t before = wanted();
-        const int endMod = ((c.pI - 1) * c.iJump) % span;
-        if (i % span == endMod) groupBase = before;   // results before the last piece of an interleaving frame is fed
         for (size_t o = 0; o < f.size(); o += 1 << 16) rx.feed(f.data() + o, std::min<size_t>(1 << 16, f.size() - o));
-        std::this_thread::sleep_for(std::chrono::milliseconds(40));
-        // wait for the decoder so it keeps in step: the interleaving frame comes out by the time the frame after its last piece is fed
-        if (c.wantPlp == 2) { for (int w = 0; before > 0 && w < 300 && wanted() <= before; w++) std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
-        else if (i % span == (endMod + 1) % span && i > endMod) { for (int w = 0; w < 200 && wanted() <= groupBase; w++) std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+        // the decoder keeps in step with the frames fed: every frame's error correction is finished before the next frame (it used to sleep
+        // 40 ms a frame and poll for up to 2 s a group; results only come out through telemetry(), so the polls always ran to their end)
+        rx.waitDecoded();
     }
-    RxTelemetry t; uint64_t q = 0; size_t seen = 0;
-    for (int i = 0, still = 0; i < 1500 && still < 100; i++) { rx.telemetry(t, q); std::this_thread::sleep_for(std::chrono::milliseconds(10)); size_t n; { std::lock_guard<std::mutex> k(mu); n = res.size(); } still = n == seen ? still + 1 : 0; seen = n; }
+    rx.waitDecoded();
+    rx.telemetry(t, q);
     int got = 0, same = 0, bad = 0;
     std::set<int> exact;   // absolute frames whose blocks all came out exactly as sent
     for (size_t ri = 0; ri < res.size(); ri++) {

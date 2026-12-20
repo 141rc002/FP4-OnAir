@@ -303,18 +303,25 @@ int main(int argc, char** argv) {
                 Rng r(0x9E3779B9u * (uint32_t)(stable_string_hash(c.label.data(), c.label.size()) + si * 17 + tr * 101));
                 const Prepared p = prepare(clean, loud, c.rate, snrs[si], r);
                 const Region rg = regionAt(p.x.data(), p.x.size(), c.rate, p.clickOff);
+                // blind, the true frequency and a wrong one ask about the same samples and region: measured once (identifyEach), each
+                // result as identify() gives it, its ms what identify() alone takes for it
+                std::vector<Options> os;
+                for (int fk = 0; fk < (int)freqKnown.size(); fk++) {
+                    const int fmode = freqKnown[fk];
+                    Options o;
+                    o.rfHz = fmode == 1 ? c.mhz * 1e6 - p.offHz : fmode == 2 ? 27.5e6 - p.offHz : 0;
+                    o.usePriors = fmode != 0;
+                    o.loHz = rg.loHz; o.hiHz = rg.hiHz;
+                    os.push_back(o);
+                }
+                const std::vector<Result> each = identifyEach(p.x.data(), p.x.size(), c.rate, os);
                 for (int fk = 0; fk < (int)freqKnown.size(); fk++) {
                     const int fmode = freqKnown[fk];
                     const bool known = fmode != 0;
                     const int slot = quick ? 0 : fmode;
-                    Options o;
-                    o.rfHz = fmode == 1 ? c.mhz * 1e6 - p.offHz : fmode == 2 ? 27.5e6 - p.offHz : 0;
-                    o.usePriors = known;
-                    o.loHz = rg.loHz; o.hiHz = rg.hiHz;
                     if (verbose && getenv("REGIONS")) for (const Region& q : findRegions(p.x.data(), p.x.size(), c.rate, 8, 6)) printf("   region [%+.0f %+.0f] snr %.1f bw %.0f click %.0f\n", q.loHz, q.hiHz, q.snrDb, q.bwHz, p.clickOff);
-                    const auto t0 = std::chrono::steady_clock::now();
-                    const Result res = identify(p.x.data(), p.x.size(), c.rate, o);
-                    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+                    const Result& res = each[(size_t)fk];
+                    const double ms = res.ms;
                     maxMs = std::max(maxMs, ms); sumMs += ms; nMs++;
                     slow[c.label] = std::max(slow[c.label], ms);
                     int rank = -1;

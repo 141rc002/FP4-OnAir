@@ -8,6 +8,10 @@
 # Linux: run inside a display, for example xvfb-run. The settings, data and logs of every run are under <output folder>;
 # nothing of the user's own is read or written, and web requests go nowhere.
 set -u
+# 5.4: the app draws 1 frame in 8 (and every 50th) while it is driven; every frame is still run, every control still found and pressed.
+# CI run 50617904313, buttons 2/5: the same 480 clicks, 405 queries and 50 text boxes, 0 failures; the main screen 44 s -> 14 s. Drawing
+# was most of the click-through's time, and an Intel Mac draws a frame in ~32 ms. DECT2_UIDRIVE_DRAW_EVERY=1 draws every frame.
+export DECT2_UIDRIVE_DRAW_EVERY="${DECT2_UIDRIVE_DRAW_EVERY:-8}"
 [ $# -ge 3 ] || { sed -n 2,10p "$0"; exit 2; }
 APP=$1; OUT=$2; shift 2
 LIMIT=${UI_DRIVE_TIMEOUT:-3000}   # seconds per run; the buttons run has taken 2224 s on the Linux arm64 package
@@ -28,7 +32,9 @@ for run in "$@"; do
       DECT2_UIDRIVE="$scenario" DECT2_UIDRIVE_UI="$ui" DECT2_UIDRIVE_SHARD="${shard:-1/1}" DECT2_UIDRIVE_LOG="$(native "$log")" \
       "$APP" > "$D/stdout.txt" 2> "$D/stderr.txt" &
   pid=$!
-  ( s=0; while [ $s -lt "$LIMIT" ]; do sleep 5; s=$((s + 5)); kill -0 $pid 2>/dev/null || exit 0; done
+  # 5.4: a macOS run still going after 5 min (the slowest part takes ~2) is sampled once: its threads' stacks say what eats the time
+  ( s=0; while [ $s -lt "$LIMIT" ]; do sleep 5; s=$((s + 5)); kill -0 $pid 2>/dev/null || exit 0
+      [ $s -eq 300 ] && [ "$(uname -s)" = Darwin ] && sample $pid 3 -file "$D/sample.txt" > /dev/null 2>&1; done
     echo "ui-drive: TIMEOUT after $LIMIT s" >> "$log"; kill -9 $pid 2>/dev/null ) &
   guard=$!
   wait $pid; rc=$?
