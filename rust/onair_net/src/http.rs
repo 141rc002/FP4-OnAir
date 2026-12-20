@@ -45,7 +45,7 @@ pub const E_DUPLICATE: u32 = 4;
 pub const E_CHUNKED: u32 = 5;
 /// 400 "bad Content-Length"
 pub const E_CONTENT_LENGTH: u32 = 6;
-/// 413 "body too large"
+/// 413 "body too large (limit 4096 bytes)"
 pub const E_BODY_TOO_LARGE: u32 = 7;
 /// 411 "Content-Length required"
 pub const E_LENGTH_REQUIRED: u32 = 8;
@@ -59,7 +59,7 @@ pub fn error(id: u32) -> (u32, &'static str) {
         E_DUPLICATE => (400, "duplicate header"),
         E_CHUNKED => (501, "chunked bodies are not supported"),
         E_CONTENT_LENGTH => (400, "bad Content-Length"),
-        E_BODY_TOO_LARGE => (413, "body too large"),
+        E_BODY_TOO_LARGE => (413, "body too large (limit 4096 bytes)"),
         E_LENGTH_REQUIRED => (411, "Content-Length required"),
         _ => (0, ""),
     }
