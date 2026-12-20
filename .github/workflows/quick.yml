@@ -85,7 +85,13 @@ jobs:
         run: time cmake --build build > build.log 2>&1 || { grep -nE 'error|undefined|FAILED' build.log | head -40; exit 1; }
       - name: Where the time went
         if: always()
-        run: python3 tools/build_times.py build
+        run: python3 tools/build_times.py build 30
+      - name: What was built (tests and programs, to compare two builds)
+        if: always() && runner.os == 'Linux'
+        run: |
+          [ -f build/CTestTestfile.cmake ] && (cd build && ctest -N | tail -1)
+          find build -maxdepth 1 -type f -perm -u+x | sed 's|^build/||' | sort > programs.txt
+          echo "programs: $(wc -l < programs.txt) $(sha256sum < programs.txt | cut -c1-16)"; sed 's/^/program: /' programs.txt
   quick:
     if: inputs.os != 'windows' && !inputs.source
     name: Quick ${{ inputs.os }}

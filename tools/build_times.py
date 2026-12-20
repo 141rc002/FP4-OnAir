@@ -18,7 +18,11 @@ def kind(out):
         if m and re.match(r"(test|bench)_", m.group(1)):
             return "compile the test programs"   # about 2,400 one-file targets: one line, not one each
         return "compile " + (m.group(1) if m else out.split("/")[0])
-    return "generate" if out.endswith((".h", ".cpp", ".inc", ".c", ".cxx")) else "other (archives, links, cargo)"
+    if out.endswith((".h", ".cpp", ".inc", ".c", ".cxx")):
+        return "generate"
+    if re.match(r"(test|bench|fuzz)_[^/.]*(\.exe)?$", out):
+        return "link the test programs"
+    return "other (archives, links, cargo)"
 
 
 def main():
