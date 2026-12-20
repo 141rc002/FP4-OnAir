@@ -73,6 +73,12 @@ SPDX-FileCopyrightText = "Copyright (C) 2026 Kristijonas Adomaitis and OnAir con
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]
+path = "tests/kalink/ref/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
 path = "sdk/template/**"
 precedence = "closest"
 SPDX-FileCopyrightText = "Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors"

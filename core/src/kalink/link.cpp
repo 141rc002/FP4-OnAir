@@ -98,7 +98,8 @@ static mcp::Json helloMsg(const Manifest& man, const std::string& clientVersion)
     h.setStr("type", "hello");
     mcp::Json pr = mcp::Json::array();
     pr.push(mcp::Json::number(kProtocolMajor)).push(mcp::Json::number(kProtocolMinor));
-    h.set("protocol", pr).setStr("client", "OnAir").setStr("version", clientVersion).setStr("token", man.token);
+    h.set("protocol", pr).setStr("client", "OnAir").setStr("version", clientVersion);
+    if (!man.token.empty()) h.setStr("token", man.token);   // fallback port: no token field at all (spec section 9)
     mcp::Json caps = mcp::Json::array();
     for (const char* c : {"rx", "tx", "audio", "video", "video_av1", "image", "data", "map", "table", "status", "log", "signal", "station", "settings", "audio_live", "video_live"})
         caps.push(mcp::Json::string(c));
@@ -113,9 +114,12 @@ void Link::handleControl(const Frame& f, bool& gotWelcome) {
     std::string type = m.strOr("type");
     if (type == "error" && f.channel == 0 && m.numOr("channel", 0) == 0) {
         std::string code = m.strOr("code"), text = m.strOr("text");
-        finish(LinkState::Refused, text.empty() ? "the app refused the link: " + code : text);
-        stop_ = true;
-        return;
+        // only token/protocol/hello end the link; every other code (channel, open, ...) is about one open and goes to the handler
+        if (code == "token" || code == "protocol" || code == "hello") {
+            finish(LinkState::Refused, text.empty() ? "the app refused the link: " + code : text);
+            stop_ = true;
+            return;
+        }
     }
     if (type == "welcome") {
         const mcp::Json* pr = m.get("protocol");
