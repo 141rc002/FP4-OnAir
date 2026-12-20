@@ -138,6 +138,10 @@ what was really there.
   With `main/centerfreqrx` 3 to 8 MHz beside `main/demodcenterfreq` the floor is flat and within 1 dB of the RX entry's, so the
   driver tunes the receiver half the rate and 1 MHz above what it delivers, as long as that fits in the flat part of the span
   (rates up to about 10 Msps).
+  Tuned so, a carrier 100 kHz from the middle of the delivered band no longer makes the false line of the fast DC offset correction
+  (-73 dBc with both centres equal), and what lies exactly in the middle is delivered too: the transmitter's own carrier (-60 dBc)
+  and its mirror image (-50 dBc) show as they are on the cable. `device/centeroffsetenable` removes the false line as well
+  (tried in this mode only).
 - The library paths, `AARTSAAPI_Init_With_Path`, the packet and device-info layouts and the result codes are right.
 - `iqreceiver`: the rate is 1.5 x `main/spanfreq`, exactly, and stops growing at 59.2137 Msps (not 61.44). The packets' band is
   `spanFrequency` wide: the centre is `startFrequency + spanFrequency / 2`.
