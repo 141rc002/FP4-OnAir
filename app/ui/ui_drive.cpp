@@ -439,15 +439,19 @@ void setRunning(bool want) {
 // wait by the clock, not by frames. An analysis ends by itself (fail when it does not); a fast scan sweeps until stopped, so it gets
 // 2 s to show its spectrum and hits, then is stopped like its Stop button does: its settings are enabled again for the crawl
 // (waiting for it to end cost 68 x 60 s on arm64, release rehearsal 50645741840)
-void waitIdle(const std::string& step) {
-    if (!protolabBusy() && !fastscanui::running()) return;
+// 5.4: the same for Mode Builder's test signal (Clear and the exports need its frames), the Passes orbit download, the Live rooms check
+// (its consent box opens when it ends) and Share this radio's connection test. These end by themselves but may need the network: 20 s
+bool waitIdle(const std::string& step) {
+    const auto busy = [] { return protolabBusy() || modebuilderBusy() || passesBusy() || roomsBusy() || websharePreviewBusy(); };
+    if (!busy() && !fastscanui::running()) return false;
     const double t0 = now();
-    while (protolabBusy() || (fastscanui::running() && now() - t0 < 2)) {
-        if (now() - t0 > 60) { fail("buttons: " + step + ": Signal Lab analysis still running after 60 s"); return; }
+    while ((protolabBusy() && now() - t0 < 60) || ((modebuilderBusy() || passesBusy() || roomsBusy() || websharePreviewBusy()) && now() - t0 < 20) ||
+           (fastscanui::running() && now() - t0 < 2))
         wait();
-    }
+    if (protolabBusy()) fail("buttons: " + step + ": Signal Lab analysis still running after 60 s");
     if (fastscanui::running()) fastscanui::stop();
     wait(3);   // the result is drawn the frame after
+    return true;
 }
 
 // a shortcut typed while a text box has the keyboard goes into the box: leave the box first
@@ -613,6 +617,7 @@ struct Crawl {
     double deadline = 0;                        // stop pressing here (0: no limit)
     int shard = 0, shards = 1, shardDepth = -1; // at this depth, only every shards-th control
     std::unordered_map<std::string, int> order;
+    std::unordered_map<std::string, int> settled;
     // the main screen's crawl: menus (and menus in them) are opened by every part, and what they hold is shared out by its name; the
     // other controls of the main screen as before. 5.4: the Tools menu (Antenna designer, Mode Builder, Signal Lab ...) fell to one part
     // whole, which took 22 min while another took 3
@@ -651,7 +656,12 @@ struct Crawl {
                 next = &it;
                 break;
             }
-            if (!next) return;
+            if (!next) {
+                // controls that wait for background work (Mode Builder's exports, Passes' update, a consent box) appear when it ends:
+                // look again once after it did; a window also needs a few frames to reach its size before its boxes are all in view
+                if (!settled[where]++) { waitIdle(where); wait(6); typeIntoBoxes(where, typed); continue; }
+                return;
+            }
             const ImGuiID id = next->id;
             const std::string key = pressKey(where, *next);
             const std::string text = shown(next->label);
