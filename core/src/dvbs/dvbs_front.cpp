@@ -165,8 +165,10 @@ void DvbsFront::process(const cf32* x, size_t n, std::vector<cf32>& out) {
         pipe_->cvWork.notify_one();
     }
     if (pipe) {
+        // every call returns all the symbols of its input, exactly as the single thread does, so the receiver's counters and the moments it changes the
+        // loop stay the same (a wait of at most two chunks; the overlap is between the chunks of one call, 16 of them for a radio's 64k block)
+        drain();
         std::lock_guard<std::mutex> lk(pipe_->mu);
-        pipe_->collect();
         if (!pipe_->ready.empty()) { out.insert(out.end(), pipe_->ready.begin(), pipe_->ready.end()); pipe_->ready.clear(); }
     }
 }

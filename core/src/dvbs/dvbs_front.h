@@ -22,10 +22,10 @@ public:
     };
     void configure(const Config& c);
     void reset();                                           // keeps the configuration, forgets the signal
-    void process(const cf32* x, size_t n, std::vector<cf32>& out);   // appends symbols (pipelined: those of the chunks the worker has finished, up to two chunks late)
+    void process(const cf32* x, size_t n, std::vector<cf32>& out);   // appends symbols (pipelined: waits for the worker at the end of the call, so all of them)
     void flush(std::vector<cf32>& out);                     // pipelined: waits for the worker and appends the rest; nothing to do otherwise
-    // Live sources: mixer, half-bands and resampler run on the caller, the timing loop on a worker thread one chunk behind (the hand-off blocks, nothing is
-    // dropped). The symbols are the same ones, in the same order, only later. Call from the thread that calls process().
+    // Live sources: mixer, half-bands and resampler run on the caller, the timing loop on a worker thread behind (the hand-off blocks, nothing is
+    // dropped). The symbols are the same ones in the same order, and process() returns all of them. Call from the thread that calls process().
     void setPipelined(bool on);
     bool pipelined() const { return pipelined_.load(std::memory_order_relaxed); }
     const Config& config() const { return c_; }
