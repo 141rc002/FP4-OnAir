@@ -180,3 +180,7 @@ the tests did not need, not into the receivers:
 | `gnss_bench` | 22 s of signal at each C/N0 level after the satellite had locked | ends 4 s after a steady lock |
 | `tx_param_model` | two signals for every parameter row | the defaults' signal reused |
 | sensitivity tests (compile) | the mode registry compiled in each of 15 files (about 20 s each) | `onair_sens_modes`, compiled once |
+| `specx_idmatrix` | measured each capture three times (blind, right and wrong frequency): spectrum FFTs, ROS detector, down-conversion | `sigid::identifyEach()`: one measurement, three rankings (555 -> 346 s alone) |
+| `fuzz_engine_modes_N` | one mode's child at a time, about half of its 7 s waiting (300 ms drain per input, timed lifecycle steps) | two children at once, `ONAIR_FUZZ_JOBS=2` (294 -> 156 s alone) |
+| `ofdm_csi_isdbt` | decoded all 14 frames of a run that already had its packets | stops there (528 -> 514 s: the packets arrive late in the run) |
+| `custom_bandwidth_all_N` | each of the 4 parts ran the same four DVB-T2 capture-width locks | one width per part |
