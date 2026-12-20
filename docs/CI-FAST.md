@@ -189,6 +189,7 @@ the tests did not need, not into the receivers:
 | `ofdm_csi_isdbt` | decoded all 14 frames of a run that already had its packets | stops there (528 -> 514 s: the packets arrive late in the run) |
 | `custom_bandwidth_all_N` | each of the 4 parts ran the same four DVB-T2 capture-width locks | one width per part |
 | 12 tests + TETRA DMO generator | built `std::normal_distribution` with a spread of 0 (and `std::poisson_distribution` with a mean of 0) for the clean case: aborts under `_GLIBCXX_ASSERTIONS` | N(0,1) scaled by the spread, Poisson 0 draws one uniform: same values and random stream |
+| mode sweep, signal lengths | 125 modes failed the same 3 s and 8 s tries every run before the 32 s one they always need: 5955 s of 13100 (nightly 50600326009) | start at the step each last passed at (`tests/qa/qa_lengths.inc`, `tools/gen_qa_lengths.py`); a failure there still climbs the same ladder |
 
 Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows run the same subset as in a wide check: every platform
 test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different

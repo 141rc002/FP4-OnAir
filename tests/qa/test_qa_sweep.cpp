@@ -85,6 +85,19 @@ const Known kKnown[] = {
 #include "qa_known.inc"
     {nullptr, nullptr}
 };
+// The length each mode last passed at (tools/gen_qa_lengths.py writes it from a QA_TIMING_LOG). 125 modes used to fail the same 3 s and
+// 8 s tries on every run before the 32 s one they always need (1.6 h of a 3.6 h nightly sweep): they start there now. QA_FROM_START=1 runs
+// the whole ladder (to regenerate the table).
+struct QaLength { const char* id; double secs; bool paced; };
+const QaLength kLengths[] = {
+#include "qa_lengths.inc"
+    {nullptr, 0, false}
+};
+const QaLength* lengthFor(const std::string& id) {
+    if (getenv("QA_FROM_START") && atoi(getenv("QA_FROM_START")) > 0) return nullptr;
+    for (const QaLength* q = kLengths; q->id; q++) if (id == q->id) return q;
+    return nullptr;
+}
 // The first signal of a wideband mode: at most this many samples (16 M: 8 s at 2 Msps). A mode at tens or hundreds of Msps used to get the
 // whole per-file limit on every condition (70 M samples, 280 MB written and read 8 times: 60-230 s a mode, 27 % of the long run); the
 // ladder below still goes to the full length when the short signal holds too few blocks, and attempt 1 when a condition fails.
@@ -1115,6 +1128,7 @@ int main(int argc, char** argv) {
     for (auto* e : sel) {
         const auto modeT0 = Clock::now();
         int tries = 0;   // signal lengths tried (QA_TIMING_LOG)
+        bool tableStart = false;   // started at its qa_lengths.inc step (QA_TIMING_LOG: kept in the table when regenerated)
         // attempt 0 starts a wideband mode on a short signal (kFirstSamples); a mode with an unexpected failure after that runs again at its full
         // length (attempt 1), so the short start never fails a mode that passes at the full length
         for (int attempt = 0; attempt < 2; attempt++) {
@@ -1137,6 +1151,18 @@ int main(int argc, char** argv) {
         // long run only its longest length read as fast as it goes (qrss and dfcw pass there; the real-time 32 s never passed one)
         const bool knownClean = !realTime && knownWhy(e->id, "clean") != nullptr;
         if (knownClean) lens = {longRun ? lens[lens.size() - 2] : lens.front()};
+        // the short run starts a listed mode at the ladder step it last passed at (the first step as long as that one): a failure there still
+        // goes on up the same steps, so no mode passes on a shorter signal than the ladder gives it, and one that got faster still passes
+        size_t startLi = 0;
+        bool fromTable = false;
+        if (!longRun && attempt == 0 && lens.size() > 1)
+            if (const QaLength* q = lengthFor(e->id)) {
+                const double cap = maxSamples / (e->rate > 0 ? e->rate : 9.142857e6);
+                fromTable = true;
+                if (q->paced) startLi = lens.size() - 1;
+                else for (size_t i = 0; i + 1 < lens.size(); i++) if (std::min(lens[i], cap) >= q->secs - 0.06) { startLi = i; break; }
+            }
+        tableStart = tableStart || fromTable;
         double actual = e->rate;
         bool done = false;
         bool txDone = false, genOk = false;   // genOk: the last generator run made the test signal (its transmitter file is made here, once)
@@ -1182,7 +1208,7 @@ int main(int argc, char** argv) {
                 }
             }
         };
-        for (size_t li = 0; li < lens.size(); li++) {
+        for (size_t li = startLi; li < lens.size(); li++) {
             const double want = lens[li];
             if (done) break;
             tries++;
@@ -1191,7 +1217,7 @@ int main(int argc, char** argv) {
             r.paced = paced;
             const double rr = e->rate > 0 ? e->rate : 9.142857e6;
             double s = std::min(want, maxSamples / rr);
-            if (li == 0 && attempt == 0 && !paced && !knownClean && s * rr > kFirstSamples) { s = kFirstSamples / rr; firstShort = true; }
+            if (li == 0 && attempt == 0 && !fromTable && !paced && !knownClean && s * rr > kFirstSamples) { s = kFirstSamples / rr; firstShort = true; }
             if (!paced && want > secs && s <= r.secs + 0.5) continue;   // no longer run possible
             r.secs = s;
             char rs[64], ss[64], sn[32];
@@ -1352,8 +1378,8 @@ int main(int argc, char** argv) {
                 r.note.c_str(), r.unexpected.empty() ? "" : "  <-- UNEXPECTED");
         if (const char* tl = getenv("QA_TIMING_LOG")) {   // CI: wall seconds per mode, to find where a shard's time goes (docs/CI-FAST.md (4.7))
             if (FILE* f = fopen(tl, "a")) {
-                fprintf(f, "%s\t%.1f\t%d\t%.1f\t%d\t%s\n", r.id.c_str(), std::chrono::duration<double>(Clock::now() - modeT0).count(), tries, r.secs,
-                        r.paced ? 1 : 0, r.c[0].verdict.c_str());
+                fprintf(f, "%s\t%.1f\t%d\t%.1f\t%d\t%s\t%d\n", r.id.c_str(), std::chrono::duration<double>(Clock::now() - modeT0).count(), tries, r.secs,
+                        r.paced ? 1 : 0, r.c[0].verdict.c_str(), tableStart ? 1 : 0);
                 fclose(f);
             }
         }
