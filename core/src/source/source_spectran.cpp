@@ -250,6 +250,7 @@ constexpr double kEcoTxMinHz = 22e6;       // the lowest frequency of the V6 ECO
 // This far down, where the band is still flat enough:
 constexpr double kEcoTrxReachHz = 8e6;
 constexpr double kEcoTrxTopRateHz = 30e6;   // 1.5 x the 20 MHz span both directions share
+constexpr double kEcoTrxClearHz = 1e6;     // the receiver's own centre is kept this far outside the band it delivers
 double ecoTrxDeviceHz(double f) { return f < kEcoTxMinHz && f >= kEcoTxMinHz - kEcoTrxReachHz ? kEcoTxMinHz : f; }
 // receive below the lowest main/centerfreq of the iqreceiver mode (5 MHz on that V6 ECO: a lower value comes back "adjusted" to it and the
 // device stays at 5 MHz): the device stays at its lowest centre and runs `decim` times the rate, and the driver shifts the wanted
@@ -896,9 +897,16 @@ private:
         aa::Result r;
         if (mode_ == "trx") {
             // (the receiver of the V6 ECO's transceiver starts at 22 MHz: a lower frequency comes back adjusted to that)
-            double took = f;
-            r = dev_.setNum(L"main/centerfreqrx", f, &took);
-            if (!aa::failed(r) && std::fabs(took - f) > 1.0) {
+            // With the 20 MHz the transmitter needs, the noise rises around the receiver's own centre (measured on a V6 ECO at 146.55 MHz,
+            // 4 Msps: 2.7 dB over 400 kHz, 11 dB with the DC offset correction off, against a flat floor in the RX entry). So the receiver
+            // is tuned beside what it delivers, wherever that still lies in the flat part of the span: its centre a megahertz outside.
+            const Model* const mdl = modelOf(type_);
+            const double off = lowPlan.hwRate / 2 + kEcoTrxClearHz;
+            double rxHz = f;
+            if (off + lowPlan.hwRate / 3 <= radio_->spanHz / 2) rxHz = mdl && f + off > mdl->maxHz ? f - off : f + off;
+            double took = rxHz;
+            r = dev_.setNum(L"main/centerfreqrx", rxHz, &took);
+            if (!aa::failed(r) && std::fabs(took - rxHz) > 1.0) {
                 err = "SPECTRAN: the RX+TX entry cannot receive on " + mhz(f) + " (the nearest frequency it takes is " + mhz(took) +
                       "): choose the RX entry of this device for that";
                 openFailure_ = OpenFailure::Final;

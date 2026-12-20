@@ -133,6 +133,11 @@ On a V6 ECO 150XA-6 (options: TX, preamplifier, 9 kHz) with the RTSA-Suite PRO 3
 A second receiver (an RTL-SDR on the TX output behind an attenuator and a limiter, an IC-705 on the same antenna for short wave) said
 what was really there.
 
+- RX+TX entry: with the 20 MHz span the transmitter needs, the noise rises around the receiver's own centre (146.55 MHz, 4 Msps:
+  2.7 dB within 400 kHz, 11 dB with the DC offset correction off; flat in the RX entry and with a span as narrow as the rate).
+  With `main/centerfreqrx` 3 to 8 MHz beside `main/demodcenterfreq` the floor is flat and within 1 dB of the RX entry's, so the
+  driver tunes the receiver half the rate and 1 MHz above what it delivers, as long as that fits in the flat part of the span
+  (rates up to about 10 Msps).
 - The library paths, `AARTSAAPI_Init_With_Path`, the packet and device-info layouts and the result codes are right.
 - `iqreceiver`: the rate is 1.5 x `main/spanfreq`, exactly, and stops growing at 59.2137 Msps (not 61.44). The packets' band is
   `spanFrequency` wide: the centre is `startFrequency + spanFrequency / 2`.

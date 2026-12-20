@@ -371,7 +371,8 @@ int main(int argc, char** argv) {
         // Keep again: back to what the device had (the stand-in has no width of its own: the 400 kHz read on a V6 ECO)
         CHECK(rx->retune(t, err) && std::string(str("cfg:calibration/SpectranV6EcoDCFastOffset1/bypass")) == "false" && num("cfg:calibration/SpectranV6EcoDCFastOffset1/frequency") == 400e3);
         CHECK(std::string(str("opentype")) == "spectranv6eco/iqtransceiver");
-        CHECK(num("cfg:main/centerfreqrx") == 433.92e6 && num("cfg:main/demodcenterfreq") == 433.92e6);
+        // the receiver is tuned beside the band it delivers (half the rate and 1 MHz above): around its own centre the noise rises
+        CHECK(num("cfg:main/centerfreqrx") == 433.92e6 + 2e6 && num("cfg:main/demodcenterfreq") == 433.92e6);
         CHECK(num("cfg:main/spanfreq") == 20e6 && approx(num("cfg:main/demodspanfreq"), 2e6 / 1.5, 1e-3));
         CHECK(std::string(str("cfg:device/transmittermode")) == "Off" && std::string(str("cfg:device/transmitterautomute")) == "true");
         CHECK(rx->sampleRate() == 2e6);
@@ -393,7 +394,7 @@ int main(int argc, char** argv) {
         // the receiver is retuned and gets a new rate while the transmitter sends: neither stops the other
         t.centerHz = 435e6; err.clear();
         CHECK(rx->retune(t, err));
-        CHECK(num("cfg:main/centerfreqrx") == 435e6 && num("cfg:main/demodcenterfreq") == 435e6);
+        CHECK(num("cfg:main/centerfreqrx") == 435e6 + 2e6 && num("cfg:main/demodcenterfreq") == 435e6);
         t.sampleRate = 3e6; err.clear();
         CHECK(rx->retune(t, err));
         CHECK(approx(num("cfg:main/demodspanfreq"), 2e6, 1e-3) && num("cfg:main/spanfreq") == 20e6 && rx->sampleRate() == 3e6);
@@ -439,7 +440,7 @@ int main(int argc, char** argv) {
         CHECK(tx->retune(tt, err));
         t.centerHz = 435e6; t.sampleRate = 3e6; err.clear();
         CHECK(rx->retune(t, err));
-        CHECK(num("cfg:main/centerfreqrx") == 435e6 && rx->sampleRate() == 3e6);
+        CHECK(num("cfg:main/centerfreqrx") == 435e6 + 2.5e6 && num("cfg:main/demodcenterfreq") == 435e6 && rx->sampleRate() == 3e6);
         CHECK(tx->write(sig.data(), sig.size(), err));
         CHECK(tone(ring, mag, step) && approx(step, kPi / 4, 1e-3));
         // the end: the end flags, the transmitter off again, the device still open and receiving
@@ -530,7 +531,7 @@ int main(int argc, char** argv) {
             CHECK(rx->start(t, ring, err));
             if (!err.empty()) std::cerr << "start (joining): " << err << '\n';
             CHECK(num("opendevice") == opensNow + 1 && num("set:device/transmittermode") == modeSets);
-            CHECK(num("cfg:main/centerfreqrx") == 433.92e6 && approx(num("cfg:main/demodspanfreq"), 3e6 / 1.5, 1e-3) && rx->sampleRate() == 3e6);
+            CHECK(num("cfg:main/centerfreqrx") == 433.92e6 + 2.5e6 && approx(num("cfg:main/demodspanfreq"), 3e6 / 1.5, 1e-3) && rx->sampleRate() == 3e6);
             CHECK(tone(ring, mag, step) && approx(mag, 0.5, 0.01));
             CHECK(tx->write(sig.data(), sig.size(), err));
             // a rate beyond the span is refused while the transmitter sends
