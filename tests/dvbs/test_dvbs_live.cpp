@@ -5,6 +5,14 @@
 #include "dect2/engine/engine.h"
 #include "dect2/source/source.h"
 #include <atomic>
+#include <map>
+#include <string>
+#include <ctime>
+#if defined(__linux__)
+#include <dirent.h>
+#include <fstream>
+#include <unistd.h>
+#endif
 #include <chrono>
 #include <cstdio>
 #include <thread>
@@ -33,7 +41,12 @@ public:
             const auto t0 = std::chrono::steady_clock::now();
             uint64_t sent = 0;
             while (run_) {
+                timespec a{}, b{};
+                clock_gettime(CLOCK_THREAD_CPUTIME_ID, &a);
                 gen_->generate(blk.data(), blk.size());
+                clock_gettime(CLOCK_THREAD_CPUTIME_ID, &b);
+                genNs += (uint64_t)((b.tv_sec - a.tv_sec) * 1000000000LL + (b.tv_nsec - a.tv_nsec));
+                genSamples += blk.size();
                 sent += blk.size();
                 std::this_thread::sleep_until(t0 + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>((double)sent / rate)));
                 ring.write(blk.data(), blk.size());
@@ -45,11 +58,38 @@ public:
     bool retune(const TuneSettings&, std::string&) override { return true; }
     double sampleRate() const override { return kFs; }
     bool realtimeHardware() const override { return true; }
+public:
+    std::atomic<uint64_t> genNs{0}, genSamples{0};   // the generator's own CPU time and output: does the test, not the receiver, set the pace?
 private:
     std::unique_ptr<ModeSynth> gen_;
     std::atomic<bool> run_{false};
     std::thread th_;
 };
+
+// CPU seconds of every thread of this process by name (Linux: /proc/self/task), to see which stage is short of a core
+std::map<std::string, double> threadCpu() {
+    std::map<std::string, double> m;
+#if defined(__linux__)
+    const double tick = (double)sysconf(_SC_CLK_TCK);
+    if (DIR* d = opendir("/proc/self/task")) {
+        while (dirent* e = readdir(d)) {
+            if (e->d_name[0] == '.') continue;
+            const std::string base = std::string("/proc/self/task/") + e->d_name;
+            std::string name, stat;
+            std::getline(std::ifstream(base + "/comm"), name);
+            std::getline(std::ifstream(base + "/stat"), stat);
+            const size_t rp = stat.rfind(')');
+            if (rp == std::string::npos) continue;
+            // fields after the name: state is 3, utime 14, stime 15
+            unsigned long long ut = 0, st = 0;
+            if (sscanf(stat.c_str() + rp + 2, "%*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %llu %llu", &ut, &st) == 2)
+                m[name + "/" + e->d_name] += (double)(ut + st) / tick;
+        }
+        closedir(d);
+    }
+#endif
+    return m;
+}
 
 size_t keepUpLines(Engine& e) {
     size_t total = 0, n = 0;
@@ -58,8 +98,10 @@ size_t keepUpLines(Engine& e) {
 }
 }
 
+PacedRadio* g_radio = nullptr;
+
 int main() {
-    setTestSourceFactory([](const DeviceInfo&) { return std::unique_ptr<IqSource>(new PacedRadio()); });
+    setTestSourceFactory([](const DeviceInfo&) { auto* r = new PacedRadio(); g_radio = r; return std::unique_ptr<IqSource>(r); });
     Engine e;
     DeviceInfo dev;
     dev.kind = DeviceInfo::HackRF; dev.board = "HackRF Pro"; dev.name = "fake wide radio"; dev.maxRateHz = 40e6;
@@ -81,7 +123,24 @@ int main() {
     std::this_thread::sleep_for(std::chrono::seconds(3));   // settle: the search and the first frames are not judged
     const uint64_t ring0 = e.droppedSamples(), cc0 = e.tsSnapshot().ccErrors, packets0 = e.tsSnapshot().totalPackets;
     const size_t keep0 = keepUpLines(e);
+    const auto cpu0 = threadCpu();
+    const uint64_t gn0 = g_radio ? g_radio->genNs.load() : 0, gs0 = g_radio ? g_radio->genSamples.load() : 0;
+    const auto w0 = std::chrono::steady_clock::now();
     std::this_thread::sleep_for(std::chrono::seconds(6));
+    {   // the cost of each thread over the judged window, in CPU seconds per second (1.0 = a whole core)
+        const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - w0).count();
+        const auto cpu1 = threadCpu();
+        printf("  %u cores; per thread over %.1f s (CPU-s per s):\n", std::thread::hardware_concurrency(), wall);
+        for (const auto& kv : cpu1) {
+            const auto it = cpu0.find(kv.first);
+            const double d = kv.second - (it == cpu0.end() ? 0.0 : it->second);
+            if (d / wall >= 0.01) printf("    %-28s %.2f\n", kv.first.c_str(), d / wall);
+        }
+        if (g_radio) {
+            const double gs = (double)(g_radio->genSamples.load() - gs0), gn = (double)(g_radio->genNs.load() - gn0) * 1e-9;
+            printf("  generator: %.1f Msps made, %.2f CPU-s per s of signal\n", gs / wall / 1e6, gs > 0 ? gn / (gs / kFs) : 0.0);
+        }
+    }
     const uint64_t ring1 = e.droppedSamples(), cc1 = e.tsSnapshot().ccErrors, packets1 = e.tsSnapshot().totalPackets;
     e.latestRx(t, 0);
     printf("  %s\n", dvbsSummary(t.dvbs).c_str());

@@ -1,5 +1,6 @@
 // DVB-S/S2 receiver front end, see dvbs_front.h.
 #include "dvbs_front.h"
+#include "dect2/common/thread_name.h"
 #include <algorithm>
 #include <cmath>
 #include <condition_variable>
@@ -112,7 +113,7 @@ void DvbsFront::process(const cf32* x, size_t n, std::vector<cf32>& out) {
         pipe_.reset(new Pipe());
         for (auto& j : pipe_->jobs) pipe_->freeJ.push_back(&j);
         Pipe* p = pipe_.get();
-        p->th = std::thread([this, p] {
+        p->th = dect2::namedThread("onair-dvbs-tim", [this, p] {
             std::unique_lock<std::mutex> lk(p->mu);
             for (;;) {
                 p->cvWork.wait(lk, [&] { return p->quit || !p->work.empty(); });
