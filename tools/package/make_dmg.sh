@@ -8,11 +8,11 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 VERSION=${1:-$(grep -m1 'project(' CMakeLists.txt | sed -E 's/.*VERSION ([0-9.]+).*/\1/')}
 ARCH=${ONAIR_TARGET_ARCH:-$(uname -m)}
-BREW=brew; XCMAKE=""
+XCMAKE=""
 if [ "$ARCH" != "$(uname -m)" ]; then
   # release.yml: x86_64 compiled on Apple Silicon. The libraries come from Homebrew's Intel prefix only (/usr/local, run under Rosetta);
-  # the arm64 one (/opt/homebrew) stays out of every lookup, so nothing of the wrong architecture is linked or bundled (bundle_macos.py)
-  BREW="arch -$ARCH /usr/local/bin/brew"
+  # the arm64 one (/opt/homebrew) stays out of every lookup, so nothing of the wrong architecture is linked or bundled (bundle_macos.py).
+  # No Intel brew is needed: release-setup may unpack the prebuilt Intel prefix without one (macos-deps.yml)
   export PKG_CONFIG_LIBDIR=/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig ONAIR_BREW_PREFIX=/usr/local
   XCMAKE="-DCMAKE_OSX_ARCHITECTURES=$ARCH -DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew -DCMAKE_PREFIX_PATH=/usr/local"
 fi
@@ -28,7 +28,7 @@ FFMPEG_PREFIX=${FFMPEG_PREFIX:-$PWD/$BUILD/ffmpeg}
 GEN=""; command -v ninja >/dev/null 2>&1 && GEN="-G Ninja"   # Ninja: faster, and release.yml's compile parts need it (tools/ci_objs.py)
 # Precompiled headers where the cache can share what was compiled with them (release.yml sets CCACHE_PCH_EXTSUM; tools/ci_pch_sum.py)
 PCH=OFF; [ -z "${CCACHE_PCH_EXTSUM:-}" ] || PCH=ON
-cmake $GEN -S . -B $BUILD -DDECT2_PCH=$PCH -DDECT2_FFMPEG_PREFIX="$FFMPEG_PREFIX" -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_TESTS=OFF -DDECT2_BUILD_APP=ON -DDECT2_HAVE_HAMLIB=ON -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DONAIR_VERSION="$VERSION" -DDECT2_WITH_TLS=ON -DOPENSSL_ROOT_DIR="$($BREW --prefix openssl@3)" $XCMAKE   # TLS: HTTPS for onair-server and the web.on-air.dev heartbeat; libssl/libcrypto are bundled by bundle_macos.py
+cmake $GEN -S . -B $BUILD -DDECT2_PCH=$PCH -DDECT2_FFMPEG_PREFIX="$FFMPEG_PREFIX" -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_TESTS=OFF -DDECT2_BUILD_APP=ON -DDECT2_HAVE_HAMLIB=ON -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" -DONAIR_VERSION="$VERSION" -DDECT2_WITH_TLS=ON -DOPENSSL_ROOT_DIR="${ONAIR_BREW_PREFIX:-$(brew --prefix)}/opt/openssl@3" $XCMAKE   # TLS: HTTPS for onair-server and the web.on-air.dev heartbeat; libssl/libcrypto are bundled by bundle_macos.py
 [ $PCH = OFF ] || python3 tools/ci_pch_sum.py --build-dir $BUILD --targets all
 [ -z "${ONAIR_PREBUILD_PART:-}" ] || exec tools/package/prebuild_part.sh $BUILD dect2 onair-server onair-extcap   # release.yml: one compile part only
 cmake --build $BUILD -j"$(sysctl -n hw.ncpu)" --target dect2 onair-server onair-extcap
