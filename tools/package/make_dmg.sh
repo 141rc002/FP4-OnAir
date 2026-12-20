@@ -171,7 +171,9 @@ df -h .; du -sh $STAGE; echo "temporary image: ${SIZE_MB} MB"
 hdiutil create -volname "OnAir SDR $VERSION" -srcfolder $STAGE -size "${SIZE_MB}m" -ov -format UDZO "$DMG" >/dev/null || { df -h; exit 1; }
 if [ "$SIGN_ID" != "-" ]; then
   codesign --force --timestamp -s "$SIGN_ID" "$DMG" || { echo "Signing the disk image failed"; exit 1; }
-  if [ -n "${ONAIR_NOTARY_KEY_FILE:-}" ] && [ -n "${ONAIR_NOTARY_KEY_ID:-}" ] && [ -n "${ONAIR_NOTARY_ISSUER:-}" ]; then
+  if [ -n "${ONAIR_NOTARY_DEFER:-}" ]; then
+    echo "signed; notarisation and stapling are left to the next job (release.yml macos-notarise)"   # the click-throughs start on the signed image meanwhile
+  elif [ -n "${ONAIR_NOTARY_KEY_FILE:-}" ] && [ -n "${ONAIR_NOTARY_KEY_ID:-}" ] && [ -n "${ONAIR_NOTARY_ISSUER:-}" ]; then
     xcrun notarytool submit "$DMG" --key "$ONAIR_NOTARY_KEY_FILE" --key-id "$ONAIR_NOTARY_KEY_ID" --issuer "$ONAIR_NOTARY_ISSUER" --wait || { echo "Notarisation failed"; exit 1; }
     xcrun stapler staple "$DMG" || { echo "error: could not staple the notarisation ticket"; exit 1; }
     xcrun stapler validate "$DMG" || { echo "error: the stapled ticket does not validate"; exit 1; }
