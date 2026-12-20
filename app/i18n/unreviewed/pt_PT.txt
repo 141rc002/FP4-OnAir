@@ -1,4 +1,5 @@
 Export results CSV...
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.
 Nothing to export: no row matches the search.
 Saves the rows now in the table (with the search and the filters applied, built-in and yours) as a CSV file. Import and the Memory panel read it back.
 working

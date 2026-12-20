@@ -5625,7 +5625,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Žymės
 Signals	Signalai
 MORE  receiver details, history, memories, second mode	DAUGIAU  imtuvo duomenys, istorija, atmintys, antras režimas
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	Juostos pločio linijos naudoja laisvą vietą šalia kiekvieno pavadinimo ir išblunka prie kaimyninių žymų. Užvedę pelę ant pavadinimo, pamatysite visą juostos plotį.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Užveskite pelę ant pavadinimo, kad pažymėtumėte jo juostą. Nustatyto kanalo pavadinimas rodomas juostelėje jo juostos viršuje.
 Bandwidth: %s	Juostos plotis: %s
 Identify: on###idbtn	Atpažinti: įjungta###idbtn
 Identify###idbtn	Atpažinti###idbtn

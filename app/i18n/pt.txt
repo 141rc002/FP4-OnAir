@@ -5595,7 +5595,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Favoritos
 Signals	Sinais
 MORE  receiver details, history, memories, second mode	MAIS  detalhes do receptor, histórico, memórias, segundo modo
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	As linhas de largura usam o espaço livre ao lado de cada nome e somem perto de outros rótulos. Passe o mouse sobre um nome para ver a largura total.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Passe o cursor sobre um nome para sombrear a sua banda. O nome do canal sintonizado aparece na barra no topo da sua banda.
 Bandwidth: %s	Largura: %s
 Identify: on###idbtn	Identificar: ligado###idbtn
 Identify###idbtn	Identificar###idbtn

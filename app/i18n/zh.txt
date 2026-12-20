@@ -5056,7 +5056,7 @@ Band hopping##hfhop	频段跳换##hfhop
 Band: %s	频段：%s
 Bandwidth %.0f Hz (99 %% of the power), %.0f Hz at -3 dB	带宽 %.0f Hz（99 %% 功率），-3 dB 处 %.0f Hz
 Bandwidth at -26 dB	-26 dB 带宽
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	带宽线利用每个名称旁的空白，在邻近标签处淡出。将鼠标悬停在名称上可查看完整带宽。
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	将鼠标悬停在名称上可为其频段加上阴影。当前调谐频道的名称显示在其频段顶部的横条中。
 Bandwidth: %s	带宽：%s
 Bandwidth: a number in MHz, or with k for kHz (250k)	带宽：以 MHz 为单位的数字，或加 k 表示 kHz（250k）
 Bangladesh	孟加拉国

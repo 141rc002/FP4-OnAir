@@ -5619,7 +5619,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Bladwijzers
 Signals	Signalen
 MORE  receiver details, history, memories, second mode	MEER  ontvangerdetails, geschiedenis, geheugens, tweede modus
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	Bandbreedtelijnen gebruiken de vrije ruimte naast elke naam en vervagen bij naburige labels. Beweeg over een naam voor de volledige bandbreedte.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Beweeg over een naam om zijn band te arceren. De naam van het afgestemde kanaal staat in de balk bovenaan zijn band.
 Bandwidth: %s	Bandbreedte: %s
 Identify: on###idbtn	Identificeren: aan###idbtn
 Identify###idbtn	Identificeren###idbtn

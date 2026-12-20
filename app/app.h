@@ -1430,6 +1430,9 @@ void ghostDraw(App& a, const std::vector<float>& live, double loMhz, double hiMh
 void ghostMenu(App& a, bool& save);
 void ghostTick(App& a);
 void autoLabelsDraw(App& a, int plotId, ImVec2 plotMin, ImVec2 plotSize, double loMhz, double hiMhz);
+// the name of the channel tuned, for the spectrum's header bar: the name (of a source shown) nearest centreMhz inside loMhz .. hiMhz, "" for
+// none. That name then stays out of the names drawn on the spectrum this frame.
+std::string autoLabelTuned(const App& a, double loMhz, double hiMhz, double centreMhz);
 bool autoLabelsHovered();                 // the mouse is on a name: the plot's own click-to-tune stands back
 float autoLabelsButton(App& a, ImVec2 plotMin, ImVec2 plotSize, float rightUsed);   // the "Labels" corner button with the source toggles; returns its width
 // bandplan_ui.cpp and freqdb_ui.cpp: what they offer to the labels, and the click on a database entry

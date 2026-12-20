@@ -5625,7 +5625,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Marcadores
 Signals	Señales
 MORE  receiver details, history, memories, second mode	MÁS  detalles del receptor, historial, memorias, segundo modo
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	Las líneas de ancho de banda usan el espacio libre junto a cada nombre y se desvanecen en las etiquetas vecinas. Pase el cursor sobre un nombre para ver su ancho de banda completo.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Pasa el ratón sobre un nombre para sombrear su banda. El nombre del canal sintonizado aparece en la barra de la parte superior de su banda.
 Bandwidth: %s	Ancho de banda: %s
 channel filter %d kHz	filtro de canal %d kHz
 drag to change the channel filter (%s)	arrastre para cambiar el filtro de canal (%s)

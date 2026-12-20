@@ -75,6 +75,7 @@ Free text
 Frequency only
 Group
 Groups
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.
 ICAO address
 Import failed: 
 Import...

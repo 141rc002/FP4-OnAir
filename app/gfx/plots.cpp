@@ -508,6 +508,12 @@ static void tunerDraw(const App& a, bool spectrum) {
     }
     snprintf(label[plotId], sizeof label[0], "BW %s", widthText(cw.mhz).c_str());
     I.label = label[plotId];
+    static std::string name, width;
+    if (spectrum) {   // the header bar: the name of the channel tuned (from the spectrum's names, when they are on) and its width
+        name = autoLabelTuned(a, boxCentre(a, cw) - cw.mhz / 2, boxCentre(a, cw) + cw.mhz / 2, a.freqMhz);
+        width = widthText(cw.mhz);
+        I.name = name.c_str(); I.width = width.c_str();
+    }
     vmark::draw(ImGui::GetWindowDrawList(), I, anim[plotId]);
 }
 

@@ -5614,7 +5614,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	ブックマーク
 Signals	信号
 MORE  receiver details, history, memories, second mode	もっと見る  受信機の詳細、履歴、メモリー、2 つ目のモード
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	帯域線は各名称の横の空きスペースを使い、隣の表示と重なる部分は薄くなります。名称にカーソルを合わせると帯域全体を表示します。
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	名前にカーソルを合わせると、その帯域が網掛け表示されます。受信中のチャンネル名は、その帯域の上部のバーに表示されます。
 Bandwidth: %s	帯域: %s
 Identify: on###idbtn	識別: オン###idbtn
 Identify###idbtn	識別###idbtn

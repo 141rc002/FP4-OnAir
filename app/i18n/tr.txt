@@ -5892,7 +5892,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Yer imleri
 Signals	Sinyaller
 MORE  receiver details, history, memories, second mode	DAHA FAZLA  alıcı ayrıntıları, geçmiş, bellekler, ikinci mod
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	Bant genişliği çizgileri her adın yanındaki boş alanı kullanır ve komşu etiketlerde solar. Tam bant genişliği için bir adın üzerine gelin.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Bandını gölgelemek için bir adın üzerine gelin. Ayarlı kanalın adı, bandının üstündeki çubukta görünür.
 Bandwidth: %s	Bant genişliği: %s
 Identify: on###idbtn	Tanımla: açık###idbtn
 Identify###idbtn	Tanımla###idbtn

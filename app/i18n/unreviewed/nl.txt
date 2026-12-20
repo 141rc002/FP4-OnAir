@@ -2603,7 +2603,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks
 Signals
 MORE  receiver details, history, memories, second mode
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.
 Bandwidth: %s
 Identify: on###idbtn
 Identify###idbtn

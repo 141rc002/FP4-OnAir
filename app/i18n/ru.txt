@@ -5605,7 +5605,7 @@ Waterfall speed. Slower rows hold a longer time in the picture; the Waterfall co
 Bookmarks	Закладки
 Signals	Сигналы
 MORE  receiver details, history, memories, second mode	ЕЩЁ  подробности приёмника, история, memory, второй режим
-Bandwidth lines use the free space beside each name and fade at neighbouring labels. Hover a name for its full bandwidth.	Линии полосы используют свободное место рядом с каждым именем и гаснут у соседних подписей. Наведите на имя, чтобы увидеть полную полосу.
+Hover a name to shade its band. The name of the channel you are tuned to sits in the bar at the top of its band.	Наведите курсор на название, чтобы затенить его полосу. Название настроенного канала показано на панели вверху его полосы.
 Bandwidth: %s	Полоса: %s
 Identify: on###idbtn	Определить: вкл.###idbtn
 Identify###idbtn	Определить###idbtn
