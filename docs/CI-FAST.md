@@ -194,3 +194,46 @@ Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows r
 test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different
 quarter each run. Linux runs every test. In run 50600326009 the decoder tests were 746 of the 852 test minutes on macOS and Windows, the
 same maths Linux had checked; the Windows shards ran 34 min each after waiting up to 33 min for a runner.
+
+### 5.4: the release's job graph (measured, not yet changed)
+
+Rehearsal 2026-12-20 on `feat54-ci-speed`: `release.yml` 50623369038 and `ci.yml` 50623366603 started together. Minutes from the start;
+"wait" is queued time before a runner took the job.
+
+| job (release.yml) | wait | ran | ended |
+|---|---|---|---|
+| Linux compile parts (10) | 0-8 | 5-10 | 6-17 |
+| Windows compile parts (6) | 0 | 7.5-11.6 | 8-12 |
+| macOS arm64 compile parts (2) | 0 | 13-20 | 14-21 |
+| macOS x86_64 compile parts (3) | 0-9.4 | 22-23 (setup 7-8.5, compile 14-15) | 22-33 |
+| Windows package / installer | 1.4 / 15.5 | 3.8 / 1.4 | 17 / 34 |
+| Linux packages x86_64 / arm64 | 0.2 / 6.2 | 5.5 / 4.5 | 22 / 27 |
+| Linux start checks (6) | 7-17 | 2.6-3.6 | 38-48 |
+| Linux click-throughs (8) | 19-25 | 2-8 | 50-60 |
+| Windows start check + 4 click-throughs | 9-18 | 1.4-7.3 | 45-56 |
+| macOS disk image x86_64 / arm64 | 8.5 / 17.2 | 12.9 / 5.8 | 54 / 56 |
+| macOS start checks (2) | 0-1.5 | 1-1.4 | 58 |
+| macOS click-throughs (5) | 0-3.6 | 1.5-5.8, Intel `buttons:new:2/2` 21.6 | 59-64, **78** |
+
+`ci.yml`: compiles 2-6 min (warm delta caches) but waited 3-9 min for runners; Linux test shards 25-38 min each (end 38-56),
+Windows shards 16-22 (end 41-50), macOS shards 14-17 after waiting up to 20 min (end 41-62). `ci.yml` ended at 62, `release.yml` at 78.
+
+Critical path: macOS x86_64 compile (33) -> disk image (wait 8.5 + 13) -> Intel click-through `buttons:new:2/2` (21.6) = 78 min.
+
+Why:
+- **Cold release caches.** Every release compile part had 0 hits (`Hits: 0 / 953`): no `ccache-release-*` cache was left, nor a main-branch
+  FFmpeg cache. The repository's caches were at 10.8 of 10 GB, filled by CI warm caches of two branches (3.2 + 2.2 GB), five copies of
+  the MSYS2 packages (5 x 0.6 GB, one per branch) and the agents' delta caches; GitHub evicts the least recently used first, and the
+  nightly release caches are read once a day. Warm, a part is hits and links (the `ci.yml` parts took 2-6 min).
+- **Intel set-up 7-8.5 min a job**, four Intel jobs per release: `brew install` from the pinned formulae 3.5 min, FFmpeg built from
+  source 3.4 min (its cache missed, see above). Apple Silicon: 4.6 min.
+- **Intel compile 22 min against arm64 13-20** is not cross-compiling: each of the 3 Intel parts compiled 950 files from nothing on a
+  slower runner (~68 files/min against ~110 on arm64), after its 7-8.5 min set-up.
+- **The Intel disk image's 13 min**: set-up 4.8 (FFmpeg cache hit by then), the app build and `.dmg` 4.3 (link, bundle, sign), waiting
+  for the background debug symbols 2.5.
+- **Intel `buttons:new:2/2` 1254 s against 59 s for `1/2`** and 59 s for the whole arm64 crawl. Drawing took 1 s; the main screen
+  (554 s, 18531 frames) and the palette (547 s, 16332 frames) ran at ~33 frames a second instead of ~700. Pacing is off for the
+  click-through (`ps.shot`), so something started in that half keeps the 3-core Intel runner busy: the half presses Interference hunter
+  / Start (line 341 of its `drive.log`) and the SimTX receiver, and nothing stops them. Lead for the app side; not changed here.
+- **Queueing.** Release jobs that become ready late (installer, start checks, click-throughs, disk images) queue behind `ci.yml`'s test
+  shards and other branches' runs (20 jobs, 5 macOS, for the whole repository): 8-25 min of the 78.
