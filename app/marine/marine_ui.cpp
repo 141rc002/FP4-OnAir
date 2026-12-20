@@ -1015,16 +1015,20 @@ void panels(App& a) {
         ImGui::GetWindowDrawList()->AddImage(S.img->texture(), p, ImVec2(p.x + w, p.y + h), ImVec2(0, 0), ImVec2(1, (float)S.imgH / (float)S.texH));
         ImGui::Dummy(ImVec2(rw, plotH));
     } else {
-        captionFit(rw, "Last decoded");
+        const bool receiving = live(a) && t.navtexLive;   // a NAVTEX message takes minutes: show it while it comes in
+        if (receiving) captionFit(rw, "Receiving now"); else captionFit(rw, "Last decoded");
         ImGui::BeginChild("##mar_last", ImVec2(rw, plotH), ImGuiChildFlags_Borders);
         const NavtexMessage* m = t.navtex.empty() ? nullptr : &t.navtex.back();
         const DscCall* c = t.dsc.empty() ? nullptr : &t.dsc.back();
         if (!live(a)) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("start the receiver"); ImGui::PopTextWrapPos(); }
-        else if (c && (!m || c->rxSec >= m->rxSec)) {
+        else if (!receiving && c && (!m || c->rxSec >= m->rxSec)) {
             if (c->distress) ImGui::TextColored(pal::badRed(), "%s", c->text.c_str()); else ImGui::TextWrapped("%s", c->text.c_str());
-        } else if (m) {
-            ImGui::TextColored(pal::heading(), "%s  %s", m->header.c_str(), m->subjectName.c_str());
-            ImGui::PushFont(a.mono, 0); ImGui::TextWrapped("%s", m->text.c_str()); ImGui::PopFont();
+        } else if (receiving || m) {   // the message coming in now (with a cursor), or the last one
+            const std::string& hd = receiving ? t.navtexLiveHeader : m->header;
+            const std::string& sub = receiving ? t.navtexLiveSubject : m->subjectName;
+            ImGui::TextColored(pal::heading(), "%s  %s", hd.c_str(), sub.c_str());
+            ImGui::PushFont(a.mono, 0); ImGui::TextWrapped("%s%s", receiving ? t.navtexLiveText.c_str() : m->text.c_str(), receiving ? "_" : ""); ImGui::PopFont();
+            if (receiving && ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 2 * ImGui::GetTextLineHeight()) ImGui::SetScrollHereY(1.0f);   // follow the newest line unless scrolled up
         } else { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("nothing decoded yet"); ImGui::PopTextWrapPos(); }
         ImGui::EndChild();
     }

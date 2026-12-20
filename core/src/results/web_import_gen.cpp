@@ -2619,6 +2619,10 @@ void rd(const JN& j, dect2::MarineTelemetry& v, int) {
     if ((x = j.get("dsc"))) rd(*x, v.dsc, 0);
     if ((x = j.get("navtexCount"))) rd(*x, v.navtexCount, 0);
     if ((x = j.get("dscCount"))) rd(*x, v.dscCount, 0);
+    if ((x = j.get("navtexLive"))) rd(*x, v.navtexLive, 0);
+    if ((x = j.get("navtexLiveHeader"))) rd(*x, v.navtexLiveHeader, 0);
+    if ((x = j.get("navtexLiveSubject"))) rd(*x, v.navtexLiveSubject, 0);
+    if ((x = j.get("navtexLiveText"))) rd(*x, v.navtexLiveText, 0);
     if ((x = j.get("fax"))) rd(*x, v.fax, 0);
 }
 void rd(const JN& j, dect2::AcarsMessage& v, int) {

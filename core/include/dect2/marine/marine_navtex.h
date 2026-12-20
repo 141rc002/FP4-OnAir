@@ -47,6 +47,10 @@ public:
     uint64_t validChars() const { return validChars_; }     // code words with four marks seen while locked
     uint64_t badChars() const { return badChars_; }
     void flush();                                            // finish a message in progress as incomplete
+    // the message being received, as far as it has come (for showing it live): its header once it has four characters, and the body so far
+    bool inMessage() const { return mstate_ == 2 || (mstate_ == 1 && !hdr_.empty()); }
+    const std::string& liveHeader() const { return hdr_; }
+    const std::string& liveBody() const { return body_; }
 private:
     struct Slot { uint8_t code = 0; bool valid = false; uint8_t bit[7] = {}; float conf[7] = {}; uint64_t endBit = 0; };
     void onChar(const Slot& s);

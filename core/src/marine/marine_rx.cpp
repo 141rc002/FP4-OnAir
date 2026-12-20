@@ -258,6 +258,17 @@ void MarineReceiver::Impl::publish() {
     const bool dscLock = dsc[0].locked() || dsc[1].locked();
     const bool dscvLock = dscv[0].locked() || dscv[1].locked();
     tel.navtexLocked = navLock; tel.dscLocked = dscLock || dscvLock;
+    {   // the message in progress: of the two decoders (normal and inverted sense), the one that has the most of it
+        const NavtexDecoder* d = nullptr;
+        for (const auto& n : nav) if (n.inMessage() && (!d || n.liveBody().size() > d->liveBody().size())) d = &n;
+        tel.navtexLive = d != nullptr;
+        if (d) {
+            const std::string& b = d->liveBody();
+            tel.navtexLiveHeader = d->liveHeader();
+            tel.navtexLiveSubject = d->liveHeader().size() >= 2 ? navtexSubjectName(d->liveHeader()[1]) : "";
+            tel.navtexLiveText = b.size() > 20000 ? b.substr(b.size() - 20000) : b;   // a runaway body stays a small report
+        } else { tel.navtexLiveHeader.clear(); tel.navtexLiveSubject.clear(); tel.navtexLiveText.clear(); }
+    }
     tel.parallel.clear();
     for (auto& pc : par) {
         MarineTelemetry::ParInfo pi; pi.hz = pc->hz; pi.fsk = pc->info.found; pi.locked = pc->dec[0].locked() || pc->dec[1].locked(); pi.calls = pc->calls;
