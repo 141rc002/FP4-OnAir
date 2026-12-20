@@ -299,14 +299,20 @@ void audioRecordUi(App& a, int part = 0) {
 
 // "Monitor audio": hear the tuned channel of any mode (also the ones without sound of their own), USB / LSB / NFM / AM; the outputs (two devices, a
 // local TCP stream for other programs) are in the "Audio..." pop-up. It stays silent while the mode plays its own sound.
+static void saveMonitorPrefs(const App& a) {
+    auto& d = plat::prefs();
+    d.setB("monOn", a.monOn); d.setI("monDemod", a.monDemod); d.setD("monVol", a.monVol); d.setD("monVol2", a.monVol2); d.setI("monLatency", a.monLatency);
+    d.setB("monYield", a.monYield); d.setS("monDev", a.monDev); d.setS("monDev2", a.monDev2); d.setB("monOut2", a.monOut2); d.setB("monNet", a.monNet);
+    d.setI("monPort", a.monPort); d.setB("monBindAll", a.monBindAll); d.setB("monWav", a.monWav);
+}
+
+// the "Hear the signal" button beside the volume (5.4): the same switch as "Hear this channel" below, in sight in every mode again (5.3 had
+// moved it into the sound pop-up's Listen tab, where it was not found)
+void audioMonitorToggle(App& a) { a.monOn = !a.monOn; saveMonitorPrefs(a); }
+
 void audioMonitorUi(App& a) {
     dect2::AudioMonitor& mon = a.engine.monitor();
-    auto save = [&] {
-        auto& d = plat::prefs();
-        d.setB("monOn", a.monOn); d.setI("monDemod", a.monDemod); d.setD("monVol", a.monVol); d.setD("monVol2", a.monVol2); d.setI("monLatency", a.monLatency);
-        d.setB("monYield", a.monYield); d.setS("monDev", a.monDev); d.setS("monDev2", a.monDev2); d.setB("monOut2", a.monOut2); d.setB("monNet", a.monNet);
-        d.setI("monPort", a.monPort); d.setB("monBindAll", a.monBindAll); d.setB("monWav", a.monWav);
-    };
+    auto save = [&] { saveMonitorPrefs(a); };
     if (ImGui::Checkbox(tr("Hear this channel"), &a.monOn)) save();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Play the tuned channel through the speakers in any mode, to recognise a signal: the radio's samples are demodulated as USB, LSB, narrow FM or AM. Stays silent while the mode plays its own sound."));
     const dect2::MonitorStats ms = mon.stats();

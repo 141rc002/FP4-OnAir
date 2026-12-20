@@ -138,6 +138,9 @@ void volumeSheet(App& a) {
     if (ImGui::SliderInt("##tvol", &pct, 0, 200, "%d%%")) a.volume = pct / 100.f;
     ImGui::Checkbox(tr("Mute"), &a.muted);
     ImGui::SameLine(0, 16 * gUi);
+    bool hear = a.monOn;
+    if (ImGui::Checkbox(tr("Hear the signal"), &hear)) audioMonitorToggle(a);   // the tuned signal itself, in any mode
+    ImGui::SameLine(0, 16 * gUi);
     audioControlButton(a);   // the sound settings
     endSheet();
 }

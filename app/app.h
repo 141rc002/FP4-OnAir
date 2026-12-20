@@ -1534,6 +1534,7 @@ void hardwareWindow(App& a);   // panels/hardware_ui.cpp: Help > Hardware
 bool writeZipFile(const std::string& path, const std::vector<std::pair<std::string, std::string>>& files);   // diag_ui.cpp: a zip, entries stored
 void radioMessagesUi(App& a, bool vertical);
 void recordGroupUi(App& a);   // diag_ui.cpp: what the record button opens (IQ and audio recording); the Workspace Recorder block and the touch More sheet too
+void audioMonitorToggle(App& a);   // diag_ui.cpp: "Hear the signal" on or off (the monitor of the tuned channel), saved
 void listenGroupUi(App& a);   // diag_ui.cpp: the Listen tab of the sound pop-up (the monitor and its output devices)
 // radio_ui.cpp: the "Radio settings" of the selected radio (only the ones it has): a collapsible section in a side panel (vertical), a
 // button with a popup in a one-line bar. A change reaches a running radio at once (a retune, or a restart for one that takes effect at open)

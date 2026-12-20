@@ -12453,3 +12453,5 @@ Sends the ACARS and VDL2 messages you decode to FlightDeck (acars.tryflightdeck.
 FlightDeck takes ADS-B only through its ADSB.im feeder, and air traffic control audio from its own receiver setup.	FlightDeck 只通过其 ADSB.im 馈送器接收 ADS-B,空管语音只来自它自己的接收机方案。
 Standards	标准
 Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls.	选择要解码的五音标准。关闭您所在地区不使用的标准:本地 FM 中继台上的语音可能被识别为 EIA 呼叫。
+Hear the signal	收听信号
+Stop hearing the signal	停止收听信号
