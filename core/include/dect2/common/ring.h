@@ -10,7 +10,13 @@
 #include <vector>
 #include <cstdint>
 #include <algorithm>
+// libstdc++'s full <chrono> in C++20 also pulls <format>, <sstream> and <locale> (chrono_io.h): ~0.3 s of compile in each of the ~1,400 files
+// that get it only from here. The ring needs only the clocks and durations, which libstdc++ keeps in <bits/chrono.h>.
+#if __has_include(<bits/chrono.h>)
+#include <bits/chrono.h>
+#else
 #include <chrono>
+#endif
 #include <condition_variable>
 #include <mutex>
 #include <new>
