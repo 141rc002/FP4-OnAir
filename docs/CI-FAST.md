@@ -189,6 +189,7 @@ the tests did not need, not into the receivers:
 | `ofdm_csi_isdbt` | decoded all 14 frames of a run that already had its packets | stops there (528 -> 514 s: the packets arrive late in the run) |
 | `custom_bandwidth_all_N` | each of the 4 parts ran the same four DVB-T2 capture-width locks | one width per part |
 | 12 tests + TETRA DMO generator | built `std::normal_distribution` with a spread of 0 (and `std::poisson_distribution` with a mean of 0) for the clean case: aborts under `_GLIBCXX_ASSERTIONS` | N(0,1) scaled by the spread, Poisson 0 draws one uniform: same values and random stream |
+| macOS click-through, buttons + search | a fast scan opened by a click never ends: each waited 60 s (68 times, 30 min on arm64); the mode list scored every mode several times a frame (tab, group and chip counts, its sort): 15 ms a frame of an Intel search | the scan stops after 2 s like its Stop button; the search score is kept per mode until the text changes |
 
 Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows run the same subset as in a wide check: every platform
 test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different

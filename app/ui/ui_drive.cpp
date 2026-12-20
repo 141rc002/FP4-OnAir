@@ -64,7 +64,7 @@ std::vector<Item> gNow, gLast;
 std::unordered_map<ImGuiID, size_t> gNowAt;
 std::vector<Event> gEvents;
 std::atomic<long> gFrames{0};
-std::atomic<long long> gDrawUs{0};          // microseconds the frames took to draw (addDrawTime)
+std::atomic<long long> gWorkUs{0};          // microseconds the frames took to build their windows and draw (addWorkTime)
 std::string gStep = "start";
 std::mutex gStepMu;
 #ifndef _WIN32
@@ -436,14 +436,17 @@ void setRunning(bool want) {
 
 // 5.4: a panel's background work (Signal Lab's analysis, a fast scan opening the radio) shows or enables its controls only when it ends.
 // With frames 15x faster after the pop-out fix the crawl got there first and missed them (candidates, Bytes, Mode Builder, scan settings):
-// wait by the clock, not by frames, and fail when the work never ends
+// wait by the clock, not by frames. An analysis ends by itself (fail when it does not); a fast scan sweeps until stopped, so it gets
+// 2 s to show its spectrum and hits, then is stopped like its Stop button does: its settings are enabled again for the crawl
+// (waiting for it to end cost 68 x 60 s on arm64, release rehearsal 50645741840)
 void waitIdle(const std::string& step) {
     if (!protolabBusy() && !fastscanui::running()) return;
     const double t0 = now();
-    while (protolabBusy() || fastscanui::running()) {
-        if (now() - t0 > 60) { fail("buttons: " + step + ": background work still running after 60 s (" + (protolabBusy() ? "Signal Lab analysis" : "fast scan") + ")"); return; }
+    while (protolabBusy() || (fastscanui::running() && now() - t0 < 2)) {
+        if (now() - t0 > 60) { fail("buttons: " + step + ": Signal Lab analysis still running after 60 s"); return; }
         wait();
     }
+    if (fastscanui::running()) fastscanui::stop();
     wait(3);   // the result is drawn the frame after
 }
 
@@ -683,18 +686,19 @@ void lap(const char* part) {
     static long long d0 = 0;
     const long f = gFrames.load();
     const double t = now();
-    const long long d = gDrawUs.load();
-    if (t0 > 0) note(std::string("time: ") + part + " " + std::to_string(f - f0) + " frames, " + std::to_string((int)(t - t0)) + " s, drawing " + std::to_string((int)((d - d0) / 1000000)) + " s");
-    // 5.4: frames that wait far longer than they draw are something a click left running (a popped-out window presenting every frame took an
-    // Intel crawl to 30 ms a frame for 20 min, release rehearsal 50623369038): fail and name the slowest steps, so it cannot come back unseen
+    const long long d = gWorkUs.load();
+    if (t0 > 0) note(std::string("time: ") + part + " " + std::to_string(f - f0) + " frames, " + std::to_string((int)(t - t0)) + " s, working " + std::to_string((int)((d - d0) / 1000000)) + " s");
+    // 5.4: frames that wait far longer than they work (build their windows and draw) are something a click left running (a popped-out
+    // window presenting every frame took an Intel crawl to 30 ms a frame for 20 min, release rehearsal 50623369038): fail and name the
+    // slowest steps, so it cannot come back unseen. Building counts as work: the mode list's search is 15 ms of it on Intel
     if (t0 > 0 && f - f0 >= 300) {
-        const double perFrame = (t - t0) / (f - f0), drawPerFrame = (d - d0) / 1e6 / (f - f0);
-        if (perFrame > 0.010 && perFrame > 10 * drawPerFrame) {   // 10 ms: the fixed Intel crawl ran 4.5 ms a frame with a receiver on
+        const double perFrame = (t - t0) / (f - f0), workPerFrame = (d - d0) / 1e6 / (f - f0);
+        if (perFrame > 0.010 && perFrame > 10 * workPerFrame) {   // 10 ms: the fixed Intel crawl ran 4.5 ms a frame with a receiver on
             std::sort(gStepTimes.begin(), gStepTimes.end(), [](const StepTime& x, const StepTime& y) { return x.s > y.s; });
             std::string slowest;
             for (size_t i = 0; i < gStepTimes.size() && i < 5; i++)
                 slowest += "\n  " + std::to_string((int)(gStepTimes[i].s * 1000)) + " ms, " + std::to_string(gStepTimes[i].frames) + " frames: " + gStepTimes[i].step;
-            fail(std::string(part) + ": " + std::to_string((int)(perFrame * 1000)) + " ms a frame but drawing " + std::to_string((int)(drawPerFrame * 1000)) +
+            fail(std::string(part) + ": " + std::to_string((int)(perFrame * 1000)) + " ms a frame but working " + std::to_string((int)(workPerFrame * 1000)) +
                  " ms: something left running slows every frame; the slowest steps:" + slowest);
         }
     }
@@ -942,7 +946,7 @@ void frameEnd(App& a, GLFWwindow* w) {
 // A software renderer (every CI machine has one) needs about 20 ms to paint a full window, which was most of the test's hour. The test looks
 // at what the interface does, not at its pixels (the screenshot runs do that), so most frames are painted at a quarter of the width and
 // height: the same windows, the same draw lists and the same calls into the graphics library. Every 50th frame is painted in full size.
-void addDrawTime(double seconds) { if (gOn) gDrawUs += (long long)(seconds * 1e6); }
+void addWorkTime(double seconds) { if (gOn) gWorkUs += (long long)(seconds * 1e6); }
 
 void shrinkPicture(ImDrawData* dd) {
     if (!gOn || !dd || gFrames.load() % 50 == 0) return;

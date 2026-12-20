@@ -431,6 +431,7 @@ static void frame(void* p) {
         last = now;
         const double tUi0 = glfwGetTime();
         receiversFrame(app, io.DisplaySize);
+        if (uidrive::active()) uidrive::addWorkTime(glfwGetTime() - tUi0);   // the click-through's log: building the windows is the frame's own work too
         debugReportFrame(app);   // Ctrl+D, the watchdog's heartbeat, the debug report window
         perfOverlayDraw(app);
         popOutFrame(app);
@@ -458,7 +459,7 @@ static void frame(void* p) {
         } else {
             const double tDraw0 = uidrive::active() ? glfwGetTime() : 0;
             gfxBackend->endFrame(ImGui::GetDrawData(), shotNow ? o.shotPath : autoShot ? autoPath.c_str() : nullptr);
-            if (uidrive::active()) uidrive::addDrawTime(glfwGetTime() - tDraw0);   // the click-through's log: drawing's share of its time
+            if (uidrive::active()) uidrive::addWorkTime(glfwGetTime() - tDraw0);   // the click-through's log: drawing's share of its time
         }
         popOutPresent();
         ownWindowPresent();
