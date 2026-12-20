@@ -25,6 +25,7 @@
 #include <cstring>
 #include <mutex>
 #include <set>
+#include <functional>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -584,6 +585,20 @@ struct Crawl {
     double deadline = 0;                        // stop pressing here (0: no limit)
     int shard = 0, shards = 1, shardDepth = -1; // at this depth, only every shards-th control
     std::unordered_map<std::string, int> order;
+    // the main screen's crawl: menus (and menus in them) are opened by every part, and what they hold is shared out by its name; the
+    // other controls of the main screen as before. 5.4: the Tools menu (Antenna designer, Mode Builder, Signal Lab ...) fell to one part
+    // whole, which took 22 min while another took 3
+    bool splitMenus = false;
+    bool inMenus = true;                         // every control pressed on the way here opened a menu
+    bool inPart(const Item& it, int depth) {
+        if (shards <= 1) return true;
+        if (splitMenus && inMenus && depth <= shardDepth) {
+            if (it.kind == ImGuiA11yValue_Menu) return true;
+            return std::hash<std::string>{}(keyOf(it)) % (size_t)shards == (size_t)shard;
+        }
+        if (depth == shardDepth) return order.emplace(keyOf(it), (int)order.size()).first->second % shards == shard;
+        return true;
+    }
 
     // a window's control counts once however it was reached; menus and drop-downs share their window names, so there the path counts too
     static std::string pressKey(const std::string& where, const Item& it) {
@@ -604,7 +619,7 @@ struct Crawl {
                 if (it.kind == ImGuiA11yValue_InputText || it.kind == ImGuiA11yValue_Password || it.kind == ImGuiA11yValue_Slider || it.kind == ImGuiA11yValue_Drag || it.kind == ImGuiA11yValue_InputScalar) continue;
                 if (leftAlone(it.label)) continue;
                 if (pressed.count(pressKey(where, it))) continue;
-                if (depth == shardDepth && shards > 1 && order.emplace(keyOf(it), (int)order.size()).first->second % shards != shard) continue;
+                if (!inPart(it, depth)) continue;
                 next = &it;
                 break;
             }
@@ -623,7 +638,10 @@ struct Crawl {
             for (ImGuiID w : windowIds()) if (!before.count(w)) fresh.insert(w);
             if (!fresh.empty() && depth > 0) {
                 const size_t had = pressed.size();
+                const bool wasInMenus = inMenus;
+                inMenus = inMenus && kind == ImGuiA11yValue_Menu;
                 windows(where + " > " + text, fresh, depth - 1);
+                inMenus = wasInMenus;
                 closeExtras(before);
                 // choosing an entry closes a menu or drop-down: open it again until every entry has had its turn
                 if ((kind == ImGuiA11yValue_Menu || kind == ImGuiA11yValue_Combo) && pressed.size() > had && reopened[key]++ < 60) pressed.erase(key);
@@ -653,9 +671,11 @@ void scenarioButtons(int shard, int shards) {
     c.shards = shards;
     c.shardDepth = 3;
     c.deadline = now() + 900;
+    c.splitMenus = true;
     say("buttons: the main screen");
     c.windows("main screen", {}, 3);
     closeExtras(base);
+    c.splitMenus = false;   // the palette's windows are shared out by name below
     lap("main screen");
     // every panel and action of the command palette (the View, Tools and Help windows are all in it)
     if (gUi_ != Ui::Touch) {
