@@ -119,7 +119,7 @@ jobs:
           BASE="$BASE_IN"; case "$BASE" in ""|0000000000000000000000000000000000000000) BASE=origin/main;; esac
           git rev-parse --verify -q "$BASE^{commit}" > /dev/null || BASE=origin/main
           LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD > /dev/null
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD > /dev/null
           python3 tools/ci_pch_sum.py --build-dir build --targets all
           python3 tools/ci_compile_changed.py --build-dir build --base "$BASE"
       - name: A compile error stops the whole run
@@ -167,7 +167,7 @@ jobs:
         run: |
           mkdir -p .ccache-p${{ matrix.part }}
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
           python3 tools/ci_pch_sum.py --build-dir build --targets all
       - name: Compile this part of the selection
         run: |
@@ -217,7 +217,7 @@ jobs:
         run: |
           mkdir -p .ccache-p${{ matrix.part }}
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
           python3 tools/ci_pch_sum.py --build-dir build --targets all
       - name: Compile this part of the selection
         run: |
@@ -288,7 +288,7 @@ jobs:
       - name: Configure
         run: |
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
           python3 tools/ci_pch_sum.py --build-dir build --targets all
       - name: Select the tests of this shard
         run: |
@@ -377,7 +377,7 @@ jobs:
       - name: Configure
         run: |
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
           python3 tools/ci_pch_sum.py --build-dir build --targets all
       - name: Select the tests of this shard
         run: |
@@ -444,7 +444,7 @@ jobs:
         run: |
           mkdir -p .ccache-p${{ matrix.part }}
           export CCACHE_REMOTE_STORAGE="file:///$(cygpath -m "$PWD")/.ccache-p${{ matrix.part }}"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           python tools/ci_pch_sum.py --build-dir build --targets all
           BASE="$BASE_IN"; case "$BASE" in ""|0000000000000000000000000000000000000000) BASE=origin/main;; esac
           git rev-parse --verify -q "$BASE^{commit}" > /dev/null || BASE=origin/main
@@ -519,7 +519,7 @@ jobs:
           done
       - name: Configure, select and build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           python tools/ci_pch_sum.py --build-dir build --targets all
           BASE="$BASE_IN"; case "$BASE" in ""|0000000000000000000000000000000000000000) BASE=origin/main;; esac
           git rev-parse --verify -q "$BASE^{commit}" > /dev/null || BASE=origin/main
@@ -548,10 +548,14 @@ jobs:
         if: always()
         with: { name: "cpucal-Windows-${{ matrix.shard }}", path: "ctest-fast.log\nctest-timing.log\nsel/summary.txt", if-no-files-found: ignore }
 
-  gl31:
+  # The app (dect2) built once per run, for the OpenGL 3.1 run and the click-through test. It starts from the warm-up's cache (ccache-warm.yml,
+  # the same flags) and the compile parts of the run, so it compiles what changed and links. 5.4: it had its own caches (gl31, a per-commit
+  # uidrive one of 0.86 GB) that the full 10 GB store evicted, and the UI test built the app a second time with other flags: push run
+  # 50467284592 compiled all 2856 files twice, 41 min each, with 0 cache hits.
+  app-linux:
     needs: [lint, compile-linux]
     if: ${{ !cancelled() && needs.lint.result == 'success' && needs.compile-linux.result != 'failure' }}
-    name: "App: OpenGL 3.1 software run (Raspberry Pi limits)"
+    name: "App: build (Linux)"
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -561,44 +565,50 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: .ccache
-          key: ccache-gl31-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-${{ github.sha }}
-          restore-keys: ccache-gl31-
-      # the Linux compile jobs compile the app's objects too (tools/ci_objs.py --extra dect2): this build is then links
-      - uses: actions/cache/restore@v6
-        if: needs.lint.outputs.fanout_linux == '1'
-        with: { path: .ccache, key: "ccache-linux-warm-${{ github.sha }}", restore-keys: "ccache-linux-warm-" }
+          key: ccache-linux-warm-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ccache-linux-warm-${{ github.ref_name }}-
+            ccache-linux-warm-main-
       - name: Download the compile jobs' ccache parts (artifacts of this run)
         if: needs.lint.outputs.fanout_linux == '1'
         uses: actions/download-artifact@v8
         with: { pattern: "ccpart-linux-*", path: ccparts }
-      - name: Place the parts
-        if: needs.lint.outputs.fanout_linux == '1'
-        shell: bash
-        run: for k in 1 2 3 4 5 6; do [ -d "ccparts/ccpart-linux-$k" ] && mv "ccparts/ccpart-linux-$k" ".ccache-p$k"; done; ls -d .ccache-p* 2>/dev/null || true
       - name: Read the compile jobs' ccache parts
         if: needs.lint.outputs.fanout_linux == '1'
         run: |
-          R=""; for k in 1 2 3 4 5 6; do [ -d ".ccache-p$k" ] && R="$R file://$PWD/.ccache-p$k|read-only=true"; done
+          R=""; for k in 1 2 3 4 5 6; do [ -d "ccparts/ccpart-linux-$k" ] && R="$R file://$PWD/ccparts/ccpart-linux-$k|read-only=true"; done
           echo "CCACHE_REMOTE_STORAGE=${R# }" >> "$GITHUB_ENV"; echo "ccache parts:${R:- none}"
       - run: ccache -z
       - name: Build the app only
         run: |
-          # the tests stay on in the configure (only dect2 is built): with them off the core compiles without -fPIC, and none of the compile
-          # parts' or the warm-up's objects matched (2350 of 3016 files had other flags; 22 min build in run 46003088536)
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          # the tests stay on in the configure (only dect2 is built): the warm-up's flags, so its objects match (with them off the core
+          # compiles without -fPIC and 2350 of 3016 files missed, run 46003088536)
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           python3 tools/ci_pch_sum.py --build-dir build --targets all
           cmake --build build -j 4 --target dect2
           ccache -s
-      - uses: actions/cache/save@v6
-        if: always() && env.SAVE_CACHE == '1'
-        with:
-          path: .ccache
-          key: ccache-gl31-${{ hashFiles('CMakeLists.txt', 'cmake/**') }}-${{ github.sha }}
+          mkdir -p dist && cp build/dect2 dist/ && find build -maxdepth 2 -name '*.so*' -exec cp {} dist/ \; ; ls -la dist
+      - uses: actions/upload-artifact@v7
+        with: { name: app-linux-bin, path: dist, retention-days: 3 }
+
+  gl31:
+    needs: [lint, app-linux]
+    if: ${{ !cancelled() && needs.app-linux.result == 'success' }}
+    name: "App: OpenGL 3.1 software run (Raspberry Pi limits)"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        uses: ./.github/actions/linux-deps
+        with: { extra: "xvfb libgl1-mesa-dri", set-name: gl31 }
+      - uses: actions/download-artifact@v8
+        with: { name: app-linux-bin, path: dist }
+      - run: chmod +x dist/dect2 && echo "LD_LIBRARY_PATH=$PWD/dist" >> "$GITHUB_ENV"
       - name: Run at OpenGL 3.1
         run: |
           set +e
           LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=3.1 MESA_GLSL_VERSION_OVERRIDE=140 MESA_DEBUG=1 DECT2_MAX_TEXTURE=4096 \
-            timeout 120 xvfb-run -a -s "-screen 0 1600x1000x24" ./build/dect2 --hidden --mute --shot "$GITHUB_WORKSPACE/shot-gl31.png" > gl31.log 2>&1
+            timeout 120 xvfb-run -a -s "-screen 0 1600x1000x24" ./dist/dect2 --hidden --mute --shot "$GITHUB_WORKSPACE/shot-gl31.png" > gl31.log 2>&1
           echo "exit $?"
           tail -40 gl31.log
           [ -f "$GITHUB_WORKSPACE/shot-gl31.png" ] || { echo "no frame drawn"; exit 1; }
@@ -611,9 +621,10 @@ jobs:
   # Part of the required check "Linux x86_64". Not in a worker's auto run; macOS too on tags and nightly.
   uidrive:
     name: UI
-    needs: lint
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'wide' || inputs.scope == 'full' }}
+    needs: [lint, app-linux]
+    if: ${{ !cancelled() && needs.app-linux.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.scope == 'wide' || inputs.scope == 'full') }}
     uses: ./.github/workflows/ui-drive.yml
+    with: { bin_artifact: app-linux-bin }   # the app-linux job's build: the UI test no longer compiles the app itself
 
   # macOS on tags and nightly: after the compile jobs, whose objects it uses (one Mac compiled the whole app on its own: 55 min)
   uidrive-macos:
@@ -626,7 +637,7 @@ jobs:
   # required check "Linux x86_64": passes when every shard of it passed
   # the compile parts are only for this run: deleted once every job that reads them has finished (they were 0.9 GB of the store)
   drop-parts:
-    needs: [lint, linux-shards, macos-shards, windows-shards, gl31, uidrive-macos]
+    needs: [lint, linux-shards, macos-shards, windows-shards, app-linux, gl31, uidrive-macos]
     if: always() && needs.lint.outputs.fanout == '1'
     runs-on: ubuntu-24.04
     permissions: { actions: write }
@@ -638,7 +649,7 @@ jobs:
 
   gather-linux:
     name: Linux x86_64
-    needs: [linux-shards, gl31, uidrive]
+    needs: [linux-shards, app-linux, gl31, uidrive]
     if: ${{ !cancelled() }}   # a shard failing or skipped still fails this; a run replaced by a newer one has nothing to gather
     runs-on: ubuntu-24.04
     steps:

@@ -246,9 +246,16 @@ std::vector<std::string> utf8Chars(const std::string& s) {
 }
 // ImGui swaps Cmd and Ctrl in key events on a Mac: "select all" there has to be sent as Super, or nothing is cleared
 void clearBox() { chord(ImGui::GetIO().ConfigMacOSXBehaviors ? ImGuiMod_Super : ImGuiMod_Ctrl, ImGuiKey_A); press(ImGuiKey_Delete); }
-// into the box that has the keyboard: one character a frame, as typed
+// into the box that has the keyboard: one character a frame, as typed, for the first 12 (the states a parser sees on the way: "-", "-1.",
+// "-1.5e"); the rest of a longer text in one frame, which ImGui adds character by character in that frame (the same text in the box).
+// 5.4: the 118-character text alone took 118 frames a box, about half of a buttons part's frames (20 min on Linux)
 void typeText(const std::string& text) {
-    for (const std::string& c : utf8Chars(text)) { chars(c); wait(); }
+    const std::vector<std::string> cs = utf8Chars(text);
+    std::string rest;
+    for (size_t i = 0; i < cs.size(); i++) {
+        if (i < 12) { chars(cs[i]); wait(); } else rest += cs[i];
+    }
+    if (!rest.empty()) { chars(rest); wait(); }
     wait();
     gQueries++;
 }
@@ -624,7 +631,19 @@ struct Crawl {
     }
 };
 
+// frames and seconds a part of a scenario took (the CI log: where a slow part spends its time)
+void lap(const char* part) {
+    static long f0 = 0;
+    static double t0 = 0;
+    const long f = gFrames.load();
+    const double t = now();
+    if (t0 > 0) note(std::string("time: ") + part + " " + std::to_string(f - f0) + " frames, " + std::to_string((int)(t - t0)) + " s");
+    f0 = f;
+    t0 = t;
+}
+
 void scenarioButtons(int shard, int shards) {
+    lap("start");
     const std::set<ImGuiID> base = windowIds();
     Crawl c;
     c.shard = shard;
@@ -634,6 +653,7 @@ void scenarioButtons(int shard, int shards) {
     say("buttons: the main screen");
     c.windows("main screen", {}, 3);
     closeExtras(base);
+    lap("main screen");
     // every panel and action of the command palette (the View, Tools and Help windows are all in it)
     if (gUi_ != Ui::Touch) {
         std::vector<std::string> names;
@@ -663,6 +683,7 @@ void scenarioButtons(int shard, int shards) {
             if (!fresh.empty()) c.windows(n, fresh, 2);
             closeExtras(base);
         }
+        lap("palette");
     }
     // the receiver running on the test signal, and the main screen's controls again
     say("buttons: with the receiver running");
@@ -673,9 +694,13 @@ void scenarioButtons(int shard, int shards) {
         Crawl r;
         r.budget = 800;
         r.deadline = now() + 240;
+        r.shard = shard;   // each part presses its share of the main screen's controls (every part pressed all of them)
+        r.shards = shards;
+        r.shardDepth = 1;
         r.windows("running", {}, 1);
         closeExtras(base);
         setRunning(false);
+        lap("running");
     }
     const size_t least = gUi_ == Ui::Touch ? 25 : shards > 1 ? 40 : 60;
     if (c.pressed.size() < least) fail("buttons: only " + std::to_string(c.pressed.size()) + " controls were found: the test is not seeing the interface");
