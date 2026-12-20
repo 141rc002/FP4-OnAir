@@ -110,6 +110,7 @@ const Row kRows[] = {
     {"/api/v1/tx/station", Ep::TxStation, false}, {"/api/v1/tx/station/set", Ep::TxStation, true}, {"/api/v1/tx/station/events", Ep::TxStation, false},
     {"/api/v1/tx/nowplaying", Ep::TxStation, true}, {"/api/v1/tx/songs/add", Ep::TxStation, true}, {"/api/v1/tx/songs/remove", Ep::TxStation, true},
     {"/api/v1/tx/songs/move", Ep::TxStation, true}, {"/api/v1/tx/songs/clear", Ep::TxStation, true}, {"/api/v1/tx/songs/play", Ep::TxStation, true},
+    {"/api/v1/tx/station/picture/delete", Ep::TxStation, true},
     {"/api/v1/tx/songs/next", Ep::TxStation, true}, {"/api/v1/tx/songs/previous", Ep::TxStation, true},
     {"/api/v1/rotator/park", Ep::RotatorPark, true},
 };
@@ -165,6 +166,12 @@ Route parseRoute(const std::string& method, const std::string& path) {
     };
     if (path == "/api/v1" || path == "/api/v1/") { r.ep = Ep::Index; verbOk(false); return r; }
     if (path.compare(0, 10, "/api/v1/x/") == 0 && path.size() > 10) { r.ep = Ep::Extra; r.allow = "GET, POST"; r.status = (method == "GET" || method == "POST") ? 200 : 405; r.post = method == "POST"; if (r.status == 405) r.msg = "use GET or POST"; return r; }
+    if (path == "/api/v1/tx/station/picture") {   // GET fetches, POST uploads (the body is the picture)
+        r.ep = Ep::TxStation; r.allow = "GET, POST"; r.post = method == "POST";
+        r.status = (method == "GET" || method == "POST") ? 200 : 405;
+        if (r.status == 405) r.msg = "use GET or POST";
+        return r;
+    }
     for (const Row& row : kRows) {
         if (path == row.path) { r.ep = row.ep; verbOk(row.post); return r; }
     }
@@ -175,6 +182,8 @@ Route parseRoute(const std::string& method, const std::string& path) {
 std::vector<std::string> endpointList() {
     std::vector<std::string> v;
     for (const Row& row : kRows) v.push_back(std::string(row.post ? "POST " : "GET ") + row.path);
+    v.push_back("GET /api/v1/tx/station/picture");    // ?kind=picture|logo: the picture as it was uploaded
+    v.push_back("POST /api/v1/tx/station/picture");   // ?kind=picture|logo: the body is a PNG or JPEG
     return v;
 }
 

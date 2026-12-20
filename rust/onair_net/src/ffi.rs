@@ -230,6 +230,15 @@ pub unsafe extern "C" fn onair_net_http_parse(head: *const u8, n: usize, fields:
     }
 }
 
+/// `onair_net_http_parse` with a body limit of `max_body` bytes instead of 4096.
+#[no_mangle]
+pub unsafe extern "C" fn onair_net_http_parse_limit(head: *const u8, n: usize, fields: *mut Field, cap: usize, max_body: usize, out: *mut Head) {
+    let h = http::parse_limit(rd(head, n), wr(fields, cap), max_body);
+    if !out.is_null() {
+        *out = h;
+    }
+}
+
 /// The status code (`*status`) and message of a head error id; returns the message length.
 #[no_mangle]
 pub unsafe extern "C" fn onair_net_http_error(id: u32, status: *mut u32, out: *mut u8, cap: usize) -> usize {

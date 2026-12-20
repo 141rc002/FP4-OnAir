@@ -185,6 +185,13 @@ struct RemoteApiServer::Impl {
         return send(s, code, "{\"error\":\"" + jsonEscape(msg) + "\"}", "application/json", extra);
     }
 
+    // The request line of the picture upload: POST /api/v1/tx/station/picture, then a space or the query.
+    static bool isPictureUpload(const std::string& head) {
+        static const char kLine[] = "POST /api/v1/tx/station/picture";
+        const size_t n = sizeof kLine - 1;
+        return head.compare(0, n, kLine) == 0 && head.size() > n && (head[n] == ' ' || head[n] == '?');
+    }
+
     // ---- reading a request; false: the connection is answered (error) or dead
     bool readRequest(sock_t s, Request& rq) {
         std::string buf;
@@ -210,8 +217,10 @@ struct RemoteApiServer::Impl {
         const std::string head = buf.substr(0, hdrEnd);
         std::string rest = buf.substr(hdrEnd + 4);
         netp::HttpHead hh;
-        const netp::HttpError he = netp::httpHead(head, hh);   // request line, header fields, Content-Length
-        if (he.status) { sendErr(s, he.status, he.msg); return false; }
+        // the picture upload takes a body up to kTxPictureMax, every other route at most 4096 bytes
+        const bool pic = isPictureUpload(head);
+        const netp::HttpError he = netp::httpHead(head, hh, pic ? kTxPictureMax : 4096);   // request line, header fields, Content-Length
+        if (he.status) { sendErr(s, he.status, pic && he.status == 413 ? "the picture is larger than " + std::to_string(kTxPictureMax / 1024) + " KB" : he.msg); return false; }
         rq.method = std::move(hh.method); rq.path = std::move(hh.path); rq.query = std::move(hh.query); rq.h = std::move(hh.h);
         const size_t want = hh.contentLength;
         while (rest.size() < want) {
@@ -261,6 +270,26 @@ struct RemoteApiServer::Impl {
             std::string o = "{\"next\":" + std::to_string(cur) + ",\"events\":[";
             for (size_t i = 0; i < ev.size(); i++) { if (i) o += ','; o += ev[i]; }
             send(s, 200, o + "]}");
+            return;
+        }
+        if (p == "/api/v1/tx/station/picture" || p == "/api/v1/tx/station/picture/delete") {   // ?kind=picture|logo; upload: the raw PNG or JPEG as the body
+            const std::string kind = queryParam(rq.query, "kind");
+            if (kind != "picture" && kind != "logo") { sendErr(s, 400, "kind must be \"picture\" (the slide show) or \"logo\" (the station logo), in the query"); return; }
+            if (rq.method == "GET") {
+                const std::vector<uint8_t> b = st.picture(kind);
+                if (b.empty()) { sendErr(s, 404, "no " + kind + " is set"); return; }
+                send(s, 200, std::string(b.begin(), b.end()), std::string(txPictureKind(b.data(), b.size())) == "png" ? "image/png" : "image/jpeg");
+                return;
+            }
+            if (p == "/api/v1/tx/station/picture/delete") {
+                st.clearPicture(kind);
+                send(s, 200, "{\"ok\":true,\"kind\":\"" + kind + "\",\"deleted\":true}");
+                return;
+            }
+            std::string perr;
+            const std::vector<uint8_t> b(rq.body.begin(), rq.body.end());
+            if (!st.setPicture(kind, b, perr)) { sendErr(s, 400, perr); return; }
+            send(s, 200, "{\"ok\":true,\"kind\":\"" + kind + "\",\"format\":\"" + txPictureKind(b.data(), b.size()) + "\",\"bytes\":" + std::to_string(b.size()) + "}");
             return;
         }
         if (!needJson(rq)) { sendErr(s, 415, "Content-Type: application/json required"); return; }

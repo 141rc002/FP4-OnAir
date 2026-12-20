@@ -100,6 +100,12 @@ static void testRoutes() {
     for (const std::string& line : endpointList()) CHECK(!pathRefused(line.substr(line.find(' ') + 1)), "an existing endpoint is not refused: %s", line.c_str());
     CHECK(!pathRefused("/api/v1/mute") && !pathRefused("/api/v1/memories") && !pathRefused("/api/v1/samplerate") && !pathRefused("/api/v1/x/stations"), "ordinary names pass");
     CHECK(endpointList().size() >= 28, "endpoint list");
+    {   // station pictures: GET fetches, POST uploads, POST .../delete removes; nothing else
+        const Route g = parseRoute("GET", "/api/v1/tx/station/picture"), u = parseRoute("POST", "/api/v1/tx/station/picture");
+        CHECK(g.status == 200 && g.ep == Ep::TxStation && !g.post && u.status == 200 && u.ep == Ep::TxStation && u.post, "station picture: GET and POST are routes");
+        CHECK(parseRoute("PUT", "/api/v1/tx/station/picture").status == 405 && parseRoute("DELETE", "/api/v1/tx/station/picture").status == 405, "station picture: other verbs are 405");
+        CHECK(parseRoute("POST", "/api/v1/tx/station/picture/delete").status == 200 && parseRoute("GET", "/api/v1/tx/station/picture/delete").status == 405, "station picture delete is POST only");
+    }
     {
         CHECK(parseRoute("GET", "/api/v1/metrics").ep == Ep::Metrics && parseRoute("POST", "/api/v1/metrics").status == 405, "metrics is a GET endpoint");
         Metrics m; m.running = true; m.mode = "AD\"S-B\n"; m.device = "RTL\\SDR"; m.droppedSamples = 7; m.frequencyHz = 1090e6; m.events = 12;

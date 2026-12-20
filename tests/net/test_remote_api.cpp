@@ -7,6 +7,7 @@
 #include "dect2/engine/engine.h"
 #include "dect2/net/remote_api.h"
 #include "dect2/results/rx_json.h"
+#include "dect2/tx/tx_station.h"
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -229,6 +230,45 @@ static void testHttp(FakeHost& h, RemoteApiServer& srv, int port) {
         CHECK(r.status == 400, "station: an unknown repeat is refused: %d", r.status);
         r = http("127.0.0.1", port, post("/api/v1/tx/nowplaying", "{\"title\":\"\"}", port));
         CHECK(r.status == 200 && r.body.find("\"now\":null") != std::string::npos, "station: an empty title clears now playing: %d %s", r.status, r.body.c_str());
+    }
+    {   // station pictures over the API: raw PNG or JPEG in, the same bytes out, delete, and clear errors
+        auto img = [](const char* sig, size_t sigN, size_t total) { std::string b(sig, sigN); b.resize(total, '\x5a'); return b; };
+        const std::string png = img("\x89PNG\r\n\x1a\n", 8, 3000), jpg = img("\xff\xd8\xff\xe0", 4, 2000);
+        TxStation::global().clearPicture("picture"); TxStation::global().clearPicture("logo");
+        r = http("127.0.0.1", port, withPort(get("/api/v1/tx/station/picture?kind=picture"), port));
+        CHECK(r.status == 404 && r.body.find("\"error\"") != std::string::npos, "picture: none set is 404: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, post("/api/v1/tx/station/picture?kind=picture", png, port, "image/png"));
+        CHECK(r.status == 200 && r.body.find("\"format\":\"png\"") != std::string::npos && r.body.find("\"bytes\":3000") != std::string::npos, "picture: PNG upload: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, withPort(get("/api/v1/tx/station/picture?kind=picture"), port));
+        CHECK(r.status == 200 && r.has("content-type: image/png") && r.body == png, "picture: fetched as it was sent (%d, %zu bytes)", r.status, r.body.size());
+        r = http("127.0.0.1", port, post("/api/v1/tx/station/picture?kind=logo", jpg, port, "image/jpeg"));
+        CHECK(r.status == 200 && r.body.find("\"format\":\"jpeg\"") != std::string::npos, "picture: JPEG logo upload: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, withPort(get("/api/v1/tx/station/picture?kind=logo"), port));
+        CHECK(r.status == 200 && r.has("content-type: image/jpeg") && r.body == jpg, "picture: logo fetched with its content type");
+        r = http("127.0.0.1", port, withPort(get("/api/v1/tx/station"), port));
+        CHECK(r.body.find("\"picture\":true") != std::string::npos && r.body.find("\"logo\":true") != std::string::npos, "picture: the state shows both: %s", r.body.c_str());
+        r = http("127.0.0.1", port, post("/api/v1/tx/station/picture?kind=picture", "GIF89a not a png", port, "image/gif"));
+        CHECK(r.status == 400 && r.body.find("PNG or a JPEG") != std::string::npos, "picture: another format is refused: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, post("/api/v1/tx/station/picture?kind=picture", "", port, "image/png"));
+        CHECK(r.status == 400 && r.body.find("\"error\"") != std::string::npos, "picture: an empty body is refused: %d", r.status);
+        r = http("127.0.0.1", port, post("/api/v1/tx/station/picture?kind=banner", png, port, "image/png"));
+        CHECK(r.status == 400 && r.body.find("kind must be") != std::string::npos, "picture: an unknown kind is refused: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, post("/api/v1/tx/station/picture", png, port, "image/png"));
+        CHECK(r.status == 400, "picture: no kind is refused: %d", r.status);
+        // too large: the head alone says so (Content-Length), the server refuses before reading the body
+        r = http("127.0.0.1", port, "POST /api/v1/tx/station/picture?kind=picture HTTP/1.1\r\nHost: 127.0.0.1:" + std::to_string(port) + "\r\nContent-Type: image/png\r\nContent-Length: " + std::to_string(kTxPictureMax + 1) + "\r\n\r\n");
+        CHECK(r.status == 413 && r.body.find("512 KB") != std::string::npos, "picture: too large is 413 with the limit: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, withPort(get("/api/v1/tx/station/picture?kind=picture"), port));
+        CHECK(r.status == 200 && r.body == png, "picture: a refused upload leaves the old picture");
+        r = http("127.0.0.1", port, post("/api/v1/tx/nowplaying", std::string("{\"title\":\"") + std::string(5000, 'a') + "\"}", port));
+        CHECK(r.status == 413, "picture: the other routes keep the 4096 byte limit: %d", r.status);
+        r = http("127.0.0.1", port, post("/api/v1/tx/station/picture/delete?kind=picture", "", port));
+        CHECK(r.status == 200 && r.body.find("\"deleted\":true") != std::string::npos, "picture: delete: %d %s", r.status, r.body.c_str());
+        r = http("127.0.0.1", port, withPort(get("/api/v1/tx/station/picture?kind=picture"), port));
+        CHECK(r.status == 404, "picture: gone after delete: %d", r.status);
+        r = http("127.0.0.1", port, withPort(get("/api/v1/tx/station/picture?kind=logo"), port));
+        CHECK(r.status == 200, "picture: the logo is untouched by deleting the picture");
+        TxStation::global().clearPicture("logo");
     }
     r = http("127.0.0.1", port, post("/api/v1/gain", "{\"db\": 33}", port)); CHECK(r.status == 200 && h.got() == "gain 33", "gain");
     r = http("127.0.0.1", port, post("/api/v1/mode", "{\"family\": 5, \"sub\": \"ft8\"}", port)); CHECK(r.status == 200 && h.got() == "mode 5 ft8", "mode: %s", h.got().c_str());

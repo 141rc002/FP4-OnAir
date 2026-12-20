@@ -113,6 +113,9 @@ The station behind the transmitter: a song list that plays as its sound, now pla
 | `POST /api/v1/tx/songs/move` | `song`, `to` (a number, `up` or `down`) | moves |
 | `POST /api/v1/tx/songs/play` | `song` | plays it now |
 | `POST /api/v1/tx/songs/next`, `/previous`, `/clear` | | skips, or empties the list |
+| `POST /api/v1/tx/station/picture?kind=picture` (or `logo`) | the raw PNG or JPEG as the body (at most 512 KB; `Content-Type` is not needed) | sets the slide show picture or the station logo; others are refused (400, 413 when too large) |
+| `GET /api/v1/tx/station/picture?kind=picture` | | the picture as it was uploaded, with its content type (404 when none) |
+| `POST /api/v1/tx/station/picture/delete?kind=picture` | | removes it |
 | `GET /api/v1/tx/station/events?since=N&wait=S` | | the events after `N` (omitted: from now), waiting up to `S` seconds (max 30) for one: `{"next": N, "events": [...]}`; types `song`, `skip`, `list`, `ended`, `error`, `nowplaying`, `station` |
 
 ```sh

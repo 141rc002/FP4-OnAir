@@ -67,6 +67,7 @@ int32_t onair_net_flatjson_parse(const uint8_t* t, size_t n, OnairNetJsonEntry* 
 // HTTP request head: scan the received bytes for its end (0 need more, 1 found at *end, 2 over 8192 bytes), parse it (up to 48 fields), the status and text of an error id.
 uint32_t onair_net_http_scan(const uint8_t* buf, size_t n, size_t* end);
 void onair_net_http_parse(const uint8_t* head, size_t n, OnairNetField* fields, size_t cap, OnairNetHead* out);
+void onair_net_http_parse_limit(const uint8_t* head, size_t n, OnairNetField* fields, size_t cap, size_t max_body, OnairNetHead* out);   // with a body limit other than 4096
 size_t onair_net_http_error(uint32_t id, uint32_t* status, uint8_t* out, size_t cap);
 
 // rtl_tcp: the greeting, the gain table (tenths of a dB) and name of a tuner type, the 5 byte command, "host:port" splitting (shared by the SpyServer and SDR++ clients).

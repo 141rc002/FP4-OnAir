@@ -104,10 +104,10 @@ int httpScan(const std::string& buf, size_t& end) {
     end = 0;
     return (int)onair_net_http_scan(U(buf), buf.size(), &end);
 }
-HttpError httpHead(const std::string& head, HttpHead& rq) {
+HttpError httpHead(const std::string& head, HttpHead& rq, size_t maxBody) {
     OnairNetField f[48];
     OnairNetHead h;
-    onair_net_http_parse(U(head), head.size(), f, 48, &h);
+    onair_net_http_parse_limit(U(head), head.size(), f, 48, maxBody, &h);
     if (h.err) {
         HttpError e;
         uint32_t st = 0;

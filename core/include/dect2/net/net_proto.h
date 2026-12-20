@@ -45,7 +45,7 @@ struct HttpHead {
 };
 struct HttpError { int status = 0; std::string msg; };   // status 0: the head is fine
 // The head without the empty line: request line, header fields (at most 48), Content-Length (at most 4096), chunked bodies refused, POST needs a length
-HttpError httpHead(const std::string& head, HttpHead& out);
+HttpError httpHead(const std::string& head, HttpHead& out, size_t maxBody = 4096);   // maxBody: the largest Content-Length accepted
 
 // ---------------------------------------------------------------- rtl_tcp
 struct RtlGreeting { std::string magic; uint32_t tuner = 0, nGains = 0; bool other = false; };   // other: not an RTL-SDR

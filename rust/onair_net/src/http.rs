@@ -45,7 +45,7 @@ pub const E_DUPLICATE: u32 = 4;
 pub const E_CHUNKED: u32 = 5;
 /// 400 "bad Content-Length"
 pub const E_CONTENT_LENGTH: u32 = 6;
-/// 413 "body too large (limit 4096 bytes)"
+/// 413 "body too large"
 pub const E_BODY_TOO_LARGE: u32 = 7;
 /// 411 "Content-Length required"
 pub const E_LENGTH_REQUIRED: u32 = 8;
@@ -59,7 +59,7 @@ pub fn error(id: u32) -> (u32, &'static str) {
         E_DUPLICATE => (400, "duplicate header"),
         E_CHUNKED => (501, "chunked bodies are not supported"),
         E_CONTENT_LENGTH => (400, "bad Content-Length"),
-        E_BODY_TOO_LARGE => (413, "body too large (limit 4096 bytes)"),
+        E_BODY_TOO_LARGE => (413, "body too large"),
         E_LENGTH_REQUIRED => (411, "Content-Length required"),
         _ => (0, ""),
     }
@@ -122,6 +122,11 @@ fn name_is(name: &[u8], lower: &[u8]) -> bool {
 /// Parses the head (everything before the empty line, without it). Header fields go to `fields` (`MAX_HEADERS` of them fit; a request with more is refused).
 /// `post` is whether the method is exactly POST (a POST needs a Content-Length).
 pub fn parse(head: &[u8], fields: &mut [Field]) -> Head {
+    parse_limit(head, fields, MAX_BODY)
+}
+
+/// `parse` with another body limit (`max_body` bytes): the routes that take a picture are allowed more than the 4096 of the others.
+pub fn parse_limit(head: &[u8], fields: &mut [Field], max_body: usize) -> Head {
     let line_end = find(head, 0, b"\r\n");
     let line = &head[..line_end.unwrap_or(head.len())];
     let s1 = match line.iter().position(|&c| c == b' ') {
@@ -194,7 +199,7 @@ pub fn parse(head: &[u8], fields: &mut [Field]) -> Head {
             return Head { err: E_CONTENT_LENGTH, ..h };
         }
         let want = d.iter().fold(0u32, |a, &c| a * 10 + (c - b'0') as u32);
-        if want as usize > MAX_BODY {
+        if want as usize > max_body {
             return Head { err: E_BODY_TOO_LARGE, ..h };
         }
         h.content_length = want;

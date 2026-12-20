@@ -57,6 +57,9 @@ fn http_head() {
     assert_eq!(http::parse(b"POST / HTTP/1.1", &mut f).err, http::E_LENGTH_REQUIRED);
     assert_eq!(http::parse(b"GET / HTTP/1.1\r\nTransfer-Encoding: chunked", &mut f).err, http::E_CHUNKED);
     assert_eq!(http::parse(b"GET / HTTP/1.1\r\nContent-Length: 5000", &mut f).err, http::E_BODY_TOO_LARGE);
+    assert_eq!(http::parse_limit(b"POST /a HTTP/1.1\r\nContent-Length: 5000", &mut f, 8192).err, 0);
+    assert_eq!(http::parse_limit(b"POST /a HTTP/1.1\r\nContent-Length: 5000", &mut f, 8192).content_length, 5000);
+    assert_eq!(http::parse_limit(b"POST /a HTTP/1.1\r\nContent-Length: 8193", &mut f, 8192).err, http::E_BODY_TOO_LARGE);
     assert_eq!(http::parse(b"GET x HTTP/1.1", &mut f).err, http::E_TARGET);
     assert_eq!(http::parse(b"GET /\r\n", &mut f).err, http::E_REQUEST_LINE);
     assert_eq!(http::parse(b"GET / HTTP/1.1\r\nHost: a\r\nhost: b", &mut f).err, http::E_DUPLICATE);
