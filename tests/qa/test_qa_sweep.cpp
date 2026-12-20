@@ -838,7 +838,7 @@ int switchTest(const std::vector<const Entry*>& sel) {
 }
 
 // ------------------------------------------------------------------ parent
-struct ChildResult { int status = 0; bool timedOut = false; std::string out; double cpu = 0, wall = 0; };
+struct ChildResult { int status = 0; bool timedOut = false; std::string out, err; double cpu = 0, wall = 0; };
 using EnvSet = std::vector<std::pair<std::string, std::string>>;   // variables for one child; an empty value takes the variable away
 extern "C" char** environ;
 
@@ -884,23 +884,31 @@ ChildResult spawn(const std::vector<std::string>& args, double cpuLimit, double 
     for (auto& a : args) av.push_back(const_cast<char*>(a.c_str()));
     av.push_back(nullptr);
     const bool quiet = !getenv("QA_SWEEP_VERBOSE");
-    int fd[2];
+    int fd[2], fe[2] = {-1, -1};
     if (pipe(fd) != 0) { r.status = -1; return r; }
+    if (quiet && pipe(fe) != 0) { fe[0] = fe[1] = -1; }   // the child's stderr is kept (last part only) and printed when it crashes
+    if (fe[0] >= 0) { fcntl(fe[0], F_SETFD, FD_CLOEXEC); fcntl(fe[1], F_SETFD, FD_CLOEXEC); }
     fcntl(fd[0], F_SETFD, FD_CLOEXEC);
     fcntl(fd[1], F_SETFD, FD_CLOEXEC);   // not for the children of the other threads; dup2 clears it for this one's
     const pid_t pid = fork();
     if (pid == 0) {
         dup2(fd[1], 1);
         close(fd[0]); close(fd[1]);
-        const int dn = open("/dev/null", O_WRONLY);
-        if (dn >= 0 && quiet) dup2(dn, 2);
+        if (fe[1] >= 0) dup2(fe[1], 2);
+        else if (quiet) { const int dn = open("/dev/null", O_WRONLY); if (dn >= 0) dup2(dn, 2); }
         rlimit rl; rl.rlim_cur = (rlim_t)cpuLimit; rl.rlim_max = (rlim_t)cpuLimit + 5;
         setrlimit(RLIMIT_CPU, &rl);
         execve(av[0], av.data(), ev.data());
         _exit(127);
     }
     close(fd[1]);
+    if (fe[1] >= 0) { close(fe[1]); fcntl(fe[0], F_SETFL, O_NONBLOCK); }
     fcntl(fd[0], F_SETFL, O_NONBLOCK);
+    auto drainErr = [&] {
+        ssize_t m;
+        char eb[4096];
+        while (fe[0] >= 0 && (m = read(fe[0], eb, sizeof eb)) > 0) { r.err.append(eb, (size_t)m); if (r.err.size() > 8192) r.err.erase(0, r.err.size() - 4096); }
+    };
     const auto t0 = Clock::now();
     int st = 0;
     rusage ru{};
@@ -908,6 +916,7 @@ ChildResult spawn(const std::vector<std::string>& args, double cpuLimit, double 
     for (;;) {
         ssize_t n;
         while ((n = read(fd[0], buf, sizeof buf)) > 0) r.out.append(buf, (size_t)n);
+        drainErr();
         const pid_t w = wait4(pid, &st, WNOHANG, &ru);
         if (w == pid) break;
         if (std::chrono::duration<double>(Clock::now() - t0).count() > wallLimit) { kill(pid, SIGKILL); wait4(pid, &st, 0, &ru); r.timedOut = true; break; }
@@ -915,11 +924,17 @@ ChildResult spawn(const std::vector<std::string>& args, double cpuLimit, double 
     }
     ssize_t n;
     while ((n = read(fd[0], buf, sizeof buf)) > 0) r.out.append(buf, (size_t)n);
+    drainErr();
     close(fd[0]);
+    if (fe[0] >= 0) close(fe[0]);
     r.cpu = (double)(ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) + (double)(ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) * 1e-6;
     r.wall = std::chrono::duration<double>(Clock::now() - t0).count();
     if (WIFSIGNALED(st)) r.status = 128 + WTERMSIG(st);
     else r.status = WEXITSTATUS(st);
+    if (r.status != 0 && !r.timedOut && !r.err.empty()) {   // a crash: show why (the libstdc++ assertion text, a sanitizer report)
+        fprintf(stderr, "\n  child %s %s exit %d, stderr tail:\n", args.size() > 1 ? args[1].c_str() : "", args.size() > 2 ? args[2].c_str() : "", r.status);
+        fprintf(stderr, "%s%s", r.err.c_str(), r.err.back() == '\n' ? "" : "\n");
+    }
     return r;
 }
 
