@@ -105,10 +105,19 @@ def note(stmt, own, in_anon, brace=False):
     """record the name a namespace-scope statement declares when it is local to the file"""
     if "=" in stmt:
         stmt = stmt[:stmt.index("=")]
+    if stmt[:2] == ["template", "<"]:   # skip the template parameters: "template <class S> T f(" declares f, not a class S
+        depth = 0
+        for k, s in enumerate(stmt[1:], 1):
+            depth += (s == "<") - (s == ">")
+            if depth == 0:
+                stmt = stmt[k + 1:]
+                break
+        else:
+            return
     words = [s for s in stmt if re.match(r'[A-Za-z_]', s)]
     if not words:
         return
-    if words[0] in ("struct", "class", "enum", "union") or (words[0] == "template" and any(w in ("struct", "class") for w in words)):
+    if words[0] in ("struct", "class", "enum", "union"):
         for a, b in zip(stmt, stmt[1:]):
             if a in ("struct", "class", "union", "enum") and re.match(r'[A-Za-z_]', b) and b not in ("class", "struct"):
                 own.add(b)

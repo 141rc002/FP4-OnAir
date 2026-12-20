@@ -82,7 +82,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_CCACHE=OFF ${{ inputs.cmake_args }}
       - name: Build
-        run: time cmake --build build > build.log 2>&1 || { grep -nE 'error|undefined|FAILED' build.log | head -40; exit 1; }
+        run: time cmake --build build -- -k 0 > build.log 2>&1 || { grep -nE 'error:|undefined|FAILED' build.log | head -150; exit 1; }
       - name: Where the time went
         if: always()
         run: python3 tools/build_times.py build 30
