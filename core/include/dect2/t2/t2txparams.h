@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <functional>
 #include <vector>
-#include "dect2/t2/t2gen.h"
 
 namespace dect2 {
 
