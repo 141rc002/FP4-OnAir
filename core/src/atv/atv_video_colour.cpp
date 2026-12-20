@@ -42,6 +42,13 @@ bool AtvVideo::Impl::measureBurst(double tL, const Lock& L, std::complex<double>
     b = -project(na, nb) / g;
     const double n1 = (double)(nb - na + 1), n2 = (double)(nb2i - na2 + 1);
     nb2 = n2 > 6 ? std::norm(project(na2, nb2i) / g) * (n2 / n1) : 0.0;     // a Hann window of n samples has noise power in proportion to 1 / n
+    // The back porch ends where the picture starts: a bright edge there (the castellations of a test card, a white border) rings into that
+    // window, and that is not noise: it does not average away over the lines, so it would hold the colour off on a weak signal. The same
+    // measurement on the flat sync tip sees the same noise; anything that is not noise only adds to either, so the smaller one is the noise.
+    const double tipA = tL + 0.7 * spu, tipE = tL + (F.syncUs - 0.7) * spu;
+    const uint64_t na3 = (uint64_t)std::ceil(tipA), nb3 = (uint64_t)std::floor(tipE);
+    const double n3 = nb3 > na3 ? (double)(nb3 - na3 + 1) : 0.0;
+    if (n3 > 6 && n2 > 6) nb2 = std::min(nb2, std::norm(project(na3, nb3) / g) * (n3 / n1));
     return true;
 }
 
