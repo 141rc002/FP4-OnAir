@@ -62,6 +62,7 @@ std::vector<Item> gNow, gLast;
 std::unordered_map<ImGuiID, size_t> gNowAt;
 std::vector<Event> gEvents;
 std::atomic<long> gFrames{0};
+std::atomic<long long> gDrawUs{0};          // microseconds the frames took to draw (addDrawTime)
 std::string gStep = "start";
 std::mutex gStepMu;
 #ifndef _WIN32
@@ -635,15 +636,17 @@ struct Crawl {
 void lap(const char* part) {
     static long f0 = 0;
     static double t0 = 0;
+    static long long d0 = 0;
     const long f = gFrames.load();
     const double t = now();
-    if (t0 > 0) note(std::string("time: ") + part + " " + std::to_string(f - f0) + " frames, " + std::to_string((int)(t - t0)) + " s");
+    const long long d = gDrawUs.load();
+    if (t0 > 0) note(std::string("time: ") + part + " " + std::to_string(f - f0) + " frames, " + std::to_string((int)(t - t0)) + " s, drawing " + std::to_string((int)((d - d0) / 1000000)) + " s");
     f0 = f;
     t0 = t;
+    d0 = d;
 }
 
 void scenarioButtons(int shard, int shards) {
-    lap("start");
     const std::set<ImGuiID> base = windowIds();
     Crawl c;
     c.shard = shard;
@@ -721,10 +724,12 @@ void script() {
     say("scenario " + scenario + ", " + uiName() + " interface, " + std::to_string(kNumModes) + " modes");
     wait(5);
     firstStart();
+    lap("start");
     if (scenario == "search") scenarioSearch();
     else if (scenario == "modes") scenarioModes(shard - 1, shards);
     else if (scenario == "buttons") scenarioButtons(shard - 1, shards);
     else fail("unknown scenario \"" + scenario + "\"");
+    if (scenario != "buttons") lap(scenario.c_str());
     wait(10);
     say("SUMMARY scenario=" + scenario + " ui=" + uiName() + " modes_opened=" + std::to_string(gModesOpened) + " modes_started=" + std::to_string(gModesStarted) +
         " text_boxes=" + std::to_string(gBoxes.size()) + " queries=" + std::to_string(gQueries) + " clicks=" + std::to_string(gClicks) +
@@ -774,6 +779,14 @@ void watchdog() {
 
 bool wanted() { const char* e = std::getenv("DECT2_UIDRIVE"); return e && *e; }
 bool active() { return gOn; }
+// software drawing (llvmpipe, an Intel Mac without a GPU) took 6-32 ms a frame, most of the click-through's time; the script reads the
+// controls, not the picture. Every 50th frame is always drawn at full size (shrinkPicture), so the drawing code still runs on what the crawl opens
+bool drawThisFrame() {
+    if (!gOn) return false;
+    static const long every = [] { const char* e = std::getenv("DECT2_UIDRIVE_DRAW_EVERY"); const long n = e ? std::atol(e) : 1; return n > 1 ? n : 1L; }();
+    const long f = gFrames.load();
+    return every == 1 || f % every == 0 || f % 50 == 0;
+}
 
 void start(App& a) {
     if (!wanted()) return;
@@ -828,6 +841,8 @@ void frameEnd(App&, GLFWwindow* w) {
 // A software renderer (every CI machine has one) needs about 20 ms to paint a full window, which was most of the test's hour. The test looks
 // at what the interface does, not at its pixels (the screenshot runs do that), so most frames are painted at a quarter of the width and
 // height: the same windows, the same draw lists and the same calls into the graphics library. Every 50th frame is painted in full size.
+void addDrawTime(double seconds) { if (gOn) gDrawUs += (long long)(seconds * 1e6); }
+
 void shrinkPicture(ImDrawData* dd) {
     if (!gOn || !dd || gFrames.load() % 50 == 0) return;
     dd->FramebufferScale.x *= 0.25f;

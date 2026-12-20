@@ -79,6 +79,7 @@ jobs:
           - { name: buttons new 3 of 5, runs: "buttons:new:3/5" }
           - { name: buttons new 4 of 5, runs: "buttons:new:4/5" }
           - { name: buttons new 5 of 5, runs: "buttons:new:5/5" }
+          - { name: buttons new 2 of 5 drawing 1 frame in 8, runs: "buttons:new:2/5", draw: "8" }   # 5.4 measurement, then removed
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/linux-deps
@@ -89,7 +90,12 @@ jobs:
         run: |
           chmod +x dist/dect2
           export LD_LIBRARY_PATH="$PWD/dist${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          export DECT2_UIDRIVE_DRAW_EVERY="${{ matrix.draw || '1' }}"
           xvfb-run -a -s "-screen 0 1360x900x24" tools/ui_drive.sh "$PWD/dist/dect2" out ${{ matrix.runs }}
+      - name: Where the time went (frames, seconds, drawing)
+        if: always()
+        run: |
+          grep -h 'ui-drive: time:\|ui-drive: SUMMARY' out/*/drive.log || true
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: "uidrive-logs-${{ strategy.job-index }}", path: out, retention-days: 7, if-no-files-found: ignore }

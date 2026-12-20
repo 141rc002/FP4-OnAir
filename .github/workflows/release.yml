@@ -597,7 +597,9 @@ jobs:
       fail-fast: false
       matrix:   # the free plan runs 5 macOS jobs at once, and an Intel runner takes twice as long as an arm64 one
         include:
-          - { arch: x86_64, part: 1, runs: "buttons:new" }
+          # 5.4: the Intel buttons crawl in two parts: in one it ran out of its 29 min and left the rest out (nightly run 50471921665)
+          - { arch: x86_64, part: 1, runs: "buttons:new:1/2" }
+          - { arch: x86_64, part: 3, runs: "buttons:new:2/2" }
           - { arch: x86_64, part: 2, runs: "search:new modes:new:1/4" }
           - { arch: arm64, part: 1, runs: "buttons:new" }
           - { arch: arm64, part: 2, runs: "search:new modes:new:1/4" }
