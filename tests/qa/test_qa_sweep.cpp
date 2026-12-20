@@ -33,7 +33,9 @@
 #include "dect2/engine/mode_registry.h"
 #include "dect2/engine/mode_synth.h"
 #include "dect2/engine/mode_tuning.h"
+#include "dect2/hfdig/hfdig_ftx.h"
 #include "dect2/hfdig/hfdig_rx.h"
+#include "dect2/nbiot/nbiot_rx.h"
 #include "dect2/source/source.h"
 #include "dect2/tx/tx.h"
 #include <algorithm>
@@ -633,6 +635,15 @@ int runChild(const Entry& en, double rate, double secs, const std::string& path,
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
             if (e.latestRx(rx, seq)) { seq = rx.seq; const uint64_t g = goodOf(rx); if (g > good) { good = g; if (firstGood < 0) firstGood = proc; } locked = locked || lockOf(rx); }
         }
+    // FT8 family and MSK144 (hfdig) and NB-IoT decode on their own worker threads: a decode queued or running when the file ended is part of
+    // this signal, as at the end of a recording in the app. Reading the count 20 ms after the file ended lost it whenever the runner was busy
+    // (nightly 50600326009: msk144 snr, nbiot neg/snr/rate/rpos/tx failed under ctest -j4 and passed alone). Nothing is flushed: the same work
+    // as before, only read once it is done.
+    auto reread = [&] { if (e.latestRx(rx, seq)) { seq = rx.seq; const uint64_t g = goodOf(rx); if (g > good) { good = g; if (firstGood < 0) firstGood = proc; } locked = locked || lockOf(rx); } };
+    if (en.stdMode == 27) { e.hfdig().ftx().waitIdle(); std::this_thread::sleep_for(std::chrono::milliseconds(60)); reread(); }
+    if (en.stdMode == 71)
+        for (int i = 0; i < 1500 && e.nbiot().busy(); i++) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); reread(); }
+    reread();
     std::string cpuJson;
     if (cpuMode) {
         const std::map<uint64_t, ThreadCpu> thE = threadCpus();
