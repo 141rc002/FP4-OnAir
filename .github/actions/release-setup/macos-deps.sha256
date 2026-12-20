@@ -1,0 +1,7 @@
+# macOS dependency bundle 2b53a3270c0e2d36 (.github/workflows/macos-deps.yml, run 50648975042): release-setup checks every download against these
+id 2b53a3270c0e2d36
+edb96c927c6f29acfb5d5de5c1811d821d8d6767e9a9814dd448ce3b45ae0174  onair-macos-ffmpeg-arm64.tar.gz
+c038734af3df8ebeafa0510e2d5feb865862dbe2c068e22339fbcac504e975b6  onair-macos-ffmpeg-x86_64.tar.gz
+1fed39845cacc66170c5c44b54bce65da205f3fa38ab3375609e4f6ad2d942aa  onair-macos-libs-arm64.tar.gz
+55fcb57822abf6885ea157e99ef31887d84985999f5b3f0e5f668e7b03878fd9  onair-macos-libs-x86_64.tar.gz
+b281d89b28b4b6314e9b63fa38224930d34ed6048a9b78f98730fc5a6b9e6a2f  onair-macos-tools-arm64.tar.gz
