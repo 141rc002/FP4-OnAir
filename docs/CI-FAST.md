@@ -198,6 +198,7 @@ the tests did not need, not into the receivers:
 | 166 engine tests | played recordings at the radio's speed: 724 of 3878 s | `DECT2_NOPACE=1` for every test (CMakeLists.txt), 8 kept at real time |
 | mode sweep, wideband | 70 M samples a condition for 63 modes: 3970 s, 27 % of the sweep | 16 M first, the full length when a condition fails |
 | mode sweep, real-time modes | 15 modes tried three faster lengths that never passed | straight to the real-time try |
+| mode sweep, real-time try | ran with the `DECT2_NOPACE=1` ctest sets, so it was not at the radio's speed: cdma2000 and ft8 failed clean | the real-time child unsets it |
 | mode sweep, known clean failures | 15 modes ran all four lengths: 1302 s | one length |
 | hostile inputs | 1.5 s of quiet after each of 3300 runs | 0.3 s |
 | `sens40b`, `sens40b3`, `sens39c` | 40 dB in 1 dB steps with 10 trials (`sens40b` 40 min) | 4 dB steps with 3 trials, then 1 dB |

@@ -544,7 +544,9 @@ struct Watchdog {   // _exit(42) when a step takes longer than its limit
 };
 
 int runChild(const Entry& en, double rate, double secs, const std::string& path, bool lifecycle, bool custom = false) {
-    if (!getenv("QA_PACE")) setenv("DECT2_NOPACE", "1", 1);
+    // ctest gives every test DECT2_NOPACE=1 (CMakeLists.txt, 5.4); the sweep's real-time try (QA_PACE) must really play at the radio's speed, so it
+    // takes the variable away: left set, cdma2000, ft8 and the other real-time modes decoded nothing in their only try
+    if (!getenv("QA_PACE")) setenv("DECT2_NOPACE", "1", 1); else unsetenv("DECT2_NOPACE");
     TuneSettings t;
     tuneFor(en, rate, t);
     if (custom && en.kind != 1 && en.kind != 2) t.bandwidthMhz *= kBwMul;   // DVB-T / T2: the bandwidth is the channel raster (symbol rate), not a filter
