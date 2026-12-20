@@ -8229,12 +8229,9 @@ Token (optional on this computer)	Token (opcional neste computador)
 Listen for RDS commands (PS=NAME, RT=text, PI=4A21 ...)	Escutar comandos RDS (PS=NOME, RT=texto, PI=4A21 ...)
 This computer only. For other computers use the headless server or the remote API (it has the token).	Só este computador. Para outros computadores use o servidor sem interface ou a API remota (que tem o token).
 Radio text from a file (first line, for a now-playing script)	Texto do rádio a partir de um ficheiro (primeira linha, para um script de "a tocar agora")
-Named services	Serviços com nome
-The audio is the built-in tones / melody: this encoder does not take a playlist.	O áudio são os tons / melodia incorporados: este codificador não aceita uma lista de reprodução.
 Send the microphone or a file with the generator's modulation, instead of the test signal	Enviar o microfone ou um ficheiro com a modulação do gerador, em vez do sinal de teste
 Your DMR ID and callsign go on the air. Voice bits are a test pattern (OnAir SDR cannot encode AMBE+2). Not tested on air against a real repeater.	O seu ID DMR e indicativo vão para o ar. Os bits de voz são um padrão de teste (o OnAir SDR não consegue codificar AMBE+2). Não testado no ar com um repetidor real.
 The Winlink screen fills this transmission with its session's frames. From here: one test frame.	O ecrã Winlink preenche esta transmissão com os quadros da sua sessão. Daqui: um quadro de teste.
-ATSC 3.0 sends its own ROUTE / fMP4 test programme: there is no file or name to set.	O ATSC 3.0 envia o seu próprio programa de teste ROUTE / fMP4: não há ficheiro nem nome para definir.
 This generator sends its built-in demo programme: there is nothing to type.	Este gerador envia o seu programa de demonstração incorporado: não há nada a escrever.
 TETRA sends the downlink test pattern: there is nothing to type.	O TETRA envia o padrão de teste da ligação descendente: não há nada a escrever.
 The weather fax sends its test chart (a custom image is not wired).	O fax meteorológico envia a sua carta de teste (uma imagem personalizada não está ligada).

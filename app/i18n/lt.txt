@@ -8255,12 +8255,9 @@ Token (optional on this computer)	Prieigos raktas (šiame kompiuteryje neprivalo
 Listen for RDS commands (PS=NAME, RT=text, PI=4A21 ...)	Klausyti RDS komandų (PS=PAVADINIMAS, RT=tekstas, PI=4A21 ...)
 This computer only. For other computers use the headless server or the remote API (it has the token).	Tik šis kompiuteris. Kitiems kompiuteriams naudokite serverį be grafinės sąsajos arba nuotolinę API (ji turi prieigos raktą).
 Radio text from a file (first line, for a now-playing script)	Radijo tekstas iš failo (pirma eilutė, grojamo skaidyti skriptui)
-Named services	Pavadintos paslaugos
-The audio is the built-in tones / melody: this encoder does not take a playlist.	Garsas – įmontuoti tonai / melodija: šis kodavimo įrenginys grojaraščio nepriima.
 Send the microphone or a file with the generator's modulation, instead of the test signal	Siųsti mikrofoną arba failą su generatoriaus moduliacija, o ne bandomąjį signalą
 Your DMR ID and callsign go on the air. Voice bits are a test pattern (OnAir SDR cannot encode AMBE+2). Not tested on air against a real repeater.	Jūsų DMR ID ir kvietimo ženklas siunčiami eteryje. Balso bitai – bandomasis raštas (OnAir SDR negali koduoti AMBE+2). Eteryje su tikru retransliatoriumi neišbandyta.
 The Winlink screen fills this transmission with its session's frames. From here: one test frame.	Winlink langas šį siuntimą užpildo savo sesijos kadrais. Čia: vienas bandomasis kadras.
-ATSC 3.0 sends its own ROUTE / fMP4 test programme: there is no file or name to set.	ATSC 3.0 siunčia savo ROUTE / fMP4 bandomąją programą: nėra failo ar pavadinimo, ko nustatyti.
 This generator sends its built-in demo programme: there is nothing to type.	Šis generatorius siunčia savo įmontuotą demonstracinę programą: nėra ką įvesti.
 TETRA sends the downlink test pattern: there is nothing to type.	TETRA siunčia žemyninio ryšio bandomąjį raštą: nėra ką įvesti.
 The weather fax sends its test chart (a custom image is not wired).	Orų faksas siunčia savo bandomąją diagramą (pasirinktas vaizdas nepajungtas).

@@ -7544,7 +7544,6 @@ Train telemetry, 457.9 MHz	Vonattelemetria, 457,9 MHz
 Video link, structure only	Videokapcsolat, csak szerkezet
 Weather images, 1687.5 MHz	Időjárási képek, 1687,5 MHz
 Weather images, 1695.4 MHz	Időjárási képek, 1695,4 MHz
-Bookmarked. Click to remove	Könyvjelzőzve. Kattintson az eltávolításhoz
 Fengyun-3 pictures, 1.7 GHz	Fengyun-3 képek, 1,7 GHz
 Himawari full discs, C-band	Himawari teljes korongok, C-sáv
 Light aircraft, 869.525 MHz	Könnyű repülőgépek, 869,525 MHz
@@ -7657,7 +7656,6 @@ A loop is good for long, medium and short wave.	A hurok jó hosszú-, közép- �
 Arriving from the radio: %.1f%% of the set rate	A rádióból érkezik: a beállított sebesség %.1f%%-a
 KAFT: KAAL file transfer, 200 kHz to 1 MHz wide	KAFT: KAAL fájlátvitel, 200 kHz–1 MHz széles
 Birdie finder: persistent carriers, level, drift	Madárkereső: állandó vivők, szint, eltolódás
-Click to bookmark this frequency, mode and filter	Kattintson a frekvencia, a mód és a szűrő könyvjelzőzéséhez
 No mode matches. Clear the search or the filters.	Nincs találat. Törölje a keresést vagy a szűrőket.
 Not used in your region, for recordings or travel	Az Ön térségében nem használt, felvételekhez vagy utazáshoz
 Open the help page for this radio in your browser	Ennek a rádiónak a súgóoldalának megnyitása a böngészőben

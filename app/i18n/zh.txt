@@ -4674,7 +4674,6 @@ ATIS (ETSI EN 300 698-1 annex B) is sent by the radio of a ship on the European 
 ATIS number	ATIS 号码
 ATIS number to call sign	ATIS 号码转呼号
 ATIS number##atisnum	ATIS 号码##atisnum
-ATSC 3.0 sends its own ROUTE / fMP4 test programme: there is no file or name to set.	ATSC 3.0 发送自带的 ROUTE / fMP4 测试节目：无需设置文件或名称。
 AWS MWR, 1.7 GHz	AWS MWR，1.7 GHz
 Aaronia Spectran V6: a real-time spectrum analyser radio, up to 6 GHz or more with the wide models, with a very wide view. Receive only.	Aaronia Spectran V6：实时频谱分析仪电台，宽带型号可达 6 GHz 或更高，视野极宽。仅接收。
 Aaronia offers the RTSA-Suite PRO for Windows and Linux. On a Mac, use the SPECTRAN from a Windows or Linux computer.	Aaronia 为 Windows 和 Linux 提供 RTSA-Suite PRO。在 Mac 上请通过 Windows 或 Linux 计算机使用 SPECTRAN。
@@ -5141,7 +5140,6 @@ Burst period	突发周期
 Busiest relays	最繁忙的中继
 By default OnAir SDR refuses an https server whose certificate does not verify (self-signed, expired, wrong name) and shows the reason. Tick this to open it anyway.	默认情况下，OnAir SDR 会拒绝证书校验失败的 https 服务器（自签名、过期、名称不符）并显示原因。勾选此项可仍然打开。
 By default a contact is drawn at the centre of its 4-character square (about 110 x 55 km). This draws it at the centre of the 6-character square instead. Your own position is never sent more precisely than your locator.	默认情况下，联络点画在其 4 字符网格的中心（约 110 x 55 km）。此选项改为画在 6 字符网格的中心。您自己的位置发送精度绝不超过您的定位器。
-By default the wheel zooms the frequency and the dB range together (Ctrl: frequency only, Shift: dB only). Pick Zoom the frequency only on the plain wheel to leave the dB range alone.	默认情况下滚轮同时缩放频率和 dB 范围（Ctrl：仅频率，Shift：仅 dB）。若要保持 dB 范围不变，请选择“普通滚轮仅缩放频率”。
 By height (overlaid)	按高度（叠加）
 Bytes per repeater in the path of the floods you start. 1 is the default; some regions use 2 or 3 (their preset says so)	您发起的泛洪路径中每个中继器占用的字节数。默认为 1；部分地区使用 2 或 3（其预设会注明）
 C/N dB	C/N dB
@@ -5992,7 +5990,6 @@ For a computer whose UDP ports cannot be reached: everything goes through one TC
 For airband, put the whip near a window, pull it out to about 60 cm, or try a discone or a vertical outdoors.	对于航空波段，把鞭状天线放在窗边并拉出约 60 cm，或在室外尝试盘锥或垂直天线。
 For an amplifier, transverter or sequencer behind the SDR: the rig's PTT (CAT, RTS, DTR or VOX, as set up for the rig in the Ham view) is keyed just before the RF starts and released right after it stops. If the rig does not answer, the transmission goes on and a note says so.	用于 SDR 后级的放大器、变频器或时序器：电台的 PTT（CAT、RTS、DTR 或 VOX，按 Ham 视图中的电台设置）在 RF 开始前按下，停止后立即释放。如果电台无应答，发射照常进行并给出提示。
 For one narrow radio: at the start of each 2-minute slot the dial moves to the next band switched on for this UTC hour. The radio follows when it is under OnAir SDR's control.	单部窄带电台：每 2 分钟时隙开始时，拨号移到该 UTC 小时内开启的下一个波段。电台在 OnAir SDR 控制下会跟随。
-For the layers the ascent did not measure (above the highest point heard, or all of them when the ascent was missed).\nOpen-Meteo needs the download switch in "me / prediction"; the SondeHub prediction needs the online flight prediction there.	用于探空上升段未测到的层（高于收到的最高点，或错过上升段时的全部层）。\nOpen-Meteo 需要打开“me / prediction”中的下载开关；SondeHub 预测需要打开那里的在线飞行预测。
 For weather satellites, a V-dipole (two 53 cm rods at 120 degrees, lying flat) works well outdoors.	对于气象卫星，V 形偶极天线（两根 53 cm 振子，夹角 120 度，水平放置）在室外效果很好。
 Forget all	全部忘记
 Forget every device and message heard so far	忘记目前收到的所有设备和消息
@@ -6871,7 +6868,6 @@ My own https address (a reverse proxy on this computer, for example Caddy or ngi
 My position:	我的位置：
 My reference	我的参考
 My station	我的台站
-My station or chase car on the map (GPS), and the online flight prediction	在地图上显示我的台站或追球车（GPS），及在线飞行预测
 My water meter: check for leaks	我的水表：检查泄漏
 NAC (P25)	NAC（P25）
 NAC (P25)##k	NAC（P25）##k
@@ -6895,7 +6891,6 @@ Name this workspace. It keeps the source, mode, frequency,\nsample rate, gains a
 Name##csm_nn	名称##csm_nn
 Name##k	名称##k
 Name...	名称...
-Named services	已命名业务
 Names (0=off, 1=on)	名称（0=关，1=开）
 Names are shown on this screen only and are not written to recordings or session files.	名称仅在此屏幕显示，不写入录音或会话文件。
 Names from a radio ID list	来自电台 ID 列表的名称
@@ -7175,7 +7170,6 @@ Off air at the source: a video or audio PID stops while the multiplex is fine. F
 Off by default for privacy: pages that look medical are not analysed, grouped or learned from.	为保护隐私默认关闭：疑似医疗的寻呼不做分析、分组或学习。
 Off by default. OnAir SDR's web page has no transmit button yet, so this only matters for a program built to use it.	默认关闭。OnAir SDR 的网页还没有发射按钮，所以此项只对专门构建的程序有意义。
 Off by default. When on, a Telnet gateway in the list connects over the internet to the host you entered; nothing connects until you press Connect.	默认关闭。开启后，列表中的 Telnet 网关经互联网连接到您输入的主机；按连接前不会建立任何连接。
-Off by default. When on, the landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- pressure-level winds of the GFS model for up to three points near the flight (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder.\nNothing else is sent. Offline mode (Settings) turns all of it off.	默认关闭。开启后落点预测可能获取：\n- 高程瓦片（1 x 1 度 SRTM，s3.amazonaws.com/elevation-tiles-prod，每个 10 至 25 MB，保存在地形文件夹），\n- 飞行附近最多三个点的 GFS 模型气压层风（api.open-meteo.com；它接收这些点（舍入到 0.25 度）和小时），最多每 2 分钟一次，保存在 sonde-wind 文件夹。\n不发送其他内容。离线模式（设置）会全部关闭。
 Off: dragging past the band moves the radio and the view, the tuned frequency stays. On: the tuned frequency travels with the radio.	关：拖过频段边缘移动电台和视图，调谐频率不变。开：调谐频率随电台移动。
 Off: only the input, the resolution and the frame rate; every other setting keeps its value. On: the output (file or stream), the sound and every encoder and transport stream setting.	关：仅输入、分辨率和帧率；其他设置保持原值。开：输出（文件或流）、声音以及每项编码器和传输流设置。
 Off: the list shows only radios on USB, and the network radios you added. On: SoapyRemote servers, PlutoSDRs\n(mDNS, pluto.local), network USRPs and other boards on your network are looked for and contacted when the list is built.	关：列表仅显示 USB 电台和您添加的网络电台。开：构建列表时查找并联系网络上的 SoapyRemote 服务器、PlutoSDR\n（mDNS，pluto.local）、网络 USRP 和其他板卡。
@@ -7242,8 +7236,6 @@ One person at a time, in a time-limited control slot	一次一人，限时控制
 One radio: control channel and calls together##t1	一台电台：控制信道和呼叫兼顾##t1
 One rule: while you transmit, and for 10 minutes after, nothing is uploaded to the OnAir SDR map server, and nothing you transmitted in the last 24 hours (callsign, MMSI, ICAO address) is uploaded. Decoding on your screen goes on.	一条规则：发射期间及之后 10 分钟内，不向 OnAir SDR 地图服务器上传任何内容，过去 24 小时你发射的内容（呼号、MMSI、ICAO 地址）也不上传。屏幕上的解码照常进行。
 One talkgroup number per line, for programming a scanner.	每行一个通话组号，用于给扫描机编程。
-Online flight prediction of the selected sonde (Tawhiri, SondeHub predictor)	所选探空仪的在线飞行预测（Tawhiri，SondeHub 预测器）
-Online flight prediction of the selected sonde (Tawhiri, SondeHub predictor)##sondepred	所选探空仪的在线飞行预测（Tawhiri，SondeHub 预测器）##sondepred
 Online lookup	在线查询
 Only a relay byte or hash was seen: the node itself is not known yet.	只见到中继字节或哈希：节点本身尚不可知。
 Only active##airact	仅活动##airact
@@ -8056,7 +8048,6 @@ Sending as: %s	发送身份：%s
 Sends WSPR stations you decode to wsprnet.org (HTTP), so they appear on the WSPR map and database. Each spot includes the sender's callsign, frequency, SNR, grid and power; with your callsign and locator. Uploads are queued with a short pause between posts; the same station in the same two-minute slot is sent once. Nothing is sent until you tick the box. Spots are public: use your own valid amateur radio callsign.	将您解码到的 WSPR 电台发送到 wsprnet.org (HTTP)，使其出现在 WSPR 地图和数据库中。每条报告包含对方呼号、频率、SNR、网格和功率，以及您的呼号和定位网格。上传会排队，两次提交间短暂停顿；同一两分钟时段内的同一电台只发一次。勾选前不发送任何内容。报告是公开的：请使用您本人的有效业余无线电呼号。
 Sends the 6-character locator square of your receiver position (about 5 x 2.5 km) with each post, so the map can measure how far you hear. The map uses it for that post and does not store it. Off: no range badges.	每次提交时附带接收位置的 6 字符网格（约 5 x 2.5 km），以便地图测量您能听多远。地图仅用于该次提交，不予存储。关闭：无距离徽章。
 Sends the buffer as one transmission. Needs Arm; a missing licence or a frequency outside the amateur bands is a warning, not a lock.	将缓冲区作为一次发射发出。需要“预备发射”；缺少执照或频率在业余频段之外仅作警告，不会锁定。
-Sends the sonde's position, altitude, climb or fall rate and time to api.v2.sondehub.org/tawhiri, at most once a minute, and draws the predicted path dotted with the burst and landing. Off: nothing is asked.	将探空仪的位置、高度、升降速率和时间发送到 api.v2.sondehub.org/tawhiri，最多每分钟一次，并以虚线绘制预测路径及爆破点和落点。关闭：不发任何请求。
 Sensor	传感器
 Sensors, 433.92 MHz	传感器，433.92 MHz
 Sent	已发送
@@ -8582,7 +8573,6 @@ The Winlink screen fills this transmission with its session's frames. From here:
 The amp can fry itself on strong signals while it is on. Leave it off unless the antenna is weak and nothing strong is near.	放大器开启时可能被强信号烧毁。除非天线信号弱且附近无强信号，否则请保持关闭。
 The antenna mount follows the pass.	天线支架跟踪过境。
 The audio frequency of the middle of the signal, 300 .. 3500 Hz from the dial. Click the signal in the spectrum or waterfall to set it: the dial stays where it is.	信号中点的音频频率，距拨盘 300 .. 3500 Hz。在频谱或瀑布图中单击信号即可设置：拨盘保持不动。
-The audio is the built-in tones / melody: this encoder does not take a playlist.	音频为内置音调 / 旋律：此编码器不接受播放列表。
 The audio level sent to the rig while transmitting (the Level slider). The rig's own ALC and power meters are what count.	发射时送往电台的音频电平（电平滑块）。以电台自身的 ALC 和功率表为准。
 The backup does not match its manifest: 	备份与其清单不符： 
 The band bar warns when the dial is outside your region's band.	拨盘超出你所在区域的波段时，波段条会发出警告。
@@ -9770,7 +9760,6 @@ landing prediction 4.0##sp40	落点预测 4.0##sp40
 last	最后
 last 30 s of 	最近 30 s： 
 last heard	最后收听
-last request:	最后请求：
 last strike	最后雷击
 last strike strength	最后雷击强度
 last upload:	最后上传：
@@ -10761,11 +10750,9 @@ Averages each waterfall row with the rows before it. 0 (default) shows every spe
 balloon packet, 9600 bd	气球数据包，9600 波特
 Bars|Analogue dials	条形|模拟表盘
 blank for the usual /ws/	留空则使用常用的 /ws/
-Bookmarked. Click to remove	已收藏。点击可移除
 Casting to a TV or speaker	正在投屏到电视或音箱
 Changing mode keeps the frequency the radio is on instead of jumping to the new mode's default (the Mode Browser has the same checkbox; Shift-click does it once).	切换模式时保持电台当前频率，而不跳到新模式的默认频率（模式浏览器中也有同样的复选框；按住 Shift 点击则只生效一次）。
 China, mobile TV	中国，移动电视
-Click to bookmark this frequency, mode and filter	点击收藏此频率、模式和滤波器
 Ctrl+D opens Report a problem	Ctrl+D 打开问题报告
 Custom step in Hz (0: the mode's own step)	自定义步进，单位 Hz（0：使用模式自身的步进）
 Decoding threads (-1 = automatic)	解码线程数（-1 = 自动）
@@ -11160,7 +11147,6 @@ Announcement channel from	播报信道来自
 Append every decoded UAT frame, one line each (-hex; downlink, +hex; uplink, rs=N; for corrected bytes), to a file in the recordings folder, uat/uat-raw-<date>.txt.	将每个解码的 UAT 帧（每行一帧，-hex 表示下行，+hex 表示上行，rs=N 表示纠正字节数）追加到录音文件夹中的文件 uat/uat-raw-<日期>.txt。
 Area %d: MCCH every %d frames at offset %d, changes every %d frames, MCS %d, non-MBSFN %d symbols	区域 %d：MCCH 每 %d 帧，偏移 %d，每 %d 帧变化一次，MCS %d，非 MBSFN %d 个符号
 Arrival ATIS	到达 ATIS
-Asks the public SondeHub predictor (Tawhiri) once for the selected sonde and draws its landing point and path dotted, next to OnAir SDR's own prediction. Nothing is asked until you press it, and nothing repeats unless the tick box above is on. Needs a network connection; if it fails, the reason is shown on the map.	向公共 SondeHub 预测器（Tawhiri）为所选探空仪查询一次，并在 OnAir SDR 自身预测旁以虚线绘制其落点和路径。按下前不会查询，除非上方复选框已勾选，否则不会重复。需要网络连接；若失败，原因会显示在地图上。
 Audio (transcribe what I am listening to)	音频（转写我正在收听的内容）
 Auto measures the width of the carrier in the spectrum. Set it by hand for weak or narrow carriers.	自动在频谱中测量载波宽度。对于弱载波或窄载波请手动设置。
 Auto never opens this carrier by itself. Undo it in Blacklist.	自动模式绝不会自行打开此载波。可在黑名单中撤销。
@@ -11258,13 +11244,11 @@ GSE frames	GSE 帧
 Give a number (1 to 16777215) and a name.	请输入编号（1 至 16777215）和名称。
 Hear it now without adding it to the list.	无需加入列表即可立即收听。
 Heard on	收听于
-Height the online predictor assumes the balloon bursts at, while the sonde still climbs. Kilometres. Typical 25 to 35 (a 350 g balloon: about 30).	在线预测器假定探空气球爆裂的高度，探空仪此时仍在上升。单位为公里。典型值 25 至 35（350 克气球约 30）。
 Hop across the band	在整个频段内跳频
 Hop channels heard	收到的跳频信道
 Hop pattern	跳频图样
 Hours: one bar per hour of the day (local time) for each channel: how long it was active then, summed over the days kept. The tallest bar is the busiest hour.	小时：每个信道每天每小时一个条形，表示该时段活跃的时长，并对保留的各天求和。最高的条形为最繁忙的时段。
 How far below the sonde the wind it is drifting in now is still trusted before the wind measured on the way up takes over again. Metres. Typical 600 m.	在上升途中测得的风重新接管之前，探空仪下方多远仍采用其当前漂移所处的风。单位为米。典型值 600 米。
-How fast the parachute falls near the ground, assumed by the online predictor before the burst. Metres per second. Typical 5 (RS41 about 5, DFM about 6).	在线预测器在爆裂前假定的降落伞在地面附近的下落速度。单位为米每秒。典型值 5（RS41 约 5，DFM 约 6）。
 How much the wind you measured on the way up is assumed to have changed per hour. It does not move the landing point: it widens the uncertainty circles. m/s per hour, typical 1.	假定上升途中测得的风每小时的变化量。它不会移动落点，只会扩大不确定性圆圈。单位为米每秒每小时，典型值 1。
 How the prediction works	预测原理
 How to select	如何选择
@@ -11358,7 +11342,6 @@ Plays a sound and sends a notification when a located strike falls within the di
 Position hidden in Streamer mode	直播模式下隐藏位置
 Positions GPX...	位置 GPX...
 Positions KML...	位置 KML...
-Predict online now (one request)	立即在线预测（一次请求）
 Predicted course as a second NMEA output	预测航向作为第二路 NMEA 输出
 Privacy: what is said on public aviation radio is public, but the speech engine runs here on your computer and the text is kept in your data folder. Do not use it on private conversations. It is on for what you are listening to (FM, AM, marine, amateur, CB, digital voice ...) once a speech model is installed; untick the boxes in Transcription settings to stop it. A visible line shows what it is doing.	隐私：公共航空电台所播内容是公开的，但语音引擎在您的电脑上运行，文本保存在数据文件夹中。请勿用于私人对话。安装语音模型后，它会对您正在收听的内容（FM、AM、海事、业余、CB、数字语音等）开启；如需停止，请取消转写设置中的勾选。可见的一行文字显示其运行状态。
 Processing and storage	处理与存储
@@ -12325,3 +12308,134 @@ Start the radio first	请先启动设备
 Stop transmitting first.	请先停止发射。
 Width on the air: about %.0f kHz	发射带宽：约 %.0f kHz
 It also reads the PDF of the German Frequenzplan, downloaded from the Bundesnetzagentur.	也可读取从 Bundesnetzagentur 下载的德国 Frequenzplan PDF。
+  listening on %.4f MHz	  正在收听 %.4f MHz
+ (heard)	 （已听到）
+%zu channels	%zu 个频道
+%zu channels, %llu sweeps	%zu 个频道，%llu 次扫描
+%zu channels, as they were before Load replaced them	%zu 个频道，恢复为“载入”替换之前的状态
+A Quansheng UV-K1 or UV-K5 V3 (F4HWN firmware, KScope app) as a level scanner over its USB cable	泉盛 UV-K1 或 UV-K5 V3（F4HWN 固件，KScope 应用）通过 USB 线作为电平扫描仪
+A Quansheng UV-K1 or UV-K5 V3 with the KScope app on the F4HWN firmware sweeps a range and sends the level of each channel over its USB cable. Click the trace to make the radio listen there. Levels only: nothing is decoded.	装有 F4HWN 固件和 KScope 应用的泉盛 UV-K1 或 UV-K5 V3 扫描一个范围，并通过 USB 线发送每个频道的电平。点击曲线让电台在那里收听。只有电平：不做任何解码。
+A short beep at each whole second, when the white square beside the circle flashes: watch and listen to see whether sound and picture are in step.	每个整秒发出一声短促的哔声，同时圆圈旁的白色方块闪烁：边看边听，检查声音和画面是否同步。
+AM when listening	收听时用 AM
+ATSC 3.0 encodes your picture or video file with its sound into the programme (up to 64 s of it go round).	ATSC 3.0 将您的图片或视频文件连同声音编码进节目（最多 64 秒，循环播放）。
+About OnAir servers	关于 OnAir 服务器
+Across (TV)	横向（电视）
+Add a song…	添加歌曲…
+Add the channels that are not in the list yet	添加列表中还没有的频道
+Add the music folder	添加音乐文件夹
+Another computer runs onair-server with the radio plugged in. It keeps the radio and decodes; this computer sends the frequency, mode and gain and shows its spectrum and plays its sound. No IQ goes over the link, so mobile data is enough. Paste the link the server prints (http://address:8765/?token=...) into Address, or type the address and the token. Stop only disconnects: the server goes on for its other listeners. The token is kept in OnAir SDR's settings.	另一台电脑运行 onair-server 并插着无线电。它管理无线电并解码；这台电脑发送频率、模式和增益，显示其频谱并播放其声音。链路上不传 IQ，所以移动数据就够了。将服务器打印的链接（http://address:8765/?token=...）粘贴到“地址”中，或输入地址和令牌。“停止”只断开连接：服务器继续为其他听众服务。令牌保存在 OnAir SDR 的设置中。
+Back to automatic	恢复自动
+Black level	黑电平
+Black, as a share of the way from the sync tip to white	黑电平，以同步顶到白电平之间的比例表示
+Bookmark this frequency, mode and filter (Memory, group Bookmarks). A favourite mode is the star beside it in the mode list.	收藏此频率、模式和滤波器（存储器，书签组）。常用模式是模式列表中它旁边的星标。
+Bookmarked (Memory, group Bookmarks). Click to remove	已收藏（存储器，书签组）。点击移除
+Bottom of the dB range (raises or lowers the trace on screen)	dB 范围的下限（在屏幕上抬高或降低曲线）
+Bring back the list before the last Load	恢复上次“载入”之前的列表
+By default the wheel over the spectrum zooms the frequency only, so the dB range you set stays (Ctrl: frequency and dB together, Alt: dB only).	默认情况下，在频谱上滚动滚轮只缩放频率，您设定的 dB 范围保持不变（Ctrl：频率和 dB 一起，Alt：只缩放 dB）。
+Carrier lock	载波锁定
+Choose modes in a large window with a card for each mode, as before, instead of this list	像以前一样在大窗口中选择模式，每个模式一张卡片，而不是这个列表
+Choose modes in a list under the mode button instead of this window	在模式按钮下的列表中选择模式，而不是这个窗口
+Click to fold or open this group. Shift and a click, or the right click: every group.	点击折叠或展开此组。Shift 加点击，或右键：所有组。
+Connected: %s	已连接：%s
+Down (NBTV)	纵向（NBTV）
+Down: the lines run top to bottom, side by side, as mechanical television scanned. Across: left to right, one under the other, as television does.	纵向：各行从上到下排列，并排，如机械电视的扫描方式。横向：从左到右，一行在另一行之下，如电视的方式。
+Each service has its own sound, coding and bit rate below. "Audio input" is the microphone or file chosen above.	每个服务在下面有自己的声音、编码和码率。“音频输入”是上面选择的麦克风或文件。
+FM deviation	FM 频偏
+Fine tune (BFO)	微调（BFO）
+Fleet numbers	车队编号
+Fold all groups	折叠所有组
+For the layers the ascent did not measure (above the highest point heard, or all of them when the ascent was missed).\nOpen-Meteo needs the download switch in "me / prediction".	用于上升过程未测量的高度层（高于收到的最高点，或上升过程未收到时的全部高度层）。\nOpen-Meteo 需要“我 / 预测”中的下载开关。
+Frequencies and ranges in MHz that never get a decoder in Whole span, separated by commas. The Skip button of a carrier adds it here.	在“全频段”中永远不分配解码器的频率和范围，单位 MHz，用逗号分隔。载波的“跳过”按钮会把它添加到这里。
+Frequency zoom (top = narrowest view, down to about 1 kHz)	频率缩放（顶部 = 最窄视图，低至约 1 kHz）
+Graphite	石墨
+Half frames	半帧
+Height the balloon is assumed to burst at while the sonde still climbs. Kilometres. Typical 25 to 35 (a 350 g balloon: about 30).	探空仪仍在上升时假定气球爆破的高度。千米。通常 25 到 35（350 克气球：约 30）。
+Highlight	高亮
+How fast the parachute falls near the ground, assumed before the burst. Metres per second. Typical 5 (RS41 about 5, DFM about 6).	爆破前假定的降落伞在近地面的下降速度。米每秒。通常 5（RS41 约 5，DFM 约 6）。
+How light the grey of the windows and panels is. Text stays readable at every setting.	窗口和面板的灰色有多亮。任何设置下文字都保持清晰可读。
+How long the radio waits on each channel before it reads the level: faster sweeps or steadier levels	电台在每个频道上读取电平前等待的时间：更快的扫描或更稳定的电平
+Ignore channel	忽略频道
+Ignored: it never takes the sound by itself (automatic and scan pass it by). Click it to listen anyway; the right click stops ignoring it.	已忽略：它从不自行占用声音（自动和扫描会跳过它）。点击仍可收听；右键停止忽略。
+Inverted	反相
+Kept sideband	保留的边带
+Line length	行长度
+Line sync	行同步
+Listen (USB)	收听（USB）
+Listening filter narrower (General receiver)	收听滤波器变窄（通用接收机）
+Listening filter wider (General receiver)	收听滤波器变宽（通用接收机）
+Makes each line this much longer or shorter than the set rate gives	使每一行比设定速率给出的长度更长或更短这么多
+Max	最大
+Min	最小
+Modes in a large window	在大窗口中选择模式
+Moves the receiver's carrier to the transmitter's: tune until the lock reads near 1	将接收机的载波移到发射机的载波：调谐直到锁定读数接近 1
+Music folder	音乐文件夹
+My station or chase car on the map (GPS), and the flight prediction	地图上我的电台或追踪车（GPS），以及飞行预测
+Near black	接近黑色
+Never decode this frequency in Whole span (undo: Settings, Skip)	在“全频段”中永不解码此频率（撤销：设置，跳过）
+No serial port found. Plug the radio in with its USB cable (Mac and Linux).	未找到串口。用 USB 线插入电台（Mac 和 Linux）。
+No songs yet.	还没有歌曲。
+Now playing:	正在播放：
+Off: the lines run free at the set rate (use the line length to stop the picture drifting)	关：各行以设定速率自由运行（用行长度阻止画面漂移）
+Off: the picture starts again after every full set of lines	关：每一整组行之后画面重新开始
+On by default. The landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- pressure-level winds of the GFS model for up to three points near the flight (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder.\nNothing else is sent. Offline mode (Settings) turns all of it off.	默认开启。着陆预测可能获取：\n- 高程瓦片（1 x 1 度 SRTM，s3.amazonaws.com/elevation-tiles-prod，每个 10 到 25 MB，保存在地形文件夹中），\n- GFS 模型在飞行附近最多三个点的气压层风（api.open-meteo.com；它收到这些点，取整到 0.25 度，以及小时），最多每 2 分钟一次，保存在 sonde-wind 文件夹中。\n不发送其他任何内容。离线模式（设置）会关闭所有这些。
+OnAir server	OnAir 服务器
+Open all groups	展开所有组
+Other sideband	另一边带
+Picture shape	画面形状
+Picture sync	画面同步
+Play the dial channel on the sound card as upper sideband, the tones at about 1.1 - 1.9 kHz,\nto tune a balloon by ear. Decoding is the same either way.	在声卡上将拨号频道作为上边带播放，音调约为 1.1 - 1.9 kHz，\n以便靠耳朵调谐气球。两种方式的解码相同。
+Play the list once	播放列表一次
+Precise	精确
+Predict now	立即预测
+Press Enter to search again. UHD is also asked for the devices these arguments find, the same as uhd_find_devices --args.\nEmpty: only the usual search.	按 Enter 再次搜索。UHD 也会被询问这些参数找到的设备，与 uhd_find_devices --args 相同。\n留空：仅常规搜索。
+Previous	上一首
+Puts this receiver's frequency, mode, gains, options and view (span and dB ranges) into the selected memory. Its name, group, notes and tags stay.	将此接收机的频率、模式、增益、选项和视图（跨度和 dB 范围）存入所选存储器。其名称、组、备注和标签保持不变。
+Quansheng scope	泉盛示波器
+Raster and sync	光栅和同步
+Raster and sync...	光栅和同步...
+Repeat one song	单曲循环
+Repeat the list	列表循环
+Replace the channel list with this one	用此列表替换频道列表
+SCA: hidden audio channels some FM stations send at 67 or 92 kHz above the carrier (background music, reading services). Heard: the subcarrier is there.	SCA：一些 FM 电台在载波上方 67 或 92 kHz 发送的隐藏音频频道（背景音乐、朗读服务）。已听到：副载波存在。
+Save current settings here	在此保存当前设置
+Save the channel list under a name and load it again later	以名称保存频道列表，以后再次载入
+Save this list as	将此列表另存为
+Saved the current settings into 	已将当前设置保存到 
+Show every other picture: less work for a slow computer or phone	每隔一帧显示：减轻慢速电脑或手机的负担
+Show radio IDs and talkgroups also as Tier III fleet numbers (prefix-fleet-number, as some\nprogramming software shows them: 328-20-223). The exported tables carry them too.	也以 Tier III 车队编号显示无线电 ID 和通话组（前缀-车队-编号，如某些\n编程软件所示：328-20-223）。导出的表格也包含它们。
+Shuffle	随机播放
+Skip (MHz)	跳过（MHz）
+Song list	歌曲列表
+Sound carrier: %+.1f kHz from the picture, about %.0f kHz wide	伴音载波：距画面 %+.1f kHz，宽约 %.0f kHz
+Sound: turn on the Sound carrier below to send sound with the picture.	声音：打开下面的“伴音载波”以随画面发送声音。
+Start must be below stop, and the step above 0.	起始必须低于终止，且步进大于 0。
+Stop ignoring	停止忽略
+Sync beep (with the test card's flash)	同步哔声（与测试卡的闪光一起）
+Sync by hand	手动同步
+Sync level	同步电平
+Sync pulse	同步脉冲
+The filter on the other side of the carrier: narrower than the kept side cuts it (the asymmetric filter); Automatic by the modulation	载波另一侧的滤波器：比保留侧窄则将其切除（不对称滤波器）；自动：按调制方式
+The filter on the sideband the picture is on; Automatic: the picture's bandwidth	画面所在边带上的滤波器；自动：画面的带宽
+The line sync pulse as a share of the line	行同步脉冲占行的比例
+The music folder has no songs.	音乐文件夹中没有歌曲。
+The shape of the lines, the filters, the fine tune of USB / LSB / VSB, and the sync by hand for a signal the automatic sync cannot hold.	行的形状、滤波器、USB / LSB / VSB 的微调，以及用于自动同步无法保持的信号的手动同步。
+The songs play in turn. FM sends each song's artist and title over RDS. The remote API controls the list too (/api/v1/tx/songs).	歌曲依次播放。FM 通过 RDS 发送每首歌的艺术家和标题。远程 API 也控制该列表（/api/v1/tx/songs）。
+The transmitter's peak deviation	发射机的峰值频偏
+Top of the dB range (higher = more vertical stretch)	dB 范围的上限（越高 = 垂直拉伸越大）
+Transmit: the main button (hold for push to talk)	发射：主按钮（按住即按键通话）
+USRP / UHD device arguments	USRP / UHD 设备参数
+Use the large window	使用大窗口
+Use the list	使用列表
+Volume down	音量减小
+Volume up	音量增大
+Where the sync pulses are cut from the picture, from the sync tip up; Automatic: 15 %	同步脉冲从画面中切出的位置，从同步顶向上；自动：15 %
+Width / height of the picture; Automatic: 2:3 for lines down, 4:3 across	画面的宽 / 高；自动：纵向行 2:3，横向 4:3
+Works the prediction out again at once and asks for a fresh wind forecast. It also updates by itself about once a second for the selected sonde.	立即重新计算预测，并请求新的风预报。对所选探空仪它也会大约每秒自动更新一次。
+blank on this computer	此电脑上为空
+connecting to the OnAir server	正在连接 OnAir 服务器
+ignored	已忽略
+not a frequency list	不是频率列表
+not running	未运行
+start MHz	起始 MHz
+stop MHz	终止 MHz
+tune the BFO	调谐 BFO
