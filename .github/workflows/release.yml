@@ -440,21 +440,27 @@ jobs:
             { echo "ONAIR_NOTARY_KEY_FILE=$RUNNER_TEMP/notary.p8"; echo "ONAIR_NOTARY_KEY_ID=$NOTARY_KEY_ID"; echo "ONAIR_NOTARY_ISSUER=$NOTARY_ISSUER_ID"; } >> "$GITHUB_ENV"
           fi
       - name: Build the app and the .dmg
-        env: { ONAIR_SYMBOLS_BG: "1" }   # the debug symbols are made meanwhile (tools/package/make_dmg.sh)
+        env: { ONAIR_NOTARY_DEFER: "1" }   # signed here, notarised in macos-notarise (tools/package/make_dmg.sh); the checks do not wait for Apple
         run: FFMPEG_PREFIX="$HOME/ffmpeg" tools/package/make_dmg.sh "${{ needs.version.outputs.ver }}"
-      - name: Debug symbols
-        run: |
-          df -h /
-          for i in $(seq 1 1200); do [ -f build-release/symbols.rc ] && break; sleep 1; done
-          cat build-release/symbols.log
-          [ "$(cat build-release/symbols.rc 2>/dev/null)" = 0 ] || { echo "error: debug_symbols_zip failed or did not finish"; exit 1; }
-          mv "build-release/symbols_v${{ needs.version.outputs.ver }}.zip" "build-release/symbols_v${{ needs.version.outputs.ver }}_macos-${{ matrix.arch }}.zip"
+      # the signed disk image goes up first: the click-throughs start on it, and the debug symbols (dsymutil, 1-2.5 min) are made in macos-symbols
       - uses: actions/upload-artifact@v7
         with:
-          name: symbols_v${{ needs.version.outputs.ver }}_macos-${{ matrix.arch }}
-          path: build-release/symbols_v*_macos-*.zip
-          retention-days: ${{ github.event_name == 'schedule' && 1 || 90 }}
-          if-no-files-found: error
+          name: "macos-unnotarised-${{ matrix.arch }}"
+          path: build-release/*.dmg
+          retention-days: 1
+      - name: Pack what dsymutil reads (the programs and their objects, same paths in macos-symbols)
+        run: |
+          set -eu
+          L=$RUNNER_TEMP/symtree.lst; : > "$L"
+          for f in dect2 dect2cli dect2scan onair-server onair-extcap; do [ -f "build-release/$f" ] && echo "build-release/$f" >> "$L"; done
+          find build-release \( -name '*.o' -o -name '*.a' \) >> "$L"
+          tar -cf build-release/symtree.tar -T "$L"; ls -l build-release/symtree.tar
+      - uses: actions/upload-artifact@v7
+        with:
+          name: "macos-symtree-${{ matrix.arch }}"
+          path: build-release/symtree.tar
+          compression-level: 0
+          retention-days: 1
       - name: ccache statistics
         if: always()
         run: ccache -s
@@ -465,11 +471,6 @@ jobs:
         if: success() && github.event_name == 'schedule'
         uses: actions/cache/save@v6
         with: { path: .ccache, key: "ccache-release-macos-${{ matrix.arch }}-${{ github.run_id }}" }
-      - uses: actions/upload-artifact@v7
-        with:
-          name: "macos-dmg-${{ matrix.arch }}"
-          path: build-release/*.dmg
-          retention-days: ${{ github.event_name == 'schedule' && 1 || 0 }}
 
   linux-parts:
     name: Linux ${{ matrix.arch }} compile ${{ matrix.part }}/5
@@ -587,11 +588,84 @@ jobs:
           path: "build/onair_*.deb\nbuild/onair-*-portable.tar.gz\nbuild/OnAir-*.AppImage"
           retention-days: ${{ github.event_name == 'schedule' && 1 || 0 }}
 
+  # 5.4: the debug symbols are made beside the checks, not before them (docs/CI-FAST.md "macOS release path").
+  macos-symbols:
+    name: macOS debug symbols (${{ matrix.arch }})
+    needs: [version, macos]
+    if: ${{ !cancelled() && needs.macos.result == 'success' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, os: macos-15 }
+          - { arch: x86_64, os: macos-15-intel }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.version.outputs.src }}" }
+      - uses: actions/download-artifact@v8
+        with: { name: "macos-symtree-${{ matrix.arch }}", path: symtree }
+      - name: dsymutil and the symbols zip (cmake/symbols_zip.cmake, the same script the debug_symbols_zip target runs)
+        run: |
+          set -eu
+          tar -xf symtree/symtree.tar   # the same workspace path as in the build: the debug map names the objects by absolute path
+          F=""; for f in dect2 dect2cli dect2scan onair-server onair-extcap; do [ -f "build-release/$f" ] && F="$F|$PWD/build-release/$f"; done
+          V="${{ needs.version.outputs.ver }}"
+          cmake "-DFILES=${F#|}" "-DOUT=$PWD/build-release/symbols_v$V.zip" "-DSTAGE=$PWD/build-release/symbols" "-DVERSION=$V" -DSYSTEM=Darwin \
+                "-DDSYMUTIL=$(command -v dsymutil)" "-DDWARFDUMP=$(command -v dwarfdump)" -P cmake/symbols_zip.cmake
+          mv "build-release/symbols_v$V.zip" "build-release/symbols_v${V}_macos-${{ matrix.arch }}.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: symbols_v${{ needs.version.outputs.ver }}_macos-${{ matrix.arch }}
+          path: build-release/symbols_v*_macos-*.zip
+          retention-days: ${{ github.event_name == 'schedule' && 1 || 90 }}
+          if-no-files-found: error
+
+  # 5.4: Apple's answer comes while the click-throughs run on the signed image; the stapled image is the one that is checked for Gatekeeper
+  # (macos-start) and published. A disk image is a file: one runner type does both architectures.
+  macos-notarise:
+    name: macOS notarise and staple (${{ matrix.arch }})
+    needs: [version, macos]
+    if: ${{ !cancelled() && needs.macos.result == 'success' }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64]
+    env:
+      NOTARY_API_KEY_P8_BASE64: ${{ secrets.NOTARY_API_KEY_P8_BASE64 }}
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+      SIGNED: ${{ (secrets.MACOS_SIGN_IDENTITY != '' && secrets.MACOS_CERT_P12_BASE64 != '' && github.event_name != 'schedule') && 'signed' || '' }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: "macos-unnotarised-${{ matrix.arch }}", path: dist }
+      - name: Submit, wait, staple (without the notary secrets the image goes on as it is)
+        run: |
+          set -eu
+          D=$(ls dist/OnAir-*-macos-${{ matrix.arch }}.dmg)
+          if [ -n "$SIGNED" ] && [ -n "$NOTARY_API_KEY_P8_BASE64" ] && [ -n "$NOTARY_KEY_ID" ] && [ -n "$NOTARY_ISSUER_ID" ]; then
+            printf '%s' "$NOTARY_API_KEY_P8_BASE64" | base64 -d > "$RUNNER_TEMP/notary.p8"
+            xcrun notarytool submit "$D" --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait || { echo "Notarisation failed"; exit 1; }
+            xcrun stapler staple "$D" || { echo "error: could not staple the notarisation ticket"; exit 1; }
+            xcrun stapler validate "$D" || { echo "error: the stapled ticket does not validate"; exit 1; }
+            rm -f "$RUNNER_TEMP/notary.p8"
+          else
+            echo "no notary secrets: the image is not notarised"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: "macos-dmg-${{ matrix.arch }}"
+          path: dist/*.dmg
+          retention-days: ${{ github.event_name == 'schedule' && 1 || 0 }}
+
   # #803 for macOS: the disk image of each architecture is opened and its OnAir.app started on a real Mac before it can go on a release.
   macos-start:
     name: macOS start check (${{ matrix.arch }})
-    needs: [version, macos]
-    if: ${{ !cancelled() && needs.macos.result == 'success' }}
+    needs: [version, macos, macos-notarise]
+    if: ${{ !cancelled() && needs.macos.result == 'success' && needs.macos-notarise.result == 'success' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     strategy:
@@ -631,7 +705,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { name: "macos-dmg-${{ matrix.arch }}", path: dist }
+        with: { name: "macos-unnotarised-${{ matrix.arch }}", path: dist }
       - name: Click through the shipped app (docs/UI-DRIVE.md)
         run: |
           set -eu
@@ -711,8 +785,8 @@ jobs:
   publish:
     name: Attach to the release
     # macOS/Linux first; Windows attaches in attach-windows (long cross build, must not block the beta).
-    needs: [version, macos, linux, macos-start, linux-start, macos-click, linux-click]
-    if: needs.macos-start.result == 'success' && needs.linux-start.result == 'success' && needs.macos-click.result == 'success' && needs.linux-click.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || (startsWith(github.ref, 'refs/heads/release-') && github.event_name == 'push')) && needs.version.outputs.skip != 'true'
+    needs: [version, macos, macos-notarise, macos-symbols, linux, macos-start, linux-start, macos-click, linux-click]
+    if: needs.macos-notarise.result == 'success' && needs.macos-symbols.result == 'success' && needs.macos-start.result == 'success' && needs.linux-start.result == 'success' && needs.macos-click.result == 'success' && needs.linux-click.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || (startsWith(github.ref, 'refs/heads/release-') && github.event_name == 'push')) && needs.version.outputs.skip != 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v8
