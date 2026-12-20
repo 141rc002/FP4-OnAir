@@ -186,6 +186,14 @@ void runCase(size_t k, CaseOut& out) {
             double cn0 = lvl;
             for (auto& s : sim.sats()) if (s.transmitted) cn0 = s.cn0;
             Options o; o.rate = a.rate; o.secs = 22 * scale; o.centerMhz = a.center / 1e6; o.chunk = 50000;
+            // a level is passed once the satellite has held its lock for 4 s of signal: the rest of the 22 s (up to 4 levels of 10 Msps a case)
+            // only kept it locked, so the run ends there; a level that does not lock still runs the whole time
+            double lockedSince = -1;
+            o.until = [&](const GnssTelemetry& t) {
+                if (lockedCount(t) < 1) { lockedSince = -1; return false; }
+                if (lockedSince < 0) lockedSince = t.signalSecs;
+                return t.signalSecs - lockedSince >= 4.0;
+            };
             Run r = run(sim, o);
             {
                 int nFound = 0; std::string last;
