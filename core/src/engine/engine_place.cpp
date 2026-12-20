@@ -451,7 +451,7 @@ void Engine::placeReceiver(int a, double o, double centreHz, double dialHz, doub
     case 47: off(rxTetra_); rxTetra_.setCenterHz(centreHz); break;
     case 50: off(rxAle_); rxAle_.setDialHz(dialHz); break;
     case 51: off(rxP25_); break;
-    case 56: off(rxGeneral_); for (auto& g : extraGeneral_) off(g); break;
+    case 56: off(rxGeneral_); rxGeneral_.setCenterHz(centreHz); for (auto& g : extraGeneral_) { off(g); g.setCenterHz(centreHz); } break;   // a moved retune clears the old station (#988)
     case 59: off(rxTime_); rxTime_.setDialHz(dialHz); break;
     case 60: off(rxMeteor_); break;
     case 62: case 841: case 844: case 847: case 850: case 853: case 856: off(rxCube_); rxCube_.setDialHz(dialHz); break;
