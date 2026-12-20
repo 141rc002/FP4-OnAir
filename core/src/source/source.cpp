@@ -317,6 +317,7 @@ public:
     }
     bool retune(const TuneSettings&, std::string&) override { return true; }
     double sampleRate() const override { return rate_; }
+    bool ended() const override { return ended_.load(std::memory_order_acquire); }
 
 protected:
     virtual double effectiveRate(const TuneSettings& s) { return s.sampleRate; }
@@ -330,7 +331,7 @@ protected:
         uint64_t sent = 0;
         while (run_) {
             size_t n = produce(buf.data(), buf.size());
-            if (n == 0) break;
+            if (n == 0) { ended_.store(true, std::memory_order_release); break; }   // after the last write: the engine may take an empty ring as the end
             // Recordings and the synthetic signal are not live: when the receiver cannot keep up (a slow computer) the source waits for it
             // instead of throwing samples away, so playback just runs slower than real time. (Live radios have to drop.)
             while (run_ && ring_->capacity() - ring_->available() < n) std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -348,7 +349,7 @@ protected:
 
     IqRing* ring_ = nullptr;
     double rate_ = 0;
-    std::atomic<bool> run_{false};
+    std::atomic<bool> run_{false}, ended_{false};
     std::thread th_;
 };
 

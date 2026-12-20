@@ -191,6 +191,7 @@ the tests did not need, not into the receivers:
 | 12 tests + TETRA DMO generator | built `std::normal_distribution` with a spread of 0 (and `std::poisson_distribution` with a mean of 0) for the clean case: aborts under `_GLIBCXX_ASSERTIONS` | N(0,1) scaled by the spread, Poisson 0 draws one uniform: same values and random stream |
 | mode sweep, signal lengths | 125 modes failed the same 3 s and 8 s tries every run before the 32 s one they always need: 5955 s of 13100 (nightly 50600326009) | start at the step each last passed at (`tests/qa/qa_lengths.inc`, `tools/gen_qa_lengths.py`); a failure there still climbs the same ladder |
 | mode sweep, real-time modes | 28 modes played their signals at the radio's speed one after another inside their shard: 2692 s, mostly sleeping | each runs as its own `--mode` sweep beside the shard's other modes, two at a time (PROCESSORS 4) |
+| mode sweep, end of each run | each child waited on timers at the file's end: 5 s without progress when the file ended a block short, then 300 ms for the last report | the engine counts analysis passes after a played-once file ended and its last sample went through the receiver (`Engine::inputDrainedPasses`); the child stops on the first and reads the last report three passes later |
 
 Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows run the same subset as in a wide check: every platform
 test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different

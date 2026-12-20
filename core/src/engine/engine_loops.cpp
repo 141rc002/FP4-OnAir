@@ -180,6 +180,8 @@ void Engine::analysisLoop() {
             applyReset(); rxSeq = 0;
             for (auto& q : modeSeq_) q = 0;   // a reset receiver starts its report numbers again from 0: without this its reports would be ignored until it passed the old number (a retune froze TETRAPOL)
         }
+        // the source ended before the ring was seen empty, after the flush above: every sample is through the receiver
+        const bool drained = src_ && src_->ended() && ring_.available() == 0;
         size_t n;
         catchUp();
         {   // the fast scan's pre-roll goes into the receiver first
@@ -344,6 +346,7 @@ void Engine::analysisLoop() {
                 publishRx(std::move(t));
             } else autoSelect(rxTel_, dvbt && rxTel_.dvbt.tpsOk);
         }
+        if (drained) drainedPasses_.fetch_add(1, std::memory_order_release);   // this pass's reports cover the whole recording
         if (analyzer_.takeFrame(f)) {
             if (src_ && !f.dbfs.empty()) { static thread_local WideLine wl; if (src_->wideSpectrum(f.dbfs.size(), wl) && wl.db.size() == f.dbfs.size()) f.dbfs = wl.db; }   // a KiwiSDR: its own waterfall, not the 12 kHz of IQ
             {

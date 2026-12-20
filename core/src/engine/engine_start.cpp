@@ -996,7 +996,7 @@ void Engine::announceAndRun(const DeviceInfo& dev, const TuneSettings& tune) {
         snprintf(b, sizeof b, "radio centre %.3f MHz%s  LNA %d dB  VGA %d dB  amp %s", tune.centerHz / 1e6, hwNote(tune).c_str(), tune.lnaDb, tune.vgaDb, tune.ampOn ? "on" : "off");
         log(b);
     }
-    tSpec_ = tRx_ = tRxCpu_ = 0; nSamp_ = 0;
+    tSpec_ = tRx_ = tRxCpu_ = 0; nSamp_ = 0; drainedPasses_ = 0;
     stopReq_ = false;
     startEpoch_++;
     running_ = true;

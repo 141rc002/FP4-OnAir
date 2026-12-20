@@ -401,6 +401,9 @@ public:
     static void setRxThreadMode(int m);
     static int rxThreadMode();
     bool rxThreadActive() const { return rxPipeOn_.load(); }
+    // Analysis passes made since a played-once recording ended and every sample of it went through the receiver (its reports published
+    // after it). 0 while samples remain or on a live radio. Tests stop on it instead of waiting out a timer
+    uint64_t inputDrainedPasses() const { return drainedPasses_.load(std::memory_order_acquire); }
     std::string loadProfile() const;   // seconds the analysis thread spent on the spectrum and on the receiver, and the signal it has processed (diagnostics)
 
     // Latest spectrum snapshot; returns true if newer than `lastSeq`.
@@ -995,6 +998,7 @@ private:
     void applySpecBlocks();
     double tSpec_ = 0, tRx_ = 0, tRxCpu_ = 0;   // analysis thread: wall and CPU seconds in the receiver
     double nSamp_ = 0;
+    std::atomic<uint64_t> drainedPasses_{0};
     uint64_t logP1Count_ = 0;
     int logS1_ = -1, logS2_ = -1, logGi_ = -2, logState_ = -1, logFrameSyms_ = 0;
 

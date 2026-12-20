@@ -238,6 +238,8 @@ public:
     virtual bool scanBegin(const TuneSettings&, double /*lowHz*/, double /*highHz*/, double /*stepHz*/) { return false; }   // true: the fast path is taken
     virtual bool retuneFast(const TuneSettings& s, std::string& err) { return retune(s, err); }
     virtual void scanEnd() {}
+    // A recording played once: true when its last sample is in the ring (nothing more will come). Live radios never end
+    virtual bool ended() const { return false; }
 };
 
 // ---- transmit ---------------------------------------------------------------------------------------------------------------------------

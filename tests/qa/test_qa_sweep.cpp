@@ -633,10 +633,14 @@ int runChild(const Entry& en, double rate, double secs, const std::string& path,
             locked = locked || lockOf(rx);
         }
         if (proc > lastProc + 1e-6) { lastProc = proc; lastMove = Clock::now(); }
+        if (!direct && e.inputDrainedPasses() > 0) break;   // the whole file went through the receiver: no timer to wait out at its end
         if (proc >= secs - 0.05) break;
         if (Clock::now() - lastMove > std::chrono::seconds(5) && proc >= 0.9 * secs) break;   // the file ended a block short
         if (Clock::now() - lastMove > std::chrono::seconds(90)) break;                         // stuck: report what there is
     }
+    // the last samples through the receiver before its worker threads are flushed (the loop above may stop 50 ms short of the end); the
+    // limit only guards against a source that never ends
+    if (!direct) { const auto t0 = Clock::now(); while (e.inputDrainedPasses() == 0 && Clock::now() - t0 < std::chrono::seconds(10)) std::this_thread::sleep_for(std::chrono::milliseconds(5)); }
     if (en.stdMode == 39) { e.js8().flush(); e.js8().waitIdle(); }   // JS8 decodes its slots on its own thread: the slot in progress and the queued ones, as at the end of a recording
     if (en.stdMode == 133)   // KAIT decodes a captured burst on its own thread (several seconds): let a decode that started before the file ended finish
         for (int i = 0; i < 600 && rx.standard == 132 && rx.kait.state == 3; i++) {
@@ -685,7 +689,12 @@ int runChild(const Entry& en, double rate, double secs, const std::string& path,
         snprintf(b, sizeof b, ",\"scost\":%.6f,\"tcost\":%.6f,\"tname\":\"%s\",\"top\":\"%s\",\"nthreads\":%zu", (cpuE - cpuQ) / d, per.empty() ? 0.0 : per[0].first, bn.c_str(), top.c_str(), thE.size());
         cpuJson = b;
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds(300));   // the last report
+    if (direct) std::this_thread::sleep_for(std::chrono::milliseconds(300));   // the last report
+    else {   // the last report: three analysis passes after the workers finished each publish what the receivers hold (300 ms only as a limit)
+        const uint64_t d0 = e.inputDrainedPasses();
+        const auto t0 = Clock::now();
+        while (e.inputDrainedPasses() < d0 + 3 && Clock::now() - t0 < std::chrono::milliseconds(300)) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
     if (e.latestRx(rx, seq)) { standard = rx.standard; const uint64_t g = goodOf(rx); if (g > good) { good = g; if (firstGood < 0) firstGood = proc; } locked = locked || lockOf(rx); bad = std::max<uint64_t>(bad, rx.blocksBad); }
     if (getenv("QA_SWEEP_VERBOSE")) {   // the engine's log and the last report, for a mode that does not decode
         size_t n = 0;

@@ -53,6 +53,8 @@ int main() {
         TuneSettings t; std::string err;
         CHECK(src->start(t, ring, err), "%s: %s", c.name, err.c_str());
         for (int i = 0; i < 500 && ring.available() < (size_t)N; i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        for (int i = 0; i < 500 && !src->ended(); i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        CHECK(src->ended(), "%s: a file played once says it ended", c.name);   // the engine's end-of-file signal (Engine::inputDrainedPasses)
         src->stop();
         std::vector<cf32> y(N);
         const size_t got = ring.read(y.data(), N);
