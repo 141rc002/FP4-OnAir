@@ -294,6 +294,16 @@ struct Writer {
     }
 };
 
+// n samples of int16 silence: a file of zero bytes the size of the signal's, made by truncate (the file system reads back zeros) instead
+// of quantising and writing zeros sample by sample. The same bytes as Writer gives zeros (0 * gain rounds to 0).
+bool writeSilence(const std::string& path, uint64_t n) {
+    FILE* f = fopen(path.c_str(), "wb");
+    if (!f) return false;
+    const bool ok = ftruncate(fileno(f), (off_t)(n * 4)) == 0;
+    fclose(f);
+    return ok;
+}
+
 // Turns a stream by a constant step per sample: a table of 256 steps times the exact phase of the block, two sines a block instead of two a
 // sample (a fifth of the generator's time for the wide modes)
 class Turn {
@@ -337,12 +347,10 @@ double writeTx(const Entry& en, double secs, const std::string& dir) {
     std::string err;
     auto g = rate > 0 ? makeTxGenerator(*m, r, rate, err) : nullptr;
     if (!g) { fprintf(stderr, "tx %s: %s\n", m->id, err.c_str()); return 0; }
-    Writer w, wz;   // the transmitter's signal, and silence of the same length and rate (the baseline of its saved results)
+    Writer w;   // the transmitter's signal; its silence of the same length and rate (the baseline of its saved results) is written at the end
     w.f = fopen((dir + "/tx.ci16").c_str(), "wb");
-    wz.f = fopen((dir + "/txzero.ci16").c_str(), "wb");
-    if (!w.f || !wz.f) return 0;
+    if (!w.f) return 0;
     w.gain = 0.5f;
-    std::vector<cf32> z;
     Turn tune(2 * M_PI * txModeTuneOffsetHz(*m) / rate);   // as a TX session tunes the radio (the modes with their own frequency plan: none)
     const size_t n = (size_t)(secs * rate);
     std::vector<cf32> x;
@@ -352,10 +360,10 @@ double writeTx(const Entry& en, double secs, const std::string& dir) {
         if (!g->finished()) { g->generate(x.data(), k); txOutputStage(r, x.data(), k, made, rate); txSoftLimit(x.data(), k); }
         tune.run(x.data(), k);
         w.put(x);
-        z.assign(k, cf32(0, 0)); wz.put(z);
         made += k;
     }
-    fclose(w.f); fclose(wz.f);
+    fclose(w.f);
+    if (!writeSilence(dir + "/txzero.ci16", w.n)) return 0;
     return rate;
 }
 
@@ -465,8 +473,8 @@ int genChild(const Entry& en, double rate, double secs, double snrDb, const std:
     // and noise together); without them the files are the same as before
     const uint32_t seedAdd = getenv("QA_SEED") ? (uint32_t)atoi(getenv("QA_SEED")) * 101u : 0u;
     const bool impNoise = getenv("QA_IMP_NOISE") != nullptr;
-    Writer w[kNC + 1];   // the conditions and silence (the baseline of the saved results)
-    for (int c = 0; c <= kNC; c++) {
+    Writer w[kNC];   // the conditions (silence, the baseline of the saved results: writeSilence below)
+    for (int c = 0; c < kNC; c++) {   // silence (kNC) is written at the end, from the clean file's length
         if (getenv("QA_CPUGEN") && c != 0 && c != 4) continue;   // --cpu: the clean file and noise alone
         if (c >= kCRate && c < kNC) continue;   // "rate" and its variants are their own generator run (below), not a resampled copy: a copy has no noise outside the old band and no image-free signal
         w[c].f = fopen((dir + "/" + (c < kNC ? kConds[c] : "zero") + ".ci16").c_str(), "wb");
@@ -492,7 +500,6 @@ int genChild(const Entry& en, double rate, double secs, double snrDb, const std:
         w[2].put(tmp);
         o = x; ns1.add(o.data(), o.size(), sigma); w[3].put(o);
         o.assign(x.size(), cf32(0, 0)); ns2.add(o.data(), o.size(), sigma); w[4].put(o);
-        o.assign(x.size(), cf32(0, 0)); w[kNC].put(o);
     };
     emit(all);
     all.clear(); all.shrink_to_fit();
@@ -503,6 +510,7 @@ int genChild(const Entry& en, double rate, double secs, double snrDb, const std:
         emit(chunk);
     }
     for (auto& x : w) if (x.f) fclose(x.f);
+    if (!getenv("QA_CPUGEN") && !writeSilence(dir + "/zero.ci16", w[0].n)) return 4;
     src->stop();
     const double txRate = getenv("QA_NOTX") || getenv("QA_CPUGEN") ? 0.0 : writeTx(en, secs, dir);
     printf("RATE %.6f PSIG %.6g OBW %.1f ACTIVE %.3f CLIP %llu TXRATE %.4f\n", r, psig, obw, bp.empty() ? 0.0 : (double)act / bp.size(), (unsigned long long)(w[0].clipped + w[3].clipped), txRate);
@@ -1120,10 +1128,17 @@ int main(int argc, char** argv) {
         if (knownClean) lens = {longRun ? lens[lens.size() - 2] : lens.front()};
         double actual = e->rate;
         bool done = false;
-        bool txDone = false;
+        bool txDone = false, genOk = false;   // genOk: the last generator run made the test signal (its transmitter file is made here, once)
         auto txRun = [&]() {
             txDone = true;
             const std::string pace = r.paced ? "1" : "", genT0 = getenv("QA_T0") ? getenv("QA_T0") : "";
+            if (genOk) {   // the transmitter's file at the length of the last try: the generator used to write it on every try, also those thrown away
+                char ss0[64]; snprintf(ss0, sizeof ss0, "%.3f", r.secs > 0 ? r.secs : secs);
+                const ChildResult gt = spawn({self, "--gentx", e->id, ss0, tmpDir}, 600, 900);
+                const size_t p0 = gt.out.find("TXRATE "), p1 = gt.out.find("TXT0 ");
+                r.txRate = p0 == std::string::npos ? 0 : atof(gt.out.c_str() + p0 + 7);
+                txT0 = p1 == std::string::npos ? "" : std::to_string(atof(gt.out.c_str() + p1 + 5));
+            }
             // the transmitter (tx.ci16 from the last generator run), with its own silence as the baseline; when it decodes nothing in a short run,
             // once more with 32 s (a keyboard mode's preamble and text take longer than a test signal's first frames)
             for (int txTry = 0; txTry < 2 && r.txRate > 0; txTry++) {
@@ -1170,7 +1185,7 @@ int main(int argc, char** argv) {
             r.secs = s;
             char rs[64], ss[64], sn[32];
             snprintf(rs, sizeof rs, "%.4f", e->rate); snprintf(ss, sizeof ss, "%.3f", s); snprintf(sn, sizeof sn, "%.2f", snrDb);
-            const ChildResult g = spawn({self, "--gen", e->id, rs, ss, sn, tmpDir}, 600, 900);
+            const ChildResult g = spawn({self, "--gen", e->id, rs, ss, sn, tmpDir}, 600, 900, {{"QA_NOTX", "1"}});   // the transmitter: txRun
             {   // the wall-clock starts of the test signal and of the transmitter's file (JS8 needs them: see runChild)
                 const size_t p0 = g.out.find("T0 ");
                 if (p0 != std::string::npos && (p0 == 0 || g.out[p0 - 1] == '\n')) setenv("QA_T0", std::to_string(atof(g.out.c_str() + p0 + 3)).c_str(), 1);
@@ -1201,7 +1216,7 @@ int main(int argc, char** argv) {
             double psig = 0, obw = 0, active = 0; unsigned long long clip = 0;
             sscanf(g.out.c_str() + rp, "RATE %lf PSIG %lf OBW %lf ACTIVE %lf CLIP %llu", &actual, &psig, &obw, &active, &clip);
             r.rate = actual; r.obw = obw; r.active = active;
-            { const size_t tp = g.out.find("TXRATE "); r.txRate = tp == std::string::npos ? 0 : atof(g.out.c_str() + tp + 7); }
+            genOk = true;
             if (getenv("QA_SWEEP_VERBOSE")) fprintf(stderr, "  signal: rate %.0f psig %.4g obw %.0f Hz active %.3f\n", actual, psig, obw, active);
             if (psig <= 0) r.note = "generator sends silence";
             snprintf(rs, sizeof rs, "%.4f", actual);

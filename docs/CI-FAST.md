@@ -179,4 +179,5 @@ the tests did not need, not into the receivers:
 | `sens39a`, `sens39d` | the whole range to -8 dB to check "no worse than the limit" | from 8 dB above the limit down to it (`ONAIR_SENS_FULL=1`: whole range) |
 | `gnss_bench` | 22 s of signal at each C/N0 level after the satellite had locked | ends 4 s after a steady lock |
 | `tx_param_model` | two signals for every parameter row | the defaults' signal reused |
+| mode sweep, files | the transmitter's file made on every signal length tried (thrown away with the length), silence quantised and written sample by sample | transmitter file once, for the length kept; silence a truncated (all-zero) file |
 | sensitivity tests (compile) | the mode registry compiled in each of 15 files (about 20 s each) | `onair_sens_modes`, compiled once |
