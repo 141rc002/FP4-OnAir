@@ -55,6 +55,11 @@ on:
         description: "run tools/gate/run.sh (lint, generated files, licences) before the build"
         type: boolean
         default: false
+      cc:
+        description: "Linux compiler: gcc (GCC 13) or clang (clang-18 from apt)"
+        type: choice
+        options: [gcc, clang]
+        default: gcc
       source:
         description: "build the app from nothing as docs/BUILD.md says (no ccache, no tests) and print where the time went; cmake_args apply"
         type: boolean
@@ -63,7 +68,7 @@ permissions:
   contents: read
   actions: read   # the warm-up artifact of the base integration branch
 concurrency:
-  group: quick-${{ github.ref }}-${{ inputs.os }}${{ inputs.source && format('-source{0}', inputs.cmake_args) || '' }}
+  group: quick-${{ github.ref }}-${{ inputs.os }}${{ inputs.cc == 'clang' && '-clang' || '' }}${{ inputs.source && format('-source{0}', inputs.cmake_args) || '' }}
   cancel-in-progress: true
 jobs:
   source:
@@ -76,6 +81,7 @@ jobs:
       - name: Install dependencies (Linux)
         if: runner.os == 'Linux'
         uses: ./.github/actions/linux-deps
+        with: { cc: "${{ inputs.cc }}" }
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
         run: tools/release/retry.sh brew install cmake ninja pkg-config hackrf soapysdr libusb ffmpeg glfw
@@ -112,7 +118,7 @@ jobs:
       - name: Install dependencies (Linux)
         if: runner.os == 'Linux'
         uses: ./.github/actions/linux-deps
-        with: { extra: "${{ inputs.packages }}" }
+        with: { extra: "${{ inputs.packages }}", cc: "${{ inputs.cc }}" }
       # exhale (xHE-AAC encoder) for the DRM transmit test: users install it themselves (docs/CODECS.md), OnAir never ships it; built here only for the test
       - name: exhale for drm_xhe_enc
         if: runner.os == 'Linux' && contains(env.TESTS_N, 'drm_xhe_enc')

@@ -10,6 +10,9 @@ inputs:
   set-name:
     description: short name of this package set, part of the cache key
     default: build
+  cc:
+    description: "gcc (the image's GCC 13) or clang: clang-18 from Ubuntu's apt, set as CC/CXX for the rest of the job"
+    default: gcc
 runs:
   using: composite
   steps:
@@ -22,7 +25,7 @@ runs:
         path: ~/debs
         key: debs-${{ runner.os }}-${{ runner.arch }}-${{ inputs.set-name }}-${{ hashFiles('.github/actions/linux-deps/action.yml') }}-${{ steps.month.outputs.m }}
     - shell: bash
-      env: { EXTRA: "${{ inputs.extra }}" }
+      env: { EXTRA: "${{ inputs.extra }}", CCX: "${{ inputs.cc }}" }
       run: |
         sudo mkdir -p ~/debs/partial
         tools/release/retry.sh tools/release/apt_update.sh
@@ -32,7 +35,9 @@ runs:
         tools/release/retry.sh sudo apt-get install -y -o Acquire::Retries=5 -o Dir::Cache::Archives="$HOME/debs" \
           gcc-$V g++-$V cpp-$V libgcc-$V-dev libstdc++-$V-dev libc6-dev linux-libc-dev \
           build-essential cmake pkg-config ccache lld ninja-build libhackrf-dev libsoapysdr-dev libusb-1.0-0-dev \
-          libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev libglfw3-dev $EXTRA
+          libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev libglfw3-dev $([ "$CCX" = clang ] && echo clang-18) $EXTRA
+        # clang: one pinned major version, so a runner image update never changes the compiler (and every ccache hash) under the cache
+        if [ "$CCX" = clang ]; then echo "CC=clang-18" >> "$GITHUB_ENV"; echo "CXX=clang++-18" >> "$GITHUB_ENV"; clang++-18 --version | head -1; fi
         sudo rm -rf ~/debs/partial ~/debs/lock
         sudo chmod -R a+rX ~/debs
         du -sh ~/debs
