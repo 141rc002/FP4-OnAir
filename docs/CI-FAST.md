@@ -59,7 +59,7 @@ Known and not fixed here: `tsout_net` failed once on Windows (http stream); `mes
 
 ## CI rules after 4.4 (what runs where)
 
-- Pushes to `main` run Lint and the Linux shards only; docs-only pushes (`*.md`, `docs/`, `website/`) build nothing. macOS and Windows shards run on `integ-*` branches, tags, manual dispatch and the nightly Full CI (`ci.yml`).
+- Pushes to `main` run Lint and the Linux shards only; docs-only pushes (`*.md`, `docs/`, `website/`) build nothing. macOS and Windows shards run on `integ-*` branches, manual dispatch and the nightly Full CI (`ci.yml`).
 - Lint also configures CMake with the release options (app and tests on), so a duplicate target or bad glob fails in about a minute.
 - `android.yml` job `link` builds the core and the JNI bridge with the NDK on Linux, nightly and by hand (input `link`); `gate_check.py android` only compares names. Linux hosts stage the headers with `android/tools/stage_host_headers.sh` so glibc's headers do not shadow the NDK's.
 - `win-prefix.yml` runs after a push to `main` that changes `cross_deps_windows.sh` or the toolchain file; with no `from` it starts from the newest prefix on the draft release and does nothing when the current id is already there. A `v*` tag fails its Windows job when the prefix is missing.
@@ -118,7 +118,7 @@ A worker's check should cost one or a few runners, and the full run happens once
 3. Integration branch, after a batch of merges: the push runs `ci.yml` (auto scope; a newer push cancels the older run, so a batch of
    merges costs one run). By hand: `-f scope=wide`, every non-slow test on Linux, macOS and Windows.
 4. The slow tier (the deep sweeps: QA sweep of every mode, GNSS skies, sensitivity sweeps; 55,000 of 81,000 test-seconds on Linux)
-   runs in the nightly full run (`ci.yml` schedule) and must pass before a release (`-f scope=full`, and every `v*` tag). Owner's
+   runs in the nightly full run (`ci.yml` schedule) and must pass before a release (`-f scope=full -f long=true`, run name "CI full long (release check)"; 5.4: tags no longer start `ci.yml`). Owner's
    decision 2026-11-27: it no longer blocks each integration batch.
 5. A failed run prints the failed tests and one `quick.yml` command that reruns only them (`tools/ci_failed.py`, the gather jobs'
    summary): fix, rerun those in minutes, then the full scope once.
@@ -214,6 +214,7 @@ the tests did not need, not into the receivers:
 | `ofdm_csi_isdbt` | decoded all 14 frames of a run that already had its packets | stops there (528 -> 514 s: the packets arrive late in the run) |
 | `custom_bandwidth_all_N` | each of the 4 parts ran the same four DVB-T2 capture-width locks | one width per part |
 | 12 tests + TETRA DMO generator | built `std::normal_distribution` with a spread of 0 (and `std::poisson_distribution` with a mean of 0) for the clean case: aborts under `_GLIBCXX_ASSERTIONS` | N(0,1) scaled by the spread, Poisson 0 draws one uniform: same values and random stream |
+| release run (50623369038, 78 min) | `release.sh` started the builds while the full `ci.yml` run (56 jobs) still ran, and a `v*` tag started a second full run: the release's start checks, click-throughs, installer and disk images waited 7-25 min each for one of the 20 runners | tags no longer start `ci.yml`; `release.sh` waits for a green "CI full long (release check)" run (`tools/release/ci_full_state.sh`) before it starts the builds, and `release.yml` on a tag stops in its first job without one (about 20 min of queue: est. 78 -> ~58 min) |
 
 Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows run the same subset as in a wide check: every platform
 test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different
