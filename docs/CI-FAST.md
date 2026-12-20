@@ -181,6 +181,8 @@ the tests did not need, not into the receivers:
 | `tx_param_model` | two signals for every parameter row | the defaults' signal reused |
 | mode sweep, files | the transmitter's file made on every signal length tried (thrown away with the length), silence quantised and written sample by sample | transmitter file once, for the length kept; silence a truncated (all-zero) file |
 | sensitivity tests (compile) | the mode registry compiled in each of 15 files (about 20 s each) | `onair_sens_modes`, compiled once |
+| tests that include the engine (compile) | 55,000 lines of engine headers read again in each of ~180 test files | a second shared precompiled header with engine.h (`cmake/onair_test_pch_engine.h`); test compiles 2.4 s each, ~145 to 98 min of steps from source |
+| `rx_telemetry.cpp` (compile) | RxTelemetry's copy/move/destroy of ~200 structs at -O3: 134 s, the slowest file | -O1 for that file: 76 s |
 
 Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows run the same subset as in a wide check: every platform
 test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different
