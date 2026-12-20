@@ -79,7 +79,8 @@ static int textWidth(int n, int s) { return n > 0 ? (n * 6 - 1) * s : 0; }
 AtvCard::AtvCard(const AtvFormat& f, int pattern, std::string title) : f_(f), pattern_(pattern), w_(f.picW), h_(f.picH), title_(std::move(title)) {
     const double fpix = w_ / (f.activeUs * 1e-6);
     const double bw = std::min(f.videoBwMhz, 5.0) * 1e6;
-    lpY_ = atvdsp::lowpass(0.8 * bw, std::min(bw + 0.6e6, 0.48 * fpix), fpix, 55, 61);
+    const double stopY = f.fscHz > 0 ? std::min(bw + 0.6e6, 0.85 * f.fscHz) : bw + 0.6e6;
+    lpY_ = atvdsp::lowpass(0.75 * stopY, std::min(stopY, 0.48 * fpix), fpix, 55, 61);
     lpC_ = atvdsp::lowpass(0.9e6, 2.2e6, fpix, 45, 61);
     textScale_ = std::max(2, (int)std::lround(h_ / 144.0));
     label_ = f.name;
