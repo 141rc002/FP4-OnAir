@@ -17,6 +17,7 @@ static int fails = 0;
 
 struct Lcg { uint64_t s; double u() { s = s * 6364136223846793005ULL + 1442695040888963407ULL; return (double)(s >> 11) / 9007199254740992.0; } };
 
+namespace {
 struct Radio {
     double rate;            // nominal
     double ppm = 0;         // the radio's clock against the computer's
@@ -27,8 +28,11 @@ struct Radio {
     std::vector<std::pair<double, int>> drops;   // at this second, lose this many transfers
     double dropFrac = 0;    // or lose this share of the transfers at random
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Result { double lostSec; int events; double trueLostSec; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Radio& r, double seconds, uint64_t seed) {
     Lcg g{seed};

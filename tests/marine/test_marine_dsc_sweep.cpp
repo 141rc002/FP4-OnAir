@@ -10,6 +10,7 @@
 #include <random>
 using namespace mt;
 
+namespace {
 struct Imp {
     double rate = 250000, secs = 18, snr = 25, cfo = 0, mist = 0, sro = 0, offErr = 0;   // offErr: setSignalOffset is wrong by this much
     int fade = 0; size_t chunk = 65536;
@@ -19,6 +20,7 @@ struct Imp {
     double stepAt = -1, stepDb = 0;                 // level step
     double burstAt = -1, burstDb = 0;               // a strong impulse noise burst of 100 ms
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static int decoded(bool vhf, const Imp& m, int* total = nullptr, int* wrong = nullptr) {
     SynthConfig cfg; cfg.mode = 17; cfg.snrDb = m.snr; cfg.cfoHz = m.cfo; cfg.sroPpm = m.sro;

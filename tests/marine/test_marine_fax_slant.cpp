@@ -9,7 +9,9 @@
 #include "../data/marine/fax/fax_util.h"
 using namespace faxt;
 
+namespace {
 struct Result { Quality q; FaxStatus st; int height = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Opts& o, void (*setup)(FaxDecoder&) = nullptr, double changeAtS = -1, double newPpm = 0, bool autoOn = true) {
     const auto a = makeAudio(o);

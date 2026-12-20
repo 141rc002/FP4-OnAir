@@ -21,6 +21,7 @@ static testjobs::Jobs jobs;
 
 static constexpr double kRate = 48000;
 
+namespace {
 struct Case {
     std::string name;
     Sig sig;
@@ -31,8 +32,11 @@ struct Case {
     double rate = kRate;
     int special = 0;           // 1 impulse noise (1 ms bursts every 0.7 s, 14 dB above the signal), 2 a reconfiguration at 30 s (64-QAM -> 16-QAM)
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Out { Result r; Listen l; double conceal = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // a reconfiguration: two transmitters in step (the same frame timing from the start), the second one's signal from `at` seconds on (a whole number
 // of super frames)

@@ -68,7 +68,9 @@ static void testCrcPrbs() {
 }
 
 // ---- cell counts: Tables 25 and 41 to 45, FAC and SDC data field lengths: Table 21
+namespace {
 struct Counts { int mode, occ, sdc, sfa, sfu, mux; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static void testLayout() {
     const Counts c[] = {
         {0, 0, 167, 3778, 3777, 1259}, {0, 1, 190, 4268, 4266, 1422}, {0, 2, 359, 7897, 7896, 2632}, {0, 3, 405, 8877, 8877, 2959}, {0, 4, 754, 16394, 16392, 5464}, {0, 5, 846, 18354, 18354, 6118},

@@ -10,6 +10,7 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
 
 struct Iv { double a, b; };
+namespace {
 struct Tx {
     double fs, final0, startOff, tau, drift, modDev, noise; std::vector<Iv> iv; Rng rng{3}; double ph = 0;
     std::vector<cf32> operator()(double t0, size_t n) {
@@ -23,6 +24,7 @@ struct Tx {
         return x;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static double num(const std::string& s, const char* key) { const char* p = strstr(s.c_str(), key); return p ? atof(p + strlen(key)) : -9999; }
 
 int main() {

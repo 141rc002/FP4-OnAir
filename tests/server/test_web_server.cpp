@@ -70,6 +70,7 @@ static std::vector<std::pair<int, std::string>> frames(std::string& buf) {
     return v;
 }
 
+namespace {
 struct Ws {
     sock_t s = dect2::kBadSock;
     std::string buf;
@@ -94,6 +95,7 @@ struct Ws {
     void close() { if (s != dect2::kBadSock) dect2::sockClose(s); s = dect2::kBadSock; }
     ~Ws() { close(); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static bool anyText(const std::vector<std::pair<int, std::string>>& v, const std::string& sub) { for (auto& f : v) if (f.first == 1 && f.second.find(sub) != std::string::npos) return true; return false; }
 static int closeCode(const std::vector<std::pair<int, std::string>>& v) { for (auto& f : v) if (f.first == 8 && f.second.size() >= 2) return ((uint8_t)f.second[0] << 8) | (uint8_t)f.second[1]; return 0; }
 

@@ -34,7 +34,9 @@ static std::vector<cf32> noisy(std::vector<cf32> v, double cfo, double snrDb, ui
     return v;
 }
 
+namespace {
 struct R { std::string text; std::vector<std::string> ev; FskStatus st; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static R run(FskKind k, const std::vector<cf32>& s) {
     FskRx rx(k);
     R r;

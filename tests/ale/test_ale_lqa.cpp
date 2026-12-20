@@ -26,7 +26,9 @@ static int bestAt(double hour) {
     return b;
 }
 
+namespace {
 struct Result { double lqa = 0, lastHeard = 0, random = 0.2; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // days of soundings, then asks for the best channel at every hour of the next day
 static Result trial(int days, double sigma, double loss, int seed, bool addCalls = false) {

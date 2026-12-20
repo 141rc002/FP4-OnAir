@@ -28,14 +28,18 @@ using namespace dect2;
 constexpr double kFs = 2400000, kOff = -20000, kT0 = 1767225600.0;
 using dect2::math::kPi;
 
+namespace {
 struct Rng {
     uint64_t s = 88172645463325252ull;
     double u() { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return (double)(s >> 11) / 9007199254740992.0; }
     double g() { return (u() + u() + u() + u() - 2.0) * 1.7320508; }   // about N(0,1)
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // ---- FT8 / FT4: audio at 48 kHz -> analytic -> interpolated to kFs, placed at dial offset delta
+namespace {
 struct Layer { std::vector<cf32> a; double delta = 0; std::complex<double> rot{1, 0}, step{1, 0}; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Layer ftxLayer(int mode, const std::vector<std::pair<std::string, double>>& st, double delta, double dBsnr, double secs) {
     const int R = 48000;

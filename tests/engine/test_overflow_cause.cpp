@@ -28,7 +28,9 @@ struct Path {
     size_t capacity = 1u << 24;   // the engine's ring
 };
 
+namespace {
 struct Seen { int overflows = 0; int byCause[5] = {}; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Seen simulate(const Path& p) {
     LoopMarks marks;

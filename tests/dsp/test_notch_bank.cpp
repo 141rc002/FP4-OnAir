@@ -17,6 +17,7 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 
 static const double kRate = 1e6;
+namespace {
 struct Gen {
     std::mt19937 rng{11};
     std::normal_distribution<float> nd{0.f, 0.0005f};
@@ -32,6 +33,7 @@ struct Gen {
         ph[0] = std::fmod(ph[0] + w0 * (double)n, 2 * M_PI); ph[1] = std::fmod(ph[1] + w1 * (double)n, 2 * M_PI);
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static double toneDb(const std::vector<cf32>& x, size_t from, double hz) {
     std::complex<double> s = 0;
     const double w = 2 * M_PI * hz / kRate;

@@ -15,7 +15,9 @@ static MeshNode node(const char* id, double heard, double bat = -1, bool pos = f
     MeshNode n; n.id = id; n.longName = std::string("Node ") + id; n.lastHeard = heard; n.batteryPct = bat; n.hasPosition = pos; n.lat = lat; n.lon = lon; return n;
 }
 static int count(const std::vector<au::Event>& v, const char* t) { int n = 0; for (auto& e : v) n += e.type == t; return n; }
+namespace {
 struct Sink : au::ActionSink { int n = 0; bool perform(const std::string& k, const std::map<std::string, std::string>&, std::string& d) override { n += k == "notify"; d = "ok"; return true; } };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     MeshWatchConfig c;

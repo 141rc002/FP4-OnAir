@@ -28,7 +28,9 @@ static Definition defOf(const std::string& json) {
     return r.def;
 }
 
+namespace {
 struct Case { const char* name; std::string mod, more; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static const Case kCases[] = {
     {"2FSK", R"({"type":"FSK","symbol_rate":4800,"deviation_hz":2400})", ""},
     {"4FSK", R"({"type":"FSK","order":4,"symbol_rate":4800,"deviation_hz":3600})", R"(,"preamble":{"pattern":"0x22","bits":32})"},

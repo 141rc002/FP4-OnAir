@@ -26,7 +26,9 @@ using namespace dect2;
 
 struct Case { double rate, secs; int region; size_t chunk; };
 static bool gFull = false;
+namespace {
 struct Result { uint64_t mt = 0, mc = 0, bad = 0; size_t nodes = 0; double cpu = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Case& c) {
     const double rate = c.rate, secs = c.secs;

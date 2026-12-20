@@ -28,7 +28,9 @@ namespace fs = std::filesystem;
 
 static double gAir = 0;   // seconds of signal fed
 
+namespace {
 struct Run { uint64_t decoded = 0; int frames = 0; std::vector<voice::CallEntry> hist; std::vector<fs::path> wavs; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(const std::string& name, voice::Settings s, bool encrypted, int blocks = 300) {
     voice::Monitor& m = voice::monitor(name);

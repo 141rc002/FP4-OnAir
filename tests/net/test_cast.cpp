@@ -59,6 +59,7 @@ static void testSoap() {
 }
 
 // a tiny server: one request per connection, handler returns the whole HTTP response
+namespace {
 struct Server {
     sock_t ls = dect2::kBadSock; int port = 0; std::atomic<bool> stop{false}; std::thread th;
     template <class F> void start(F handler) {
@@ -92,6 +93,7 @@ struct Server {
     }
     ~Server() { stop = true; if (th.joinable()) th.join(); if (ls != dect2::kBadSock) dect2::sockClose(ls); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static std::string ok(const std::string& body) { return "HTTP/1.1 200 OK\r\nContent-Length: " + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body; }
 
 static void testLoopback() {

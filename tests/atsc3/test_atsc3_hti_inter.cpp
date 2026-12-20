@@ -103,7 +103,9 @@ static void delayLine() {
 }
 
 // ---- whole frames
+namespace {
 struct Run { int niu, nFecMax; bool ci; std::vector<int> counts; double snr; int apMode; const char* name; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void frames(const Run& r, std::mt19937& rng, dect2::normal_distribution<float>& g) {
     char m[200];

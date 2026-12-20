@@ -18,7 +18,9 @@ using namespace dect2;
 constexpr double kRate = 250000;
 constexpr double kOff = -20000;   // the dial sits 20 kHz below the centre, as with the radio
 
+namespace {
 struct Run { CwTelemetry t; double toneRms = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(const std::vector<CwGenSignal>& sigs, double secs, double cfo = 0, double focusHz = 1e9, bool tone = false, bool toneOn = true, bool single = false) {
     CwGenConfig c;

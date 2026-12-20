@@ -92,7 +92,9 @@ static void testFrames(long iters) {
     for (size_t n = 0; n < 4; n++) { const uint8_t z[4] = {1, 2, 3, 4}; dig.add(A::fcsOk(z, n)); }
 }
 
+namespace {
 struct Got { std::vector<uint8_t> data; bool ok; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void testHdlc(long iters) {
     for (long i = 0; i < iters / 10; i++) {

@@ -42,6 +42,7 @@ static void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseco
 static double since(Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); }
 
 // ------------------------------------------------------------------------------------------------------------------------------ fake caster
+namespace {
 struct Caster {
     SockT ls = kNone;
     int port = 0;
@@ -112,6 +113,7 @@ struct Caster {
     }
     std::string lastRequest() { std::lock_guard<std::mutex> lk(mu); return requests.empty() ? std::string() : requests.back(); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static ntrip::Config cfgFor(const Caster& c) {
     ntrip::Config k;

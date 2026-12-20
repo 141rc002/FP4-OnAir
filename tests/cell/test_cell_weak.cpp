@@ -20,7 +20,9 @@ using namespace dect2::cell;
 constexpr double kFs = 7.68e6;
 constexpr int kFrames = 20;
 
+namespace {
 struct Cell { int pci; float db; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<cf32> oneCell(const Cell& c, uint32_t seed) {
     LteGenCfg g = cellTestCell(1, nullptr, c.pci);

@@ -17,7 +17,9 @@ extern "C" {
 using namespace dect2;
 
 struct Packet { std::vector<uint8_t> data; int64_t pts; bool key; };
+namespace {
 struct Stream { int pid, w, h; std::vector<Packet> packets; bool avsPlus = false; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main(int argc, char** argv) {
     const char* path = argc > 1 ? argv[1] : std::getenv("ONAIR_AVSPLUS_TEST_TS");

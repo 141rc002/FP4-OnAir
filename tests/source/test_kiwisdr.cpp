@@ -52,6 +52,7 @@ static std::string sndFrame(uint32_t seq, int n, int16_t i, int16_t q, uint8_t f
     return f;
 }
 
+namespace {
 struct Fake {
     enum Mode { Normal, Busy, BadPw, Down, Plain } mode = Normal;
     sock_t ls = kBadSock;
@@ -236,6 +237,7 @@ struct Fake {
         }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static bool readIq(IqRing& ring, std::vector<cf32>& buf) {
     size_t got = 0;

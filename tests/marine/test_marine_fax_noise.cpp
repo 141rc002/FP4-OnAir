@@ -7,7 +7,9 @@
 #include "../data/marine/fax/fax_util.h"
 using namespace faxt;
 
+namespace {
 struct Out { FaxImage im; FaxStatus st; Quality q; double goodRows = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Out run(const Opts& o, int lines) {
     const auto a = makeAudio(o);

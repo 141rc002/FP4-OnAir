@@ -22,6 +22,7 @@ static int failures = 0;
 
 static double cpuSeconds() { timespec ts; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts); return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9; }
 
+namespace {
 struct Opt {
     SignalConfig sc;
     double seconds = 2.0;
@@ -33,7 +34,9 @@ struct Opt {
     double resetAt = -1;
     int threads = 2;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Res {
     uint64_t good = 0, wrong = 0, missing = 0, backwards = 0;
     double firstGoodSec = -1, lastGoodSec = -1;
@@ -43,6 +46,7 @@ struct Res {
     double rxCpu = 0, signalSec = 0;
     std::vector<std::string> log;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static bool verbose = false;
 

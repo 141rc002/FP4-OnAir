@@ -40,6 +40,7 @@ static cf32 sincSample(const std::vector<cf32>& x, double pos) {
     return acc;
 }
 
+namespace {
 struct Result {
     bool locked = false, tps = false; size_t packets = 0, good = 0, bad = 0; double snr = 0, secs = 0; int level = 0; RxTelemetry tel;
     double maxCfoErr = 0;   // worst distance of the reported carrier offset from the true one, in Hz, once locked
@@ -48,6 +49,7 @@ struct Result {
     double firstGoodSec = -1;   // seconds of signal fed when the first good packet came out
     uint64_t digest = 1469598103934665603ull;   // FNV-1a over every packet delivered, in order
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // burstMs > 0: a burst of noise at burstSnrDb (against the signal) starting burstAtSec into the signal, to see how the receiver rides out a disturbance
 // dcDbc < 0: a constant offset at that level against the signal, as the DC spike of a HackRF

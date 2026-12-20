@@ -30,7 +30,9 @@ struct Keyed {
         return x;
     }
 };
+namespace {
 struct Tx { double start, len; int kind; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static std::vector<Tx> parse(const X40Telemetry& t) {
     std::vector<Tx> v; for (auto& r : t.rows) { Tx x{}; if (r.kind != "Transmission" && r.kind != "Kerchunk") continue; if (sscanf(r.text.c_str(), "start %lf s, length %lf s", &x.start, &x.len) == 2) { x.kind = r.kind == "Kerchunk"; v.push_back(x); } }
     std::sort(v.begin(), v.end(), [](const Tx& a, const Tx& b) { return a.start < b.start; }); return v;

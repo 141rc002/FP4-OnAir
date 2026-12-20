@@ -75,7 +75,9 @@ static std::string readAll(sock_t s, int ms) {
     }
     return r;
 }
+namespace {
 struct Resp { int status = 0; std::string head, body; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Resp http(int port, const std::string& method, const std::string& path, const std::string& body, const std::string& extra = "", bool json = true, const std::string& host = "") {
     std::string e;
     sock_t s = tcpConnect("127.0.0.1", port, 2000, e);

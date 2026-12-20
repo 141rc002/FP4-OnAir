@@ -13,6 +13,7 @@ using namespace dect2;
 using namespace dect2::ham;
 using namespace wsjttest;
 
+namespace {
 struct Rec : HamRigIo {   // records the audio of a burst; no radio, no sound card
     std::vector<float> a;
     int ptt1 = 0, ptt0 = 0;
@@ -23,6 +24,7 @@ struct Rec : HamRigIo {   // records the audio of a burst; no radio, no sound ca
     void flushAudio() override {}
     void endAudio() override {}
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static HamTxCheck gate(double dial = 14.076e6) {
     HamTxCheck g; g.licenceConfirmed = true; g.armed = true; g.call = "LY1ABC"; g.grid = "KO24"; g.dialHz = dial; g.audioHz = 1500; return g;
 }

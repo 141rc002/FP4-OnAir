@@ -52,7 +52,9 @@ static float interpTap(double x) {
     return (float)(std::sin(M_PI * x) / (M_PI * x) * w);
 }
 
+namespace {
 struct Result { RxStatus st; long good = 0, bad = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Params& p, const Impair& im, double seconds, bool lp = false, const char* name = "") {
     Generator gen(p, seqSource(0x101), seqSource(0x202));

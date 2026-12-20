@@ -17,7 +17,9 @@ static int unsetenv(const char* k) { return _putenv_s(k, ""); }
 using namespace dect2;
 using namespace dect2::isdbt;
 
+namespace {
 struct Chan { const char* name; double echoDb; int echoDelay; int cwCount; double cwDb; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static bool run(const Params& p, const std::vector<cf32>& base, double snr, const Chan& ch, int nFrames) {
     std::vector<cf32> x = base;

@@ -38,6 +38,7 @@ static std::vector<int> maskAgainstBuiltin(int gs, const std::vector<int>& table
     return out;
 }
 
+namespace {
 struct Sim {
     HfdlFreqLearner learner;
     std::map<int, std::vector<int>> truthTable;           // the tables on the air (start = built-in)
@@ -65,6 +66,7 @@ struct Sim {
         }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<int> bandRound(double t) {   // eight bands, 10 minutes each, round robin
     static const int lo[8] = {2800, 3400, 5400, 6500, 8800, 10000, 11200, 13200};

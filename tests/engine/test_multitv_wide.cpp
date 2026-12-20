@@ -85,7 +85,9 @@ static void testFilterCost() {
     CHECK(want > 0.97 && want < 1.03 && alias < 0.006, "tone %.3f, neighbour %.5f", want, alias);
 }
 
+namespace {
 struct Spec { std::vector<ChanSpec> ch; double rate; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void testMultiTv() {
     const double rate = 61.44e6;

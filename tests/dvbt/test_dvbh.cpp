@@ -77,8 +77,12 @@ static void testTables() {
     jprintf("  TPS: %d DVB-H combinations coded and decoded\n", combos);
 }
 
+namespace {
 struct Channel { double inRate = 0, ppm = 0, cfoHz = 0, snrDb = 30; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct Result { long good = 0, bad = 0, lost = 0; bool tps = false, indepth = false, dvbh = false, ts = false, fec = false; int fftN = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const dvbt::Params& p, const Channel& ch, double seconds, double bwMhz = 8) {
     const double fn = nativeRateHz(bwMhz);

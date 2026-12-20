@@ -18,7 +18,9 @@ using namespace dect2;
 static const double kDial = 118.700e6;
 static const double kOff = airbandTuning().tuneOffsetHz;
 
+namespace {
 struct Setup { std::vector<AirbandGenChannel> gen; std::vector<AirbandChannel> list; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Setup layout8(double secs) {
     struct D { double off; bool n833; const char* name; };
@@ -45,7 +47,9 @@ static Setup layout8(double secs) {
     return s;
 }
 
+namespace {
 struct Run { AirbandTelemetry tel; std::vector<std::vector<float>> aud; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(const Setup& st, double rate, double cfo, double snr, double secs, const std::vector<AirbandChannel>* listOverride = nullptr,
                float squelch = 6.f) {

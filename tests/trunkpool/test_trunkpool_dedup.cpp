@@ -54,6 +54,7 @@ struct FakeRx : VoiceReceiver {
     }
 };
 
+namespace {
 struct Sim {
     TrunkPool pool;
     std::vector<FakeRx*> rx;
@@ -78,6 +79,7 @@ struct Sim {
     int active() const { return (int)pool.nowTalking().size(); }
     const CallRecord* last() const { return pool.calls().empty() ? nullptr : &pool.calls().back(); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 
 static void siteGrant(Sim& s, int site, double q, int tg, double hz, int src = 100) {

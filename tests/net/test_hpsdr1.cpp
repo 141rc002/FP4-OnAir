@@ -19,6 +19,7 @@ template <class F> static bool waitFor(F cond, int limitMs = 30000) {
 }
 
 // Receiver k (from 0) sends first word (k+1)/128, second word (k+1)/64: the driver's I is the second one.
+namespace {
 struct FakeRadio {
     sock_t s = kBadSock;
     int port = 0, boardId = 6;
@@ -98,6 +99,7 @@ struct FakeRadio {
         }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // the newest samples are all receiver rx's
 static bool drainIs(IqRing& ring, int rx) {

@@ -28,6 +28,7 @@ static void setEnv(const char* k, const std::string& v) {
 #endif
 }
 
+namespace {
 struct Run {
     HdrReceiver rx;
     std::unique_ptr<ModeSynth> syn;
@@ -70,6 +71,7 @@ struct Run {
     }
     size_t frames() { std::lock_guard<std::mutex> lk(mu); return lr.size() / 2; }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     // ---- without a library

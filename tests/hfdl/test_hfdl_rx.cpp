@@ -17,7 +17,9 @@ static const double kChans[3] = {8.927e6, 8.942e6, 8.936e6};
 
 static double gPpm = 0;     // transmitter / ADC clock error: the signal is rendered at kRate * (1 + gPpm 1e-6)
 
+namespace {
 struct Tx { int chan; int m1; std::vector<uint8_t> pdu; double t; double cfo; double levelDb = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // plays the bursts (with noise at snrDb Es/N0 of a 0 dB burst) through a receiver; returns its telemetry
 static HfdlTelemetry play(const std::vector<Tx>& txs, double snrDb, const std::vector<HfdlPath>& paths, double secs, uint32_t seed = 1) {

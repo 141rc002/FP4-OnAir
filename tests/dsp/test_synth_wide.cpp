@@ -65,8 +65,11 @@ static void testHelpers() {
 }
 
 // ---- the multi-radio scenario ----
+namespace {
 struct Tone { double f, a, ph; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Radio {
     double fc, off, q, d;     // LO centre (Hz from the wide centre), frequency error (Hz), clock error (ppm as a ratio 1e-6), delay (samples)
     std::complex<double> g;   // gain and phase
@@ -95,6 +98,7 @@ struct Radio {
         n += (long long)len;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void testScenario() {
     SynthCfg c;

@@ -17,7 +17,9 @@ static Tle makeTle(int norad, double incl, double raan, double m, double nm) {
     Tle t; t.name = "SAT " + std::to_string(norad); t.norad = norad; t.epochJd = 2461000.5; t.bstar = 1e-5; t.inclDeg = incl; t.raanDeg = raan; t.ecc = 0.001; t.argpDeg = 90; t.meanAnomDeg = m; t.meanMotion = nm;
     return t;
 }
+namespace {
 struct Run { int echoes, named; std::string name; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Run run(const std::vector<Tle>& cat, const Sgp4* target, double t0, const Observer& rx, double snrDb, double beaconOff, double echoLen) {
     const double rate = 1e6; const int block = 8192;
     MscatterGenConfig g; g.rate = rate; g.snrDb = 45; g.carrierHz = beaconOff; g.meanGapSec = 4; g.firstSec = 3;

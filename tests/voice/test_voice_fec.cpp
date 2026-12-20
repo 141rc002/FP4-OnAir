@@ -20,7 +20,9 @@ static uint32_t mask1(uint32_t d0) {   // the AMBE whitening of C1 (same recurre
     return m;
 }
 
+namespace {
 struct Tx { char fr[4][24]; uint32_t d0, d1; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Tx makeFrame(std::mt19937& g) {
     Tx t; memset(t.fr, 0, sizeof(t.fr));

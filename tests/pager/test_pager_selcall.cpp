@@ -18,6 +18,7 @@ using namespace dect2;
 
 static const double kRate = 1.2e6;
 
+namespace {
 struct Rig {
     PagerReceiver rx;
     PagerTelemetry t;
@@ -48,6 +49,7 @@ struct Rig {
         return o;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // one call on the air: the scene FM-modulated on the channel, the carrier at the mode's tune offset plus cfo
 static std::vector<cf32> callSignal(const char* set, const std::string& digits, double toneMs, double amp, double snrDb, double cfo, uint32_t seed) {

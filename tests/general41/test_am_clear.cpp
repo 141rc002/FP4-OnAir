@@ -38,7 +38,9 @@ static std::vector<float> musicLike(double sec) {
         a[i] = (float)(s * e); }
     double pk = 1e-9; for (float v : a) pk = std::max(pk, (double)std::fabs(v)); for (auto& v : a) v = (float)(v / pk); return a;
 }
+namespace {
 struct Opt { double cn = 40; bool fade = false, impulse = false; double m = 0.8; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static std::vector<cf32> makeAm(const std::vector<float>& au, const Opt& o, unsigned seed) {
     std::mt19937 g(seed); std::normal_distribution<double> nd(0, 1); std::uniform_real_distribution<double> u(0, 1);
     const size_t n = au.size(); std::vector<cf32> x(n);
@@ -51,7 +53,9 @@ static std::vector<cf32> makeAm(const std::vector<float>& au, const Opt& o, unsi
     if (o.impulse) for (size_t i = 2000; i + 4 < n; i += (size_t)(FS / 20 * (0.5 + u(g)))) for (int k = 0; k < 3; k++) x[i + (size_t)k] += cf32((float)(6 * nd(g)), (float)(6 * nd(g)));
     return x;
 }
+namespace {
 struct Run { std::vector<float> out; std::vector<float> bw; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Run runProc(const std::vector<cf32>& x, int nr = -1) {
     AmProcessor p; p.configure(FS); AmProcConfig c; c.nr = nr; p.setConfig(c);
     Run r; const size_t B = 1024;

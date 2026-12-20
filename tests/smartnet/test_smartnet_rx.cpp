@@ -137,7 +137,9 @@ static void testMessages() {
     CHECK(!grantFound, "no grant across a lost word");
 }
 
+namespace {
 struct Run { SmartnetTelemetry t; std::map<int, std::vector<float>> audio; std::map<int, int> rate; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(const SmartnetGenConfig& c, Band b = Band::Auto, bool knownCentre = true) {
     Run r;

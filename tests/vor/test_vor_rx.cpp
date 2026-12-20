@@ -17,7 +17,9 @@ using namespace dect2;
 
 constexpr double kRate = 250000, kOff = -40000;
 
+namespace {
 struct Result { VorTelemetry t; double worst = 999; int reports = 0; double audioRms = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static double angErr(double a, double b) { return std::fabs(std::remainder(a - b, 360.0)); }
 

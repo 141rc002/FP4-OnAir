@@ -79,7 +79,9 @@ static int unitChecks() {
     return fails;
 }
 
+namespace {
 struct Case { const char* name; gnssfault::Faults f; bool warm; double secs; bool combined = false; bool offset = true; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void runCase(const Case& k, CaseOut& out) {
     GnssSimConfig cfg;

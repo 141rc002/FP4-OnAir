@@ -14,7 +14,9 @@ static double goertzel(const std::vector<float>& a, double f, double rate) {
     return (c * c + s * s) / ((double)a.size() * (double)a.size()) * 4;   // amplitude^2
 }
 
+namespace {
 struct Case { const char* name; GenSpec g; DemodParams p; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void round(const Case& c, size_t maxErr = 0) {
     GenResult r = generate(c.g);

@@ -127,7 +127,9 @@ static double quadrantError(const uint8_t* rgb, int w, int h, int bpp, double xF
 }
 
 // ---- FFmpeg decode of the transport stream the receiver produced: the first picture (RGB 640 x 360) and the sound (mono, 48 kHz)
+namespace {
 struct Decoded { bool pic = false; std::vector<uint8_t> rgb; std::vector<float> audio; int w = 0, h = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Decoded decodeTs(const std::vector<uint8_t>& ts) {
     Decoded d;
     const std::string path = g_dir + "/rx.ts";

@@ -41,4 +41,5 @@ int main() {
     main->waitIdle();
     const MbStatus s2 = mb.status();
     printf("CPU %.3f core-s per s of signal (feed only %.3f), load %.2f, dropped %d tooSlow %d\n", (cpu() - c0) / secs, (c1 - c0) / secs, s2.load, s2.dropped, (int)s2.tooSlow);
+    return 0;   // a test in a shared program: no implicit return (cmake/onair_test_groups.cmake)
 }

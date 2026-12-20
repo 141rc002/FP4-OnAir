@@ -35,7 +35,9 @@ static void pushTones(WebHub& h, const std::vector<double>& offs, double seconds
 
 static ClientMsg msg(const std::string& j) { ClientMsg m; std::string c, w; if (!parseClientMsg(j, m, c, w)) printf("bad test message %s: %s\n", j.c_str(), w.c_str()); return m; }
 
+namespace {
 struct Drained { std::vector<std::string> text; std::vector<std::string> bin; std::string kick; bool alive = true; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Drained drainAll(WebHub& h, int id) {
     Drained d;
     std::vector<OutMsg> out;

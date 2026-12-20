@@ -19,7 +19,9 @@ using namespace dect2::timesig;
 
 static const double kLat = 54.687, kLon = 25.280;   // Vilnius
 
+namespace {
 struct Run { TimeTelemetry first, last; double firstAt = -1; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(TimeGenConfig c, double secs, bool noiseOnly = false, int listen = -1, size_t* heard = nullptr) {
     c.dialOffsetHz = -timeTuning().tuneOffsetHz;

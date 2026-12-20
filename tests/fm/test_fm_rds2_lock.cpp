@@ -24,7 +24,9 @@ static std::vector<int> bits(uint16_t seed, int groups) {
     for (int g = 0; g < groups; g++) for (int b = 0; b < 4; b++) { c = (uint16_t)(c * 2053u + 13849u); uint32_t w = (uint32_t)c << 10 | (crc(c) ^ off[b]); for (int i = 25; i >= 0; i--) v.push_back(w >> i & 1); }
     return v;
 }
+namespace {
 struct Tx { double fHz; std::vector<int> b; int di = 0; double dev; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static double bpskAt(const std::vector<int>& d, double t) {
     const double T = 1.0 / 1187.5; const double u = t / T; size_t k = (size_t)u; if (k >= d.size()) return 0;
     const double fr = u - (double)k; return (d[k] ? 1 : -1) * std::sin(2 * M_PI * fr);

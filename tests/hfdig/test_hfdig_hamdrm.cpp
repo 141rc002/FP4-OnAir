@@ -27,11 +27,13 @@ struct Noise {
     double g() { return std::sqrt(-2 * std::log(u())) * std::cos(6.283185307179586 * u()); }
 };
 
+namespace {
 struct Run {
     HfdigHamdrmTelemetry t;
     std::vector<std::string> log;
     double sec = 0;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // feeds the transmitter's audio (or silence when tx is null) with noise to a decoder until `until` says stop or the time is up
 template <class F>

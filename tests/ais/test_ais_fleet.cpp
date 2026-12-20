@@ -20,7 +20,9 @@ static std::string key(const Bits& b, char ch) {
     return s;
 }
 
+namespace {
 struct Result { size_t sent = 0, got = 0, missing = 0, extra = 0; AisTelemetry t; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const SynthConfig& cfg, double rate, double secs, size_t chunk) {
     auto synth = makeAisSynth(cfg, rate);

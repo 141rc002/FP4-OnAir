@@ -30,7 +30,10 @@ static const double kRate = 2.048e6;
 static const double kPi = 3.14159265358979323846;
 
 // ---------------------------------------------------------------- the channel (streaming)
+namespace {
 struct Tap { int delay = 0; double gainDb = 0; double dopplerHz = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct Cond {
     const char* name = "";
     int sub = 1;                       // the service played
@@ -45,7 +48,9 @@ struct Cond {
     double cardPpm = 0;                                   // the sound card's clock against the transmitter's
     double maxCutsPerMin = 0, maxSilencePerMin = 0;       // the regression ceilings
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Channel {
     const Cond& c;
     std::mt19937 rng;
@@ -128,6 +133,7 @@ struct Channel {
         x.swap(y);
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // ---------------------------------------------------------------- the listener: AudioOut's buffering rules on the sound card's clock
 struct Listener {
@@ -164,7 +170,9 @@ struct Listener {
     }
 };
 
+namespace {
 struct Result { double fib = 0, auBadPct = 0, silencePerMin = 0, cutsPerMin = 0; uint64_t syncLoss = 0, sfBad = 0, rsCorr = 0, rsFail = 0, underruns = 0, concealed = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result runCond(const Cond& c, uint32_t seed) {
     dabgen::TxConfig tc;

@@ -53,7 +53,9 @@ static void testPdus() {
     CHECK(((sum % 8) + 8) % 8 == 0, "phase adjustment: residue %d", ((sum % 8) + 8) % 8);
 }
 
+namespace {
 struct Res { TetraDmoTelemetry t; std::vector<Bits> frames; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Res run(const TetraDmoGenConfig& c, double offset = 0) {
     TetraDmoGenConfig cc = c;
     cc.cfoHz += offset;

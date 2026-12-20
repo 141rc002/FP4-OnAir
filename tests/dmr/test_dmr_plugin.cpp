@@ -28,6 +28,7 @@ namespace fs = std::filesystem;
 static std::atomic<int> gFrames{0};
 
 // counts the frames the receiver sends, then asks the real stub library
+namespace {
 class Counting final : public codec::SpeechCodec {
 public:
     explicit Counting(std::unique_ptr<codec::SpeechCodec> in) : in_(std::move(in)) {}
@@ -36,6 +37,7 @@ public:
 private:
     std::unique_ptr<codec::SpeechCodec> in_;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::string gFolder;
 
@@ -65,7 +67,9 @@ static void testLoader() {
     CHECK(codec::findCodec("ambe2") && codec::findCodec("ambe2")->kind == codec::CodecKind::Patented, "registry knows ambe2 as patented");
 }
 
+namespace {
 struct Run { uint64_t decoded = 0, skipped = 0; int audioSlot = 0; size_t tapped = 0, nz = 0; uint64_t bursts[3] = {}; std::string path; int frames = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(int listen, bool encrypted) {
     gFrames = 0;

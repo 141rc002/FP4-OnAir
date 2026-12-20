@@ -15,7 +15,9 @@ using namespace dect2;
 using namespace dect2::dtmb;
 static int fails = 0;
 
+namespace {
 struct Case { const char* name; Header h; Mapping m; bool c1; double offHz, ppm; bool echo, clip, nan; bool swap = false; double iqDb = 0, iqDeg = 0; int longEcho = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static uint64_t run(const Case& c) {
     SignalConfig sc;

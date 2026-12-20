@@ -27,7 +27,9 @@ using namespace dect2;
 static const double kFs = 2.4e6, kCentre = 125.0e6;
 
 // the offset a synth puts its signal at when cfoHz = 0 (some synths include the receiver's tuning offset): the power centroid within +-120 kHz
+namespace {
 struct Src { std::unique_ptr<ModeSynth> s; float gain; double shiftHz = 0; std::complex<double> ph{1, 0}; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static double goertzelMono(const std::vector<float>& x, size_t from, size_t to, double f, double rate) {
     const double w = 2 * M_PI * f / rate, c = 2 * std::cos(w);

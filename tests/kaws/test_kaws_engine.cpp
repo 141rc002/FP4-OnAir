@@ -47,10 +47,12 @@ static double burstPower(const TxRequest& req) {
     return b > a ? p / (double)(b - a) : 0;
 }
 
+namespace {
 struct Run {
     KawsTelemetry t;
     double cpu = 0;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // The request's signal at `rate` (plus `ifHz` of intermediate frequency and `cfoHz` of carrier offset) with noise at snrDb in 2.4 kHz, into the receiver on the UTC
 // grid; the stream starts 3 s before the first slot window... then runs until the slot of `profile` has been searched.

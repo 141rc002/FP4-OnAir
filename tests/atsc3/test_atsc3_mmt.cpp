@@ -256,6 +256,7 @@ static void videoMpu(Sender& tx, const Video& v, uint32_t number, const Send& o)
 }
 static uint32_t tfdtOf(const Bytes& s) { return at32(s, findType(s, "tfdt") + 12); }
 static size_t countOf(const Bytes& s) { return at32(s, findType(s, "trun") + 8); }
+namespace {
 struct Sink {
     MmtpService svc{0, 1, 2};
     std::vector<Bytes> video, audio;
@@ -265,6 +266,7 @@ struct Sink {
         };
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // every sample sent out decodes to one picture
 static void decodes(const Video& v, const std::vector<Bytes>& segments) {

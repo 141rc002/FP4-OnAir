@@ -99,6 +99,7 @@ static void testGeometry() {
 }
 
 // ---------------------------------------------------------------- the channel
+namespace {
 struct Channel {
     double inRate = 0;            // the receiver's input rate
     double ppm = 0;               // sample clock error of the "radio"
@@ -107,6 +108,7 @@ struct Channel {
     double snrDb = 40;            // over the occupied band
     double bandHz = 0;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // counting-source packets with layer, counter and payload compared with what the source made
 static bool samePacket(const uint8_t* q) {
@@ -125,7 +127,9 @@ static bool samePacket(const uint8_t* q) {
     return std::memcmp(q, ref, 188) == 0;
 }
 
+namespace {
 struct Result { bool tmcc = false; int segs = 0; long good[3] = {0, 0, 0}, bad = 0; double cfo = 0; Params prm; int mode = 0; RxTelemetry::Isdbt is; double snr = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Params& p, const Channel& ch, double seconds, int rxSegments, unsigned seed = 7) {
     Generator gen(p, countingSource(1));

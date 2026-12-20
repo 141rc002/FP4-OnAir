@@ -21,8 +21,12 @@ constexpr double kRate = 500000;
 constexpr double kOff = -50000;
 constexpr int kStreamFrames = 75 + 60 + 30;
 
+namespace {
 struct Fault { const char* name; double cfo = 0, ppm = 0, dev = 1, snr = 30; bool swap = false; double skip = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct Result { M17Telemetry t; double audioRms = 0; size_t audio = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Fault& f) {
     M17GenConfig c;

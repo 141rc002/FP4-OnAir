@@ -69,7 +69,9 @@ static void unitTests() {
     }
 }
 
+namespace {
 struct Case { const char* name; int s1; bool shortFrame; int mod, cod; double snr; double cfoHz; double bw; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void runCase(const Case& c) {
     const double fn = nativeRateHz(c.bw);

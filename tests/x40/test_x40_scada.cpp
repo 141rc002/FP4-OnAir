@@ -209,12 +209,14 @@ static void dnpTracker() {
 
 // ------------------------------------------------------------------ 2.- 4. through the air
 
+namespace {
 struct Run {
     std::vector<sc::Message> msgs;
     std::vector<sc::Device> devs;
     std::string phy;
     dect2::X40Telemetry t;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Run runAir(const std::vector<cf32>& x, double fs) {
     { sc::Store& st = sc::store(); std::lock_guard<std::mutex> lk(st.mu); st.tr.clear(); st.phy.clear(); }
     Run r;

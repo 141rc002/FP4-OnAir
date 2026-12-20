@@ -17,7 +17,9 @@ static std::vector<uint8_t> finish(std::vector<uint8_t> s) { int n = (int)s.size
 static void section(Str& s, int pid, const std::vector<uint8_t>& sec) { std::vector<uint8_t> v = {0}; v.insert(v.end(), sec.begin(), sec.end()); s.pkt(pid, v.data(), (int)v.size(), true); }
 static std::vector<uint8_t> pat() { return finish({0, 0, 0, 0, 1, 0xC1, 0, 0, 0, 1, 0xE1, 0x00}); }
 static std::vector<uint8_t> pmt() { return finish({2, 0, 0, 0, 1, 0xC1, 0, 0, 0xE1, 0x10, 0xF0, 0, 0x1B, 0xE1, 0x11, 0xF0, 0}); }
+namespace {
 struct R { Tr290Monitor m; void run(const Str& s) { for (size_t i = 0; i < s.ts.size(); i++) m.feed(s.out.data() + i * 188, s.ts[i]); } uint64_t n(const char* name) const { for (auto& c : m.checks()) if (strstr(c.name, name)) return c.count; return ~0ull; } };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Str good(double secs, double patEvery = 0.1) {
     Str s; double nextPat = 0, nextPcr = 0, nextPts = 0; uint8_t pes[20] = {0, 0, 1, 0xE0, 0, 0, 0x80, 0x80, 5, 0x21, 0, 1, 0, 1};
     while (s.t < secs) { if (s.t >= nextPat) { section(s, 0, pat()); section(s, 0x100, pmt()); section(s, 1, finish({1, 0, 0, 0, 0, 0xC1, 0, 0})); section(s, 0x10, finish({0x40, 0, 0, 0, 1, 0xC1, 0, 0, 0xF0, 0, 0xF0, 0})); section(s, 0x11, finish({0x42, 0, 0, 0, 1, 0xC1, 0, 0, 0, 1, 0xFF})); section(s, 0x12, finish({0x4E, 0, 0, 0, 1, 0xC1, 0, 0, 0, 1, 0, 1, 1, 0x4E})); uint8_t tdt[] = {0, 0x70, 0x70, 5, 0xDA, 0xC8, 0x00, 0x00, 0x00}; s.pkt(0x14, tdt, 9, true); nextPat += patEvery; }

@@ -26,12 +26,14 @@ static void quantize(cf32* v, size_t n) {
     for (size_t i = 0; i < n; i++) v[i] = cf32(q(v[i].real()), q(v[i].imag()));
 }
 
+namespace {
 struct Opt {
     const char* name;
     int opt[6];
     double snr;
     int wantCodec;   // 0 any, 1 must be HEVC, 2 must not be HEVC
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void run(const Opt& o) {
     const double rate = 6.144e6, secs = 9;

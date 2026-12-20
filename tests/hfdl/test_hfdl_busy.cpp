@@ -27,13 +27,16 @@ static int poissonOrZero(double mean, std::mt19937& rng) {
     return 0;
 }
 
+namespace {
 struct Sky {                                   // what each band carries at a time
     std::function<double(double, int)> perMin = [](double, int) { return 0.0; };
     std::function<int(double, int)> aircraft = [](double, int) { return 0; };
     std::function<int(double, int)> stations = [](double, int) { return 0; };
     std::function<float(double, int)> snr = [](double, int) { return 10.f; };
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 template <class Hopper>
 struct Sim {
     Hopper h;
@@ -80,6 +83,7 @@ struct Sim {
     }
     void arrive(double t) { if (target >= 0 && t >= tuneAt) { radioBand = target; target = -1; log.push_back({t, radioBand}); } }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 template <>
 void Sim<HfdlBusiestBand>::run(double t0, double t1) {

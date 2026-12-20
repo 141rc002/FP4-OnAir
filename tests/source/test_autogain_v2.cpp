@@ -23,13 +23,17 @@ static bool verbose = false;
 
 static RadioProfile prof(const char* id) { const RadioProfile* p = radioProfileById(id); if (!p) { printf("no profile %s\n", id); exit(1); } return *p; }
 
+namespace {
 struct Scene {
     const char* name; const char* radio; int std_; double freqHz, bw, rate, off, sig; std::vector<Tone> blockers;
     double crest = 3, lockAt = 8, unitDb = -1, startDb = -1000;
     bool prior = false; double priorDb = 0;   // a remembered gain (stale)
     double minGainBetter = 0.3;                // v2 must beat the old loop by this much (0: parity is enough)
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct Res { double scale = 1, snr = -99, avg = -99, gain = 0, clipSec = 0, conv = 0, probeFrac = 0; std::string status; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void setup(SimRadio& s, const Scene& sc) {
     s.rateHz = sc.rate; s.chanBw = sc.bw; s.chanOff = sc.off; s.sigDbm = sc.sig; s.blockers = sc.blockers; s.sigCrestDb = sc.crest; s.lockAt = sc.lockAt;

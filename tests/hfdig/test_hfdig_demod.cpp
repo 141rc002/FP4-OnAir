@@ -20,11 +20,13 @@ using namespace dect2;
 
 static constexpr double kRate = 1e6, kPi = dect2::math::kPi;
 
+namespace {
 struct Noise {
     uint64_t s = 777;
     double u() { s = s * 6364136223846793005ULL + 1442695040888963407ULL; return ((s >> 11) + 0.5) / 9007199254740992.0; }
     double g() { return std::sqrt(-2 * std::log(u())) * std::cos(2 * kPi * u()); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // Robot 36 test audio, FM-modulated at the dial (-tuneOffsetHz in the samples) plus cfo; deviation in Hz per unit of audio
 class FmSstv : public ModeSynth {

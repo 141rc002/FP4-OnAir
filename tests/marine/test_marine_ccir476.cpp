@@ -32,7 +32,9 @@ static uint32_t lev(const std::string& a, const std::string& b) {
     return p[b.size()];
 }
 
+namespace {
 struct Got { std::vector<NavtexMessage> m; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Got run(const std::vector<uint8_t>& bits, bool invert, float sure, int skip = 0, double ber = 0, int seed = 1, int burstEvery = 0) {
     Got g;

@@ -42,7 +42,9 @@ static double symAcc(const PactorHfGenerator& g, const pactorhf::Carrier& car, s
     return best;
 }
 
+namespace {
 struct Case { const char* name; PactorHfGenConfig c; int wantCarriers; int wantLevel; double minAcc; bool frames; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     // 1. PACTOR-II and PACTOR-III, every constellation order of the standard, clean

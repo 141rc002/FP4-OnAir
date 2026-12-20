@@ -127,6 +127,7 @@ static void segmenter() {
     CHECK(dn.size() == 16000, "48k to 16k length %zu", dn.size());
 }
 
+namespace {
 struct Fake : SpeechBackend {
     std::atomic<int> calls{0};
     std::atomic<int> delayMs{0};
@@ -149,6 +150,7 @@ struct Fake : SpeechBackend {
         return r;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void filters() {
     FilterConfig c;

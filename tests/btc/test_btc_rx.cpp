@@ -19,7 +19,9 @@ using namespace dect2;
 // the channels a capture covers: the whole 1 MHz channel inside the rate (the receiver's rule)
 static bool covered(const BtcGenDevice& d, double rate, double centerHz) { return std::fabs(2402e6 + d.channel * 1e6 - centerHz) <= rate / 2 - 0.6e6; }
 
+namespace {
 struct Result { size_t want = 0, wantFhs = 0; std::set<uint32_t> laps; std::set<uint32_t> fhs; int hits = 0, wrong = 0, wrongFhs = 0; BtcTelemetry tel; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const BtcGenConfig& cfg, double sec, double centerHz) {
     Result r;

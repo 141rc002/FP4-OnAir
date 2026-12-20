@@ -118,7 +118,9 @@ static void quant8(std::vector<cf32>& x, double rmsTarget) {
 }
 
 // ---- the receiver
+namespace {
 struct Res { double good = 0; size_t packets = 0, goodN = 0, flagged = 0, wrong = 0; uint64_t dropped = 0; double load = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static const std::set<std::string>& refPackets() {
     static std::set<std::string> ref = [] {
@@ -154,12 +156,14 @@ static Res receive(const std::vector<cf32>& x, double rate) {
 }
 
 // ---- cases
+namespace {
 struct Case {
     std::string name;
     double rate, seconds;
     std::function<std::vector<cf32>(double rate, double seconds)> make;   // the signal without the noise
     bool bits8 = false;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<cf32> withPaths(double rate, double secs, const std::vector<Path>& p) { return multipath(cleanSignal(rate, secs), rate, p); }
 

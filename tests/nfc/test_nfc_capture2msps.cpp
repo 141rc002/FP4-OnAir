@@ -20,6 +20,7 @@ using namespace dect2;
 static const double kFs = 2e6;
 
 // the field, 8-bit quantised, carrier on Q like a radio with the dial on 13.56 MHz and a DC offset: amplitude `amp` LSB
+namespace {
 struct Cap {
     std::vector<std::complex<float>> x;
     uint32_t rng = 12345;
@@ -41,6 +42,7 @@ struct Cap {
         }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<uint8_t> withCrc(std::vector<uint8_t> b) { const uint16_t c = nfc::crcA(b.data(), b.size()); b.push_back(c & 0xFF); b.push_back(c >> 8); return b; }
 

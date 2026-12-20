@@ -117,7 +117,9 @@ static void packetLayer() {
 }
 
 // ---- radio: single frames through the receiver with impair.h faults ----
+namespace {
 struct Shot { std::string tnc2; double startSec; double relDb = 0; bool crc = true; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static MeshTelemetry runFrames(const std::vector<Shot>& shots, double snrDb, double shiftHz, double ppm, double secs, size_t skipSamples, uint32_t seed, bool swapIq = false) {
     const double rate = 1.2e6, chan = -300e3;                // the receiver tuned to 433.775 MHz, the channel 300 kHz below the radio's centre

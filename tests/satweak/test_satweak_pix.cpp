@@ -24,7 +24,9 @@ using namespace dect2;
 using namespace dect2::sd3;
 using namespace satweak_test;
 
+namespace {
 struct Cond { const char* name; double cfoHz, driftHzPerS, linewidthHz, clockPpm; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static const Cond kClean{"clean", 0, 0, 0, 0};
 static const Cond kRough{"rough (11 kHz, 30 Hz/s, 20 Hz PN, 25 ppm)", 11000, 30, 20, 25};
 static const Cond kOff{"off-centre (+170 kHz, -15 Hz/s, -25 ppm)", 170000, -15, 10, -25};

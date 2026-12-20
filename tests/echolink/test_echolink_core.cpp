@@ -288,6 +288,7 @@ static void testDirectoryFormats() {
 }
 
 // The mock directory server: one command per connection like the real one. Password "s3cret" is right; "s" gives kList.
+namespace {
 struct MockDir {
     dect2::sock_t ls = dect2::kBadSock;
     int port = 0;
@@ -337,6 +338,7 @@ struct MockDir {
     }
     ~MockDir() { stop = true; if (th.joinable()) th.join(); if (ls != dect2::kBadSock) dect2::sockClose(ls); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static int pickBase(int salt) {
 #ifdef _WIN32

@@ -23,7 +23,9 @@ static int fails = 0;
 static void check(bool ok, const char* w) { if (!ok) { printf("FAIL: %s\n", w); fails++; } }
 static const double kPi = 3.14159265358979323846;
 
+namespace {
 struct Tone { double hz; double amp; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static std::vector<cf32> signal(double fs, size_t n, const std::vector<Tone>& tones, float noise, unsigned seed) {
     std::mt19937 rng(seed);
     dect2::normal_distribution<float> nd(0.f, noise);

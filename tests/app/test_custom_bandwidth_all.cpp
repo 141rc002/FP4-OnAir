@@ -93,7 +93,9 @@ static const std::map<int, const char*> kNoCapture = {
     {999, "Plugins: a manager; each installed plugin mode registers its own tuning"},
 };
 
+namespace {
 struct Row { int family; std::string name, sub; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<Row> readModeTable() {
     const std::string table = readFile("app/ui/mode_table.cpp");

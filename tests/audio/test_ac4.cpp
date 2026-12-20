@@ -54,7 +54,9 @@ static void split(const std::vector<uint8_t>& f, std::vector<uint8_t>& init, std
     }
 }
 
+namespace {
 struct MemIn { const uint8_t* d; size_t n, pos = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static int memRead(void* o, uint8_t* buf, int size) {
     MemIn* m = (MemIn*)o;
     if (m->pos >= m->n) return AVERROR_EOF;

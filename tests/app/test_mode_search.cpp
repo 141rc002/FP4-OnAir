@@ -11,7 +11,9 @@ using namespace modepick;
 static int fails = 0;
 static void check(bool ok, const char* w) { if (!ok) { printf("FAIL: %s\n", w); fails++; } }
 
+namespace {
 struct Row { std::string name, head, desc; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static std::vector<std::string> literals(const std::string& l) {
     std::vector<std::string> v;
     for (size_t i = 0; i < l.size(); i++) {

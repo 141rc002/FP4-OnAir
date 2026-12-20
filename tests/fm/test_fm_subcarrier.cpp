@@ -20,13 +20,17 @@ static std::vector<int> bits(uint16_t seed, int groups) {
     for (int g = 0; g < groups; g++) for (int b = 0; b < 4; b++) { c = (uint16_t)(c * 2053u + 13849u); uint32_t w = (uint32_t)c << 10 | (crc(c) ^ off[b]); for (int i = 25; i >= 0; i--) v.push_back(w >> i & 1); }
     return v;
 }
+namespace {
 struct Tx { double fHz; std::vector<int> b; int di = 0; double dev; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static double bpskAt(const std::vector<int>& d, double t) {   // biphase symbol of differentially encoded bits, 1187.5 bit/s
     const double T = 1.0 / 1187.5; const double u = t / T; size_t k = (size_t)u; if (k >= d.size()) return 0;
     const double fr = u - (double)k; return (d[k] ? 1 : -1) * std::sin(2 * M_PI * fr);
 }
 static std::vector<int> diff(const std::vector<int>& b) { std::vector<int> d(b.size()); int p = 0; for (size_t i = 0; i < b.size(); i++) { p ^= b[i]; d[i] = p; } return d; }
+namespace {
 struct Sig { std::vector<Tx> rds2; double sca1 = 0, sca2 = 0, noise = 0; double clockPpm = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static std::vector<float> mpx(const Sig& s, double fm, double secs) {
     std::vector<float> v((size_t)(secs * fm));
     std::mt19937 rng(11); dect2::normal_distribution<float> nd(0.f, 1.f);

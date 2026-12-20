@@ -19,9 +19,11 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 using Clk = std::chrono::steady_clock;
 
+namespace {
 struct Cap {
     std::vector<std::pair<double, std::vector<uint8_t>>> d;   // arrival time (s from start), datagram
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static sock_t udpSock(int& port) {
     sock_t s = socket(AF_INET, SOCK_DGRAM, 0);

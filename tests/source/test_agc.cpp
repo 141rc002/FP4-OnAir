@@ -16,11 +16,13 @@ static int fails = 0;
 static GainModel hackrf() { DeviceInfo d; d.kind = DeviceInfo::HackRF; d.board = "HackRF One"; return gainModelFor(d); }
 static GainModel generic(const char* board, double lo, double hi) { DeviceInfo d; d.kind = DeviceInfo::Soapy; d.board = board; d.gainMinDb = lo; d.gainMaxDb = hi; return gainModelFor(d); }
 
+namespace {
 struct Run {
     int changes = 0, lastChangeStep = 0, steps = 0;
     bool ampEverOn = false, reverted = false;
     double firstSettledAt = -1;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // Runs the loop for `sec` seconds at 20 Hz; hook(t) may change the scene
 template <class Hook>

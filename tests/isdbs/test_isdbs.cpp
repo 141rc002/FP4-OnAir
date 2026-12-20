@@ -201,12 +201,14 @@ static void testFrameCode(double snrDb) {
     else CHECK(byteErr * 200 < nBytes, "frame at %.1f dB: %zu of %zu bytes wrong", snrDb, byteErr, nBytes);
 }
 
+namespace {
 struct RunResult {
     std::map<int, std::vector<uint8_t>> byTs;   // by stream tag (PID low byte)
     IsdbsTelemetry tel;
     double cpuSecs = 0;
     std::vector<std::string> log;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // a signal through the receiver
 static RunResult run(const GenConfig& gc, int frames, int select, double rxRate = 0, bool quiet = false) {

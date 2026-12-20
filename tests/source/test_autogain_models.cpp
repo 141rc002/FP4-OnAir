@@ -17,10 +17,14 @@ static int fails = 0;
 
 namespace dect2 { namespace native { void sdrplayGainSplitForTest(unsigned char, double, double, bool, int&, int&, int&, bool hdr = false); } }
 
+namespace {
 struct Scene { const char* name; double sig; std::vector<Tone> blk; double startFrac; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // settled SNR and clipping seconds of a loop on a scene
+namespace {
 struct Res { double snr = -99, gain = 0, clipSec = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Res runOne(const RadioProfile& rp, const Scene& sc, bool v2) {
     SimRadio sim(rp, rp.minTotal(false) + sc.startFrac * (rp.maxTotal(false) - rp.minTotal(false)));
     sim.rateHz = 2.4e6; sim.chanBw = 12.5e3; sim.chanOff = 100e3; sim.sigDbm = sc.sig; sim.blockers = sc.blk; sim.sigCrestDb = 3; sim.lockAt = 8;

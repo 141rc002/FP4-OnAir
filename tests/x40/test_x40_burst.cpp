@@ -10,6 +10,7 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: "); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
 
 struct B { double t, dur, hz, bw, amp; };
+namespace {
 struct Scene {
     double fs, noise; std::vector<B> bursts; Rng rng{4}; std::vector<double> ph;
     std::vector<cf32> operator()(double t0, size_t n) {
@@ -29,6 +30,7 @@ struct Scene {
         return x;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static int countNear(const X40Telemetry& t, double mhz, double tolHz, const char* wide) {
     int n = 0; for (auto& r : t.rows) if (r.kind == "Burst" && std::fabs(atof(r.id.c_str()) * 1e6 - mhz * 1e6) < tolHz && (!wide || r.text.find(wide) != std::string::npos)) n++; return n;
 }

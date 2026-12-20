@@ -20,6 +20,7 @@ using namespace dect2;
 constexpr double kRate = 500000;
 constexpr double kOff = -50000;
 
+namespace {
 struct Fault {
     const char* name;
     double cfo = 0, ppm = 0, snr = 30, shift = 0;
@@ -29,7 +30,10 @@ struct Fault {
     bool noEnd = false;
     double noise = 0;            // extra white noise over the whole band (impair::noise), dB SNR; 0 none
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct Result { DstarTelemetry t; uint64_t voiceBits = 0, voiceErr = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Fault& f) {
     DstarGenConfig c;

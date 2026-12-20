@@ -20,7 +20,9 @@ static uint32_t block(uint16_t d, uint16_t off) {
     return ((uint32_t)d << 10) | ((r & 0x3FF) ^ off);
 }
 
+namespace {
 struct Res { uint64_t groups = 0, wrong = 0, voted = 0; int tDone = -1; std::string ps; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Res run(double ebn0, double fadeRate, int depth, unsigned seed) {
     std::vector<std::array<uint16_t, 4>> grp;

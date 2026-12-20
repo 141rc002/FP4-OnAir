@@ -52,6 +52,7 @@ static double toneAmp(const std::vector<int16_t>& x, size_t from, size_t n, doub
 // ---- a conference on a simulated network ---------------------------------------------------------------------------------------------
 struct Pkt { std::string fromIp; int fromPort; std::string toIp; int toPort; bool ctrl; std::vector<uint8_t> b; int64_t at; };
 
+namespace {
 struct Net {
     std::vector<Pkt> q;
     std::mt19937 rng{7};
@@ -66,6 +67,7 @@ struct Net {
         if (u(rng) < dup) q.push_back({fromIp, fromPort, toIp, toPort, ctrl, b, now + delay + 3});
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 struct Peer {
     std::string ip;
@@ -80,6 +82,7 @@ struct Peer {
     bool talk = false, alive = true;
 };
 
+namespace {
 struct Rig {
     Net net;
     Conference conf;
@@ -151,6 +154,7 @@ struct Rig {
     }
     void run(int ms) { for (int t = 0; t < ms; t += 10) step(); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void testConferenceSim() {
     Rig r(5);
@@ -411,6 +415,7 @@ static dect2::sock_t tcpListen(int& port) {
 }
 
 // The directory: one command per connection
+namespace {
 struct MockDir {
     dect2::sock_t ls = dect2::kBadSock;
     int port = 0;
@@ -446,6 +451,7 @@ struct MockDir {
     }
     ~MockDir() { stop = true; if (th.joinable()) th.join(); if (ls != dect2::kBadSock) dect2::sockClose(ls); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // A proxy: checks the log-in, then carries UDP and one TCP connection. The far end of UDP is farAudioPort (5198 for a real proxy) and the
 // directory is at dirPort (5200 for a real one), so the test can run on 127.0.0.1 next to the other stations.

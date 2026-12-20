@@ -19,7 +19,9 @@ static int fails = 0;
 
 struct Case { const char* radio; const char* name; double burstDbm, onSec, periodSec; double maxClip, maxChanges, maxRecover; };
 
+namespace {
 struct Res { double clipPerBurst = 0, changesPerBurst = 0, recover = 0, lostDb = 0, decodable = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Res runCase(const Case& k) {
     const RadioProfile* rp = radioProfileById(k.radio);

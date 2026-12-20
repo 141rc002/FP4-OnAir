@@ -49,10 +49,12 @@ static std::vector<cf32> generate(const TxRequest& req, double rate, std::string
     return all;
 }
 
+namespace {
 struct Result {
     KaftTelemetry t;
     double secSignal = 0, secWork = 0;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // Feeds the signal (offset, noise, a blanked stretch when asked for) to `rx` and returns its last telemetry.
 static Result feedAll(KaftLiveReceiver& rx, const std::vector<cf32>& sig, double rate, double cfoHz, double esn0Db, double blankFrom = 0, double blankTo = 0) {

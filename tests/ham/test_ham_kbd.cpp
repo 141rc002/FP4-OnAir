@@ -26,6 +26,7 @@
 using namespace dect2;
 using namespace dect2::ham;
 
+namespace {
 struct Rec : HamRigIo {
     std::vector<float> a;
     int ptt1 = 0, ptt0 = 0;
@@ -36,10 +37,13 @@ struct Rec : HamRigIo {
     void flushAudio() override {}
     void endAudio() override {}
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static HamTxCheck gate(double dial = 14.07e6) {
     HamTxCheck g; g.licenceConfirmed = true; g.armed = true; g.call = "LY1ABC"; g.grid = "KO24"; g.dialHz = dial; g.audioHz = 1000; return g;
 }
+namespace {
 struct Gauss { uint64_t s = 12345; double u() { s = s * 6364136223846793005ull + 1442695040888963407ull; return ((s >> 11) + 0.5) / 9007199254740992.0; } double g() { return std::sqrt(-2 * std::log(u())) * std::cos(6.283185307179586 * u()); } };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // 48 kHz -> 8 kHz, windowed sinc, with `tail` seconds of silence after and light noise
 static std::vector<float> to8k(const std::vector<float>& x, double gain, double sigma, double tail) {

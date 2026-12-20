@@ -19,10 +19,12 @@ using namespace dect2;
 static const double kRate = 1e6, kDial = 118.700e6;
 static const double kOff = airbandTuning().tuneOffsetHz;
 
+namespace {
 struct Run {
     AirbandTelemetry tel;
     std::vector<std::vector<float>> aud;   // each channel's audio after the squelch
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(AirbandGenConfig g, double secs, const std::vector<AirbandChannel>& list,
                const std::function<void(std::vector<cf32>&)>& fault = nullptr, double rxRate = kRate) {

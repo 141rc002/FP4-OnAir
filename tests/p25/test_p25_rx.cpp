@@ -23,7 +23,9 @@ struct Case {
     bool late = false, noTerm = false;
 };
 
+namespace {
 struct Run { P25Telemetry t; int vok = 0, vframes = 0, encToCodec = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(const Case& k, const std::vector<P25GenTx>& sched) {
     P25GenConfig c;

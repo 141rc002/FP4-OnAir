@@ -20,7 +20,9 @@ static bool verbose = false;
 
 static RadioProfile prof(const char* id) { const RadioProfile* p = radioProfileById(id); if (!p) { printf("no profile %s\n", id); exit(1); } return *p; }
 
+namespace {
 struct Scene { const char* name; int std_; double freqHz, bw, rate, off, sig; std::vector<Tone> blockers; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // the best SNR over every reachable total that does not clip and keeps 1 dB of headroom
 static double bestSnr(const RadioProfile& rp, const Scene& sc, const ModeTarget& tg, double* bestGain) {
@@ -40,7 +42,9 @@ static double bestSnr(const RadioProfile& rp, const Scene& sc, const ModeTarget&
     return best;
 }
 
+namespace {
 struct Out { double gain = 0, snr = 0, bestSnr = 0, bestGain = 0, convSec = 0; int changes60 = 0; double clipSec = 0; int bracketChanges = 0; std::string expl; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Out runScene(const RadioProfile& rp, const Scene& sc, double startDb, double sec = 90) {
     SimRadio sim(rp, startDb);

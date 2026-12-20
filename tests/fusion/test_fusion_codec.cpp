@@ -15,8 +15,11 @@ using namespace dect2::fusion;
 #include "../common/test_util.h"
 using namespace fusiontest;
 
+namespace {
 struct Log { std::mutex mu; std::vector<std::vector<uint8_t>> frames; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 class FakeCodec : public codec::SpeechCodec {
 public:
     explicit FakeCodec(Log* l) : l_(l) {}
@@ -29,6 +32,7 @@ public:
 private:
     Log* l_;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     const int kinds[4] = {1, 0, 2, 3};

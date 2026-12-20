@@ -64,14 +64,18 @@ static bool rleDecompress(const uint8_t* p, size_t n, std::vector<uint8_t>& out)
     return true;
 }
 
+namespace {
 struct Link {
     double loss = 0, ackLoss = 0;
     Rng rng{1};
     double esN0 = 40.0;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct RunResult {
     bool done = false, failed = false, stopped = false;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // drive a sender against a receiver through the link; stop when stopAcked bytes are acknowledged (0 = run to the end)
 static RunResult run(Sender& s, Receiver& r, Link& L, uint64_t stopAcked) {

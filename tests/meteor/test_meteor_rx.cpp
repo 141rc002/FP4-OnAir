@@ -28,7 +28,9 @@ static void expected(int c, int r, int k, uint8_t out[8][112]) {
     std::memcpy(out, s.px, sizeof s.px);
 }
 
+namespace {
 struct Result { MeteorTelemetry t; int rowsChecked = 0, rowsWrong = 0, offsets = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // fadeAt / fadeSec: noise only for a while, as when the antenna loses the satellite
 static double cwAmp = 0, cwHz = 0;   // an unmodulated carrier inside the passband (amplitude as a multiple of the signal's, offset from the centre)

@@ -19,7 +19,9 @@ using namespace dect2;
 using testjobs::jprintf;
 static std::atomic<int> fails{0};
 
+namespace {
 struct Case { const char* name; int mode, gi, mod, cr; double cfoHz, snrDb, leadFrac; double maxSec; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // signal seconds until the first good packet and until twenty good packets in a row (-1: never)
 static void run(const Case& c, double& first, double& steady) {

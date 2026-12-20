@@ -21,7 +21,9 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 
 static const double kFs = 960000, kCenter = 156.55e6, kDur = 7.5;
+namespace {
 struct Tx { double mhz; double t0, t1; double toneHz; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<cf32> synth(const std::vector<Tx>& txs, float amp, float noiseSigma, double fs = kFs, double center = kCenter, double dur = kDur) {
     const size_t n = (size_t)(dur * fs);
@@ -53,6 +55,7 @@ static double tonePower(const std::vector<float>& a, double hz) {   // Goertzel,
     return ms > 0 ? 2.0 * p / ((double)a.size() * ms) : 0;
 }
 
+namespace {
 struct Run {
     std::mutex mu;
     std::map<int, std::vector<float>> audio;          // per channel number: the gated stream
@@ -60,6 +63,7 @@ struct Run {
     std::map<double, std::pair<int, char>> playAt;    // time -> playing channel
     MarineVhfTelemetry tel;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void runRx(MarineVhfReceiver& rx, const std::vector<cf32>& x, Run& r, const std::vector<double>& probes) {
     rx.setChannelTap([&](int num, char, const float* p, size_t n) {

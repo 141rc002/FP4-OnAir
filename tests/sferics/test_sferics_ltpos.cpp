@@ -176,7 +176,9 @@ static void testMsk() {
 }
 
 // ---------------------------------------------------------------- the solver over geometry and timing error
+namespace {
 struct Net { std::vector<std::pair<double, double>> st; const char* name; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Net network(int n, double radiusKm, double clat, double clon, const char* name) {
     Net net;
     net.name = name;

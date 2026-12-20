@@ -50,6 +50,7 @@ static std::vector<int> cachBits(int at, int tc, int lcss) {
     return c;                                    // payload bits stay zero (no short LC)
 }
 
+namespace {
 struct Tx {
     std::vector<double> h;                       // root raised cosine, sum 1, 10 samples per symbol, 17 symbols long
     // shape: 0 root raised cosine (the standard), 1 raised cosine (a transmitter that put the whole Nyquist filter in the transmit side), 2 Gaussian BT 0.5
@@ -119,6 +120,7 @@ struct Tx {
         return out;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 struct VoiceBurst { int slot, pos; std::vector<uint8_t> bits; };
 

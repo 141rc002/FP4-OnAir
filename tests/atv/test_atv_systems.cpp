@@ -47,6 +47,7 @@ static double rampError(const AtvFrame& fr, const AtvFormat& f) {
     return n ? e / n : 1;
 }
 
+namespace {
 struct Case {
     const char* name;
     int sys, colour;
@@ -56,6 +57,7 @@ struct Case {
     int lines;
     double barTol;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void runCase(const Case& k) {
     AtvGenConfig c; c.sys = k.sys; c.colour = k.colour; c.rate = k.rate; c.cnrDb = 40; c.cfoHz = k.cfo; c.sound = 4;

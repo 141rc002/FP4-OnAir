@@ -38,7 +38,9 @@ static std::vector<cf32> toRate(const std::vector<cf32>& x, double rate) {
     return y;
 }
 
+namespace {
 struct Result { long good[3] = {0, 0, 0}; long goodAfter = 0; RxTelemetry t; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // counts the intact counting packets per layer; goodAfter: those that arrive after `afterSample` input samples were fed
 static Result receive(const std::vector<cf32>& x, double rate, size_t afterSample = 0) {

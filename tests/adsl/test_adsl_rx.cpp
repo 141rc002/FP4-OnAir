@@ -36,7 +36,9 @@ static AdslTx tx(double time, Band band, const std::vector<uint8_t>& net, double
     return t;
 }
 
+namespace {
 struct Result { AdslTelemetry t; std::map<uint32_t, AdslAircraft> byId; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const std::vector<cf32>& iq, double rate = kRate, double centre = kCentre, size_t block = 16384) {
     AdslReceiver rx;

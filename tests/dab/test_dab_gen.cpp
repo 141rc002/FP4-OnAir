@@ -342,7 +342,9 @@ static void testFrame() {
 }
 
 // ---------------------------------------------------------------- AAC through libavcodec
+namespace {
 struct Pcm { std::vector<float> ch[2]; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static bool decodeAac(const std::vector<std::vector<uint8_t>>& aus, int rate, int channels, Pcm& out) {
     const AVCodec* codec = avcodec_find_decoder(AV_CODEC_ID_AAC);
     AVCodecContext* ctx = avcodec_alloc_context3(codec);

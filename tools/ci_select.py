@@ -184,8 +184,10 @@ def main():
     a = ap.parse_args()
     bd, src = a.build_dir, os.path.realpath(a.src)
     tj = json.loads(sh("ctest", "--test-dir", bd, "--show-only=json-v1"))["tests"]
-    tests, serial, procs = {}, set(), {}
+    tests, serial, procs, prog = {}, set(), {}, {}
     for t in tj:
+        if t.get("command"):   # the program ctest runs: a test group's program (cmake/onair_test_groups.cmake) holds several tests
+            prog[t["name"]] = re.sub(r"\.exe$", "", os.path.basename(t["command"][0]))
         lab = set()
         for pr in t.get("properties", []):
             if pr["name"] == "LABELS":
@@ -330,7 +332,9 @@ def main():
     else:
         real = {l.replace("... ", "").split(" ")[0] for l in sh("cmake", "--build", bd, "--target", "help").splitlines()}
     # a name seen in compile_commands that is no real build target here (OBJECT libraries, platform conditionals) is dropped
-    targets = sorted({test_tgt[n] for n in sel if n in test_tgt and test_tgt[n] in real})
+    # the target to build: the program ctest runs when it is a build target (a test group), else the test's own target
+    targets = sorted({prog[n] if prog.get(n) in real else test_tgt[n] for n in sel
+                      if prog.get(n) in real or (n in test_tgt and test_tgt[n] in real)})
     # tests with no known target (fuzz, tools-driven): only built when the whole tree is, so they need --target all
     need_all = False
     if unmapped:   # python/node tests drive the server binary

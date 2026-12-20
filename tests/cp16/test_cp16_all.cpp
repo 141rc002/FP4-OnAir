@@ -87,6 +87,7 @@ static void testFont() {
     std::printf("font: %s, %d / %d clean glyphs recognised\n", cp16::fontName().c_str(), ok, n);
 }
 
+namespace {
 struct Case {
     const char* name;
     double charSec, spacing, base;
@@ -95,6 +96,7 @@ struct Case {
     int text;          // demo text 0 / 1
     double minRead;    // fraction of the characters that must be read
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static double runCase(const Case& c, bool verbose) {
     const double rate = 250000;

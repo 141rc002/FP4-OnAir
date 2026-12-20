@@ -24,7 +24,9 @@ static std::vector<uint8_t> beacon(const char* ssid, int len = 0) {
     return f;
 }
 
+namespace {
 struct Got { std::vector<std::vector<uint8_t>> f; std::vector<ofdm::Info> info; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Got run(const std::vector<cf32>& x, ofdm::OfdmRx& rx, size_t blk = 4096) {
     Got g;

@@ -18,7 +18,9 @@ using namespace dect2;
 
 constexpr double kRate = 250000, kOff = 30000;
 
+namespace {
 struct Result { VorTelemetry t; double worst = 999; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(VorGenConfig g, double secs, double dialMhz, const std::function<void(std::vector<impair::cf32>&)>& fault = nullptr, double judge = 4) {
     g.rate = kRate; g.dialOffsetHz = kOff;

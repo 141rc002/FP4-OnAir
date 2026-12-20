@@ -29,6 +29,7 @@ namespace fs = std::filesystem;
 static std::mutex gMu;
 static std::map<size_t, int> gSizes;   // frame size -> number of frames seen by the plug-ins
 
+namespace {
 class Counting final : public codec::SpeechCodec {
 public:
     explicit Counting(std::unique_ptr<codec::SpeechCodec> in) : in_(std::move(in)) {}
@@ -37,6 +38,7 @@ public:
 private:
     std::unique_ptr<codec::SpeechCodec> in_;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
 #ifdef _WIN32

@@ -10,7 +10,9 @@ using namespace dect2;
 static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 static uint8_t par(uint8_t b) { int n = 0; for (int i = 0; i < 7; i++) n += (b >> i) & 1; return (n & 1) ? b : (uint8_t)(b | 0x80); }
+namespace {
 struct Tx { std::vector<uint8_t> d; void pair(uint8_t a, uint8_t b) { d.push_back(0xFC); d.push_back(par(a)); d.push_back(par(b)); } void ctl(uint8_t b) { pair(0x14, b); pair(0x14, b); } void text(const char* s) { while (s[0] && s[1]) { pair((uint8_t)s[0], (uint8_t)s[1]); s += 2; } if (s[0]) pair((uint8_t)s[0], 0); } };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 int main() {
     {   // pop-on
         Tx t; t.ctl(0x20); t.ctl(0x2E); t.pair(0x14, 0x70); t.pair(0x14, 0x70); t.text("HELLO WORLD"); t.ctl(0x2F); CaptionDecoder d; d.feed(t.d.data(), (int)t.d.size() / 3, 1.0); Tx u; u.ctl(0x20); u.ctl(0x2F); d.feed(u.d.data(), (int)u.d.size() / 3, 4.0);

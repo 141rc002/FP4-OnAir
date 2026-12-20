@@ -42,7 +42,9 @@ static bool hasName(const std::vector<MultiService>& v, const char* name, int si
     return false;
 }
 
+namespace {
 struct Run { std::vector<TvChannelRow> rows; std::vector<MultiService> svc; RxTelemetry last; int reports = 0; bool active = false; std::string note; double secs = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // starts the engine on the capture and waits until `done` is true (or 90 s); `during` runs once the channels are up
 template <class Done>

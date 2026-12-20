@@ -28,15 +28,20 @@ static std::atomic<int> fails{0};
 static const double kRate = 2.048e6;
 static const double kPi = 3.14159265358979323846;
 
+namespace {
 struct Tap { int delay; double gainDb; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct Cond {
     const char* name;
     std::vector<Tap> taps;
     double dopplerHz = 0, cfoHz = 0, sroPpm = 0;
     double maxThr = 99;       // ceiling on the measured threshold (dB)
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // White noise over 2.048 MHz against the mean signal power, and Rayleigh fading per tap (sum of 16 sinusoids, Jakes-like)
+namespace {
 struct Channel {
     const Cond& c;
     std::mt19937 rng;
@@ -85,8 +90,11 @@ struct Channel {
         t += x.size();
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Point { double fib = 0, au = 0; uint64_t rsFail = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // Counts from `warm` seconds on (the lock and the 16 CIFs of interleaving are not counted)
 static Point runPoint(const Cond& c, double snr, double seconds, uint32_t seed) {

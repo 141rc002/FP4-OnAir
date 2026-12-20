@@ -36,6 +36,7 @@ static bool same(const Memory& a, const Memory& b) {
            a.created == b.created && a.favourite == b.favourite && a.scan == b.scan && a.dwellSec == b.dwellSec;
 }
 
+namespace {
 struct FakeHost : MemoryHost {
     std::vector<std::string> calls;
     bool have = true, accept = true;
@@ -46,6 +47,7 @@ struct FakeHost : MemoryHost {
     void setSampleRate(double hz) override { calls.push_back("rate:" + std::to_string((long)hz)); }
     void setFrequencyHz(uint64_t hz) override { calls.push_back("freq:" + std::to_string((unsigned long long)hz)); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     // add / update / duplicate / remove / undo / move

@@ -16,6 +16,7 @@ static int fails = 0;
 
 static std::mt19937 rng(21);
 
+namespace {
 struct Sim {
     AntennaKind kind = AntennaKind::Directional;
     double heading0 = 0, beamwidth = 60, frontBack = 18, snr0 = 24, jitter = 1.0;
@@ -40,6 +41,7 @@ struct Sim {
         return s;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // run a complete session; spotSnr is used for omni antennas (one entry per spot)
 static const DirRecommendation& run(DirectionFinder& f, const Sim& sim, const std::vector<double>& spotSnr = {}, int* count = nullptr) {

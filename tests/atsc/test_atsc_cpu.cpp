@@ -93,7 +93,9 @@ static bool generate(int stdMode, double rate, double secs, std::vector<cf32>& o
     return true;
 }
 
+namespace {
 struct Counts { std::atomic<uint64_t> packets{0}, bad{0}, firstBad{0}, lastBad{0}; };   // the bad ones' places: 1-based packet numbers
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // feeds `sig` in radio-sized blocks; returns when the receiver has taken everything (both receivers block instead of dropping)
 static void feedAtsc1(const std::vector<cf32>& sig, double rate, Counts& c) {

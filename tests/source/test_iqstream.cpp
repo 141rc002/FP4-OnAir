@@ -56,6 +56,7 @@ static std::string packet(uint32_t seq, uint32_t rate, uint32_t bw, uint64_t cen
     return s;
 }
 
+namespace {
 struct Fake {
     sock_t ls = kBadSock;
     int port = 0;
@@ -118,6 +119,7 @@ struct Fake {
         }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // n samples that arrive from now on (what is in the ring is thrown away first)
 static bool fresh(IqRing& ring, std::vector<cf32>& buf, size_t n) {

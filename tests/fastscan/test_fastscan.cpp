@@ -493,6 +493,7 @@ static void testGuardAndFiles() {
 }
 
 // ---------------------------------------------------------------- the scan loop with a simulated radio
+namespace {
 struct SimSource : sweep::SweepSource {
     double rate;
     double center = 0;
@@ -527,6 +528,7 @@ struct SimSource : sweep::SweepSource {
         return n;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // A new hit is named from a moment's capture on its hop: an unmodulated-looking FSK burst here; the point is that the scan parks, labels and moves on
 static void testIdentifyNew() {
@@ -684,7 +686,9 @@ static void benchProfiles() {
 
 
 // ---------------------------------------------------------------- v2: confirmation, spurs, images, classes, whole span
+namespace {
 struct Sig { double hz, amp, dev, modHz; long on0, onPeriod, onLen; bool mirror; };   // on: (k % onPeriod) in [on0, on0+onLen); onPeriod 0: always
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 struct MultiSim : sweep::SweepSource {
     double rate, center = 0;
     std::atomic<long> caps{0};

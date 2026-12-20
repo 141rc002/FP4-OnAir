@@ -58,7 +58,9 @@ static void addPlainBurst(std::vector<cf32>& x, double t0, double fHz, int nsym,
     }
 }
 
+namespace {
 struct Run { std::vector<Unk> lines; int decoded = 0, unknownFrames = 0; uint64_t clipBytes = 0; bool full = false; std::string clip; uint64_t apiLines = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(const std::string& log, bool clips, uint64_t cap, bool logOn, int nPlain) {
     // 0.9 s: one decodable ring alert (IRA) at -1.2 MHz, then plain bursts at +137.3 kHz, 0.1 s apart

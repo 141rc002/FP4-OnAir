@@ -41,7 +41,9 @@ static std::vector<cf32> clean(double seconds, int uepIndex = -1, bool moved = f
     return x;
 }
 
+namespace {
 struct Res { uint64_t fibOk = 0, fibBad = 0, auOk = 0, auBad = 0, frames = 0; double cfo = 0; int state = 0; size_t services = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Res run(const std::vector<cf32>& x, double rate = kRate) {
     DabReceiver rx;

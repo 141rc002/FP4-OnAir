@@ -37,7 +37,9 @@ static std::vector<cf32> impair(std::vector<cf32> x, double cfo, double sigma, u
     return out;
 }
 
+namespace {
 struct Result { int good = 0; std::vector<HtInfo> infos; std::vector<std::vector<uint8_t>> frames; HtRx::Stats s; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Result decode(const std::vector<cf32>& x, size_t block = 777) {
     HtRx rx;
     Result r;

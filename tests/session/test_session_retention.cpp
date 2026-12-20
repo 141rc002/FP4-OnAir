@@ -22,6 +22,7 @@ static void touch(const std::string& p, size_t n = 1000) {
 }
 static bool has(const std::string& p) { return fs::exists(fs::path(p)); }
 
+namespace {
 struct Rig {
     sesstest::TempDir td;
     SessionDb db;
@@ -44,6 +45,7 @@ struct Rig {
         return s.id;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void testAge() {
     Rig r;

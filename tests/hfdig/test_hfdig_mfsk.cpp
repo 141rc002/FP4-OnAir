@@ -29,6 +29,7 @@ struct Noise {
 
 enum { kMfsk16 = 3, kMfsk31 = 5, kMfsk32 = 6, kMfsk64 = 7, kMfsk128 = 8, kMfsk64L = 9, kMfsk128L = 10 };
 
+namespace {
 struct Imp {
     double snrDb = 40;        // signal power over the noise power in 2500 Hz
     double offsetHz = 0;      // transmitter off its nominal audio centre (a mistuned dial)
@@ -39,6 +40,7 @@ struct Imp {
     double centre = -1;       // receiver centre (-1: the transmitter's)
     bool autoCentre = false;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 struct Rx {
     std::string text;

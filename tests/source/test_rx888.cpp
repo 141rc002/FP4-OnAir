@@ -104,6 +104,7 @@ struct FakeUsb : Rx888Usb {
 
 static uint64_t le(const Ev& e) { uint64_t v = 0; for (size_t i = 0; i < e.data.size() && i < 8; i++) v |= (uint64_t)e.data[i] << (8 * i); return v; }
 
+namespace {
 struct FakeLink : Rx888Link {
     FakeLink(FakeUsb* f, int bus, int addr) : f_(f), bus_(bus), addr_(addr) {}
     int control(bool in, uint8_t req, uint16_t val, uint16_t idx, uint8_t* data, uint16_t len) override {
@@ -166,6 +167,7 @@ struct FakeLink : Rx888Link {
     FakeUsb* f_;
     int bus_, addr_;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 std::unique_ptr<Rx888Link> FakeUsb::open(const Rx888UsbDevice& d, int& code) {
     std::lock_guard<std::mutex> g(mu);

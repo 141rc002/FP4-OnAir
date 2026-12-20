@@ -30,6 +30,7 @@ static void quantize(cf32* v, size_t n) {
     for (size_t i = 0; i < n; i++) v[i] = cf32(q(v[i].real()), q(v[i].imag()));
 }
 
+namespace {
 struct Case {
     double rate = 10e6, snr = 25, cfo = 0, ppm = 0;
     size_t chunk = 65536;
@@ -37,13 +38,16 @@ struct Case {
     int opt[6] = {};
     const char* name = "";
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Result {
     bool ok = false;
     double genX = 0, rxLoad = 0, cfoEst = 0;
     long frames = 0, failed = 0, bb = 0, bbBad = 0, objects = 0, video = 0, audio = 0;
     bool hevc = false, aac = false, ready = false, service = false;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result runCase(const Case& c) {
     Result r;

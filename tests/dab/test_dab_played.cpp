@@ -12,11 +12,13 @@
 using namespace dect2;
 
 namespace au = dect2::automation;
+namespace {
 struct Sink : au::ActionSink {
     std::vector<std::string> kinds;
     bool perform(const std::string& k, const std::map<std::string, std::string>&, std::string& d) override { kinds.push_back(k); d = "ok"; return true; }
     int count(const char* k) const { int n = 0; for (auto& x : kinds) n += x == k; return n; }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static au::Rule recipe(const char* name, const char* when = nullptr) {
     for (const auto& r : au::builtinRecipes()) if (r.kind == au::Recipe::KindRule && r.rule.name == name) { au::Rule x = r.rule; x.enabled = true; if (when) x.when = when; return x; }
     CHECK(false, "recipe %s missing", name);

@@ -38,11 +38,13 @@ struct Impair {
     std::pair<double, double> hole{0, 0};   // seconds: samples zeroed (a lost stretch)
 };
 
+namespace {
 struct Result {
     KavbTelemetry t;
     double secWork = 0, secSignal = 0;
     std::vector<uint8_t> saved;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<uint8_t> readFile(const std::string& path) {
     std::ifstream f(path, std::ios::binary);

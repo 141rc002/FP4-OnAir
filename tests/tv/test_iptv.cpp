@@ -21,7 +21,10 @@ static int fails = 0;
 
 // ---------- a tiny HTTP server ----------
 struct Req { std::string path, ua, referer, range; };
+namespace {
 struct Resp { int status = 200; std::string type = "application/octet-stream", body, location; bool chunked = false, drop = false; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct Server {
     sock_t ls = kBadSock; int port = 0;
     std::atomic<bool> run{true};
@@ -74,6 +77,7 @@ struct Server {
     }
     std::string url(const std::string& p) const { return "http://127.0.0.1:" + std::to_string(port) + p; }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::string makeTs(int packets, int pid = 0x100, int startCc = 0) {   // synthetic packets: sync, PID, counter, filler
     std::string s;

@@ -18,6 +18,7 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 using cf32 = std::complex<float>;
 
+namespace {
 struct Gen {
     std::mt19937 rng{7};
     std::normal_distribution<float> nd{0.f, 0.01f};
@@ -35,6 +36,7 @@ struct Gen {
         }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 // power of tone hz in the last `len` samples of a stretch
 static double tonePower(const std::vector<cf32>& x, double hz, double rate) {
     std::complex<double> s = 0;

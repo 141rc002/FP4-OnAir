@@ -150,6 +150,7 @@ static void testLines() {
     CHECK(cur == 8, "a cursor from the future is clamped");
 }
 
+namespace {
 struct FakeRadio : RigctlRadio {
     double hz = 145500000;
     std::string mode = "FM";
@@ -160,6 +161,7 @@ struct FakeRadio : RigctlRadio {
     bool setMode(const std::string& m, int p) override { mode = m; pb = p; return true; }
     bool getStrengthDb(double& db) override { db = -42; return true; }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 struct TxRadio : FakeRadio {   // a radio that can transmit: T 1 / T 0 / t reach it
     bool on = false;

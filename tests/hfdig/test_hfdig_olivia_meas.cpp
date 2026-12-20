@@ -17,14 +17,18 @@
 
 using namespace dect2;
 
+namespace {
 struct Noise {
     uint64_t s;
     explicit Noise(uint64_t seed) : s(seed * 2654435761ULL + 4242) {}
     double u() { s = s * 6364136223846793005ULL + 1442695040888963407ULL; return ((s >> 11) + 0.5) / 9007199254740992.0; }
     double g() { return std::sqrt(-2 * std::log(u())) * std::cos(6.283185307179586 * u()); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Mode { int fam, tones, bw; const char* name; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static const Mode kModes[] = {
     {KbdOlivia, 4, 125, "Olivia 4/125"}, {KbdOlivia, 8, 250, "Olivia 8/250"}, {KbdOlivia, 8, 500, "Olivia 8/500"},
     {KbdOlivia, 16, 500, "Olivia 16/500"}, {KbdOlivia, 32, 1000, "Olivia 32/1000"}, {KbdContestia, 16, 500, "Contestia 16/500"},
@@ -66,7 +70,9 @@ static std::vector<std::complex<float>> analytic(const std::vector<float>& x) {
     return y;
 }
 
+namespace {
 struct Imp { int fading = 0; int delay = 0; unsigned seed = 1; };   // fading: 0 none, 1 moderate, 2 poor
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // one trial: the audio through the channel, noise at snrDb (signal power over the noise power in 2500 Hz), decoded until the key is seen
 static bool trial(const std::vector<float>& audio, double sigPower, const KbdTxConfig& tx, double snrDb, const Imp& imp, double* secOut = nullptr) {

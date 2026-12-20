@@ -26,12 +26,14 @@ static StoreConfig quiet() {
     return c;
 }
 
+namespace {
 struct Seen {
     std::mutex mu;
     std::vector<au::Event> ev;
     void add(const au::Event& e) { std::lock_guard<std::mutex> lk(mu); ev.push_back(e); }
     size_t n() { std::lock_guard<std::mutex> lk(mu); return ev.size(); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void testSummaryEvent() {
     au::Engine eng;

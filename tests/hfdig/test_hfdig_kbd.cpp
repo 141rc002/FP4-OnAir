@@ -33,6 +33,7 @@ struct Noise {
     double g() { return std::sqrt(-2 * std::log(u())) * std::cos(6.283185307179586 * u()); }
 };
 
+namespace {
 struct Result {
     std::string text;
     bool found = false;
@@ -40,6 +41,7 @@ struct Result {
     double offset = 0, snr = 0, centre = 0;
     uint64_t chars = 0;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // Signal power of a transmitter: measured from its own audio (over 20 s)
 static double signalPower(const KbdTxConfig& c) {

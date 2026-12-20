@@ -20,7 +20,9 @@ using namespace dect2::lora;
 
 static const double kFs = 2e6;
 
+namespace {
 struct Sig { int sf; double bw; int cr; int sync; double offsetHz; double snrDb; double cfoHz; int nFrames; double startSec; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // noiseless samples of one signal, scaled so that its SNR in its own bandwidth is snrDb against complex white noise of power sigma2
 static void addSignal(std::vector<cf32>& x, const Sig& s, double sigma2, unsigned seed) {

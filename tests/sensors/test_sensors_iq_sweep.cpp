@@ -74,7 +74,9 @@ static bool engineDecodes(const std::vector<cf32>& x, double rate, const std::st
     return false;
 }
 
+namespace {
 struct Cond { const char* name; double offsetHz, scale, cnDb; float amp; };   // cnDb: carrier to noise in the sample bandwidth, 99 = none
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     const auto es = load();

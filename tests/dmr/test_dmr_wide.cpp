@@ -24,7 +24,9 @@ static int fails = 0;
 static const double kFs = 2.4e6;
 
 // narrowband carrier: a tone with 4-level FSK-like wobble (so it is not a pure line), at amplitude amp, plus nothing else
+namespace {
 struct Tone { double hz, amp; bool on = true; double ph = 0, mph = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static void synth(std::vector<Tone>& tones, std::mt19937& rng, std::vector<cf32>& out, size_t n, double noiseRms) {
     dect2::normal_distribution<float> nd(0.f, 1.f);
     out.assign(n, cf32(0, 0));

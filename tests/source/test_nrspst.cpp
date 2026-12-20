@@ -36,6 +36,7 @@ template <class F> static bool eventually(F f, int ms = 4000) {
     return f();
 }
 
+namespace {
 struct Fake {
     enum Mode { Sdrconnect, Plain, Silent, NoAccept } mode = Sdrconnect;
     sock_t ls = kBadSock;
@@ -192,6 +193,7 @@ struct Fake {
         }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static bool readIq(IqRing& ring, std::vector<cf32>& buf) {
     size_t got = 0;

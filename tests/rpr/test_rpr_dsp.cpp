@@ -47,7 +47,9 @@ static double symAcc(const RprGenerator& g, const rpr::Burst& b, int level, doub
     return best;
 }
 
+namespace {
 struct R { bool found; double centre; int bursts, right, total; double acc; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static R run(int level, double snr, double cfo, double ppm, double fade, double sec = 30) {
     RprGenConfig c; c.level = level; c.snrDb = snr; c.cfoHz = cfo; c.clockPpm = ppm; c.fadeHz = fade;

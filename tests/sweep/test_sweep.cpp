@@ -15,6 +15,7 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
 
 struct Tone { double hz, amp; };
+namespace {
 class FakeRadio : public SweepSource {
 public:
     double rate = 8e6, sigma2 = 1e-4;      // complex noise variance
@@ -44,6 +45,7 @@ private:
     size_t transient_ = 0;
     std::mt19937 rng_{12345};
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static double expectedFloorDb(double sigma2, int fft) { return 10 * std::log10(sigma2 * 1.5 / fft); }   // Hann: sum(w^2)/sum(w)^2 = 1.5/N
 

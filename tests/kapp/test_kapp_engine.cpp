@@ -34,10 +34,12 @@ static uint64_t fnv(const std::vector<uint8_t>& m) {
     return h;
 }
 
+namespace {
 struct Result {
     KappTelemetry t;
     double secSignal = 0, secWork = 0;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // Pushes the signal into the receiver (with a carrier offset and noise when asked for) and returns the last telemetry.
 static Result receive(const std::vector<cf32>& sig, double rate, double cfoHz, double esn0Db) {

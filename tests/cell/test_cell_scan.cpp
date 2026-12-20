@@ -23,7 +23,9 @@ using namespace dect2::cell;
 constexpr double kFs = 20e6, kCenter = 800e6;
 constexpr int kFrames = 26;
 
+namespace {
 struct Cell { double offHz; int pci; float db; double delayMs; bool needMib; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // one cell at 20 Msps: the 5 MHz test cell with its own PCI and data, its frame start delayed by delayMs
 static std::vector<cf32> oneCell(const Cell& c, uint32_t seed) {

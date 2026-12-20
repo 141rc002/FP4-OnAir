@@ -31,6 +31,7 @@ static bool waitFor(const std::function<bool()>& f, int ms = 4000) {
 }
 
 // ---- a tiny TCP server on 127.0.0.1 with an ephemeral port; one thread per connection
+namespace {
 struct Fake {
     sock_t ls = kBadSock;
     int port = 0;
@@ -88,6 +89,7 @@ struct Fake {
         if (ls != kBadSock) sockClose(ls);
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static bool recvLine(sock_t c, std::string& line, std::atomic<bool>& quit) {
     line.clear();

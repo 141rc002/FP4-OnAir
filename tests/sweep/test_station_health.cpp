@@ -14,6 +14,7 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
 
 struct Block { double hz, bw, power; };   // power: total, spread over tones 10 kHz apart (bw 0: one tone)
+namespace {
 class FakeRadio : public SweepSource {
 public:
     double rate = 8e6, sigma2 = 1e-4, ppm = 0;   // ppm: the radio's clock runs fast, so it tunes and reports every frequency that much too high
@@ -45,6 +46,7 @@ private:
     uint64_t t_ = 0;
     std::mt19937 rng_{4321};
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static const BandResult* find(const std::vector<BandResult>& v, const char* id) { for (auto& b : v) if (b.band.id == id) return &b; return nullptr; }
 static bool has(const HealthReport& r, FindCode c, const char* where = nullptr) {

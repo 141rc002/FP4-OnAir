@@ -26,18 +26,22 @@ using namespace dect2;
 using dect2::math::kPi;
 constexpr double kT0 = 1767225600.0;   // a multiple of 120 s
 
+namespace {
 struct Rng {
     uint64_t s = 88172645463325252ull;
     double u() { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return (double)(s >> 11) / 9007199254740992.0; }
     double g() { return (u() + u() + u() + u() - 2.0) * 1.7320508; }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Layer {
     std::vector<cf32> a;
     double offsetHz = 0;                       // dial - capture centre
     std::complex<double> rot{1, 0}, step{1, 0};
     int factor = 1;                            // capture rate / audio rate
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Layer makeLayer(int mode, const std::vector<std::pair<std::string, double>>& st, double offsetHz, double rate, int audioRate, double secs) {
     const double P = ftxPeriod(mode), t0 = mode == 3 ? 1.0 : 0.5;

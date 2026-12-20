@@ -21,7 +21,9 @@ using namespace dect2;
 
 static const double kRate = 1e6, kCenter = 136.85e6, kAmp = 0.08;
 
+namespace {
 struct Sent { double t; double f; uint32_t src, dst; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 struct Clip { std::vector<cf32> x; std::vector<Sent> sent; };
 
 static double sigmaFor(double esn0, double rate = kRate) { return std::sqrt(kAmp * kAmp * 0.85 / std::pow(10.0, esn0 / 10) * (rate / kVdl2SymbolRate) / 2); }
@@ -82,7 +84,9 @@ static Clip traffic(double secs, double cfo, uint32_t seed, double spreadDb = 0,
 
 static bool sel(const char* key) { const char* e = getenv("VDL2_ONLY"); return !e || !strcmp(e, key); }   // run one case only (debugging)
 
+namespace {
 struct Result { int sent = 0, found = 0, extra = 0; double tuneErr = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const std::vector<cf32>& x, const std::vector<Sent>& sent, double timeScale = 1.0, int chunk = 16384, double tuneGuess = 0, bool randomChunks = false, double tShift = 0, double rate = kRate) {
     Vdl2Receiver rx;

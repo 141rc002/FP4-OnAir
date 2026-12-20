@@ -203,6 +203,7 @@ static double oracle(const Fe& r0, const ModeTarget& t, double* bestGain = nullp
 }
 
 struct Sample { double t, gain, q, clip; bool deaf; };
+namespace {
 struct Rig {
     RadioProfile prof;
     Fe r;
@@ -258,6 +259,7 @@ struct Rig {
     void run(double sec, const std::function<void(double)>& scene) { const double end = now + sec; while (now < end) step(1.0 / 60, &scene); }
     void run(double sec) { const double end = now + sec; while (now < end) step(1.0 / 60, nullptr); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static double medianQ(const std::vector<Sample>& l, double t0, double t1) {
     std::vector<double> v;
@@ -306,11 +308,13 @@ static Limits limitsFor(ModeClass m, const RadioProfile& p) {
     return l;
 }
 
+namespace {
 struct Row {
     std::string radio, mode;
     double settle = 0, dq = -99, acqClip = 0, chg = 0, deaf = 0, irClip = 0, irDq = -99, irRec = 0, rtS = 0, rtDq = -99, small = 0, modeS = 0, idleChg = 0, idleSpan = 0, burstChg = 0, burstDq = -99, clipSteady = 0;
     std::string fails;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static bool gVerbose = false;
 static void dump(const Rig& g, const char* label) {

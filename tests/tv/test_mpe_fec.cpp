@@ -78,7 +78,9 @@ static void testRs() {
     check(refused >= 50, "rs", "words beyond the limit are refused (nearly always)");
 }
 
+namespace {
 struct Run { long sent = 0, good = 0, bad = 0, wrong = 0; mpe::Stats st; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // frames of random-sized datagrams, packet loss `loss`, optional real-time hint
 static Run runTs(const mpe::EncoderConfig& c, int frames, double loss, unsigned seed, bool hint, size_t dgMax = 1400) {

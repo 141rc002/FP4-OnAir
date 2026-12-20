@@ -14,6 +14,7 @@ static int fails = 0;
 
 static int64_t U(int y, int m, int d, int h = 0, int mi = 0, int s = 0) { return daysFromCivil(y, m, d) * 86400 + h * 3600 + mi * 60 + s; }
 
+namespace {
 struct FakeHost : Host {
     RadioState state{100e6, "FM", "rtl", 20, false};
     std::vector<std::string> log;
@@ -43,6 +44,7 @@ struct FakeHost : Host {
     }
     double iqBytesPerSec() override { return 0; }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Job mkJob(const char* id, Schedule s, int dur, int prio = 0) {
     Job j; j.id = id; j.name = id; j.when = s; j.durationSec = dur; j.priority = prio; j.action.recordAudio = true; j.action.mode = "AM"; j.action.freqHz = 118e6;

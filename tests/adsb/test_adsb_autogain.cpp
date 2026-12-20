@@ -45,12 +45,15 @@ static void testJudge() {
 }
 
 // ---- the sky
+namespace {
 struct Sky {
     int n = 60;
     double loDbm = -105, hiDbm = -45;
     double msgPerAc = 4.0;       // decodable-length messages per aircraft per second
     double ac(int i) const { return loDbm + (hiDbm - loDbm) * std::pow((double)i / std::max(1, n - 1), 0.7); }   // more weak than strong ones
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct Radio {
     SimRadio sim;
     Sky sky;
@@ -76,8 +79,11 @@ struct Radio {
     }
     double strongestDbfs() const { return sky.hiDbm + sim.outGain(); }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Result { double gain = 0, rate = 0, loudShare = 0, bestRate = 0, bestGain = 0, loudAtBest = 0; int changes = 0; std::string status; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result runSky(const char* radioId, Sky sky, double startDb, bool v2, double sec, const std::vector<Tone>& blockers = {}, double noiseRise = 0, bool noHold = false, const std::function<void(Radio&, double)>& hook = nullptr) {
     const RadioProfile* rp = radioProfileById(radioId);

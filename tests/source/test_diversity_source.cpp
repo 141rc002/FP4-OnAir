@@ -40,6 +40,7 @@ static std::vector<cf32> makeSignal(unsigned seed, std::vector<char>& band) {
 }
 
 // a radio that emits the shared signal (plus its own noise) from signal index `start`, shifted by cfoHz, in paced blocks
+namespace {
 struct FakeRadio : IqSource {
     const std::vector<cf32>* sig; long first; double cfo, sigma, rate; unsigned seed; bool failStart; int lateMs = 0;   // lateMs: nothing arrives for this long, then the backlog at once (no loss)
     std::thread th; std::atomic<bool> run{false};
@@ -73,6 +74,7 @@ struct FakeRadio : IqSource {
     bool retune(const TuneSettings&, std::string&) override { return true; }
     double sampleRate() const override { return rate; }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static DeviceInfo dev(const char* name, const char* serial) {
     DeviceInfo d; d.kind = DeviceInfo::Soapy; d.board = "rtlsdr"; d.name = name; d.serial = serial; d.minRateHz = 225e3; d.maxRateHz = 2.56e6; return d;

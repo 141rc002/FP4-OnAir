@@ -65,17 +65,21 @@ static double bandPower(std::vector<cf32> x, const std::vector<char>& band) {
     return p;
 }
 
+namespace {
 struct Case {
     const char* name;
     double snrA, snrB;       // dB, in the signal's band (noise is white over the whole 250 kHz)
     double cfoHz, delay, driftPpm;
     double phaseRad, gainB;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // noise sigma per complex sample so that the SNR inside the band (bandwidth fraction kBw/kFs of the noise) is snrDb
 static double sigmaFor(double snrDb) { return std::sqrt(std::pow(10.0, -snrDb / 10.0) * (kFs / kBw)); }
 
+namespace {
 struct Result { double inA, inB, out; int sel; DiversityStatus st; bool ok; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Case& c, DiversityConfig::Mode mode, bool deadA = false, unsigned seed = 7) {
     std::vector<char> band;

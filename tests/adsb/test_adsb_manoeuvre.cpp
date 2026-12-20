@@ -11,7 +11,9 @@
 #include "../common/test_util.h"
 using namespace dect2;
 
+namespace {
 struct Seg { double sec, vrate, turnRate, speed; bool ground; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // fly segments from altitude alt0; returns the alerts
 static std::vector<AdsbManAlert> fly(const std::vector<Seg>& segs, double alt0, unsigned seed, double loss, bool sendVrate = true, int squawk = 1000, double t0 = 1000,

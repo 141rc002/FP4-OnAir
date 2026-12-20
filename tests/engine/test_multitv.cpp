@@ -94,7 +94,9 @@ static void testScan() {
     CHECK(spanSlots(20e6, 7e6, 0).size() == 1 && spanSlots(20e6, 6e6, 0).size() == 3, "slots at 20 Msps for 7 and 6 MHz: %zu %zu", spanSlots(20e6, 7e6, 0).size(), spanSlots(20e6, 6e6, 0).size());
 }
 
+namespace {
 struct Result { std::vector<TvChannelRow> rows; std::vector<MultiService> svc; double cpuPerInst = 0; double wall = 0; int running = 0; std::vector<int> slots; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // plays `secs` of the capture into a MultiTv and waits for the receivers
 static Result runCase(const char* title, const std::vector<ChanSpec>& ch, double rate, bool dvbt, int maxCh, bool autoGrid, double gridOff, double secs, int minServices,

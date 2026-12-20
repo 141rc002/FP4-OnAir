@@ -15,7 +15,9 @@ static constexpr double kRate = 1.2e6;
 static constexpr double kNeighbourSnr = 30;   // carrier to noise; the wanted channel is 15 dB
 static constexpr uint32_t kForeign = 7777;
 
+namespace {
 struct Result { int found = 0, total = 0; bool foreign = false; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // extraSnr > 0: the neighbour 12.5 kHz up, carrier to noise extraSnr dB (the wanted one is 15 dB)
 static Result run(bool narrow, double cfo, double extraSnr) {

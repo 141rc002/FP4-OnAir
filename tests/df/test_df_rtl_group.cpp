@@ -16,12 +16,14 @@ static const double FREQ = 433e6, LAM = kC / FREQ;
 static bool gNoise = false;
 static int gConfigured = 0;
 
+namespace {
 struct FakeLink : RtlLink {
     std::vector<uint8_t> d; size_t p = 0; double f = 0, r = 0; int g = 0;
     bool configure(double fr, double ra, int ga) override { f = fr; r = ra; g = ga; gConfigured++; return true; }
     int readSync(uint8_t* b, int n) override { int k = (int)std::min<size_t>(n, d.size() - p); std::copy(d.begin() + p, d.begin() + p + k, b); p += k; return k; }
     bool setGpio0(bool on) override { gNoise = on; return true; }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 struct SwitchOnData : NoiseSwitch {   // the noise block is the first part of every stream; nothing to do but record the order
     std::vector<int> log;
     bool set(bool on) override { log.push_back(on); return true; }

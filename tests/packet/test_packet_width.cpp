@@ -14,7 +14,9 @@ using namespace dect2;
 static constexpr double kRate = 1.2e6;
 static constexpr double kNeighbourSnr = 22;   // carrier to noise; the wanted channel is 15 dB
 
+namespace {
 struct Result { int found = 0, total = 0; bool foreign = false; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(bool narrow, double cfo, double neighbourSnr) {
     SynthConfig c; c.snrDb = 15; c.cfoHz = cfo; c.modeOpt[0] = 1;

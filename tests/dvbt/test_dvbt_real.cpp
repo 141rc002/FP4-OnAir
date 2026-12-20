@@ -32,7 +32,9 @@ struct Case {
     int frames = 0;
 };
 
+namespace {
 struct Result { bool tps = false; size_t good = 0, bad = 0; RxTelemetry tel; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Case& c) {
     dvbt::Params p; p.mode = c.mode; p.guard = c.gi; p.mod = c.mod; p.crHp = c.cr; p.hier = c.hier;

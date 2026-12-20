@@ -83,7 +83,9 @@ static std::string readAll(sock_t s, int ms) {   // until the server closes (or 
 }
 static void sleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 static sock_t dial(const std::string& host, int port) { std::string e; return tcpConnect(host, port, 2000, e); }
+namespace {
 struct Resp { int status = 0; std::string head, body; bool has(const char* h) const { std::string l = head, n = h; for (char& c : l) c = (char)tolower((unsigned char)c); for (char& c : n) c = (char)tolower((unsigned char)c); return l.find(n) != std::string::npos; } };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Resp parseResp(const std::string& r) {
     Resp o;
     if (r.compare(0, 9, "HTTP/1.1 ") == 0) o.status = atoi(r.c_str() + 9);

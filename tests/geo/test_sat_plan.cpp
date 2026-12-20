@@ -48,6 +48,7 @@ static std::vector<std::pair<double, double>> brute(const Sgp4& s, const Observe
     return v;
 }
 
+namespace {
 class FakeHost : public PassHost {
 public:
     bool run = false, tx = false, rec = false, canRec = true, failStart = false;
@@ -72,6 +73,7 @@ public:
     void onAos(const RunJob&) override { aos++; }
     void onLos(const RunJob&, bool reached) override { if (reached) los++; }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static RunJob job(double aos, double los, int family = 59, double hz = 137.9e6) {
     RunJob j; j.norad = 57166; j.name = "Meteor-M N2-3"; j.mode = "LRPT"; j.family = family; j.hz = hz;

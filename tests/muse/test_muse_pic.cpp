@@ -11,12 +11,14 @@
 constexpr double kPi = 3.14159265358979323846;
 using namespace dect2;
 
+namespace {
 struct Result {
     MuseTelemetry t;
     std::shared_ptr<const AtvFrame> picture;
     std::vector<float> sound;
     double lockMs = -1;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result receive(ModeSynth& synth, double rxRate, double offsetHz, double seconds, size_t block) {
     MuseReceiver rx;

@@ -20,7 +20,9 @@ static const double kRate = 1e6;
 static std::vector<std::array<uint8_t, ssdv::kPktSize>> gPk;
 static std::vector<uint8_t> gGoodJpeg;
 
+namespace {
 struct Run { SsdvTelemetry t; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static SsdvTelemetry run(SsdvGenConfig c, double sec, const std::string& dir = "", int fixedBaud = 0) {
     c.rate = kRate;

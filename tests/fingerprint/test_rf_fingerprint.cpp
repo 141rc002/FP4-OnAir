@@ -14,6 +14,7 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
 static const double kPi = 3.14159265358979323846;
 
+namespace {
 struct Spec {
     double cfo = 0;              // Hz from the tuned frequency
     double chirp = 0, tauMs = 5; // start-up frequency excursion and its decay
@@ -28,8 +29,11 @@ struct Spec {
     double hum100 = 0;           // Hz of deviation
     double amDepth = 0;          // AM instead of FM
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Seg { double t0, t1; };   // carrier on between t0 and t1 (key-up and key-down)
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<cf32> synth(const Spec& s, double rate, double centreOff, double snrDb, const std::vector<Seg>& segs, double total, uint32_t seed, double tuned = 145.5e6) {
     (void)tuned;

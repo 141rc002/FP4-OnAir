@@ -18,7 +18,9 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 
 static const double kFs = 6.0e6, kCenter = 158.55e6;
+namespace {
 struct Tx { double mhz; double t0, t1; double toneHz; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<cf32> synth(const std::vector<Tx>& txs, float amp, float sigma, double dur) {
     const size_t n = (size_t)(dur * kFs);

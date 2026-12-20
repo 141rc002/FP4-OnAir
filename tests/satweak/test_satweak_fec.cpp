@@ -73,7 +73,9 @@ static Res meteorLrpt(double snr, double secs, uint32_t seed) {
     return play<MeteorTelemetry>(gen, rx, g.rate, secs);
 }
 
+namespace {
 struct Link { const char* name; Res (*run)(double, double, uint32_t); double lo, hi, secs, at; unsigned long long floor; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     // floor: good frames at the point `at`; without the retries of satweak_fec.h it gives fewer (docs/SAT-WEAK-5.2.md)

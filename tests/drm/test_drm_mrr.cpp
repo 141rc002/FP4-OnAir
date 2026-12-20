@@ -109,7 +109,9 @@ static void line(const char* name, double snr, const Ber& b) {
             (unsigned long long)t.facBad, (unsigned long long)t.sdcOk, (unsigned long long)t.sdcBad, t.snrDb, t.dopplerHz, t.delaySpreadMs, (unsigned long long)b.lost);
 }
 
+namespace {
 struct Case { const char* name; int mode, qam16, prot, shortIl, channel; double hi; double maxOk; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     // prot: SynthConfig modeOpt[3] (1 .. 4 = protection level 0 .. 3); maxOk: the check (5 dB above what was measured when the test was written)

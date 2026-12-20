@@ -23,7 +23,9 @@ static bool inside(const Fix& f, double tla, double tlo) {
     return (u * u) / (f.e95.semiMajorM * f.e95.semiMajorM) + (v * v) / (f.e95.semiMinorM * f.e95.semiMinorM) <= 1.0;
 }
 
+namespace {
 struct Scene { double tla, tlo; std::vector<BearingLine> lines; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Scene makeScene(Rng& g, int nSt, double sigma, double lat0 = 54.7, double lon0 = 25.3, bool noise = true) {
     Scene s;
     // stations 15..40 km from the centre at spread-out azimuths, transmitter 0..25 km from the centre

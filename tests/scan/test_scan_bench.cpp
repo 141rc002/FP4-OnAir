@@ -26,6 +26,7 @@ static int gFail = 0;
 static uint64_t mix(uint64_t x) { x += 0x9E3779B97F4A7C15ULL; x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL; x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL; return x ^ (x >> 31); }
 
 // Signal model (from tests/fastscan/test_hunt.cpp)
+namespace {
 struct Sig {
     enum Kind { Dmr, Tetra, Pocsag, Am, Spur, FmVoice, NoiseBurst } kind = Spur;
     double freqHz = 0, amp = 1.2, tStart = 0, tEnd = 1e9, baud = 1200;
@@ -93,8 +94,10 @@ struct Sig {
         }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // A simulated radio: a band with signals and complex noise (from tests/fastscan/test_hunt.cpp)
+namespace {
 class SimSource : public sweep::SweepSource {
 public:
     SimSource(std::vector<Sig> s, double rate, uint64_t seed) : sigs_(std::move(s)), rate_(rate), rng_(seed) {}
@@ -117,6 +120,7 @@ private:
     double rate_, fc_ = 0;
     std::mt19937_64 rng_;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 namespace {
 

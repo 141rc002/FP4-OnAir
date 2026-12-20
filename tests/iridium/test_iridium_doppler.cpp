@@ -30,9 +30,13 @@ static std::vector<Tle> constellation(double dM = 0, double dN = 0, double dRaan
     return v;
 }
 
+namespace {
 struct Case { double sigma, offset, timeErr, dM, dN; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Out { int right = 0, wrong = 0, none = 0; double offErr = 0; int offN = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Out trial(const Case& c, int seed) {
     std::mt19937 rng(seed);

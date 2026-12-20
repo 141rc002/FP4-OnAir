@@ -16,7 +16,9 @@ static int fails = 0;
 
 static float sl(float y) { return y >= 2.f ? 3.f : y >= 0.f ? 1.f : y >= -2.f ? -1.f : -3.f; }
 
+namespace {
 struct Chan { const char* name; std::vector<float> h; int main; };   // h[main] is the main path
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     setEnabled(true);   // off by default

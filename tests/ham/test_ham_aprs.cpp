@@ -13,6 +13,7 @@
 using namespace dect2;
 using namespace dect2::ham;
 
+namespace {
 struct Rec : HamRigIo {
     std::vector<float> a;
     int ptt1 = 0, ptt0 = 0;
@@ -23,10 +24,13 @@ struct Rec : HamRigIo {
     void flushAudio() override {}
     void endAudio() override {}
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static HamTxCheck gate(double dial) {
     HamTxCheck g; g.licenceConfirmed = true; g.armed = true; g.call = "LY1ABC"; g.grid = "KO24"; g.dialHz = dial; return g;
 }
+namespace {
 struct Gauss { uint64_t s; explicit Gauss(uint64_t seed) : s(seed) {} double u() { s = s * 6364136223846793005ull + 1442695040888963407ull; return ((s >> 11) + 0.5) / 9007199254740992.0; } double g() { return std::sqrt(-2 * std::log(u())) * std::cos(6.283185307179586 * u()); } };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static bool has(const std::string& h, const std::string& n) { return h.find(n) != std::string::npos; }
 
 // the audio with a clock error (linear interpolation), then white noise: snrDb of a peak-1 sine in `bwHz` (the noise is white over 24 kHz)

@@ -64,7 +64,9 @@ static void rateChoice() {
     printf("rate choice: %d of %zu settings run at 1.024 Msps on an RTL-SDR, %d keep 2 Msps\n", fit, bws.size(), nofit);
 }
 
+namespace {
 struct Run { uint64_t frames = 0, bad = 0, rowsOk = 0, rowsJump = 0, jumpFrames = 0; int maxJumps = 0; bool inBand = false; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // dropEvery > 0: remove dropN samples after every dropEvery samples of the stream
 static Run run(double rate, double secs, int dropEvery, int dropN) {

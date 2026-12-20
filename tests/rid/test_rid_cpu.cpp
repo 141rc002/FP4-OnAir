@@ -33,7 +33,9 @@ static std::vector<cf32> gen(double secs, double snr, double cfo, bool ble, bool
     return x;
 }
 
+namespace {
 struct Run { RidTelemetry tel; double cpu = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Run run(const std::vector<cf32>& x, bool gate, size_t chunk = 262144) {
     RidReceiver rx;
     rx.configure(20e6);

@@ -43,7 +43,9 @@ static std::string readFor(sock_t s, int ms, size_t stopAt = 0) {
     }
     return r;
 }
+namespace {
 struct Resp { int status = 0; std::string head, body; std::string header(const std::string& k) const { const size_t p = head.find("\r\n" + k + ": "); if (p == std::string::npos) return ""; const size_t s = p + k.size() + 4, e = head.find("\r\n", s); return head.substr(s, e - s); } };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 struct Client {
     int port;
     std::string cookie, csrf, forwardedFor, origin, pass;
@@ -103,6 +105,7 @@ static std::vector<std::pair<int, std::string>> frames(std::string& buf) {
     }
     return out;
 }
+namespace {
 struct Ws {
     sock_t s = kBadSock;
     std::string buf;
@@ -137,6 +140,7 @@ struct Ws {
     }
     void close() { if (s != kBadSock) { sockClose(s); s = kBadSock; } }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static void setEnv(const char* k, const std::string& v) {
 #ifdef _WIN32
     _putenv_s(k, v.c_str());

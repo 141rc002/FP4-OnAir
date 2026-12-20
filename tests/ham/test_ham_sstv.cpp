@@ -15,6 +15,7 @@
 using namespace dect2;
 using namespace dect2::ham;
 
+namespace {
 struct Rec : HamRigIo {
     std::vector<float> a;
     int ptt1 = 0, ptt0 = 0;
@@ -25,10 +26,13 @@ struct Rec : HamRigIo {
     void flushAudio() override {}
     void endAudio() override {}
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static HamTxCheck gate(double dial) {
     HamTxCheck g; g.licenceConfirmed = true; g.armed = true; g.call = "LY1ABC"; g.grid = "KO24"; g.dialHz = dial; return g;
 }
+namespace {
 struct Gauss { uint64_t s = 99; double u() { s = s * 6364136223846793005ull + 1442695040888963407ull; return ((s >> 11) + 0.5) / 9007199254740992.0; } double g() { return std::sqrt(-2 * std::log(u())) * std::cos(6.283185307179586 * u()); } };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static SstvPicture pattern(int w, int h) {
     SstvPicture p; p.w = w; p.h = h; p.rgb.resize((size_t)w * h * 3);

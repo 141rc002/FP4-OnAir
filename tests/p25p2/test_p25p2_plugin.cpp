@@ -25,6 +25,7 @@ namespace fs = std::filesystem;
 static std::mutex gMu;
 static std::map<size_t, int> gSizes;   // frame size -> number of frames seen by the plug-in
 
+namespace {
 class Counting final : public codec::SpeechCodec {
 public:
     explicit Counting(std::unique_ptr<codec::SpeechCodec> in) : in_(std::move(in)) {}
@@ -33,8 +34,11 @@ public:
 private:
     std::unique_ptr<codec::SpeechCodec> in_;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Out { int clear[3] = {0, 0, 0}, held[3] = {0, 0, 0}; size_t audio = 0; int plug = 0, plugOther = 0; P25p2Telemetry t; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Out run(const P25p2GenConfig& c, int listen) {
     { std::lock_guard<std::mutex> lk(gMu); gSizes.clear(); }

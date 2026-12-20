@@ -200,7 +200,9 @@ static void testGroups() {
            i.pinHour, i.pinMinute, i.ptyn.c_str(), i.oda.size(), i.rtPlus.size(), i.ert.c_str(), i.eon.size());
 }
 
+namespace {
 struct Run { FmTelemetry t; double usable = 0; int wrongPs = 0, wrongRt = 0; int eqOnLast = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Run runRx(const char* what, FmGenConfig c, double secs, int echoD = 0, double echoDb = 0) {
     FmGenerator g(c);
     FmReceiver rx; rx.setSilent(true); rx.configure(c.rate); rx.setStationFinder(false);

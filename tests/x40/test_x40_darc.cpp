@@ -33,7 +33,9 @@ static void specVector() {
     CHECK(it != tab.end() && ((it->second.first == 5 && it->second.second == 200) || (it->second.first == 200 && it->second.second == 5)), "two-bit syndrome lookup");
 }
 
+namespace {
 struct Gen { double fs; bool inv = false; int errs = 0, blocks = 60, scr = 0; bool noData = false, vparity = false; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static std::vector<cf32> make(const Gen& g, unsigned seed) {
     Rng rng(seed);
     std::vector<uint8_t> bits;

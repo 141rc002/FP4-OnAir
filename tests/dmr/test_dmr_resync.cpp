@@ -17,7 +17,9 @@
 using namespace dect2;
 static int fails = 0;
 
+namespace {
 struct Res { bool ok = false; double first = -1; int frames = 0, expect = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Res runCold(double cfo, double snr, double ppm, bool mobile, uint32_t seed, double secs) {
     DmrGenConfig g;

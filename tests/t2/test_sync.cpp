@@ -15,7 +15,9 @@
 
 using namespace dect2;
 
+namespace {
 struct Case { int s2; int gi; bool ext; double snr, cfo, echoDb; int echoDelay; double sroPpm; int frames; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static bool run(const Case& c, bool verbose) {
     TxParams tp; tp.s2field1 = c.s2; tp.giIdx = c.gi; tp.ext = c.ext; tp.s1 = 0;

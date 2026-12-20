@@ -27,6 +27,7 @@ static std::vector<Iv> send(const std::string& text, const Keyer& k, unsigned se
     }
     return v;
 }
+namespace {
 struct Src {
     double fs, hz, drift, noise, ramp, chirpHz, chirpTau; std::vector<Iv> iv; Rng rng{9}; double ph = 0, fadeDb = 0;
     double amp(double t) const { double a = 0, ts = 0; for (auto& v : iv) { if (t < v.a - ramp / 2 || t > v.b + ramp / 2) continue; double q; if (t < v.a + ramp / 2) q = 0.5 - 0.5 * std::cos(kPi * (t - (v.a - ramp / 2)) / ramp); else if (t > v.b - ramp / 2) q = 0.5 + 0.5 * std::cos(kPi * (t - (v.b - ramp / 2)) / ramp); else q = 1; a = std::max(a, q); ts = v.a; } (void)ts; return a; }
@@ -37,6 +38,7 @@ struct Src {
         return x;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static double f1(const X40Telemetry& t, const char* key, const char* what) { for (auto& f : t.facts) if (f.first == key) { const char* p = strstr(f.second.c_str(), what); return p ? atof(p + strlen(what)) : atof(f.second.c_str()); } return -999; }
 
 int main() {

@@ -17,7 +17,9 @@ static int fails = 0;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL: " __VA_ARGS__); printf("\n"); } } while (0)
 
 struct Case { double rate = 240e3, cn0 = 60, cfo = 0, drift = 0, ppm = 0, index = 1.1, spur = 0, seconds = 30; };
+namespace {
 struct Result { int good = 0, sent = 0; uint64_t bad = 0; double cfo = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Case& k) {
     GgakGenConfig g;

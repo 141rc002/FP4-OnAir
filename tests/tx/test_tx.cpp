@@ -101,7 +101,9 @@ static bool waitUntil(double secs, const std::function<bool()>& p) {
 
 // ------------------------------------------------------------------ the receiver side of the round trip
 
+namespace {
 struct Decoded { bool locked = false; bool services = false; double snr = 0; uint64_t blocks = 0; std::string summary; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // the engine plays the recording (cf32 file) as fast as it takes it and must lock and decode
 static Decoded decode(const TxModeSpec& m, const std::string& path, double rate, double bwMhz = 0, const SynthConfig* synth = nullptr) {
@@ -414,7 +416,9 @@ static void independenceChecks() {
     e.stop();
 }
 
+namespace {
 struct RoundTrip { const char* id; double secs; SynthConfig synth; TxRateLimits lim; double bw; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void roundTrips() {
     SynthConfig base;

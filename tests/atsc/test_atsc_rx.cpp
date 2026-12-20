@@ -68,7 +68,9 @@ static Result run(const atsc::ChannelConfig& cc, double inRate, double seconds, 
     return r;
 }
 
+namespace {
 struct Case { const char* name; atsc::ChannelConfig cc; double rate; double minGoodPct; double maxLock; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main(int argc, char** argv) {
     const bool verbose = argc > 1;

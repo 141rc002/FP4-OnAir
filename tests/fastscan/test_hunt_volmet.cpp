@@ -46,6 +46,7 @@ struct AmSig {
     }
 };
 
+namespace {
 class SimSource : public sweep::SweepSource {
 public:
     SimSource(std::vector<AmSig> s, double rate, uint64_t seed) : sigs_(std::move(s)), rate_(rate), rng_(seed) {}
@@ -68,6 +69,7 @@ private:
     double rate_, fc_ = 0;
     std::mt19937_64 rng_;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // One hunt run like the app's: a single Hunter sweeps until it locks (or maxSec), with the learned state when 'learn' is set.
 static bool huntRun(SimSource& src, bool learn, double maxSec, HuntLock& lk, double* lockSec) {

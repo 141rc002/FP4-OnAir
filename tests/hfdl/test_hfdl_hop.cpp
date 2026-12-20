@@ -23,6 +23,7 @@ static int poissonOrZero(double mean, std::mt19937& rng) {
     return 0;
 }
 
+namespace {
 struct Sim {
     HfdlBandHopper h;
     std::mt19937 rng;
@@ -56,6 +57,7 @@ struct Sim {
         return on;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main() {
     // the band table covers every frequency of the station table

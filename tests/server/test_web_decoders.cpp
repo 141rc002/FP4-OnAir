@@ -446,7 +446,9 @@ static void testPolicySide() {
 }
 
 // ---------------------------------------------------------------- through the hub
+namespace {
 struct Drained { std::vector<std::string> text; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Drained drainAll(WebHub& h, int id) {
     Drained d;
     std::vector<OutMsg> out; std::string kick;

@@ -96,7 +96,9 @@ static void packetLayer() {
 }
 
 // ---- radio ----
+namespace {
 struct Shot { std::vector<uint8_t> bytes; double startSec; int sf; double chanHz; bool breakCrc = false; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static MeshTelemetry run(const std::vector<Shot>& shots, double snrDb, double shiftHz, double secs, uint32_t seed) {
     const double rate = 1.2e6, tuned = 868.1e6, sigOff = -300e3;   // the receiver tuned to 868.1 MHz, 300 kHz below the radio's centre

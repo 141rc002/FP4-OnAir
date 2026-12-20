@@ -59,6 +59,7 @@ static bool writeWav(const std::string& path, int rate, const std::vector<float>
 
 enum Layout { Dup, LeftOnly, RightOnly };
 
+namespace {
 struct Case {
     const char* name;
     int rate = 48000;
@@ -74,7 +75,9 @@ struct Case {
     double snrDb = 1000;
     int lines = 60;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
+namespace {
 struct Result {
     bool started = false;
     double specPeakHz = 0;    // where the strongest spectrum bin is, in Hz from the display centre
@@ -84,6 +87,7 @@ struct Result {
     bool detected = false; double centre = 0, width = 0;
     FaxImage img;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const Case& c, double secs) {
     Result res;

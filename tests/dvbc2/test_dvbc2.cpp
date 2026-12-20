@@ -378,6 +378,7 @@ struct RxCheck {
     }
 };
 
+namespace {
 struct RoundTrip {
     const char* name;
     int gi, type, hem, tiDepth, mod, cod, fecType, plps, notch;
@@ -387,6 +388,7 @@ struct RoundTrip {
     bool reservedTones = false;
     bool gse = false;     // the PLP carries GSE (IP packets) instead of a transport stream
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // IP packets for the GSE cases: UDP datagrams of 40 .. 3000 bytes (many longer than what is left of a BB frame, so they are fragmented),
 // every one numbered; the receiver must give them back exactly and in order

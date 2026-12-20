@@ -39,6 +39,7 @@ constexpr double kOutPerPacket = kHdcFrameSamples * 48000.0 / kHdcRate;   // out
 static std::vector<uint8_t> packet(int first, int size) { std::vector<uint8_t> p((size_t)size, 0x55); p[0] = (uint8_t)first; return p; }
 
 // Collects what HdcAudio sends to the device
+namespace {
 struct Sink {
     std::vector<float> lr;
     void attach(HdcAudio& a) { a.setTap([this](const float* x, size_t n) { lr.insert(lr.end(), x, x + 2 * n); }); }
@@ -51,6 +52,7 @@ struct Sink {
         return s / (double)(b - a) * 32768.0;
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static bool nearBy(double v, double want) { return std::fabs(v - want) < 3 + 0.01 * std::fabs(want); }
 
 static void pushRun(HdcAudio& a, int prog, unsigned seq0, int count, int fill0, int size = 160, bool fillStep = true) {

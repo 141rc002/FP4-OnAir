@@ -130,7 +130,9 @@ static void withKey() {
     CHECK(e2 && e2->lastEncrypted && t2.decryptedFrames == 0, "no key: encrypted again");
 }
 
+namespace {
 struct Case { const char* name; int phy; double snr, cfo, ppm, rate, lead; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // every frame size decodes at least `need` times, and the counts are not far below a clean run's
 static void sizesCase(const Case& k, double secs, uint64_t cleanCount) {

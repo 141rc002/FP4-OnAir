@@ -32,6 +32,7 @@ static size_t count(const std::vector<AisAnomaly>& v, const char* kind, uint32_t
     return n;
 }
 
+namespace {
 struct Sim {
     struct Ship { uint32_t mmsi; double lat, lon, sog, cog; int cls, type; double interval, next; bool silent = false; bool quiet = false; };
     std::vector<Ship> ships;
@@ -82,6 +83,7 @@ struct Sim {
         }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static AisAnomalyConfig defaults() { return AisAnomalyConfig(); }
 

@@ -26,7 +26,9 @@ static double tonePow(const std::vector<float>& a, double f) {
     return 0.5 * (c * c + s * s);
 }
 
+namespace {
 struct Res { double sepDb = 0; bool pilot = false, stereo = false; std::string ps; bool any = false; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Res run(double offHz, bool mono, bool path) {
     const double rate = 1e6;

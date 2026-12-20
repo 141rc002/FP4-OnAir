@@ -20,8 +20,12 @@ static int unsetenv(const char* k) { return _putenv_s(k, ""); }
 #include <vector>
 using namespace dect2;
 
+namespace {
 struct Chan { const char* name; double echoDb; int echoDelay; double dopplerHz; int cwCount; double cwDbc; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
+namespace {
 struct Out { bool locked = false; size_t good = 0, bad = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // What the receiver hears of one channel, without the noise's level: the signal (with its echo), the noise at level 1 and the CW tones. Made once
 // per channel: the runs of a channel (every SNR, every receiver variant) differ only in how much of the noise is added.

@@ -32,6 +32,7 @@ static int64_t unixOf(int y, int m, int d, int h, int mi, int s) {
 
 constexpr double kWarsawLat = 52.23, kWarsawLon = 21.01;
 
+namespace {
 struct Result {
     EczasTelemetry t;
     int ok = 0, bad = 0;
@@ -39,6 +40,7 @@ struct Result {
     double maxDevMs = 0;
     int wrongStamp = 0;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // secs of signal through the receiver in blocks; `audio`: real samples (the carrier is the tone at dial offset), else IQ
 static Result run(EczasGenConfig gc, double secs, bool audio = false, bool mode2 = true) {

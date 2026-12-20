@@ -22,7 +22,9 @@ struct Cfg {
     bool remove;
 };
 
+namespace {
 struct Point { double bler, frameLoss; int undetected; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Point run(const Cfg& c, double esn0, int frames, Rng& rng) {
     const Profile p = profileOf(c.profile, c.robust);

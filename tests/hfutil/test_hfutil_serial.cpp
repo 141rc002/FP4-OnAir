@@ -66,7 +66,9 @@ static size_t findBest(const std::vector<uint8_t>& rx, const std::vector<uint8_t
     return bo;
 }
 
+namespace {
 struct Out { std::vector<uint8_t> bits; std::vector<D5066> d; SerialStatus st; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Out runRx(SerialStd std, const std::vector<cf32>& sig, int force = -1) {
     SerialRx rx(std);
     if (force != -1) rx.forceProfile(force);

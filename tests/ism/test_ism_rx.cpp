@@ -28,7 +28,9 @@ using namespace dect2;
 
 constexpr double kRate = 2e6, kDial = -250e3;
 
+namespace {
 struct Result { std::set<int> heard; int readings = 0, wrong = 0; IsmTelemetry tel; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Result run(const std::vector<cf32>& x) {
     Result r;

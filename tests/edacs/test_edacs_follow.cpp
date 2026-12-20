@@ -22,7 +22,9 @@ static double toneShare(const std::vector<float>& a, double f, double fs) {   //
     return tot > 0 ? 2 * p / ((double)a.size() * tot) : 0;
 }
 
+namespace {
 struct Result { EdacsTelemetry t; std::map<int, std::vector<float>> audio; std::vector<int> followed; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<double> table() {
     std::vector<double> f;

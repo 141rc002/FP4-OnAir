@@ -21,6 +21,7 @@ using namespace dect2;
 using dect2::math::kPi;
 constexpr double kRate = 250000;
 
+namespace {
 struct Sig {
     double cnrDb = 40;           // carrier to noise in 9 kHz
     double depth = 0.5;          // the 1 kHz tone
@@ -30,6 +31,7 @@ struct Sig {
     double adjKhz = 0;           // a station this far above, 10 dB stronger, its 2.3 kHz tone keyed at 3 Hz
     double impDb = -100;         // impulses
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::vector<cf32> make(const Sig& s, double secs) {
     const size_t n = (size_t)(secs * kRate);

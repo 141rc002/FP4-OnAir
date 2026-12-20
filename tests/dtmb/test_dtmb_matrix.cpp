@@ -16,7 +16,9 @@ using namespace dect2::dtmb;
 
 static int failures = 0;
 
+namespace {
 struct Res { uint64_t good = 0, wrong = 0; double firstGood = -1; DtmbTelemetry tel; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Res run(const SignalConfig& sc, double seconds) {
     Res r;

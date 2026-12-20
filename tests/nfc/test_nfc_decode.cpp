@@ -87,7 +87,9 @@ static void testProtocol() {
     }
 }
 
+namespace {
 struct Seen { std::vector<RawFrame> frames; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Seen runLoop(int session, double snrDb, double cfoHz) {
     GenConfig g; g.fs = 4e6; g.session = session; g.snrDb = 1e9; g.carrierHz = 0;

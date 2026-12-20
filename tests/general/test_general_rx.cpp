@@ -22,10 +22,12 @@ using namespace dect2;
 using dect2::math::kPi;
 constexpr double kRate = 2000000;
 
+namespace {
 struct Run {
     std::vector<float> aud;
     GeneralTelemetry tel;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // demodulator d on a synthetic station modulated with modulation m (the receiver's channel at chanOff from the dial)
 static Run run(int d, int m, double secs, double snr, bool quiet, double sigFromDial = 0, double chanOff = 0, double deemph = 0,

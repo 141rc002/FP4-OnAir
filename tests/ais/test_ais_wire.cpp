@@ -118,7 +118,9 @@ static void gmsk(const V& line, double fc, double amp, double phase0, std::vecto
     }
 }
 
+namespace {
 struct Tx { std::string chars; int fill; char chan; double cfo; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::string payloadOf(const AisTelemetry& t, const std::string& want) {   // does the receiver's sentence list contain this payload?
     for (const std::string& s : t.nmea) if (s.find("," + want + ",") != std::string::npos) return s;

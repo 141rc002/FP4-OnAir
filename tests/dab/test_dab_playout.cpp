@@ -17,6 +17,7 @@ static int fails = 0;
 static const double kPi = 3.14159265358979323846;
 
 // a 48 kHz stereo tone, block by block
+namespace {
 struct Tone {
     double ph = 0, f = 1000, a = 0.5;
     void make(int n, std::vector<float>& v) {
@@ -24,6 +25,7 @@ struct Tone {
         for (int i = 0; i < n; i++) { const float s = (float)(a * std::sin(ph)); v[(size_t)i * 2] = s; v[(size_t)i * 2 + 1] = s; ph += 2 * kPi * f / 48000; }
     }
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // the largest second difference of the left channel: a click is a step, a tone at 1 kHz has 0.5 * (2 pi 1000 / 48000)^2 = 0.0086
 static double maxStep(const std::vector<float>& v, size_t from = 2) {

@@ -28,7 +28,9 @@ static void noise(std::vector<cf32>& x, double sigma, unsigned seed) {
     for (auto& v : x) v += cf32(n(g), n(g));
 }
 
+namespace {
 struct Got { std::vector<Frame> f; uint64_t pilots = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static Got run(std::vector<cf32>& x) {
     Receiver rx;
     Got g;

@@ -50,7 +50,9 @@ static void clipTo(std::vector<cf32>& x, double rms) {
     impair::clip8(x, rms / std::sqrt(p / (double)x.size()));
 }
 
+namespace {
 struct Res { size_t packets = 0, good = 0, flagged = 0, wrong = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Res receive(const std::vector<cf32>& x, double rate = kRate, bool verbose = false) {
     AtscReceiver rx;
@@ -78,7 +80,9 @@ static Res receive(const std::vector<cf32>& x, double rate = kRate, bool verbose
     return r;
 }
 
+namespace {
 struct Case { const char* name; double seconds; std::function<void(std::vector<cf32>&)> fault; size_t minGood; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 int main(int argc, char** argv) {
     const int only = argc > 1 ? atoi(argv[1]) : -1;

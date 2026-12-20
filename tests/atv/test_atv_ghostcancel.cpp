@@ -20,7 +20,9 @@ static constexpr double kPi = 3.14159265358979323846;
 static constexpr double kDelay = 1.5 * kFs;              // echo delay, 20.25 samples
 static constexpr double kEchoGain = 0.31622776601683794; // -10 dB amplitude
 
+namespace {
 struct Stream { std::vector<float> s, x, clean; size_t trainN, total; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // s: a line with a known sync, back porch and burst, and a picture of random steps (unknown to the canceller, clean = NaN there)
 static Stream makeStream(int trainLines, int evalLines, double echoGain, double delay) {

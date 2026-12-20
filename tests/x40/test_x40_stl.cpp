@@ -18,7 +18,9 @@ static int fails = 0;
 
 static std::string factS(const X40Telemetry& t, const char* key) { for (auto& f : t.facts) if (f.first == key) return f.second; return ""; }
 
+namespace {
 struct Result { X40Telemetry t; double sinadDb = 0, toneAmp = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 // SINAD of the 1 kHz tone in the left channel of the sound, after the first 3 seconds: tone power against everything else (mean removed, the whole 15 kHz audio band, no weighting).
 // The tone amplitude comes back too (the sound is scaled so that 75 kHz of deviation is 1.0).

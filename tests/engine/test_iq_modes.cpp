@@ -122,6 +122,7 @@ static std::shared_ptr<const Base> toBase(const Sig& s) {
 
 // ---------------------------------------------------------------- one run: the signal through the corrections into a sink
 
+namespace {
 struct Setup {
     double f0 = 0;          // extra carrier offset, Hz
     bool dc = false, iq = false;
@@ -132,6 +133,7 @@ struct Setup {
     bool notch = false;
     double chBw = 0, chOff = 0, tuneOff = 0;
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 struct Residual {           // the impairment before and after the corrections, dB against the signal power
     double dcIn = 0, dcOut = 0, imgIn = 0, imgOut = 0;
@@ -242,6 +244,7 @@ struct Metric {
     std::string info;
 };
 
+namespace {
 struct Mode {
     std::string name;
     int stdMode = 0;
@@ -262,6 +265,7 @@ struct Mode {
     int maxJobs = 14;                                       // receiver runs of this mode at once (the big receivers hold a lot of memory)
     int pending = 0, running = 0;                           // receiver runs not finished yet, and running now
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static std::string fmt(const Metric& r, bool qIsDb);
 static const double kOffsets[4] = {0, 5, 50, 500};

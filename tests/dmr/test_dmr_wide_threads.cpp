@@ -32,7 +32,9 @@ static double cpuSeconds() {
 #endif
 }
 
+namespace {
 struct Out { std::vector<std::string> rows; std::vector<std::string> calls; std::vector<std::string> log; double wall = 0, cpuS = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Out feedAll(const std::vector<cf32>& sig, size_t blk, bool par) {
     WideParallel::enabled() = par;

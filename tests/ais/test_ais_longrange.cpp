@@ -83,7 +83,9 @@ static void plan() {
     CHECK(n.size() == 2 && n[0].channelMask == 3 && n[1].channelMask == 12 && n[1].dwellSec >= ais::kLongRangeIntervalSec, "2.4 Msps: hop between the pairs");
 }
 
+namespace {
 struct Sent { char ch; ais::Bits b; double t; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void fourChannels() {
     std::mt19937 rng(4);

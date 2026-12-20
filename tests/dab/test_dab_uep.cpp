@@ -23,7 +23,9 @@ static std::atomic<int> fails{0};
 
 static const double kRate = 2.048e6;
 
+namespace {
 struct Case { std::string name; int bitrate, uep, option, level, channels, rate; double snr; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static void runCase(const Case& c) {
     dabgen::TxConfig tc;

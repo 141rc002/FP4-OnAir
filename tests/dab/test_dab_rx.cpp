@@ -41,6 +41,7 @@ static std::atomic<int> fails{0};
 
 static const int64_t kUtc0 = 1700000000;
 
+namespace {
 struct Result {
     DabTelemetry tel;
     DabEnsemble ens;
@@ -50,6 +51,7 @@ struct Result {
     double seconds = 0;
     uint64_t locked = 0;                                  // frames decoded
 };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static dabgen::TxConfig baseConfig() {
     dabgen::TxConfig tc;
@@ -88,7 +90,9 @@ static Result run(const dabgen::TxConfig& tc, SynthConfig sc, double rate, doubl
 }
 
 // ---------------------------------------------------------------- decoding with libavcodec, independent of the receiver
+namespace {
 struct Pcm { std::vector<float> ch[2]; int rate = 0; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 static bool decodePackets(AVCodecID id, const std::vector<uint8_t>& asc, const std::vector<std::vector<uint8_t>>& pk, Pcm& out) {
     const AVCodec* codec = avcodec_find_decoder(id);
     if (!codec) return false;

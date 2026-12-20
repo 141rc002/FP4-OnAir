@@ -95,7 +95,9 @@ static void protoTests() {
     CHECK(std::string(stationName(Bpc)) == "BPC" && std::string(stationName(Hla)) == "HLA" && stationKhz(Bpc) == 68.5, "names");
 }
 
+namespace {
 struct Run { TimeTelemetry first, last; double firstAt = -1; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 static Run run(TimeGenConfig c, double secs, double scale = 1.0, bool noiseOnly = false) {
     c.dialOffsetHz = -timeTuning().tuneOffsetHz;

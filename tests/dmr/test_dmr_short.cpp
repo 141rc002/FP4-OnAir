@@ -17,7 +17,9 @@
 using namespace dect2;
 static int fails = 0;
 
+namespace {
 struct Case { const char* name; double snr, cfo, ppm; bool neighbour; bool mobile; double minShare; double nbDb = 9.5; };
+}  // unnamed: tests share one program (cmake/onair_test_groups.cmake)
 
 struct Agg { int calls = 0, decoded = 0, anyVoice = 0, falseCalls = 0; double ratioSum = 0, firstSum = 0; int firstN = 0; double firstMax = 0; };
 
