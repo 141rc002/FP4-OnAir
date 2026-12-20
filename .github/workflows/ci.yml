@@ -2,16 +2,19 @@
 # same time. How it picks (docs/CI-FAST.md):
 #   scope auto    changed files -> test areas (core/src/<mode>/, app/<mode>/, tests/<mode>/ -> tests/<mode>/) + a small smoke set;
 #                 a shared file (dsp, engine, CMake, headers ...) -> every non-slow test
-#   scope full    every test including the slow ones (tags, and the manual input)
+#   scope full    every test including the slow ones (nightly, and the manual input; with long=true: the release check)
 # The three "Linux x86_64", "macOS arm64" and "Windows x64 (MinGW-w64)" jobs at the end are the required checks: they only gather the shards.
 # Every job waits for "Lint (seconds)", which is the quick gate (tools/gate/run.sh, docs/CI-FAST.md).
 name: CI
+# the release's test run (tools/release/ci_full_state.sh looks for this name): every other run keeps GitHub's own name (commit message, "CI")
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'full' && inputs.long == 'true' && 'CI full long (release check)' || ' ' }}
 
 on:
   push:
     branches: ['main', '0.2.8', 'integ-*']
-    tags: ['v*']
-    paths-ignore: ['**.md', 'docs/**', 'website/**', 'LICENSE*']   # a docs-only push builds nothing (tags are not filtered)
+    # no tags (5.4): a release commit has passed "CI full long (release check)" before it is tagged (tools/release/release.sh checks, and
+    # release.yml on a tag); a second full run on the tag took the runners the release's own jobs waited for (docs/CI-FAST.md)
+    paths-ignore: ['**.md', 'docs/**', 'website/**', 'LICENSE*']   # a docs-only push builds nothing
   schedule:
     - cron: "17 2 * * *"   # nightly: the full scope (every test incl. the slow tier on Linux), replaces the 6-hour jobs of ci-full.yml (docs/CI-FAST.md (4.7))
   workflow_dispatch:
@@ -232,7 +235,7 @@ jobs:
           git rev-parse --verify -q "$BASE^{commit}" > /dev/null || BASE=origin/main
           python3 tools/ci_select.py --build-dir build --base "$BASE" --scope "$SCOPE" $([ "${{ matrix.plat }}" = linux ] || echo --no-slow) $([ "${{ matrix.plat }}" = linux ] || echo --subset ${{ env.SUBSET }}) --shard 1/1 --out sel > /dev/null
           ccache -z
-          python3 tools/ci_objs.py --build-dir build --targets sel/targets.txt ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule') && '--extra dect2' || '' }} --part ${{ matrix.part }}/${{ matrix.of }} --run -j 4
+          python3 tools/ci_objs.py --build-dir build --targets sel/targets.txt ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule' || inputs.long == 'true') && '--extra dect2' || '' }} --part ${{ matrix.part }}/${{ matrix.of }} --run -j 4
           ccache -s
       # an artifact of this run, not a cache entry: 16 part caches a run pushed main's warm caches out of the 10 GB store (5.0)
       - uses: actions/upload-artifact@v7
@@ -600,6 +603,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: app-linux-bin, path: dist, retention-days: 3 }
 
+  # Compile once (5.4, docs/CI-FAST.md): the release check also builds the Linux release packages (release-linux.yml: Ubuntu 22.04, GCC,
+  # -g1, the version of CMakeLists.txt) and starts them once; release.yml then takes them (tools/release/ci_linux_run.sh) instead of compiling.
+  release-linux:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'full' && inputs.long == 'true' }}
+    uses: ./.github/workflows/release-linux.yml
+
   gl31:
     needs: [lint, app-linux]
     if: ${{ !cancelled() && needs.app-linux.result == 'success' }}
@@ -635,11 +644,11 @@ jobs:
     uses: ./.github/workflows/ui-drive.yml
     with: { bin_artifact: app-linux-bin }   # the app-linux job's build: the UI test no longer compiles the app itself
 
-  # macOS on tags and nightly: after the compile jobs, whose objects it uses (one Mac compiled the whole app on its own: 55 min)
+  # macOS on tags, nightly and the release check (long=true): after the compile jobs, whose objects it uses (one Mac compiled the whole app on its own: 55 min)
   uidrive-macos:
     name: UI
     needs: [lint, compile-macos]
-    if: ${{ !cancelled() && needs.lint.result == 'success' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule') }}
+    if: ${{ !cancelled() && needs.lint.result == 'success' && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule' || inputs.long == 'true') }}
     uses: ./.github/workflows/ui-drive.yml
     with: { macos: true, skip_linux: true }
 
@@ -698,7 +707,7 @@ jobs:
         run: python3 tools/ci_failed.py --logs shard-logs --os macos --ref "${{ github.ref_name }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - env:
           MAIN_PUSH: ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main') || inputs.platforms == 'linux') && '1' || '' }}   # shards skipped on purpose there
-          MAC_UI: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule') && '1' || '' }}   # the click-through on macOS runs only there
+          MAC_UI: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'schedule' || inputs.long == 'true') && '1' || '' }}   # the click-through on macOS runs only there
         run: |
           echo '${{ toJSON(needs) }}' | python3 -c "import os,sys,json; ok=('success','skipped') if os.environ.get('MAIN_PUSH') else ('success',); r=json.load(sys.stdin); bad=[k for k,v in r.items() if v['result'] not in ok and not (k=='uidrive-macos' and v['result']=='skipped' and not os.environ.get('MAC_UI'))]; print('results',{k:v['result'] for k,v in r.items()}); sys.exit(1 if bad else 0)"
 

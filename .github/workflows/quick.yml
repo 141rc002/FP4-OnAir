@@ -222,7 +222,7 @@ jobs:
       - name: Save the delta (also after compile errors, so the next round recompiles only what changed)
         uses: actions/cache/save@v6
         # a superset of the delta it restored (the old delta's files stay in it), so a failed round never loses earlier work
-        if: always() && (steps.cc.outputs.cache-matched-key != '' || success()) && steps.dl.outputs.files != ''
+        if: always() && (steps.cc.outputs.cache-matched-key != '' || success()) && steps.dl.outputs.files != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         with: { path: .ccache-delta-out, key: "ccache-${{ inputs.os }}-delta-${{ github.ref_name }}-${{ github.run_id }}" }
       - name: Test
         if: inputs.tests != ''
@@ -336,7 +336,7 @@ jobs:
       - name: Save the delta (also after compile errors, so the next round recompiles only what changed)
         uses: actions/cache/save@v6
         # a superset of the delta it restored (the old delta's files stay in it), so a failed round never loses earlier work
-        if: always() && (steps.cc.outputs.cache-matched-key != '' || success()) && steps.dl.outputs.files != ''
+        if: always() && (steps.cc.outputs.cache-matched-key != '' || success()) && steps.dl.outputs.files != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         with: { path: .ccache-delta-out, key: "ccache-windows-delta-${{ github.ref_name }}-${{ github.run_id }}" }
       - name: Create /tmp for the native tests
         run: mkdir -p /d/tmp /c/tmp

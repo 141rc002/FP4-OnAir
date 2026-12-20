@@ -59,7 +59,7 @@ Known and not fixed here: `tsout_net` failed once on Windows (http stream); `mes
 
 ## CI rules after 4.4 (what runs where)
 
-- Pushes to `main` run Lint and the Linux shards only; docs-only pushes (`*.md`, `docs/`, `website/`) build nothing. macOS and Windows shards run on `integ-*` branches, tags, manual dispatch and the nightly Full CI (`ci.yml`).
+- Pushes to `main` run Lint and the Linux shards only; docs-only pushes (`*.md`, `docs/`, `website/`) build nothing. macOS and Windows shards run on `integ-*` branches, manual dispatch and the nightly Full CI (`ci.yml`).
 - Lint also configures CMake with the release options (app and tests on), so a duplicate target or bad glob fails in about a minute.
 - `android.yml` job `link` builds the core and the JNI bridge with the NDK on Linux, nightly and by hand (input `link`); `gate_check.py android` only compares names. Linux hosts stage the headers with `android/tools/stage_host_headers.sh` so glibc's headers do not shadow the NDK's.
 - `win-prefix.yml` runs after a push to `main` that changes `cross_deps_windows.sh` or the toolchain file; with no `from` it starts from the newest prefix on the draft release and does nothing when the current id is already there. A `v*` tag fails its Windows job when the prefix is missing.
@@ -118,7 +118,7 @@ A worker's check should cost one or a few runners, and the full run happens once
 3. Integration branch, after a batch of merges: the push runs `ci.yml` (auto scope; a newer push cancels the older run, so a batch of
    merges costs one run). By hand: `-f scope=wide`, every non-slow test on Linux, macOS and Windows.
 4. The slow tier (the deep sweeps: QA sweep of every mode, GNSS skies, sensitivity sweeps; 55,000 of 81,000 test-seconds on Linux)
-   runs in the nightly full run (`ci.yml` schedule) and must pass before a release (`-f scope=full`, and every `v*` tag). Owner's
+   runs in the nightly full run (`ci.yml` schedule) and must pass before a release (`-f scope=full -f long=true`, run name "CI full long (release check)"; 5.4: tags no longer start `ci.yml`). Owner's
    decision 2026-11-27: it no longer blocks each integration batch.
 5. A failed run prints the failed tests and one `quick.yml` command that reruns only them (`tools/ci_failed.py`, the gather jobs'
    summary): fix, rerun those in minutes, then the full scope once.
@@ -162,6 +162,52 @@ Measured on 2026-12-15: a release took 110 to 196 minutes, a nightly full run 13
 
 `tools/release/release.sh` starts the packages while `ci.yml` still runs on the commit and drafts nothing before it is green. A branch can warm its own cache: `gh workflow run ccache-warm.yml --ref <branch>`; its quick checks then start from it. An app that prints PASS in the click-through but does not close is stopped after 60 s with a crash report instead of holding the job for 50 minutes.
 
+## Cache budget (5.4)
+
+GitHub keeps 10 GB of Actions cache per repository and evicts the least recently used beyond that; on 2026-12-20 the caches stood at 10.97 GB
+(29 entries, 4.65 GB of them one feature branch's) and a release had compiled from nothing because its caches had gone. Now only main (its
+pushes, the nightly schedule) and tags save a compile or package cache; every other branch only restores, falling back to main's keys. Every
+ccache is compressed (`CCACHE_COMPRESS`, zstd) and capped at one full build; the release jobs evict what the run did not use before saving
+(`ccache --evict-older-than 12h`), soak likewise (6h), and ccache-warm.yml's merge jobs trim the merged cache to the cap (`tools/ci_cache_trim.py`).
+`tools/ci_cache_prune.py` keeps only the newest entry of each ccache and debs family.
+
+| Cache (key prefix) | Saved by | Cap | Entries |
+|---|---|---|---|
+| `ccache-linux-warm-main-` | ccache-warm.yml merge, main only | 800M | 1 |
+| `ccache-macos-warm-main-` | ccache-warm.yml merge, main only | 800M | 1 |
+| `ccache-windows-warm-main-` | ccache-warm.yml merge, main only | 1G | 1 |
+| `ccache-release-{linux,macos}-<arch>-`, `ccache-release-windows-` | release.yml nightly (main) | 1G each | 5 (~0.5-1 GB used) |
+| `ccache-soak-`, `ccache-sanitize-*`, `ccache-sens-`, `ccache-full-*`, `ccache-app-*`, `ccache-uidrive-mac-`, `ccache-web-e2e-`, `ccache-android-*` | their own workflows, main/tags only | 1G (ui-drive 800M) | 1 each, saved only when that scheduled job runs on main |
+| `web-ccache-` | web-build.yml, main/tags only | 3G | 1 |
+| `ccache-<os>-delta-<branch>-` | quick.yml, main only (in effect never: quick runs on branches) | 2G | 0 |
+| `debs-Linux-<arch>-<set>-<hash>-<month>` | `.github/actions/linux-deps`, main only, once a month | the package set (~143 MB) | 1 per set |
+| `msys2-pkgs-` | msys2/setup-msys2 itself (every branch, see below) | ~0.55 GB | 1 per package list |
+| `ffmpeg-8.0-shared-*` | ci-full.yml / release.yml | 3 MB | 1 per arch |
+
+Target: the warm caches (2.6 GB), the release caches (~3 GB) and the packages (~1 GB) stay under ~6 GB in steady state; the scheduled
+side caches are saved rarely and are the first LRU victims, never a warm or release cache that was used the same night.
+
+## Compile once (5.4)
+
+A release compiled every program a second time after the release check had compiled and tested them (Linux ~27 of the release's
+minutes, run 50623369038). Now the release check builds the release programs too, and release.yml packages those. The CI test build
+(Ubuntu 24.04, `-g0 -D_GLIBCXX_ASSERTIONS`, tests on) is not the release build, so the check runs the release's own build file next to it.
+- **Linux (done):** `.github/workflows/release-linux.yml` (Ubuntu 22.04 runners, GCC of release-setup, `ONAIR_RELEASE` + `ONAIR_DEBUG_SYMBOLS`
+  = `-g1`, shared FFmpeg + radio libs, `-DONAIR_VERSION` of CMakeLists.txt) is called by ci.yml `release-linux` (scope=full long=true) and
+  by release.yml `linux`. release.yml's `linux-ci` (`tools/release/ci_linux_run.sh`) takes run `<id>` only when it ran on the same SHA and
+  has `linux-<arch>` + `symbols_v<version>_linux-<arch>`: same file, same commit, same version, so the flags match by construction. It
+  downloads them (`run-id`), runs the smoke test, re-uploads; the start checks and click-through run on them as before. Else (beta
+  `-beta.N` version, nightly, `ci_run=none`, no run): compiled as before, with a `::warning::`. The version: CI bakes CMakeLists.txt's,
+  which a tag `v<x.y>` equals (`check_versions.sh --final`).
+- **macOS (arm64, x86_64), to do:** a `release-macos.yml` with macos-parts + the build part of macos (macos-15 / macos-15-intel with the
+  pinned Homebrew, `MACOSX_DEPLOYMENT_TARGET=15.0`, LGPL FFmpeg, tests OFF), uploading the unsigned bundled OnAir.app. Signing and
+  notarisation stay in release.yml (secrets, release.yml:422-432). Blocker: `tools/package/make_dmg.sh` configures, builds, bundles,
+  signs and makes the dmg in one script (configure :22, sign :124-164); it must be split into build+bundle and sign+dmg first.
+- **Windows, to do:** a `release-windows.yml` with windows-parts + windows (cross-built on Linux with Homebrew mingw-w64 and the
+  `ci-windows-prefix` prefix, `make_windows_cross.sh` :39), uploading the zip; the installer and Authenticode signing stay in
+  release.yml `windows-installer` (secrets, release.yml:246-253). CI's own Windows build (MSYS2 UCRT64 on windows-2022, ci.yml
+  compile-windows) is another toolchain and cannot be reused. No blocker beyond the extra jobs in the check.
+
 ## 5.4: the tests themselves
 
 Measured on the v5.3 tag run (50271176249, `ONAIR_TEST_LONG=1`): Linux tests 1216 min of wall time (1287 CPU-min), macOS 543 min. The time went into work
@@ -173,6 +219,7 @@ the tests did not need, not into the receivers:
 | 166 engine tests | played recordings at the radio's speed: 724 of 3878 s | `DECT2_NOPACE=1` for every test (CMakeLists.txt), 8 kept at real time |
 | mode sweep, wideband | 70 M samples a condition for 63 modes: 3970 s, 27 % of the sweep | 16 M first, the full length when a condition fails |
 | mode sweep, real-time modes | 15 modes tried three faster lengths that never passed | straight to the real-time try |
+| mode sweep, real-time try | ran with the `DECT2_NOPACE=1` ctest sets, so it was not at the radio's speed: cdma2000 and ft8 failed clean | the real-time child unsets it |
 | mode sweep, known clean failures | 15 modes ran all four lengths: 1302 s | one length |
 | hostile inputs | 1.5 s of quiet after each of 3300 runs | 0.3 s |
 | `sens40b`, `sens40b3`, `sens39c` | 40 dB in 1 dB steps with 10 trials (`sens40b` 40 min) | 4 dB steps with 3 trials, then 1 dB |
@@ -189,8 +236,11 @@ the tests did not need, not into the receivers:
 | `ofdm_csi_isdbt` | decoded all 14 frames of a run that already had its packets | stops there (528 -> 514 s: the packets arrive late in the run) |
 | `custom_bandwidth_all_N` | each of the 4 parts ran the same four DVB-T2 capture-width locks | one width per part |
 | 12 tests + TETRA DMO generator | built `std::normal_distribution` with a spread of 0 (and `std::poisson_distribution` with a mean of 0) for the clean case: aborts under `_GLIBCXX_ASSERTIONS` | N(0,1) scaled by the spread, Poisson 0 draws one uniform: same values and random stream |
+| release run (50623369038, 78 min) | `release.sh` started the builds while the full `ci.yml` run (56 jobs) still ran, and a `v*` tag started a second full run: the release's start checks, click-throughs, installer and disk images waited 7-25 min each for one of the 20 runners | tags no longer start `ci.yml`; `release.sh` waits for a green "CI full long (release check)" run (`tools/release/ci_full_state.sh`) before it starts the builds, and `release.yml` on a tag stops in its first job without one (about 20 min of queue: est. 78 -> ~58 min) |
+| macOS click-through, buttons + search | a fast scan opened by a click never ends: each waited 60 s (68 times, 30 min on arm64); the mode list scored every mode several times a frame (tab, group and chip counts, its sort): 15 ms a frame of an Intel search | the scan stops after 2 s like its Stop button; the search score is kept per mode until the text changes |
 
 Coverage (owner, 2026-12-20): in the nightly and release run macOS and Windows run the same subset as in a wide check: every platform
 test (files, audio, network, devices, UI, threads, timing, transmit), every test under 5 s, and a quarter of the decoder tests, a different
 quarter each run. Linux runs every test. In run 50600326009 the decoder tests were 746 of the 852 test minutes on macOS and Windows, the
 same maths Linux had checked; the Windows shards ran 34 min each after waiting up to 33 min for a runner.
+| macOS release path (`release.yml`) | the disk image job waited for dsymutil (x86_64: 151 s of "Debug symbols", arm64 42 s) and for notarisation before the start check and the click-throughs could begin; run 50623369038: disk image job 12:52-13:05 (x86_64, 13 min) and click-throughs from 13:07 | disk image job ends after the signed image and a small object bundle are uploaded; `macos-symbols` (dsymutil) and `macos-notarise` (submit, staple) run beside the click-throughs, which use the signed image; `macos-start` checks the stapled one (Gatekeeper path) and `publish` needs all. Critical path (x86_64 disk image job, start to end): run 50623369038 12.9 min (symbols wait 151 s, notarisation inside the 257 s build step) -> rehearsal 50662258830 9.5 min (setup and build as before; packing the object bundle costs 41 s + 40 s upload, symbols wait 0); the click-throughs start with the job end. arm64: 5.9 -> 6.7 min (its symbols wait was only 42 s; the setup was 43 s slower this time). The rehearsal has no notary secrets, so the notarisation saving (the wait for Apple) is not in this number |

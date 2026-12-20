@@ -37,6 +37,8 @@ jobs:
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
       CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the cache can share (tools/ci_pch_sum.py): without them this build took 58 min
+      CCACHE_MAXSIZE: 800M   # one full build (docs/CI-FAST.md "Cache budget")
+      CCACHE_COMPRESS: "true"
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/linux-deps
@@ -90,7 +92,7 @@ jobs:
           chmod +x dist/dect2
           export LD_LIBRARY_PATH="$PWD/dist${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           xvfb-run -a -s "-screen 0 1360x900x24" tools/ui_drive.sh "$PWD/dist/dect2" out ${{ matrix.runs }}
-      - name: Where the time went (frames, seconds, drawing)
+      - name: Where the time went (frames, seconds, working)
         if: always()
         run: |
           grep -h 'ui-drive: time:\|ui-drive: SUMMARY' out/*/drive.log || true
@@ -110,6 +112,8 @@ jobs:
       CCACHE_COMPILERCHECK: content
       CCACHE_SLOPPINESS: "time_macros,pch_defines,include_file_mtime,include_file_ctime"
       CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the cache can share (tools/ci_pch_sum.py): without them this build took 58 min
+      CCACHE_MAXSIZE: 800M   # one full build (docs/CI-FAST.md "Cache budget")
+      CCACHE_COMPRESS: "true"
     steps:
       - uses: actions/checkout@v7
       - run: tools/release/retry.sh brew install cmake ninja pkg-config ccache hackrf soapysdr libusb ffmpeg glfw
@@ -137,7 +141,7 @@ jobs:
           cmake --build build -j 4 --target dect2
           ccache -s
       - uses: actions/cache/save@v6
-        if: always()
+        if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         with: { path: .ccache, key: "ccache-uidrive-mac-${{ github.sha }}" }
       - name: Drive the app
         run: |

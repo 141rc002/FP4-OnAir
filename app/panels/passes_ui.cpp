@@ -1845,6 +1845,8 @@ void drawWindow(App& a) {
 
 }  // namespace
 
+bool passesBusy() { return gDl.load() == 1; }
+
 void passesDownloadTles() { loadState(); startDownload(); }
 
 // dev: --tle <file> loads TLEs from a file as pasted ones would (tests without the network)
