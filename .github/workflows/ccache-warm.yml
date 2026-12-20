@@ -28,6 +28,9 @@ permissions:
   actions: write   # the prune job deletes old cache entries
 
 env:   # as ci.yml and quick.yml
+  # 5.4: the Linux builds use clang-18 (.github/actions/linux-deps): 38% less compile CPU than GCC 13 from nothing, 31.7 against 51.3 min (quick runs 50644473222, 50626876142);
+  # ci.yml, ccache-warm.yml and quick.yml together, so the warm cache matches. release.yml's Linux packages stay on GCC.
+  LINUX_CC: clang
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_BASEDIR: ${{ github.workspace }}
   CCACHE_MAXSIZE: 2G
@@ -80,6 +83,7 @@ jobs:
       - name: Install dependencies (Linux)
         if: runner.os == 'Linux'
         uses: ./.github/actions/linux-deps
+        with: { cc: "${{ env.LINUX_CC }}" }
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
         run: tools/release/retry.sh brew install cmake ninja pkg-config ccache hackrf soapysdr libusb ffmpeg glfw
@@ -126,6 +130,7 @@ jobs:
       - name: Install dependencies (Linux)
         if: runner.os == 'Linux'
         uses: ./.github/actions/linux-deps
+        with: { cc: "${{ env.LINUX_CC }}" }
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
         run: tools/release/retry.sh brew install cmake ninja pkg-config ccache hackrf soapysdr libusb ffmpeg glfw

@@ -59,7 +59,7 @@ on:
         description: "Linux compiler: gcc (GCC 13) or clang (clang-18 from apt)"
         type: choice
         options: [gcc, clang]
-        default: gcc
+        default: clang
       source:
         description: "build the app from nothing as docs/BUILD.md says (no ccache, no tests) and print where the time went; cmake_args apply"
         type: boolean
