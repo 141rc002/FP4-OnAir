@@ -28,6 +28,12 @@ def read(path):
     return re.sub(r'R"(\w*)\((.*?)\)\1"', '""', text, flags=re.S)
 
 
+# Files a CI build showed to clash in a group although the scan saw no shared name (a name that comes from a header both see, a constant
+# also visible through a namespace of a header): compiled alone, as before (run 50634127998)
+ALONE = {"esubghz_gen.cpp", "gnss_kalman.cpp", "gsmr_si_ext.cpp", "vdl2_proto_rs.cpp", "voice_inversion.cpp", "x40_darc.cpp",
+         "atv_video.cpp", "atv_video_colour.cpp", "atv_video_picture.cpp", "atv_video_sync.cpp"}
+
+
 def analyse(path):
     """(names this file defines for itself, every identifier it uses, leaks a using-directive, must stay alone)"""
     text = read(path)
@@ -143,7 +149,7 @@ def main():
     alone = 0
     for path in sources:
         lang = "c" if path.endswith(".c") else "cpp" if path.endswith((".cpp", ".cc", ".cxx")) else None
-        if lang is None or re.search(r'kaal|kava', path, re.I):
+        if lang is None or re.search(r'kaal|kava', path, re.I) or os.path.basename(path) in ALONE:
             continue
         info = analyse(path)
         if info is None:
