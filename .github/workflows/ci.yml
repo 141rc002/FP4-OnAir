@@ -42,7 +42,7 @@ concurrency:
 env:
   # 5.4: the Linux builds use clang-18 (.github/actions/linux-deps): 38% less compile CPU than GCC 13 from nothing, 31.7 against 51.3 min (quick runs 50644473222, 50626876142);
   # ci.yml, ccache-warm.yml and quick.yml together, so the warm cache matches. release.yml's Linux packages stay on GCC.
-  LINUX_CC: clang
+  LINUX_CC: gcc
   # 5.0: macOS and Windows run a subset of the wide (5.4: and full) scope (tools/ci_select.py --subset): cheap and platform tests always, 1/4 of the rest by run
   SUBSET: "4/${{ github.run_number }}"
   # the plan's job limit (repository variable CI_MAX_JOBS: 20 on GitHub Free, 40 on Pro; tools/ci_plan.py sizes the shards from it)
