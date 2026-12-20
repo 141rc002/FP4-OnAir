@@ -285,7 +285,7 @@ void AtvCard::drawDynamic(Canvas& c, double t, uint64_t frameNo) const {
     // the clock and the frame counter
     const int s = std::max(2, textScale_ - 1);
     const int ty = clockY0_ + std::max(0, (clockY1_ - clockY0_ - 7 * s) / 2);
-    const int sb = (int)std::lround(0.025 * W);
+    const int sb = (int)std::lround(0.05 * W);   // clear of the corner arrows' boxes
     c.rect(sb, clockY0_, W - sb, clockY1_, fromRgb(0.2f, 0.2f, 0.2f));
     const long secs = (long)t;
     char buf[40];
