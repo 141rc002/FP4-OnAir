@@ -17,6 +17,7 @@
 #include "dect2/pager/pager_proto.h"
 #include "dect2/pager/pager_intel.h"
 #include "dect2/tones/seq_decoder.h"
+#include "dect2/tones/tones_proto.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -209,6 +210,7 @@ struct PagerReceiver::Impl {
 
     // five-tone selective calls on the discriminator audio (setSelcall)
     std::atomic<bool> selOn{false};
+    std::atomic<uint32_t> selStdMask{0xFFFFFFFFu};   // setSelcallStandards
     SeqToneDecoder selDec;
     dmr::Fir<float> sel8;
     std::vector<float> selIn, selOut;
@@ -1046,6 +1048,9 @@ struct PagerReceiver::Impl {
         if (!selOut.empty()) selDec.feed(selOut.data(), selOut.size());
     }
     void emitSelcall(const SeqCall& c) {
+        const uint32_t m = selStdMask.load(std::memory_order_relaxed);
+        for (int i = 0; i < tones::kSeqSetN && i < 32; i++)
+            if (c.standard == tones::kSeqSets[i].name && !(m & (1u << i))) return;   // a standard the user turned off
         PagerMessage pm;
         pm.selcall = true;
         pm.selStd = c.standard;
@@ -1229,6 +1234,8 @@ void PagerReceiver::setCombineCopies(bool on) { p_->combineOn = on; }
 bool PagerReceiver::combineCopies() const { return p_->combineOn; }
 void PagerReceiver::setSelcall(bool on) { p_->selOn = on; }
 bool PagerReceiver::selcall() const { return p_->selOn; }
+void PagerReceiver::setSelcallStandards(uint32_t mask) { p_->selStdMask = mask; }
+uint32_t PagerReceiver::selcallStandards() const { return p_->selStdMask; }
 void PagerReceiver::setPocsagBauds(int mask) { p_->pocsagBaudMask = mask & 7; }
 void PagerReceiver::setPocsagSecondPath(bool on) { p_->pocsagSecond = on; }
 bool PagerReceiver::pocsagSecondPath() const { return p_->pocsagSecond.load(); }

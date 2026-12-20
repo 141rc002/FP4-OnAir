@@ -17,6 +17,7 @@
 #include "pager_keywords.h"
 #include "../panels/automation_internal.h"
 #include "../ui/msglog_ui.h"
+#include "dect2/tones/tones_proto.h"
 #include "dect2/pager/pager_rx.h"
 #include "dect2/pager/pager_tel.h"
 #include "platform/platform.h"
@@ -66,6 +67,8 @@ struct State {
     bool pushedPlaces = false;
     bool selcall = false;                // also decode five-tone selective calls on the channel audio (saved as pagerSelcall)
     int pushedSelcall = -1;
+    uint32_t selStd = 0xFFFFFFFFu;           // which five-tone standards are reported (bit i = tones::kSeqSets[i]), saved as pagerSelcallStd
+    int64_t pushedSelStd = -1;
     dect2::PagerKeywords kw;                 // keyword alerts: matched against the text and the capcode name, saved as pagerKeywords
     char kwText[2000] = "";                  // the list as typed, one keyword per line, "re:" starts a regular expression
     int kwBad = 0;                           // lines of the list that could not be used
@@ -111,6 +114,7 @@ void loadRead() {
     S.smartInsight = d.getI("pagerSmartInsight", 1) != 0;
     S.smartMedical = d.getI("pagerSmartMedical", 0) != 0;
     S.selcall = d.getI("pagerSelcall", 0) != 0;
+    S.selStd = (uint32_t)d.getI("pagerSelcallStd", -1);
     S.both = d.getI("pagerBoth", 0) != 0;
     {
         std::string k = d.getS("pagerKeywords", "");
@@ -273,6 +277,19 @@ void messageView(App& a) {
     flowNext(10 * gUi);
     if (ImGui::Checkbox(tr("Selective call tones (CCIR / ZVEI / EEA / EIA / DZVEI...)"), &S.selcall)) { plat::prefs().setI("pagerSelcall", S.selcall ? 1 : 0); savePrefs(a); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Also decode five-tone sequential calls (CCIR, ZVEI1/2, EEA, EIA, DZVEI) on the same channel audio, alongside POCSAG and FLEX. They appear in the table with the standard in the Protocol column and the digits as the message."));
+    flowNext(4 * gUi);
+    if (ImGui::SmallButton(tr("Standards"))) ImGui::OpenPopup("##pgselstd");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls."));
+    if (ImGui::BeginPopup("##pgselstd")) {
+        for (int i = 0; i < dect2::tones::kSeqSetN && i < 32; i++) {
+            bool on = (S.selStd >> i) & 1u;
+            if (ImGui::Checkbox(dect2::tones::kSeqSets[i].name, &on)) {
+                S.selStd = on ? S.selStd | (1u << i) : S.selStd & ~(1u << i);
+                plat::prefs().setI("pagerSelcallStd", (int)S.selStd); savePrefs(a);
+            }
+        }
+        ImGui::EndPopup();
+    }
     flowNext(12 * gUi);
     if (ImGui::Checkbox(tr("Decoded only"), &S.decodedOnly)) { plat::prefs().setI("pagerDecodedOnly", S.decodedOnly ? 1 : 0); savePrefs(a); }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Hides tone-only pages and pages whose text could not be decoded."));
@@ -712,6 +729,7 @@ void tick(App& a) {
     if ((int)a.pagerNarrow != S.pushedNarrow) { a.engine.pager().setNarrowChannel(a.pagerNarrow); S.pushedNarrow = a.pagerNarrow; }
     if (m != S.pushedBaud) { a.engine.pager().setPocsagBauds(m); S.pushedBaud = m; }
     if ((int)S.selcall != S.pushedSelcall) { a.engine.pager().setSelcall(S.selcall); S.pushedSelcall = S.selcall; }
+    if ((int64_t)S.selStd != S.pushedSelStd) { a.engine.pager().setSelcallStandards(S.selStd); S.pushedSelStd = (int64_t)S.selStd; }
     if (S.pushedPlaces != a.engine.running()) {   // the place list is read each time the receiver starts
         S.pushedPlaces = a.engine.running();
         if (S.pushedPlaces) {

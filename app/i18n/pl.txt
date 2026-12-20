@@ -5888,3 +5888,5 @@ ACARS and VDL2 aggregators	Agregatory ACARS i VDL2
 FlightDeck (ACARS and VDL2)	FlightDeck (ACARS i VDL2)
 Sends the ACARS and VDL2 messages you decode to FlightDeck (acars.tryflightdeck.com). It uses the ACARS and VDL2 feeds of the Programs tab, so they stop going to a local program while this is on.	Wysyła dekodowane wiadomości ACARS i VDL2 do FlightDeck (acars.tryflightdeck.com). Używa wyjść ACARS i VDL2 z karty Programy, więc dopóki to jest włączone, nie trafiają one do lokalnego programu.
 FlightDeck takes ADS-B only through its ADSB.im feeder, and air traffic control audio from its own receiver setup.	FlightDeck przyjmuje ADS-B tylko przez swój feeder ADSB.im, a dźwięk kontroli ruchu lotniczego tylko z własnej konfiguracji odbiornika.
+Standards	Standardy
+Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls.	Wybierz, które standardy pięciotonowe są dekodowane. Wyłącz te, których nie używa się w Twojej okolicy: mowa na lokalnym przemienniku FM może zostać odczytana jako wywołania EIA.

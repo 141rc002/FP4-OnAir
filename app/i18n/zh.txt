@@ -12451,3 +12451,5 @@ ACARS and VDL2 aggregators	ACARS 和 VDL2 聚合平台
 FlightDeck (ACARS and VDL2)	FlightDeck(ACARS 和 VDL2)
 Sends the ACARS and VDL2 messages you decode to FlightDeck (acars.tryflightdeck.com). It uses the ACARS and VDL2 feeds of the Programs tab, so they stop going to a local program while this is on.	把你解码的 ACARS 和 VDL2 消息发送到 FlightDeck(acars.tryflightdeck.com)。它使用“程序”标签页中的 ACARS 和 VDL2 输出,因此开启期间它们不再发往本地程序。
 FlightDeck takes ADS-B only through its ADSB.im feeder, and air traffic control audio from its own receiver setup.	FlightDeck 只通过其 ADSB.im 馈送器接收 ADS-B,空管语音只来自它自己的接收机方案。
+Standards	标准
+Choose which five-tone standards are decoded. Turn off the ones not used where you are: speech on a local FM repeater can be read as EIA calls.	选择要解码的五音标准。关闭您所在地区不使用的标准:本地 FM 中继台上的语音可能被识别为 EIA 呼叫。
