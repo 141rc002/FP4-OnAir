@@ -16,7 +16,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
-LINK_DIRS = ("bin", "sbin", "lib", "include", "share", "etc", "Frameworks")
+LINK_DIRS = ("bin", "sbin", "lib", "include", "share", "etc", "Frameworks", "opt")
 
 
 def spec():
