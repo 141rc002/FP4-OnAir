@@ -23,49 +23,16 @@
 #include <mutex>
 #include <string>
 #include <vector>
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#else
-#include <sys/resource.h>
-#include <time.h>
-#endif
+// (threadNs and processNs are in core/src/common/cpu_meter.cpp: windows.h stays out of the files that include this)
 
 namespace dect2 {
 namespace cpu {
 
 // CPU time of the calling thread, nanoseconds
-inline uint64_t threadNs() {
-#if defined(_WIN32)
-    FILETIME c, e, k, u;
-    if (!GetThreadTimes(GetCurrentThread(), &c, &e, &k, &u)) return 0;
-    const uint64_t kk = ((uint64_t)k.dwHighDateTime << 32) | k.dwLowDateTime, uu = ((uint64_t)u.dwHighDateTime << 32) | u.dwLowDateTime;
-    return (kk + uu) * 100;
-#else
-    timespec ts{};
-    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
-    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
-#endif
-}
+uint64_t threadNs();
 
 // CPU time of the whole process (all threads, user + system), nanoseconds
-inline uint64_t processNs() {
-#if defined(_WIN32)
-    FILETIME c, e, k, u;
-    if (!GetProcessTimes(GetCurrentProcess(), &c, &e, &k, &u)) return 0;
-    const uint64_t kk = ((uint64_t)k.dwHighDateTime << 32) | k.dwLowDateTime, uu = ((uint64_t)u.dwHighDateTime << 32) | u.dwLowDateTime;
-    return (kk + uu) * 100;
-#else
-    rusage r{};
-    getrusage(RUSAGE_SELF, &r);
-    return ((uint64_t)r.ru_utime.tv_sec + (uint64_t)r.ru_stime.tv_sec) * 1000000000ull + ((uint64_t)r.ru_utime.tv_usec + (uint64_t)r.ru_stime.tv_usec) * 1000ull;
-#endif
-}
+uint64_t processNs();
 
 namespace detail {
 constexpr int kMaxAccounts = 256;

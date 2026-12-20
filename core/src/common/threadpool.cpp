@@ -66,7 +66,7 @@ int autoWorkers(bool decode) {
     if (c >= 0) return c;
     int hw = (int)std::thread::hardware_concurrency();
 #if defined(__linux__)
-    if (decode && coreSets().hetero) hw = CPU_COUNT(&coreSets().big);   // the decode workers are held to the big cores (platform.h): no more of them than those
+    if (decode && heteroCores()) hw = bigCoreCount();   // the decode workers are held to the big cores (platform.h): no more of them than those
 #endif
     return std::max(1, std::min(8, hw - 1));
 }

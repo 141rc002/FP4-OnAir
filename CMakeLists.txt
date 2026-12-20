@@ -569,7 +569,7 @@ target_compile_definitions(dect2_signallab PRIVATE _USE_MATH_DEFINES)
 target_link_libraries(dect2core PUBLIC dect2_signallab)
 
 # the diagnostic codes runtime (docs/DIAGNOSTICS.md): a library of its own so the small libraries below (automation, session) link it too
-add_library(dect2_diag STATIC core/src/common/diag.cpp)
+add_library(dect2_diag STATIC core/src/common/diag.cpp core/src/common/thread_name.cpp core/src/common/cpu_meter.cpp core/src/common/platform.cpp)   # also the platform calls of thread_name.h, cpu_meter.h, platform.h (out of the headers: build time)
 target_include_directories(dect2_diag PUBLIC core/include)
 
 # the automations (rules, expressions, Lua scripts, the engine): their own small library so its test builds without the receivers
@@ -4661,6 +4661,14 @@ foreach(_t IN LISTS _onair_exes)
     endif()
     if("${_src}" MATCHES "core/src/" AND NOT "${_src}" MATCHES "common/diag\\.cpp" AND NOT "${_lib}" MATCHES "dect2core")
       target_sources(${_t} PRIVATE core/src/common/diag.cpp)
+    endif()
+    # the same programs get the platform calls of thread_name.h, cpu_meter.h and platform.h, which are no longer inline in the headers
+    if("${_src}" MATCHES "core/src/" AND NOT "${_lib}" MATCHES "dect2core|dect2_diag|dect2_automation")
+      foreach(_pc thread_name cpu_meter platform)
+        if(NOT "${_src}" MATCHES "common/${_pc}\\.cpp")
+          target_sources(${_t} PRIVATE core/src/common/${_pc}.cpp)
+        endif()
+      endforeach()
     endif()
   endif()
 endforeach()
