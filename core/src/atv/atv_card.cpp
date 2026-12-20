@@ -214,10 +214,7 @@ void AtvCard::buildStatic() {
                 c.rect(X(i / 24.0), 0, X((i + 1) / 24.0), tb, col);
                 c.rect(X(i / 24.0), H - tb, X((i + 1) / 24.0), H, (i & 1) ? ck : cw);
             }
-            for (int j = 0; j < 18; j++) {
-                c.rect(0, Y(j / 18.0), sb, Y((j + 1) / 18.0), (j & 1) ? cw : ck);
-                c.rect(W - sb, Y(j / 18.0), W, Y((j + 1) / 18.0), (j & 1) ? ck : cw);
-            }
+            (void)sb;
             const int aw = X(0.05), ah = Y(0.065);
             for (int k = 0; k < 4; k++) {
                 const bool right = k & 1, bottom = k & 2;
