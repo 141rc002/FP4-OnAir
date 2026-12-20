@@ -338,8 +338,32 @@ DECT2_SIMD_BODY void convCorrBody(const float* a, const float* f, float* c, int 
 }
 DECT2_AVX2_DISPATCH(void, convCorr, (const float* a, const float* f, float* c, int strideC, int n, int p), (a, f, c, strideC, n, p))
 
+DECT2_SIMD_BODY float desampReduce(Vec8f v) {
+    return ((v[0] + v[4]) + (v[1] + v[5])) + ((v[2] + v[6]) + (v[3] + v[7]));
+}
+// Four outputs at a time, each sum in its own register (GCC wrote an array of eight back to memory every round), so four multiply-add
+// chains run side by side instead of one. Each output keeps its own lanes, reduction and tail in the same order as the loop below: same bits.
 DECT2_SIMD_BODY void desampBody(const float* a, int decim, const float* f, float* c, int n, int p) {
-    for (int i = 0; i < n; i++) {
+    const int p8 = p & ~7;
+    int i = 0;
+    for (; i + 4 <= n; i += 4) {
+        const float* x0 = a + (size_t)i * decim;
+        const float* x1 = x0 + decim;
+        const float* x2 = x1 + decim;
+        const float* x3 = x2 + decim;
+        Vec8f s0 = {}, s1 = {}, s2 = {}, s3 = {}, fk, v;
+        for (int k = 0; k < p8; k += 8) {
+            DECT2_VEC_LOAD(fk, f + k);
+            DECT2_VEC_LOAD(v, x0 + k); s0 += fk * v;
+            DECT2_VEC_LOAD(v, x1 + k); s1 += fk * v;
+            DECT2_VEC_LOAD(v, x2 + k); s2 += fk * v;
+            DECT2_VEC_LOAD(v, x3 + k); s3 += fk * v;
+        }
+        float r0 = desampReduce(s0), r1 = desampReduce(s1), r2 = desampReduce(s2), r3 = desampReduce(s3);
+        for (int k = p8; k < p; k++) { r0 += f[k] * x0[k]; r1 += f[k] * x1[k]; r2 += f[k] * x2[k]; r3 += f[k] * x3[k]; }
+        c[i] = r0; c[i + 1] = r1; c[i + 2] = r2; c[i + 3] = r3;
+    }
+    for (; i < n; i++) {
         float acc[8] = {0, 0, 0, 0, 0, 0, 0, 0};
         const float* x = a + (size_t)i * decim;
         int k = 0;
