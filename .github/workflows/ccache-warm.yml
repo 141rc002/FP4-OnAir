@@ -30,7 +30,7 @@ permissions:
 env:   # as ci.yml and quick.yml
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_BASEDIR: ${{ github.workspace }}
-  CCACHE_MAXSIZE: 2G
+  CCACHE_MAXSIZE: 1G   # per part; the merge jobs cap the saved cache per OS (docs/CI-FAST.md "Cache budget")
   CCACHE_COMPILERCHECK: content
   CCACHE_PCH_EXTSUM: "1"   # precompiled headers whose objects the cache can share (tools/ci_pch_sum.py)
   CCACHE_COMPRESS: "true"
@@ -94,7 +94,7 @@ jobs:
       - name: Configure (the flags of ci.yml and quick.yml)
         run: |
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
           python3 tools/ci_pch_sum.py --build-dir build --targets all
           python3 tools/ci_select.py --build-dir build --scope full --out sel
       - name: Compile this part
@@ -140,7 +140,7 @@ jobs:
       - name: Configure (the flags of ci.yml and quick.yml)
         run: |
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache "-DCMAKE_TEST_LAUNCHER=python3;$PWD/tools/ci_testtime.py" $LD
           python3 tools/ci_pch_sum.py --build-dir build --targets all
           python3 tools/ci_select.py --build-dir build --scope full --out sel
       - name: Compile this part
@@ -176,10 +176,11 @@ jobs:
           mkdir -p .ccache
           n=0; for t in parts/*/part.tar; do [ -f "$t" ] || continue; tar -xf "$t" -C .ccache; n=$((n+1)); done
           find .ccache -type f -mtime +3 -delete   # not used by three nights of builds (a build touches what it uses)
+          python3 tools/ci_cache_trim.py .ccache 800M   # the cap: least recently used files go first
           echo "n=$n" >> "$GITHUB_OUTPUT"
           echo "merged $n parts; cache $(du -sh .ccache | cut -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/cache/save@v6
-        if: steps.m.outputs.n != '0'
+        if: steps.m.outputs.n != '0' && github.ref == 'refs/heads/main'   # only main saves (docs/CI-FAST.md "Cache budget"); integ-* hand theirs on as the artifact below
         with:
           path: .ccache
           key: ccache-linux-warm-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -210,10 +211,11 @@ jobs:
           mkdir -p .ccache
           n=0; for t in parts/*/part.tar; do [ -f "$t" ] || continue; tar -xf "$t" -C .ccache; n=$((n+1)); done
           find .ccache -type f -mtime +3 -delete   # not used by three nights of builds (a build touches what it uses)
+          python3 tools/ci_cache_trim.py .ccache 800M   # the cap: least recently used files go first
           echo "n=$n" >> "$GITHUB_OUTPUT"
           echo "merged $n parts; cache $(du -sh .ccache | cut -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/cache/save@v6
-        if: steps.m.outputs.n != '0'
+        if: steps.m.outputs.n != '0' && github.ref == 'refs/heads/main'   # only main saves (docs/CI-FAST.md "Cache budget"); integ-* hand theirs on as the artifact below
         with:
           path: .ccache
           key: ccache-macos-warm-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -252,7 +254,7 @@ jobs:
             ccache-windows-warm-main-
       - name: Configure and compile this part
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 -DCMAKE_CXX_FLAGS=-g0 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld
           python tools/ci_pch_sum.py --build-dir build --targets all
           python tools/ci_select.py --build-dir build --scope full --no-slow --out sel
           mkdir -p .ccache && touch .ccache-stamp && sleep 1
@@ -287,10 +289,11 @@ jobs:
           mkdir -p .ccache
           n=0; for t in parts/*/part.tar; do [ -f "$t" ] || continue; tar -xf "$t" -C .ccache; n=$((n+1)); done
           find .ccache -type f -mtime +3 -delete   # not used by three nights of builds (a build touches what it uses)
+          python3 tools/ci_cache_trim.py .ccache 1G   # the cap: least recently used files go first
           echo "n=$n" >> "$GITHUB_OUTPUT"
           echo "merged $n parts; cache $(du -sh .ccache | cut -f1)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/cache/save@v6
-        if: steps.m.outputs.n != '0'
+        if: steps.m.outputs.n != '0' && github.ref == 'refs/heads/main'   # only main saves (docs/CI-FAST.md "Cache budget"); integ-* hand theirs on as the artifact below
         with:
           path: .ccache
           key: ccache-windows-warm-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}

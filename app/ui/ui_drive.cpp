@@ -13,6 +13,7 @@
 #include "ui_drive.h"
 #include "../app.h"
 #include "../i18n/i18n.h"
+#include "../scan/fast_scan_ui.h"
 #include "imgui_internal.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
@@ -25,6 +26,7 @@
 #include <cstring>
 #include <mutex>
 #include <set>
+#include <functional>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -62,6 +64,7 @@ std::vector<Item> gNow, gLast;
 std::unordered_map<ImGuiID, size_t> gNowAt;
 std::vector<Event> gEvents;
 std::atomic<long> gFrames{0};
+std::atomic<long long> gWorkUs{0};          // microseconds the frames took to build their windows and draw (addWorkTime)
 std::string gStep = "start";
 std::mutex gStepMu;
 #ifndef _WIN32
@@ -84,8 +87,19 @@ FILE* out() {
     return f;
 }
 void note(const std::string& s) { std::fprintf(out(), "ui-drive: %s\n", s.c_str()); std::fflush(out()); }
+struct StepTime { double s; long frames; std::string step; };
+std::vector<StepTime> gStepTimes;           // the steps of the current part of a scenario and their time (lap() names the slowest)
+double now();
 void say(const std::string& s) {
-    { std::lock_guard<std::mutex> lk(gStepMu); gStep = s; }
+    static double t0 = 0;
+    static long f0 = 0;
+    std::string prev;
+    { std::lock_guard<std::mutex> lk(gStepMu); prev = gStep; gStep = s; }
+    const double t = now();
+    const long f = gFrames.load();
+    if (t0 > 0) gStepTimes.push_back({t - t0, f - f0, prev});
+    t0 = t;
+    f0 = f;
     note(s);
 }
 void fail(const std::string& s) {
@@ -246,9 +260,16 @@ std::vector<std::string> utf8Chars(const std::string& s) {
 }
 // ImGui swaps Cmd and Ctrl in key events on a Mac: "select all" there has to be sent as Super, or nothing is cleared
 void clearBox() { chord(ImGui::GetIO().ConfigMacOSXBehaviors ? ImGuiMod_Super : ImGuiMod_Ctrl, ImGuiKey_A); press(ImGuiKey_Delete); }
-// into the box that has the keyboard: one character a frame, as typed
+// into the box that has the keyboard: one character a frame, as typed, for the first 12 (the states a parser sees on the way: "-", "-1.",
+// "-1.5e"); the rest of a longer text in one frame, which ImGui adds character by character in that frame (the same text in the box).
+// 5.4: the 118-character text alone took 118 frames a box, about half of a buttons part's frames (20 min on Linux)
 void typeText(const std::string& text) {
-    for (const std::string& c : utf8Chars(text)) { chars(c); wait(); }
+    const std::vector<std::string> cs = utf8Chars(text);
+    std::string rest;
+    for (size_t i = 0; i < cs.size(); i++) {
+        if (i < 12) { chars(cs[i]); wait(); } else rest += cs[i];
+    }
+    if (!rest.empty()) { chars(rest); wait(); }
     wait();
     gQueries++;
 }
@@ -411,6 +432,26 @@ void setRunning(bool want) {
     else if (gUi_ == Ui::New) press(ImGuiKey_Space);
     const double t0 = now();
     while (now() - t0 < (want ? 0.6 : 0.2)) wait();   // a started receiver runs for a while with the interface on it
+}
+
+// 5.4: a panel's background work (Signal Lab's analysis, a fast scan opening the radio) shows or enables its controls only when it ends.
+// With frames 15x faster after the pop-out fix the crawl got there first and missed them (candidates, Bytes, Mode Builder, scan settings):
+// wait by the clock, not by frames. An analysis ends by itself (fail when it does not); a fast scan sweeps until stopped, so it gets
+// 2 s to show its spectrum and hits, then is stopped like its Stop button does: its settings are enabled again for the crawl
+// (waiting for it to end cost 68 x 60 s on arm64, release rehearsal 50645741840)
+// 5.4: the same for Mode Builder's test signal (Clear and the exports need its frames), the Passes orbit download, the Live rooms check
+// (its consent box opens when it ends) and Share this radio's connection test. These end by themselves but may need the network: 20 s
+bool waitIdle(const std::string& step) {
+    const auto busy = [] { return protolabBusy() || modebuilderBusy() || passesBusy() || roomsBusy() || websharePreviewBusy(); };
+    if (!busy() && !fastscanui::running()) return false;
+    const double t0 = now();
+    while ((protolabBusy() && now() - t0 < 60) || ((modebuilderBusy() || passesBusy() || roomsBusy() || websharePreviewBusy()) && now() - t0 < 20) ||
+           (fastscanui::running() && now() - t0 < 2))
+        wait();
+    if (protolabBusy()) fail("buttons: " + step + ": Signal Lab analysis still running after 60 s");
+    if (fastscanui::running()) fastscanui::stop();
+    wait(3);   // the result is drawn the frame after
+    return true;
 }
 
 // a shortcut typed while a text box has the keyboard goes into the box: leave the box first
@@ -576,6 +617,21 @@ struct Crawl {
     double deadline = 0;                        // stop pressing here (0: no limit)
     int shard = 0, shards = 1, shardDepth = -1; // at this depth, only every shards-th control
     std::unordered_map<std::string, int> order;
+    std::unordered_map<std::string, int> settled;
+    // the main screen's crawl: menus (and menus in them) are opened by every part, and what they hold is shared out by its name; the
+    // other controls of the main screen as before. 5.4: the Tools menu (Antenna designer, Mode Builder, Signal Lab ...) fell to one part
+    // whole, which took 22 min while another took 3
+    bool splitMenus = false;
+    bool inMenus = true;                         // every control pressed on the way here opened a menu
+    bool inPart(const Item& it, int depth) {
+        if (shards <= 1) return true;
+        if (splitMenus && inMenus && depth <= shardDepth) {
+            if (it.kind == ImGuiA11yValue_Menu) return true;
+            return std::hash<std::string>{}(keyOf(it)) % (size_t)shards == (size_t)shard;
+        }
+        if (depth == shardDepth) return order.emplace(keyOf(it), (int)order.size()).first->second % shards == shard;
+        return true;
+    }
 
     // a window's control counts once however it was reached; menus and drop-downs share their window names, so there the path counts too
     static std::string pressKey(const std::string& where, const Item& it) {
@@ -596,11 +652,16 @@ struct Crawl {
                 if (it.kind == ImGuiA11yValue_InputText || it.kind == ImGuiA11yValue_Password || it.kind == ImGuiA11yValue_Slider || it.kind == ImGuiA11yValue_Drag || it.kind == ImGuiA11yValue_InputScalar) continue;
                 if (leftAlone(it.label)) continue;
                 if (pressed.count(pressKey(where, it))) continue;
-                if (depth == shardDepth && shards > 1 && order.emplace(keyOf(it), (int)order.size()).first->second % shards != shard) continue;
+                if (!inPart(it, depth)) continue;
                 next = &it;
                 break;
             }
-            if (!next) return;
+            if (!next) {
+                // controls that wait for background work (Mode Builder's exports, Passes' update, a consent box) appear when it ends:
+                // look again once after it did; a window also needs a few frames to reach its size before its boxes are all in view
+                if (!settled[where]++) { waitIdle(where); wait(6); typeIntoBoxes(where, typed); continue; }
+                return;
+            }
             const ImGuiID id = next->id;
             const std::string key = pressKey(where, *next);
             const std::string text = shown(next->label);
@@ -611,11 +672,15 @@ struct Crawl {
             const std::set<ImGuiID> before = windowIds();
             click(id);
             wait(3);
+            waitIdle(where + ": " + text);
             std::set<ImGuiID> fresh;
             for (ImGuiID w : windowIds()) if (!before.count(w)) fresh.insert(w);
             if (!fresh.empty() && depth > 0) {
                 const size_t had = pressed.size();
+                const bool wasInMenus = inMenus;
+                inMenus = inMenus && kind == ImGuiA11yValue_Menu;
                 windows(where + " > " + text, fresh, depth - 1);
+                inMenus = wasInMenus;
                 closeExtras(before);
                 // choosing an entry closes a menu or drop-down: open it again until every entry has had its turn
                 if ((kind == ImGuiA11yValue_Menu || kind == ImGuiA11yValue_Combo) && pressed.size() > had && reopened[key]++ < 60) pressed.erase(key);
@@ -624,6 +689,35 @@ struct Crawl {
     }
 };
 
+// frames and seconds a part of a scenario took (the CI log: where a slow part spends its time)
+void lap(const char* part) {
+    static long f0 = 0;
+    static double t0 = 0;
+    static long long d0 = 0;
+    const long f = gFrames.load();
+    const double t = now();
+    const long long d = gWorkUs.load();
+    if (t0 > 0) note(std::string("time: ") + part + " " + std::to_string(f - f0) + " frames, " + std::to_string((int)(t - t0)) + " s, working " + std::to_string((int)((d - d0) / 1000000)) + " s");
+    // 5.4: frames that wait far longer than they work (build their windows and draw) are something a click left running (a popped-out
+    // window presenting every frame took an Intel crawl to 30 ms a frame for 20 min, release rehearsal 50623369038): fail and name the
+    // slowest steps, so it cannot come back unseen. Building counts as work: the mode list's search is 15 ms of it on Intel
+    if (t0 > 0 && f - f0 >= 300) {
+        const double perFrame = (t - t0) / (f - f0), workPerFrame = (d - d0) / 1e6 / (f - f0);
+        if (perFrame > 0.010 && perFrame > 10 * workPerFrame) {   // 10 ms: the fixed Intel crawl ran 4.5 ms a frame with a receiver on
+            std::sort(gStepTimes.begin(), gStepTimes.end(), [](const StepTime& x, const StepTime& y) { return x.s > y.s; });
+            std::string slowest;
+            for (size_t i = 0; i < gStepTimes.size() && i < 5; i++)
+                slowest += "\n  " + std::to_string((int)(gStepTimes[i].s * 1000)) + " ms, " + std::to_string(gStepTimes[i].frames) + " frames: " + gStepTimes[i].step;
+            fail(std::string(part) + ": " + std::to_string((int)(perFrame * 1000)) + " ms a frame but working " + std::to_string((int)(workPerFrame * 1000)) +
+                 " ms: something left running slows every frame; the slowest steps:" + slowest);
+        }
+    }
+    gStepTimes.clear();
+    f0 = f;
+    t0 = t;
+    d0 = d;
+}
+
 void scenarioButtons(int shard, int shards) {
     const std::set<ImGuiID> base = windowIds();
     Crawl c;
@@ -631,9 +725,12 @@ void scenarioButtons(int shard, int shards) {
     c.shards = shards;
     c.shardDepth = 3;
     c.deadline = now() + 900;
+    c.splitMenus = true;
     say("buttons: the main screen");
     c.windows("main screen", {}, 3);
     closeExtras(base);
+    c.splitMenus = false;   // the palette's windows are shared out by name below
+    lap("main screen");
     // every panel and action of the command palette (the View, Tools and Help windows are all in it)
     if (gUi_ != Ui::Touch) {
         std::vector<std::string> names;
@@ -658,11 +755,13 @@ void scenarioButtons(int shard, int shards) {
             replaceText(box, n);
             press(ImGuiKey_Enter);
             wait(6);
+            waitIdle("palette: " + n);
             std::set<ImGuiID> fresh;
             for (ImGuiID w : windowIds()) if (!before.count(w)) fresh.insert(w);
             if (!fresh.empty()) c.windows(n, fresh, 2);
             closeExtras(base);
         }
+        lap("palette");
     }
     // the receiver running on the test signal, and the main screen's controls again
     say("buttons: with the receiver running");
@@ -673,9 +772,13 @@ void scenarioButtons(int shard, int shards) {
         Crawl r;
         r.budget = 800;
         r.deadline = now() + 240;
+        r.shard = shard;   // each part presses its share of the main screen's controls (every part pressed all of them)
+        r.shards = shards;
+        r.shardDepth = 1;
         r.windows("running", {}, 1);
         closeExtras(base);
         setRunning(false);
+        lap("running");
     }
     const size_t least = gUi_ == Ui::Touch ? 25 : shards > 1 ? 40 : 60;
     if (c.pressed.size() < least) fail("buttons: only " + std::to_string(c.pressed.size()) + " controls were found: the test is not seeing the interface");
@@ -696,10 +799,12 @@ void script() {
     say("scenario " + scenario + ", " + uiName() + " interface, " + std::to_string(kNumModes) + " modes");
     wait(5);
     firstStart();
+    lap("start");
     if (scenario == "search") scenarioSearch();
     else if (scenario == "modes") scenarioModes(shard - 1, shards);
     else if (scenario == "buttons") scenarioButtons(shard - 1, shards);
     else fail("unknown scenario \"" + scenario + "\"");
+    if (scenario != "buttons") lap(scenario.c_str());
     wait(10);
     say("SUMMARY scenario=" + scenario + " ui=" + uiName() + " modes_opened=" + std::to_string(gModesOpened) + " modes_started=" + std::to_string(gModesStarted) +
         " text_boxes=" + std::to_string(gBoxes.size()) + " queries=" + std::to_string(gQueries) + " clicks=" + std::to_string(gClicks) +
@@ -749,6 +854,14 @@ void watchdog() {
 
 bool wanted() { const char* e = std::getenv("DECT2_UIDRIVE"); return e && *e; }
 bool active() { return gOn; }
+// software drawing (llvmpipe, an Intel Mac without a GPU) took 6-32 ms a frame, most of the click-through's time; the script reads the
+// controls, not the picture. Every 50th frame is always drawn at full size (shrinkPicture), so the drawing code still runs on what the crawl opens
+bool drawThisFrame() {
+    if (!gOn) return false;
+    static const long every = [] { const char* e = std::getenv("DECT2_UIDRIVE_DRAW_EVERY"); const long n = e ? std::atol(e) : 1; return n > 1 ? n : 1L; }();
+    const long f = gFrames.load();
+    return every == 1 || f % every == 0 || f % 50 == 0;
+}
 
 void start(App& a) {
     if (!wanted()) return;
@@ -784,15 +897,55 @@ void input() {
     gEvents.clear();
 }
 
-void frameEnd(App&, GLFWwindow* w) {
+// 5.4: the frame rate, said in the log when it falls below 120 frames a second or comes back (with the step and the script's share), so a
+// click that leaves something running is found from the log (release rehearsal 50623369038: an Intel crawl at 33 frames a second for 20 min)
+void watchRate(double scriptS) {
+    static long f0 = 0;
+    static double t0 = 0, s0 = 0;
+    static bool slow = false;
+    s0 += scriptS;
+    const long f = gFrames.load();
+    if (f - f0 < 300) return;
+    const double t = now();
+    if (t0 > 0) {
+        const double fps = (f - f0) / std::max(1e-6, t - t0);
+        if ((fps < 120) != slow) {
+            slow = !slow;
+            std::string step;
+            { std::lock_guard<std::mutex> lk(gStepMu); step = gStep; }
+            note("time: " + std::to_string((int)fps) + " frames/s from about here, the script " + std::to_string((int)(100 * s0 / std::max(1e-6, t - t0))) + "% of it: " + step);
+        }
+    }
+    f0 = f;
+    t0 = t;
+    s0 = 0;
+}
+
+// A click that put a panel in an OS window of its own (Pop out) is undone once that window has been made and drawn this frame: it presented
+// every frame after, and on an Intel runner each picture waits ~30 ms for the display (release rehearsal 50623369038: the Frequencies
+// pop-out took the buttons crawl 2/2 from 59 s to 21 min). The next frame closes it, which the crawl then also covers.
+void putBackOwnWindows(App& a) {
+    const bool freq = frequenciesInOwnWindow(), map = mapInOwnWindow();
+    if (!freq && !map && !a.popOut) return;
+    note(std::string("putting back the window that was popped out:") + (freq ? " Frequencies" : "") + (map ? " Map" : "") + (a.popOut ? " video" : ""));
+    if (freq) frequenciesSetOwnWindow(false);
+    if (map) mapSetOwnWindow(false);
+    a.popOut = false;
+}
+
+void frameEnd(App& a, GLFWwindow* w) {
     if (!gOn) return;
     gFrames++;
+    putBackOwnWindows(a);
     if (!gDone) {
         gLast.swap(gNow);
+        const double tw = now();
         std::unique_lock<std::mutex> lk(gSync->mu);
         gSync->scriptTurn = true;
         gSync->cv.notify_all();
         gSync->cv.wait(lk, [] { return !gSync->scriptTurn; });
+        lk.unlock();
+        watchRate(now() - tw);
     }
     gNow.clear();
     gNowAt.clear();
@@ -803,6 +956,8 @@ void frameEnd(App&, GLFWwindow* w) {
 // A software renderer (every CI machine has one) needs about 20 ms to paint a full window, which was most of the test's hour. The test looks
 // at what the interface does, not at its pixels (the screenshot runs do that), so most frames are painted at a quarter of the width and
 // height: the same windows, the same draw lists and the same calls into the graphics library. Every 50th frame is painted in full size.
+void addWorkTime(double seconds) { if (gOn) gWorkUs += (long long)(seconds * 1e6); }
+
 void shrinkPicture(ImDrawData* dd) {
     if (!gOn || !dd || gFrames.load() % 50 == 0) return;
     dd->FramebufferScale.x *= 0.25f;

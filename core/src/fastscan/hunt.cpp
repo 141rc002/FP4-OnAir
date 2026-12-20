@@ -13,6 +13,7 @@
 #include "dect2/hfdl/hfdl_proto.h"
 #include "dect2/vdl2/vdl2_proto.h"
 #include "dect2/mesh/mesh_lora.h"
+#include "dect2/dsp/dsp_compat.h"
 #include "dect2/dsp/simd.h"
 #include <mutex>
 #include <algorithm>
@@ -85,40 +86,18 @@ double fastHopSec(const RadioProfile& r, double settleSec, double blockBytes, do
 namespace {
 using cd = std::complex<double>;
 
-// exp(-j 2 pi k / n) for k < n / 2, kept per size and thread
-const std::vector<cd>& twiddles(size_t n) {
-    thread_local std::map<size_t, std::vector<cd>> kept;
-    std::vector<cd>& t = kept[n];
-    if (t.empty()) {
-        t.resize(std::max<size_t>(1, n / 2));
-        for (size_t k = 0; k < t.size(); k++) { const double a = -2 * M_PI * (double)k / (double)n; t[k] = cd(std::cos(a), std::sin(a)); }
-    }
-    return t;
-}
-
+// In place, forward (exp(-j 2 pi k n / N)), N a power of two: the shared single-precision FFT (fftSplit, the AVX2 / NEON kernels). These spectra
+// are powers and peak bins, where float is ample; the double radix-2 loop this replaced was a fifth of the scan's time (scan_bench, 5.4).
 void fft(std::vector<cd>& a) {
     const size_t n = a.size();
-    for (size_t i = 1, j = 0; i < n; i++) {
-        size_t bit = n >> 1;
-        for (; j & bit; bit >>= 1) j ^= bit;
-        j ^= bit;
-        if (i < j) std::swap(a[i], a[j]);
-    }
-    const std::vector<cd>& tw = twiddles(n);
-    for (size_t len = 2; len <= n; len <<= 1) {
-        const size_t half = len / 2, step = n / len;
-        for (size_t i = 0; i < n; i += len) {
-            double* u = reinterpret_cast<double*>(&a[i]);
-            double* v = reinterpret_cast<double*>(&a[i + half]);
-            for (size_t k = 0; k < half; k++) {
-                const double wr = tw[k * step].real(), wi = tw[k * step].imag();
-                const double vr = v[2 * k] * wr - v[2 * k + 1] * wi, vi = v[2 * k] * wi + v[2 * k + 1] * wr;
-                const double ur = u[2 * k], ui = u[2 * k + 1];
-                u[2 * k] = ur + vr; u[2 * k + 1] = ui + vi;
-                v[2 * k] = ur - vr; v[2 * k + 1] = ui - vi;
-            }
-        }
-    }
+    if (n < 2) return;
+    int lg = 0;
+    while (((size_t)1 << lg) < n) lg++;
+    thread_local std::vector<float> re, im;
+    re.resize(n); im.resize(n);
+    for (size_t i = 0; i < n; i++) { re[i] = (float)a[i].real(); im[i] = (float)a[i].imag(); }
+    fftSplit(re.data(), im.data(), lg, false);
+    for (size_t i = 0; i < n; i++) a[i] = cd(re[i], im[i]);
 }
 
 // the Hann window of n points (periodic), kept per size and thread
@@ -235,10 +214,17 @@ void lowpass(std::vector<cd>& z, double cutHz, double rate) {
         sum += h[i];
     }
     std::vector<cd> o(z.size());
-    for (size_t i = 0; i < z.size(); i++) {
+    const size_t head = std::min(z.size(), (size_t)L - 1);
+    for (size_t i = 0; i < head; i++) {   // the first outputs see fewer than L samples
         cd a(0, 0);
-        for (int k = 0; k < L && k <= (int)i; k++) a += z[i - (size_t)k] * h[k];
+        for (int k = 0; k <= (int)i; k++) a += z[i - (size_t)k] * h[k];
         o[i] = a / sum;
+    }
+    for (size_t i = head; i < z.size(); i++) {   // the rest without the check in the inner loop (it kept the compiler from unrolling it)
+        double ar = 0, ai = 0;
+        const cd* zp = z.data() + i;
+        for (int k = 0; k < L; k++) { ar += zp[-k].real() * h[k]; ai += zp[-k].imag() * h[k]; }
+        o[i] = cd(ar, ai) / sum;
     }
     z.swap(o);
 }
@@ -337,21 +323,28 @@ Proof proveSync(const HuntTarget& t, const cf32* iq, size_t n, double rate, doub
     if (minLen < 32 && envCv > 0.42) { char b[96]; snprintf(b, sizeof b, "%s: no carrier (envelope spread %.2f)", t.name.c_str(), envCv); pr.what = b; return pr; }
     double best = 0;
     int bestHits = 0;
+    std::vector<double> s, c1, c2, q;
     for (int k = 0; k < 8; k++) {
-        std::vector<double> s;
+        s.clear();
         for (double pos = sps * k / 8.0; pos < (double)fm.size() - 1; pos += sps) s.push_back(fm[(size_t)pos]);
+        // running sums of the symbols and their squares: a window's mean and spread without a pass over it (5.4: a pass per position and
+        // pattern was a sixth of the scan's time). The pattern is taken about its mean, so its products need no mean of the window.
+        c1.assign(s.size() + 1, 0.0);
+        c2.assign(s.size() + 1, 0.0);
+        for (size_t i = 0; i < s.size(); i++) { c1[i + 1] = c1[i] + s[i]; c2[i + 1] = c2[i] + s[i] * s[i]; }
         std::vector<size_t> hits;   // symbol positions of the best pattern's hits
         for (const auto& p : sp.pats) {
             const size_t L = p.size();
             double pm = 0, pp = 0;
             for (double v : p) pm += v;
             pm /= L;
-            for (double v : p) pp += (v - pm) * (v - pm);
+            q.resize(L);
+            for (size_t j = 0; j < L; j++) { q[j] = p[j] - pm; pp += q[j] * q[j]; }
             for (size_t i = 0; i + L <= s.size(); i++) {
-                double sm = 0, ss = 0, sc = 0;
-                for (size_t j = 0; j < L; j++) sm += s[i + j];
-                sm /= L;
-                for (size_t j = 0; j < L; j++) { const double a = s[i + j] - sm; ss += a * a; sc += a * (p[j] - pm); }
+                const double sm = (c1[i + L] - c1[i]) / L;
+                const double ss = (c2[i + L] - c2[i]) - (double)L * sm * sm;
+                double sc = 0;
+                for (size_t j = 0; j < L; j++) sc += s[i + j] * q[j];
                 if (ss < 1e-9 || pp < 1e-9) continue;
                 const double r = sc / std::sqrt(ss * pp);
                 best = std::max(best, r);

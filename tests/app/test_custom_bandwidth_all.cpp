@@ -317,7 +317,11 @@ int main(int argc, char** argv) {
     // 5b. a custom capture bandwidth must not break decoding: DVB-T2 on the test signal (an 8 MHz channel) still locks (P1, L1-pre and L1-post decoded)
     // when the radio is asked for 12 MHz, 20 MHz or 40 MHz around it. (Before 3.6 the custom width replaced the channel width the receiver decodes with.)
     if (!quick) {
+        int shK = 1, shN = 1;   // ONAIR_TEST_SHARD=k/N: each part runs its share of the four widths (every part ran all four)
+        if (const char* sh = std::getenv("ONAIR_TEST_SHARD")) if (std::sscanf(sh, "%d/%d", &shK, &shN) != 2 || shN < 1) shK = shN = 1;
+        int wi = 0;
         for (double wMhz : {0.0, 12.0, 20.0, 40.0}) {
+            if (wi++ % shN != shK - 1) continue;
             TuneSettings t = ownTune(classic[0]);   // DVB (auto T2 / T): 8 MHz, 10 Msps
             t.synth.mode = 0; t.synth.snrDb = 30; t.synth.pace = enginetest::kFastPace;
             rxApplyWidth(t, wMhz, minSampleRateFor(1, 8));
