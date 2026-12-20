@@ -151,6 +151,7 @@ shoot() {   # name, args string
   rm -rf "$home"
 }
 
+SHOTS=("lbl-dvbt|--dvbt --autostart" "lbl-dvbt-482|--dvbt --autostart --freq 482" "lbl-specdemo|--specdemo" "lbl-fm|--pick FM")
 for s in "${SHOTS[@]}"; do shoot "${s%%|*}" "${s#*|}"; done
 
 # contact sheets: 12 shots each (4 x 3), labelled with the shot name and the size / scale
