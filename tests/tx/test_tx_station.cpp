@@ -222,6 +222,39 @@ int main() {
         CHECK(w.size() == 1 && ms < 2000, "the wait ends with the event (%zu after %.0f ms)", w.size(), ms);
         s.setName(""); s.setText("");
     }
+    {   // live input as the station's sound (a transmitter with the microphone or line input, audioSrc 0): the live generators (DAB+, DRM, HD Radio)
+        // take TxStation::global().live() whatever the sound is, so a show's own titles, set from outside, reach them while no song list plays
+        TxStation& s = TxStation::global();
+        s.clear(); s.clearNowPlaying(); s.setName(""); s.setText("");
+        const uint64_t v0 = s.live()->version;
+        s.setName("Night Show");
+        s.setText("Live from the studio");
+        std::shared_ptr<const TxLive> l = s.live();
+        CHECK(l->version > v0 && l->name == "Night Show" && l->text == "Live from the studio" && l->title.empty() && l->line() == "Live from the studio", "live: no song yet, the station's text is the line: '%s'", l->line().c_str());
+        s.setNowPlaying("Teardrop", "Massive Attack", "Mezzanine", 330, 0, {});
+        l = s.live();
+        CHECK(l->title == "Teardrop" && l->artist == "Massive Attack" && l->album == "Mezzanine" && l->line() == "Massive Attack - Teardrop", "live: now playing from outside reaches TxLive: '%s'", l->line().c_str());
+        CHECK(s.nowPlaying().song == 0 && s.songs().empty() && s.current() == 0, "live: it is no song of a list (song %d)", s.nowPlaying().song);
+        const auto none = play(s, 0.1);
+        CHECK(rms(none, 0, none.size() / 2) == 0, "live: the song list adds no sound of its own (the microphone is the sound)");
+        const uint64_t v1 = l->version;
+        s.setNowPlaying("Roads", "Portishead", "", 300, 0, {});
+        l = s.live();
+        CHECK(l->version > v1 && l->title == "Roads" && l->name == "Night Show", "live: the next title raises the version, the name stays");
+        const uint64_t v2 = l->version;
+        std::vector<uint8_t> png(64, 0x5a);
+        const uint8_t sig[8] = {0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
+        std::copy(sig, sig + 8, png.begin());
+        std::string perr;
+        CHECK(s.setPicture("picture", png, perr), "live: a picture is accepted: %s", perr.c_str());
+        l = s.live();
+        CHECK(l->version > v2 && l->picture == png && l->logo.empty(), "live: the picture reaches TxLive");
+        s.clearPicture("picture");
+        s.clearNowPlaying();
+        l = s.live();
+        CHECK(l->title.empty() && l->picture.empty() && l->line() == "Live from the studio", "live: cleared, the station's text is the line again");
+        s.setName(""); s.setText("");
+    }
     {   // RadioText+ over the air: the FM transmitter sends the tags, the receiver finds the title and the artist
         auto live = std::make_shared<RdsLive>();
         RdsState st; st.ps = "ONAIR   "; st.pi = 0x4A21;
