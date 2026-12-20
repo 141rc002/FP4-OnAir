@@ -114,7 +114,7 @@ public:
         auto lines = [&](const std::vector<float>& sp, int& bi, double& fcOut) {
             float best = 0;
             bi = 0;
-            for (int i = std::max(2, iLo); i <= iHi && i + off + 1 < NF / 2; i++) {
+            for (int i = std::max(2, iLo); i <= iHi && i + off + 2 < NF / 2; i++) {   // +2: peak() below reads one bin above the upper line's window
                 const float v = std::max(sp[(size_t)i - 1], std::max(sp[(size_t)i], sp[(size_t)i + 1])) +
                                 std::max(sp[(size_t)i + off - 1], std::max(sp[(size_t)i + off], sp[(size_t)i + off + 1]));
                 if (v > best) { best = v; bi = i; }
