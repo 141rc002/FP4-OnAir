@@ -184,7 +184,7 @@ static void sideModesBody(App& a) {
         shown++;
         ImGui::PushID(m->name);
         if (ImGui::Selectable(tr(m->name), modeSelected(a, *m))) selectMode(a, m->family, m->subId);
-        if (ImGui::IsItemHovered() && m->blurb) ImGui::SetTooltip("%s%s", favs.count(n) ? tr("Favourite. ") : "", tr(m->blurb));
+        if (ImGui::IsItemHovered() && m->blurb) ImGui::SetTooltip("%s%s%s", favs.count(n) ? tr("Favourite") : "", favs.count(n) ? ". " : "", tr(m->blurb));
         ImGui::PopID();
     }
     if (!shown) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("The modes you star or pick appear here.")); ImGui::PopTextWrapPos(); }

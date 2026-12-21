@@ -12460,3 +12460,12 @@ Record TV	录制电视
 Separate files	分开的文件
 One file with both	合成一个文件
 Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	保存接收到的图像和声音。图像为 .mkv 文件中的 MPEG-2；声音为 WAV 或 FLAC，按录音旁的选择。
++%d more	另有 %d 条
+All modes...	全部模式...
+Collapse all	全部折叠
+Expand all	全部展开
+Fold every group to its heading, to find one quickly in a long list	把每个分组折叠到标题，在长列表中更快找到
+Nothing moves on its own: sections open and close at once, pop-ups and panels appear without a fade, meters jump to their value, and indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady.	界面不会自行移动：分区立即展开和收起，弹出窗口和面板直接出现而不淡入，仪表直接跳到数值，闪烁的指示（发射灯、测向、引导教程）保持静止。
+Open every group	展开每个分组
+The modes you star or pick appear here.	你加星标或选用过的模式会显示在这里。
+The whole mode list, with search and favourites (M)	完整的模式列表，含搜索和收藏 (M)
