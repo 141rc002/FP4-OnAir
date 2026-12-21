@@ -75,6 +75,25 @@ int main() {
         t.adsb.aircraft.resize(1);
         CHECK(webimport::panelImport(full(t), b) && b.adsb.aircraft.size() == 1, "check failed");
     }
+    {   // a list handed out as shared_ptr<const ...>: a pager's pages (the desktop app showed the server's counters and no page)
+        RxTelemetry t;
+        t.standard = 24;
+        t.pager.messagesTotal = 2;
+        auto pages = std::make_shared<std::vector<PagerMessage>>(2);
+        (*pages)[0].serial = 7; (*pages)[0].address = 1234567; (*pages)[0].function = 3; (*pages)[0].text = "Einsatz \"B2\" Z\xC3\xBCrich";
+        (*pages)[1].serial = 6; (*pages)[1].flex = true; (*pages)[1].address = 42;
+        t.pager.messages = pages;
+        RxTelemetry b;
+        CHECK(webimport::panelImport(full(t), b) && b.standard == 24 && b.pager.messagesTotal == 2, "check failed");
+        CHECK(b.pager.messages && b.pager.messages->size() == 2, "the pages are read: %zu", b.pager.messages ? b.pager.messages->size() : (size_t)0);
+        if (b.pager.messages && b.pager.messages->size() == 2) {
+            const PagerMessage& m = (*b.pager.messages)[0];
+            CHECK(m.serial == 7 && m.address == 1234567u && m.function == 3 && m.text == (*pages)[0].text, "page: %s", m.text.c_str());
+            CHECK((*b.pager.messages)[1].flex && (*b.pager.messages)[1].address == 42u, "check failed");
+        }
+        t.pager.messages.reset();   // none: null on the wire, null here
+        CHECK(webimport::panelImport(full(t), b) && !b.pager.messages, "check failed");
+    }
     {   // 3. pictures and the parser
         uint8_t g[15];
         for (int i = 0; i < 15; i++) g[i] = (uint8_t)(i * 17);
