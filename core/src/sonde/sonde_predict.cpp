@@ -760,6 +760,8 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
         for (int m = 0; m < o.members; m++) {
             Run r; r.kMul = std::exp(kSig * nd(rng)); r.gOff = gSig * nd(rng);
             if (!P.climbing) r.burst = h0;
+            else if (env.burst && env.burst->from == "timer" && burstCap < 1e17)   // the timer height, with this member's own climb rate
+                r.burst = std::max(h0 + 100, h0 + climbMs * (1 + 0.04 * nd(rng)) * std::max(0.0, env.burst->killUnix - t0));
             else if (env.burst) r.burst = std::max(h0 + 100, std::min(burstCap, burstNom + env.burst->burstSigM * nd(rng)));
             else r.burst = std::max(h0 + 100, burstNom * (1 + 0.08 * nd(rng)));
             r.de = 0.7 * o.gpsSigmaM * nd(rng); r.dn = 0.7 * o.gpsSigmaM * nd(rng);

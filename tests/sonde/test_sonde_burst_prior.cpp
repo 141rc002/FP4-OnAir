@@ -7,6 +7,7 @@
 #include "dect2/sonde/sonde_prelaunch.h"
 #include <cmath>
 #include <cstdio>
+#include <vector>
 #include "../common/test_util.h"
 using namespace dect2;
 using namespace dect2::sondepred;
@@ -34,6 +35,8 @@ int main() {
         const BurstPrior p = burstPrior(3600, 1.7e9, 10000, 5.0, nullptr, 30000, 5.0);
         CHECK(std::fabs(p.burstM - 28000) < 1 && p.from == "timer", "timer: burst %.0f from %s", p.burstM, p.from.c_str());
         CHECK(std::fabs(p.killUnix - (1.7e9 + 3600)) < 1e-3, "timer: kill time %.0f", p.killUnix);
+        // sigma = max(200, 0.04 x 5 m/s x 3600 s) = 720 m
+        CHECK(std::fabs(p.burstSigM - 720) < 1e-6, "timer: burst sigma %.1f", p.burstSigM);
         const BurstPrior q = burstPrior(60, 1.7e9, 10000, 5.0, nullptr, 30000, 5.0);   // fires 60 s from now: 10300 m
         CHECK(std::fabs(q.burstM - 10300) < 1, "short timer: %.0f", q.burstM);
         const BurstPrior r = burstPrior(20000, 1.7e9, 10000, 5.0, nullptr, 30000, 5.0);   // the climb would reach 110 km: the settings stay
@@ -139,13 +142,19 @@ int main() {
         SondePredictOpts o2 = o; o2.members = 100;
         const SondePrediction E = predictFromSite(48.0, 11.0, 300, launch, tp, o2, e);
         CHECK(E.valid && E.hasSpread && E.r95M > 0, "ensemble with a prior");
-        // the cap pins the members: a wide burst spread with the timer at 18300 m lands nearer than the same spread with no timer
-        BurstPrior wide = tp; wide.burstSigM = 5000;
-        BurstPrior free_ = wide; free_.killUnix = 0;
-        const SondePrediction Wc = predictFromSite(48.0, 11.0, 300, launch, wide, o2, e), Wf = predictFromSite(48.0, 11.0, 300, launch, free_, o2, e);
-        auto meanD = [](const SondePrediction& p) { double s = 0; for (const auto& m : p.members) s += distM(m.first, m.second, 48.0, 11.0); return p.members.empty() ? 0.0 : s / (double)p.members.size(); };
-        printf("member mean distance: capped %.0f m, uncapped %.0f m\n", meanD(Wc), meanD(Wf));
-        CHECK(Wc.members.size() > 50 && Wf.members.size() > 50 && meanD(Wc) < 0.97 * meanD(Wf), "timer cap pulls the members in (%.0f vs %.0f)", meanD(Wc), meanD(Wf));
+        // the timer pins the burst near the timer height: members spread by the 4 % climb-rate uncertainty only (720 m), not 2400 m
+        BurstPrior free_ = tp; free_.killUnix = 0; free_.burstSigM = 2400;
+        const SondePrediction Wc = predictFromSite(48.0, 11.0, 300, launch, tp, o2, e), Wf = predictFromSite(48.0, 11.0, 300, launch, free_, o2, e);
+        auto dists = [](const SondePrediction& p) { std::vector<double> v; for (const auto& m : p.members) v.push_back(distM(m.first, m.second, 48.0, 11.0)); return v; };
+        auto meanOf = [](const std::vector<double>& v) { double s = 0; for (double x : v) s += x; return v.empty() ? 0.0 : s / (double)v.size(); };
+        auto sdOf = [&](const std::vector<double>& v) { const double m = meanOf(v); double s = 0; for (double x : v) s += (x - m) * (x - m); return v.empty() ? 0.0 : std::sqrt(s / (double)v.size()); };
+        const std::vector<double> dc = dists(Wc), df = dists(Wf);
+        const double nomD = distM(Wc.lat, Wc.lon, 48.0, 11.0), sdC = sdOf(dc), sdF = sdOf(df);
+        printf("timer: nominal %.0f m, member mean %.0f m, spread %.0f m; no timer spread %.0f m\n", nomD, meanOf(dc), sdC, sdF);
+        CHECK(dc.size() > 50 && df.size() > 50, "members: %zu, %zu", dc.size(), df.size());
+        CHECK(std::fabs(meanOf(dc) - nomD) < 0.05 * nomD, "(a) timer members centred on the nominal: mean %.0f m vs %.0f m", meanOf(dc), nomD);
+        CHECK(sdC > 0 && sdC < 0.5 * nomD, "(b) timer spread small but not zero: %.0f m", sdC);
+        CHECK(sdF > 1.3 * sdC, "(c) no timer spreads more: %.0f m vs %.0f m", sdF, sdC);
     }
     return testSummary("sonde_burst_prior");
 }

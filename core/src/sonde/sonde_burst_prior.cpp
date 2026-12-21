@@ -67,7 +67,11 @@ BurstPrior burstPrior(int burstKillS, double nowUnix, double altM, double climbM
         p.killUnix = nowUnix + burstKillS;
         const double c = climbMs > 0 ? climbMs : (p.climbMs > 0 ? p.climbMs : 5.0);   // the measured climb first, then the site's median
         const double cap = altM + c * burstKillS;
-        if (cap < p.burstM) { p.burstM = cap; p.from = "timer"; }
+        if (cap < p.burstM) {
+            p.burstM = cap; p.from = "timer";
+            // the climb rate is known to about 4 %, so the height at the timer is known to about 4 % of the climb that is left
+            p.burstSigM = std::max(200.0, 0.04 * c * burstKillS);
+        }
     }
     return p;
 }
