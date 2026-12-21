@@ -203,7 +203,7 @@ Metric blocks(const Tel& t) { return {(double)t.blocksOk, (double)t.blocksBad}; 
 // blocksOk only counts up (configure and reset requests clear it, never fed samples); NDB recounts its idents, so it is left out
 template <class Rx, class Tel>
 bool countsOnlyUp(const std::function<Metric(const Tel&)>& measure) {
-    if constexpr (std::is_same_v<Rx, NdbReceiver>) return false;
+    if constexpr (std::is_same_v<Rx, NdbReceiver> || !requires(const Tel& t) { t.blocksOk; t.blocksBad; }) return false;
     else { auto f = measure.template target<Metric (*)(const Tel&)>(); return f && *f == &blocks<Tel>; }
 }
 
