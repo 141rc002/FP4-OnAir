@@ -22,6 +22,7 @@
 #include <map>
 #include <set>
 #include "dect2/common/version.h"
+#include "ui/kit/kit.h"
 
 namespace fs = std::filesystem;
 namespace bk = dect2::backup;
@@ -468,7 +469,7 @@ void backupWindow(App& a) {
     ImGui::SeparatorText(tr("Automatic backup"));
     if (ImGui::Checkbox(tr("Back up once a week (without secrets)"), &s.autoOn)) plat::prefs().setB("backup.auto", s.autoOn);
     ImGui::SetNextItemWidth(120 * gUi);
-    if (ImGui::InputInt(tr("Keep the newest"), &s.keep)) { s.keep = std::max(1, std::min(50, s.keep)); plat::prefs().setI("backup.keep", s.keep); }
+    if (kit::inputIntDone(tr("Keep the newest"), &s.keep, 1, 50)) { plat::prefs().setI("backup.keep", s.keep); }
     ImGui::TextDisabled("%s %s", tr("Folder:"), backupsDir().c_str());
 
     ImGui::Spacing();

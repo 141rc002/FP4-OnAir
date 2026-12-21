@@ -26,6 +26,7 @@
 #include <fstream>
 #include <mutex>
 #include <sstream>
+#include "ui/kit/kit.h"
 
 namespace tg = dect2::trigger;
 namespace au = dect2::automation;
@@ -243,9 +244,9 @@ void triggerWindow(App& a) {
     ImGui::SameLine(); ImGui::SetNextItemWidth(160 * gUi);
     { float v = (float)S.set.postSec; if (ImGui::SliderFloat(tr("After (s)"), &v, 0, 300, "%.0f")) { S.set.postSec = v; ch = true; } }
     ImGui::SetNextItemWidth(120 * gUi);
-    if (ImGui::InputInt(tr("Keep at most (clips)"), &S.set.maxClips)) { S.set.maxClips = std::max(0, S.set.maxClips); ch = true; }
+    if (kit::inputIntDone(tr("Keep at most (clips)"), &S.set.maxClips, 0, 100000)) ch = true;
     ImGui::SameLine(); ImGui::SetNextItemWidth(120 * gUi);
-    { int mb = (int)(S.set.maxBytes >> 20); if (ImGui::InputInt(tr("or (MB, 0 = no limit)"), &mb)) { S.set.maxBytes = (uint64_t)std::max(0, mb) << 20; ch = true; } }
+    { int mb = (int)(S.set.maxBytes >> 20); if (kit::inputIntDone(tr("or (MB, 0 = no limit)"), &mb)) { S.set.maxBytes = (uint64_t)std::max(0, mb) << 20; ch = true; } }
     ImGui::TextDisabled("%s", (std::string(tr("The oldest clips are deleted first. Folder:")) + " " + folder()).c_str());
     ImGui::Separator();
     ImGui::TextUnformatted(tr("Rules"));

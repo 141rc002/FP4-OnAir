@@ -26,6 +26,7 @@
 #include <filesystem>
 #include <memory>
 #include "dect2/common/diag.h"
+#include "ui/kit/kit.h"
 
 bool recordingOpenPath(App& a, const std::string& path, uint64_t firstSample, uint64_t endSample);   // recording_open.cpp
 
@@ -498,7 +499,7 @@ void drawStorage(App& a) {
             if (ImGui::InputDouble("##gb", &r.budgetGb, 0, 0, "%.1f")) { r.budgetGb = std::max(0.0, r.budgetGb); plat::prefs().setD(("recmgr.gb." + r.name).c_str(), r.budgetGb); }
             ImGui::TableSetColumnIndex(4);
             ImGui::SetNextItemWidth(90 * gUi);
-            if (ImGui::InputInt("##days", &r.maxDays, 0, 0)) { r.maxDays = std::max(0, r.maxDays); plat::prefs().setI(("recmgr.days." + r.name).c_str(), r.maxDays); }
+            if (kit::inputIntDone("##days", &r.maxDays, 0, 2000000000, 0, 0)) { plat::prefs().setI(("recmgr.days." + r.name).c_str(), r.maxDays); }
             ImGui::TableSetColumnIndex(5);
             if (ImGui::SmallButton("Open")) dect2::openUrl(r.path);
             ImGui::PopID();
