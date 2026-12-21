@@ -81,5 +81,23 @@ int main() {
     for (int i = 0; i < 101; i++) flight(z, "Z" + std::to_string(i), 200);
     CHECK(z.stat(1).n == 100, "101 flights: n %d", z.stat(1).n);
 
+    // closed loop: the app gives note() the radii BEFORE the spread factor and scales each new prediction by the factor, so the factor
+    // must settle at the true error / unscaled r50 (2.0), not drift back toward 1
+    {
+        SondeCalib loop;
+        for (int i = 0; i < 30; i++) {
+            const double scale = loop.spreadFactor(5000);
+            const double r50Unscaled = 100;
+            SondePrediction shown = pred(r50Unscaled * scale);   // what the user saw: radii with the factor applied
+            const std::string ser = "L" + std::to_string(i);
+            SondePrediction kept = pred(shown.r50M / scale);     // what the app passes to note(): divided by the scale used
+            kept.r95M = shown.r95M / scale;
+            loop.note(ser, 5000, kept);
+            loop.landed(ser, kLat0 + 2 * r50Unscaled / kMPerDeg, kLon0, 20, -1, 0);
+        }
+        const double f = loop.spreadFactor(5000);
+        CHECK(f > 1.8 && f < 2.2, "closed loop factor after 30 flights %.3f", f);
+    }
+
     return testSummary("sonde_calib");
 }

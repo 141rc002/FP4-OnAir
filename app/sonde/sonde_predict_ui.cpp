@@ -57,7 +57,7 @@ namespace {
 struct Opts {
     bool loaded = false;
     bool on = true, net = true, terrain = true, ascent = true, fit = true, kalman = true, drawMembers = true;
-    int source = 0;              // 0 Open-Meteo GFS, 1 none
+    int source = 0;              // 0 Open-Meteo, 1 none
     float burstKm = 30.f, descent = 5.f;   // assumed while the sonde climbs
     int members = 200;
     float approachS = 60, windChange = 1.0f, corrLen = 600;
@@ -409,24 +409,30 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
         if (now - e.bankAt > 15) { e.bankAt = now; sh.bank.put(s.serial, e.tr.ascentWinds(200), e.tr.descentWinds(200)); sh.bankDirty = true; }
         if (e.seenDesc && e.pred.hasSpread) {
             const double geoid = po.altEllipsoid ? dect2::sondepred::geoidUndulationM(s.lat, s.lon) : 0;
-            sh.calib.note(s.serial, s.altM - geoid - e.pred.groundM, e.pred);
+            // the calibration wants the radii before the spread factor: divide by the factor that scaled this prediction (the one of its band)
+            const double aglNow = s.altM - geoid - e.pred.groundM;
+            const double used = sh.calib.spreadFactor(aglNow);
+            dect2::SondePrediction raw = e.pred;
+            if (used > 0) { raw.r50M /= used; raw.r95M /= used; }
+            sh.calib.note(s.serial, aglNow, raw);
         }
         if (sh.bankDirty && now - sh.bankSavedAt > 60) { sh.bankSavedAt = now; sh.bankDirty = false; persist(std::make_shared<dect2::sondepred::WindBank>(sh.bank), nullptr); }
     }
     return e.pred.valid ? &e.pred : nullptr;
 }
 
+// Every frame, outside the predictor and receiver gates: the feed connection follows the switches (Offline, predictor off, source none) at once.
+void sondePredict40FeedFollow() {
+    static bool feedStarted = false;   // the runner is made only once the switch has been on
+    if (feedOn()) feedStarted = true;
+    if (feedStarted) feedRunner().enable(feedOn());
+}
+
 // 5.5 calibration, every frame over every sonde that has a tracker: a landed sonde is no longer falling (vSpeed about 0) and may be nobody's
 // selection, so this is not driven by sondePredict40(). It follows when each sonde last moved and scores the flight once it has been still for
 // 60 s, close to the ground (or silent that long after coming down low: the last heard position is the landing).
 void sondePredict40Tick(const std::vector<dect2::SondeInfo>& sondes) {
-    static bool feedStarted = false;   // the runner is made only once the switch has been on
-    if (feedOn()) feedStarted = true;
-    if (feedStarted) {
-        const bool on = feedOn();
-        feedRunner().enable(on);
-        if (on) for (const dect2::SondeInfo& s : sondes) if (!s.serial.empty() && s.lastHeardS < 10) feedRunner().heard(s.serial);
-    }
+    if (feedOn()) for (const dect2::SondeInfo& s : sondes) if (!s.serial.empty() && s.lastHeardS < 10) feedRunner().heard(s.serial);
     if (E().empty()) return;
     Shared* sh = SH();
     if (!sh) return;
@@ -445,7 +451,7 @@ void sondePredict40Tick(const std::vector<dect2::SondeInfo>& sondes) {
         const double agl = s.altM - geoid - e.pred.groundM;
         double vz = s.hasVel ? s.vSpeed : 0;
         if (!s.hasVel) { const dect2::sondepred::Rates r = e.tr.smoothedRates(10); if (r.ok) vz = r.vz; }
-        const double stillS = agl < 500 ? (frameT + s.lastHeardS) - e.lastMoveT : 0;
+        const double stillS = agl < 150 ? (frameT + s.lastHeardS) - e.lastMoveT : 0;
         if (sh->calib.landed(s.serial, s.lat, s.lon, agl, vz, stillS)) {
             e.calibDone = true;
             persist(nullptr, std::make_shared<dect2::SondeCalib>(sh->calib));
@@ -533,7 +539,7 @@ void sondePredict40Network() {
     Opts& o = O();
     if (ImGui::Checkbox(tr("Download terrain and wind forecasts for the landing prediction##sondepnet"), &o.net)) save();
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("%s", tr("On by default. The landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- pressure-level winds of the GFS model for up to three points near the flight (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder.\nNothing else is sent. Offline mode (Settings) turns all of it off."));
+        ImGui::SetTooltip("%s", tr("On by default. The landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- winds of three models (GFS, ECMWF, ICON) and near-ground winds for a small box of rounded points around the sonde (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder,\n- GFS winds from NOAA NOMADS when Open-Meteo fails.\nNothing else is sent. Offline mode (Settings) turns all of it off."));
     if (o.net && plat::prefs().getB("offlineMode", false)) ImGui::TextDisabled("%s", tr("Offline mode is on: nothing is downloaded."));
     // 5.5, optional extra sources (both off by default, both need the download switch above)
     {
@@ -575,7 +581,7 @@ void sondePredict40Advanced() {
     }
     ch |= ImGui::Checkbox(tr("hearing help##sp40hear"), &o.hear); ImGui::SameLine();
     ch |= ImGui::Checkbox(tr("before launch##sp40pre"), &o.pre);
-    const char* src[] = {"Open-Meteo GFS", "none"};
+    const char* src[] = {"Open-Meteo", "none"};
     ImGui::SetNextItemWidth(std::min(190 * gUi, ImGui::GetContentRegionAvail().x));
     if (ImGui::Combo(tr("wind forecast##sp40s"), &o.source, src, 2)) ch = true;
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("For the layers the ascent did not measure (above the highest point heard, or all of them when the ascent was missed).\nOpen-Meteo needs the download switch in \"me / prediction\"."));

@@ -46,6 +46,7 @@ void sondePredict40Extras(App& a, ImDrawList* dl, const dect2::SondeInfo& s, boo
 void sondePredict40PreLaunch(ImDrawList* dl);
 void sondePredict40CalibLine();
 void sondePredict40Tick(const std::vector<dect2::SondeInfo>& sondes);
+void sondePredict40FeedFollow();
 
 namespace {
 
@@ -149,6 +150,7 @@ bool descending(const SondeInfo& s) { return s.hasVel && s.vSpeed < -1.0 && s.ma
 
 void tick(App& a) {
     sondeSitesTick(a, live(a));
+    sondePredict40FeedFollow();   // the network feed follows Offline / the predictor switch at once, whatever the receiver does
     if (sondePredict40On() && live(a) && a.engine.running()) sondePredict40Tick(a.rx.sonde.sondes);   // 5.5: scores landed sondes for the calibration
     loadState();
     pushTypeFilter(a);

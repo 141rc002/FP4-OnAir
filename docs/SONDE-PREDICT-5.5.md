@@ -77,7 +77,7 @@ The app never contacts any public prediction service.
 
 ## Accuracy
 
-These are **simulated flights**, run on GitHub (`ctest sonde_predict_harness`, run 50749784049, Linux), built the same way as the 4.0
+These are **simulated flights**, run on GitHub (`ctest sonde_predict_harness`, run 50753752258, Linux, all checks passed), built the same way as the 4.0
 flights. Median error in metres, 4.0 to 5.5, at the height above the ground where the prediction was made; the number of flights
 evaluated is in brackets. The groups are the ones where 5.5 has something new to use.
 
@@ -94,23 +94,23 @@ Climbing sondes, error of the landing point predicted at that height of the clim
 | Burst timer | 14975 to 13794 | 20901 to 14814 | 15088 to 11711 | 12397 to 8619 |
 | Site history of 5 flights | 17950 to 8485 | 19540 to 11156 | 18585 to 7250 | 10783 to 7225 |
 
-How often the true landing was inside the circles (r50 / r95) and the areas (50 / 95 %):
+How often the true landing was inside the circles (r50 / r95):
 
-| Group | r50 / r95 | 50 / 95 % area |
-|---|---|---|
-| Three models | 78 % / 99 % | 66 % / 96 % |
-| Front in the lowest km | 51 % / 93 % | 42 % / 85 % |
-| Wind bank | 51 % / 96 % | 48 % / 92 % |
-| Burst timer, climbing | 29 % / 86 % | 27 % / 79 % |
-| Site history, climbing | 47 % / 88 % | 36 % / 73 % |
+| Group | r50 / r95 |
+|---|---|
+| Three models | 78 % / 99 % |
+| Front in the lowest km | 51 % / 93 % |
+| Wind bank | 51 % / 96 % |
+| Burst timer, climbing | 29 % / 86 % |
+| Site history, climbing | 47 % / 88 % |
+
+The 50 % and 95 % areas are checked in the same run: the 95 % area holds more than 75 % of the true landings in every group.
 
 What the numbers say:
 
 - Errors fall most with the models in the first group and with the wind bank, and while the sonde still climbs.
 - In the front group, 1 km and below the result is about the same or a little worse than 4.0 (a few tens of metres, on 9 to 13
   flights).
-- The area coverage figures above are from before a later fix to how the areas are drawn (run 50753752258); that run passed the
-  checks of 25 to 85 % for the 50 % area and above 75 % for the 95 % area.
 - These flights are made up by a simulator, not real flights. The wind, the models' errors and the sonde's noise are invented, so they
   show that each part helps, not what you will see on a given day.
 

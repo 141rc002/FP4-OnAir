@@ -12371,7 +12371,7 @@ No songs yet.	还没有歌曲。
 Now playing:	正在播放：
 Off: the lines run free at the set rate (use the line length to stop the picture drifting)	关：各行以设定速率自由运行（用行长度阻止画面漂移）
 Off: the picture starts again after every full set of lines	关：每一整组行之后画面重新开始
-On by default. The landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- pressure-level winds of the GFS model for up to three points near the flight (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder.\nNothing else is sent. Offline mode (Settings) turns all of it off.	默认开启。着陆预测可能获取：\n- 高程瓦片（1 x 1 度 SRTM，s3.amazonaws.com/elevation-tiles-prod，每个 10 到 25 MB，保存在地形文件夹中），\n- GFS 模型在飞行附近最多三个点的气压层风（api.open-meteo.com；它收到这些点，取整到 0.25 度，以及小时），最多每 2 分钟一次，保存在 sonde-wind 文件夹中。\n不发送其他任何内容。离线模式（设置）会关闭所有这些。
+On by default. The landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- winds of three models (GFS, ECMWF, ICON) and near-ground winds for a small box of rounded points around the sonde (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder,\n- GFS winds from NOAA NOMADS when Open-Meteo fails.\nNothing else is sent. Offline mode (Settings) turns all of it off.	默认开启。着陆预测可能获取：\n- 高程瓦片（1 x 1 度 SRTM，s3.amazonaws.com/elevation-tiles-prod，每个 10 到 25 MB，保存在地形文件夹中），\n- 三个模型（GFS、ECMWF、ICON）的风，以及探空仪周围一小片取整后各点的近地面风（api.open-meteo.com；它收到这些点，取整到 0.25 度，以及小时），最多每 2 分钟一次，保存在 sonde-wind 文件夹中，\n- Open-Meteo 失败时，从 NOAA NOMADS 获取 GFS 风。\n不发送其他任何内容。离线模式（设置）会关闭所有这些。
 OnAir server	OnAir 服务器
 Open all groups	展开所有组
 Other sideband	另一边带
@@ -12473,5 +12473,5 @@ set your position for hearing help	请设置您的位置以获得收听帮助
 you should hear it down to about %.0f m above ground	您大约能收听到离地 %.0f 米
 best spot to listen: %.1f km from you	最佳收听点：距您 %.1f 公里
 lands in %d:%02d	将在 %d:%02d 后着陆
-landed about %02d:%02d (%d min ago)	约 %02d:%02d 着陆（%d 分钟前）
+landed about %02d:%02d UTC (%d min ago)	约 %02d:%02d UTC 着陆（%d 分钟前）
 next launch %02d:%02d UTC	下次放飞 %02d:%02d UTC

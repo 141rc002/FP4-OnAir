@@ -18,6 +18,8 @@ public:
     static constexpr double kBands[6] = {10000, 5000, 2000, 1000, 500, 200};
     // The band whose height is at or above aglM and within 400 m of it; -1 when there is none.
     static int bandFor(double aglM);
+    // p.r50M and p.r95M must be the radii BEFORE the spread factor (divide the displayed radii by the factor used for that prediction),
+    // otherwise spreadFactor() replaces the factor instead of correcting it.
     // Keeps the first prediction with a spread per band per serial (40 serials at most, the oldest dropped).
     void note(const std::string& serial, double aglM, const SondePrediction& p);
     // Scores the flight when aglM < 150 and vzMs > -2, or when the sonde has been still for 60 s; once per serial. True when scored now.
