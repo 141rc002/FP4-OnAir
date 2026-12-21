@@ -214,13 +214,15 @@ void AtvCard::buildStatic() {
             const int tb = Y(0.03), sb = X(0.025), si = X(0.03);
             const Yuv cw = fromRgb(0.9f, 0.9f, 0.9f), ck = fromRgb(0.05f, 0.05f, 0.05f);
             const Yuv bw = fromRgb(0.7f, 0.7f, 0.7f), bk = fromRgb(0.3f, 0.3f, 0.3f);
+            // the side blocks are dimmer still: below half grey, so they never pass for the start of the white bar beside them
+            const Yuv sw = fromRgb(0.5f, 0.5f, 0.5f), sk = fromRgb(0.3f, 0.3f, 0.3f);
             for (int i = 0; i < 24; i++) {
                 c.rect(X(i / 24.0), 0, X((i + 1) / 24.0), tb, (i & 1) ? bw : bk);
                 c.rect(X(i / 24.0), H - tb, X((i + 1) / 24.0), H, (i & 1) ? bk : bw);
             }
             for (int j = 0; j < 18; j++) {
-                c.rect(si, Y(j / 18.0), si + sb, Y((j + 1) / 18.0), (j & 1) ? bw : bk);
-                c.rect(W - si - sb, Y(j / 18.0), W - si, Y((j + 1) / 18.0), (j & 1) ? bk : bw);
+                c.rect(si, Y(j / 18.0), si + sb, Y((j + 1) / 18.0), (j & 1) ? sw : sk);
+                c.rect(W - si - sb, Y(j / 18.0), W - si, Y((j + 1) / 18.0), (j & 1) ? sk : sw);
             }
             const int aw = X(0.05), ah = Y(0.065);
             for (int k = 0; k < 4; k++) {
