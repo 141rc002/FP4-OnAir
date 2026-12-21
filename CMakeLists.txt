@@ -1172,6 +1172,8 @@ if(DECT2_BUILD_APP)
   add_executable(test_input_done tests/app/test_input_done.cpp)   # a limit that deletes (keep N clips) applies the number when the typing is done, never "2" of "25"
   target_link_libraries(test_input_done PRIVATE imgui)
   add_test(NAME input_done COMMAND test_input_done)
+  add_executable(test_uni_split tests/app/test_uni_split.cpp)   # the divider under the spectrum moves both ways (it was held at 68-70 %)
+  add_test(NAME uni_split COMMAND test_uni_split)
   add_executable(test_recdir tests/app/test_recdir.cpp app/state/recdir_core.cpp)   # the recordings folder: default, chosen, unwritable fallback, odd paths (docs/RECORDINGS-FOLDER.md)
   add_test(NAME recdir COMMAND test_recdir)
   add_executable(test_rec_tags tests/app/test_rec_tags.cpp app/state/rec_tags.cpp)   # recording tags and notes: parse, save/load, search (docs/RECORDING-TAGS.md)
