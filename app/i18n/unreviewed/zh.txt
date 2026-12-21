@@ -233,3 +233,4 @@ SondeHub asks for an upload every 15 s or longer. While a DFM or Meisei sonde is
 Keep a validation log##sondehublog
 Writes every frame sent to SondeHub, exactly as sent (one JSON per line), to sondehub-validation.jsonl in the recordings folder. SondeHub checks such logs of whole flights, per sonde type, before OnAir's uploads appear on the tracker.
 Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's validation database, not yet to the tracker map (issue #526).
+clear cell sending text messages
