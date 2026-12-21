@@ -205,10 +205,12 @@ jobs:
           git worktree add "$RUNNER_TEMP/cmp" FETCH_HEAD
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
           cmake -S "$RUNNER_TEMP/cmp" -B build-cmp -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache $LD
-          T=""; for t in $TESTS; do T="$T test_$t"; done
+          # the programs of the tests as ctest names them: qa_sweep_05 is test_qa_sweep, fuzz_engine_modes_2 a part of another program
+          T=""; python3 tools/ci_select.py --build-dir build-cmp --src "$RUNNER_TEMP/cmp" --only "$TESTS" --out sel-cmp > /dev/null 2>&1 && T=$(tr -d "\r" < sel-cmp/targets.txt)
+          [ -n "$T" ] || for t in $TESTS; do T="$T test_$t"; done
           ALL=$(ninja -C build-cmp -t targets all | cut -d: -f1)
           SEL=""; for t in $T; do echo "$ALL" | grep -qx "$t" && SEL="$SEL $t"; done
-          [ -n "$SEL" ] && cmake --build build-cmp -j 4 --target $SEL
+          if [ -n "$SEL" ]; then cmake --build build-cmp -j 4 --target $SEL; else echo "::warning::compare: no program of these tests in $CMP"; fi
       - name: Collect this branch's ccache delta
         id: dl
         if: always()
