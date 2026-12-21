@@ -68,13 +68,26 @@ void SondeSites::update(const std::vector<SondeInfo>& v, int64_t utc) {
                     keepLast(st.burstsM, s.track[top].altM);
                     const bool timed = s.track.front().unixT != 0 && s.track.back().unixT != 0;
                     double t1, t2;
-                    if (timed && crossT(s.track, top, s.track.size() - 1, 3000, -1, t1) && crossT(s.track, top, s.track.size() - 1, 1000, -1, t2) && t2 > t1)
-                        keepLast(st.fallK, (float)(2000.0 / (t2 - t1) * std::sqrt(sondepred::isaDensity(2000) / sondepred::isaDensity(0))));
                     if (timed && s.track[top].altM > 10000 && crossT(s.track, 0, top, 1000, 1, t1) && crossT(s.track, 0, top, 10000, 1, t2) && t2 > t1)
                         keepLast(st.climbMs, (float)(9000.0 / (t2 - t1)));
                     dirty_ = true;
                 }
             }
+        }
+        // the fall rate (3000..1000 m) waits until the descent has crossed 1000 m (the burst is seen 150 m below the top, long before that);
+        // a sonde not heard for 2 minutes without getting there gives none
+        if (w.site > 0 && w.burstSeen && !w.fallSeen) {
+            size_t top = 0;
+            for (size_t i = 0; i < s.track.size(); i++) if (s.track[i].altM > s.track[top].altM) top = i;
+            double t1, t2;
+            const bool timed = s.track.front().unixT != 0 && s.track.back().unixT != 0;
+            if (timed && crossT(s.track, top, s.track.size() - 1, 3000, -1, t1) && crossT(s.track, top, s.track.size() - 1, 1000, -1, t2) && t2 > t1) {
+                w.fallSeen = true;
+                for (auto& st : sites_) if (st.id == w.site) {
+                    keepLast(st.fallK, (float)(2000.0 / (t2 - t1) * std::sqrt(sondepred::isaDensity(2000) / sondepred::isaDensity(0))));
+                    dirty_ = true;
+                }
+            } else if (!s.active && s.lastHeardS > 120) w.fallSeen = true;
         }
         // a landing: came down after a burst (highest point more than 1000 m above the last), heard below 1500 m, not heard for 2 minutes
         if (w.site > 0 && !w.landed && !s.active && s.lastHeardS > 120) {

@@ -70,6 +70,23 @@ int main() {
         CHECK(st.climbMs.size() == 1 && std::fabs(st.climbMs[0] - 5.0) < 0.5, "climb %.2f of 5", st.climbMs.empty() ? 0.0 : st.climbMs[0]);
         sites.update({s}, 1700000100);   // the same sonde again: once per serial
         CHECK(sites.sites()[0].burstsM.size() == 1, "once per serial");
+        // a live sonde: looked at just after the burst, then again when it has come down; one burst, one fall rate
+        SondeSites live;
+        SondeInfo l; l.serial = "T3"; l.trackIncluded = true; l.active = true; l.lastHeardS = 0;
+        l.track = flight(50.0, 8.0, 1700200000u, 5.0, 30000, 6.0);
+        const std::vector<SondeTrackPoint> whole = l.track;
+        size_t topI = 0;
+        for (size_t i = 0; i < whole.size(); i++) if (whole[i].altM > whole[topI].altM) topI = i;
+        l.track.resize(topI + 3);   // 2 points down: more than 150 m below the top is not yet reached with 5 s steps of ~30 m... so go on until it is
+        while (l.track.back().altM > whole[topI].altM - 160 && l.track.size() < whole.size()) l.track.push_back(whole[l.track.size()]);
+        live.update({l}, 1700200000);
+        CHECK(live.sites().size() == 1 && live.sites()[0].burstsM.size() == 1 && live.sites()[0].fallK.empty(), "just after the burst: burst only");
+        live.update({l}, 1700200010);
+        l.track = whole; l.active = false; l.lastHeardS = 300;
+        live.update({l}, 1700205000);
+        live.update({l}, 1700205100);
+        CHECK(live.sites()[0].burstsM.size() == 1 && live.sites()[0].fallK.size() == 1 && std::fabs(live.sites()[0].fallK[0] - 6.0) < 0.6,
+              "later: one burst, one fall rate (%zu, %zu)", live.sites()[0].burstsM.size(), live.sites()[0].fallK.size());
         // a sonde still climbing records nothing
         SondeInfo c; c.serial = "T2"; c.trackIncluded = true; c.track = flight(48.0, 11.0, 1700100000u, 5.0, 30000, 6.0);
         c.track.resize(300);
@@ -117,6 +134,13 @@ int main() {
         SondePredictOpts o2 = o; o2.members = 100;
         const SondePrediction E = predictFromSite(48.0, 11.0, 300, launch, tp, o2, e);
         CHECK(E.valid && E.hasSpread && E.r95M > 0, "ensemble with a prior");
+        // the cap pins the members: a wide burst spread with the timer at 18300 m lands nearer than the same spread with no timer
+        BurstPrior wide = tp; wide.burstSigM = 5000;
+        BurstPrior free_ = wide; free_.killUnix = 0;
+        const SondePrediction Wc = predictFromSite(48.0, 11.0, 300, launch, wide, o2, e), Wf = predictFromSite(48.0, 11.0, 300, launch, free_, o2, e);
+        auto meanD = [](const SondePrediction& p) { double s = 0; for (const auto& m : p.members) s += distM(m.first, m.second, 48.0, 11.0); return p.members.empty() ? 0.0 : s / (double)p.members.size(); };
+        printf("member mean distance: capped %.0f m, uncapped %.0f m\n", meanD(Wc), meanD(Wf));
+        CHECK(Wc.members.size() > 50 && Wf.members.size() > 50 && meanD(Wc) < 0.97 * meanD(Wf), "timer cap pulls the members in (%.0f vs %.0f)", meanD(Wc), meanD(Wf));
     }
     return testSummary("sonde_burst_prior");
 }

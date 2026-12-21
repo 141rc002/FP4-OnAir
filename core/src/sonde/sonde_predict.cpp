@@ -659,7 +659,8 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
     const double climbMs = (!desc && rt.ok && rt.vz > 0.5) ? rt.vz : ((!desc && dr.ok && dr.vz > 0.5) ? dr.vz : ((env.burst && env.burst->climbMs > 0.5) ? env.burst->climbMs : 5.0));
     const double burstNom = P.climbing ? std::max(env.burst ? env.burst->burstM : o.burstM, h0 + 100) : h0;
     // the timer cuts the climb: the height reached by the time it fires
-    const double burstCap = (env.burst && env.burst->killUnix > 0) ? h0 + climbMs * std::max(0.0, env.burst->killUnix - t0) : 1e18;
+    // (a sonde with no time sends point indices as times: t0 is then no unix time and the cap is skipped)
+    const double burstCap = (env.burst && env.burst->killUnix > 0 && t0 > 1e8) ? h0 + climbMs * std::max(0.0, env.burst->killUnix - t0) : 1e18;
     if (P.climbing && env.burst) P.burstFrom = env.burst->from;
 
     // ---- the integration
