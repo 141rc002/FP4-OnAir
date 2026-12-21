@@ -59,7 +59,12 @@ struct Table {
 void addTable(Out& o, const char* name, const Table& t) { if (!o.tables.empty()) o.tables += ','; o.tables += t.json(name); }
 
 std::string hhmmss(int64_t wall) {
-    time_t t = (time_t)wall; struct tm tm; gmtime_r(&t, &tm);
+    time_t t = (time_t)wall; struct tm tm;
+#ifdef _WIN32
+    gmtime_s(&tm, &t);   // Windows has no gmtime_r (the desktop test build of this file compiles on Windows too)
+#else
+    gmtime_r(&t, &tm);
+#endif
     return fmt("%02d:%02d:%02d", tm.tm_hour, tm.tm_min, tm.tm_sec);
 }
 std::string ago(double s) { return s < 90 ? fmt("%.0f s", s) : s < 5400 ? fmt("%.0f min", s / 60) : fmt("%.1f h", s / 3600); }
