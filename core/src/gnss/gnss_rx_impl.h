@@ -339,7 +339,8 @@ struct GnssReceiver::Impl {
     void replan();
     // the bands that the tuning and the rate hold, by the system that owns each (L1: GPS)
     unsigned activeMask() const {
-        return (gpsActive ? gnssSystemBit(GnssGps) : 0u) | (bdsActive || b1cActive ? gnssSystemBit(GnssBeidou) : 0u) | (gloActive ? gnssSystemBit(GnssGlonass) : 0u);
+        // B1C lies in the L1 band: a band of BeiDou's own only when GPS is not on it
+        return (gpsActive ? gnssSystemBit(GnssGps) : 0u) | (bdsActive || (b1cActive && !gpsActive) ? gnssSystemBit(GnssBeidou) : 0u) | (gloActive ? gnssSystemBit(GnssGlonass) : 0u);
     }
     void dropBand(int b) {
         trackers.erase(std::remove_if(trackers.begin(), trackers.end(), [b](const std::unique_ptr<GnssTracker>& t) { return t->band == b; }), trackers.end());

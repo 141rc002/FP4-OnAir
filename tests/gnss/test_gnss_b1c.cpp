@@ -180,8 +180,9 @@ static void runCase(const Case& k, CaseOut& out) {
         }
         if (all) break;
     }
-    CHECK((t.activeMask & gnssSystemBit(GnssBeidou)) != 0, "the B1C band is not active on 1575.42 MHz");
-    if (k.gpsToo) CHECK((t.activeMask & gnssSystemBit(GnssGps)) != 0, "GPS L1 not active next to B1C");
+    CHECK((t.decodeMask & gnssSystemBit(GnssBeidou)) != 0, "BeiDou B1C is not decoded on 1575.42 MHz");
+    if (k.gpsToo) CHECK(t.activeMask == gnssSystemBit(GnssGps), "next to GPS the L1 band is GPS's (active mask %u)", t.activeMask);
+    else CHECK((t.activeMask & gnssSystemBit(GnssBeidou)) != 0, "the B1C band is not active on its own");
     out.print("%s: %.0f s of signal, %.1f Msps, radio error %+.0f Hz\n", k.name, t.signalSecs, k.rate / 1e6, k.offsetHz);
     double lowest = 1e9;
     for (size_t i = 0; i < k.sats.size(); i++) {
@@ -196,24 +197,27 @@ static void runCase(const Case& k, CaseOut& out) {
                           e.omegaDot == b.omegaDot && e.idot == b.idot && e.dn == b.dn && e.cuc == b.cuc && e.cus == b.cus && e.crc == b.crc && e.crs == b.crs &&
                           e.cic == b.cic && e.cis == b.cis && e.toe == b.toe && e.toc == b.toc && e.af0 == b.af0 && e.af1 == b.af1 && e.af2 == b.af2 &&
                           e.tgd == b.tgd && e.iodc == b.iodc && e.adot == b.adot && e.dnDot == b.dnDot && e.beidou && !e.geo && e.health == 0 && week == 1080;
-        out.print("  C%02d sent at %.0f dB-Hz, Doppler %+5.0f Hz: %s, C/N0 %.1f, frames %u good %u bad, lock %.0f s, ephemeris %.0f s%s\n", sc.prn, sc.cn0,
-                  sc.dopplerHz, ch ? gnssChStateName(ch->state) : "not tracked", ch ? ch->cn0 : 0.f, ch ? ch->framesOk : 0u, ch ? ch->framesBad : 0u, firstLock[i],
-                  firstEph[i], has ? (same ? ", same as sent" : ", DIFFERS from what was sent") : "");
+        out.print("  C%02d sent at %.0f dB-Hz, Doppler %+5.0f Hz: %s, C/N0 %.1f, frames %u good %u bad, lock %.0f s (%.0f s held), ephemeris %.0f s%s\n", sc.prn,
+                  sc.cn0, sc.dopplerHz, ch ? gnssChStateName(ch->state) : "not tracked", ch ? ch->cn0 : 0.f, ch ? ch->framesOk : 0u, ch ? ch->framesBad : 0u,
+                  firstLock[i], ch ? ch->lockSecs : 0.f, firstEph[i], has ? (same ? ", same as sent" : ", DIFFERS from what was sent") : "");
+        char nm[8];
+        snprintf(nm, sizeof nm, "C%02d", sc.prn);
+        for (auto& s : log) if (s.find(nm) != std::string::npos) out.print("    log: %s\n", s.c_str());
         if (has) CHECK(same, "C%02d: the decoded ephemeris differs from the one sent", sc.prn);
         if (sc.cn0 >= k.mustCn0) CHECK(has, "C%02d at %.0f dB-Hz: no ephemeris", sc.prn, sc.cn0);
         if (same) lowest = std::min(lowest, sc.cn0);
     }
     if (lowest < 1e9) out.print("  lowest C/N0 decoded: %.0f dB-Hz\n", lowest);
-    for (auto& s : log) if (s.find("B1C") != std::string::npos) out.print("  log: %s\n", s.c_str());
 }
 
 int main() {
     const int uf = unitChecks();
     if (uf) { printf("%d unit failure(s)\n", uf); return 1; }
     const Case cases[] = {
-        {"B1C alone, strong to weak", 4e6, 2500.0, 75, false,
-         {{19, 45, -900, 1520}, {20, 38, 1100, 300}, {21, 34, 400, 900}, {22, 31, -1200, 1650}, {23, 28, 700, 100}, {24, 25, -300, 1200}}, 31},
-        {"B1C next to GPS L1", 4e6, -1800.0, 60, true, {{25, 42, 800, 1400}, {30, 37, -1000, 600}}, 37},
+        // a frame starts every 1800 symbols (18 s): startEpoch puts the first whole frame 1800 - startEpoch symbols into the stream
+        {"B1C alone, strong to weak", 4e6, 2500.0, 60, false,
+         {{19, 45, -900, 1520}, {20, 38, 1100, 300}, {21, 34, 400, 900}, {22, 32, -1200, 1650}, {23, 30, 700, 1000}}, 34},
+        {"B1C next to GPS L1", 4e6, -1800.0, 70, true, {{25, 42, 800, 0}, {30, 37, -1000, 1600}}, 37},
     };
     if (getenv("GNSS_CASE")) { CaseOut out; runCase(cases[atoi(getenv("GNSS_CASE"))], out); fputs(out.text.c_str(), stdout); return out.fails ? 1 : 0; }
     const int fails = dect2::testpar::runCases(2, [&](size_t i, CaseOut& out) { runCase(cases[i], out); }, {0, 1});

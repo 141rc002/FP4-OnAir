@@ -107,7 +107,7 @@ void GnssTracker::start(const GnssSignalSpec& sp, const uint8_t* chips, int prn_
     gsym_.clear(); gsymBase_ = 0; gloNextTm_ = -1; gloTmMiss_ = 0; gloPend_ = false;
     std::memset(nhRing_, 0, sizeof nhRing_); std::memset(nhAcc_, 0, sizeof nhAcc_); std::memset(nhAlt_, 0, sizeof nhAlt_); nhFill_ = 0; bdsInv_ = 0;
     isym_.clear(); isymBase_ = 0; nextPart_ = -1; inavPol_ = 1; syncMiss_ = 0; evenAt_ = -1; inavNoSync_ = 0; inavTry_ = 0; inavBase_ = 0;
-    chipsD_.clear(); csym_.clear(); csymBase_ = 0; b1cPend_.clear(); b1cNext_ = -1; b1cPol_ = 1; b1cSoh_ = 0;
+    chipsD_.clear(); csym_.clear(); csymBase_ = 0; b1cPend_.clear(); b1cNext_ = -1; b1cPol_ = 1; b1cSoh_ = 0; b1cCross_ = b1cDot_ = 0;
     events_.clear();
     epochT_.clear(); epochTFirst_ = 0;
     epochCyc_.clear(); cycles_ = 0;
@@ -196,6 +196,17 @@ void GnssTracker::epoch(const GnssBand& band, int N, double startIdx) {
         float cd[6];
         correlate(band.at(pos_), N, theta_, fcar_ / fs, repD_.data(), repD_.data(), repD_.data(), cd);
         qd = cd[3] * nrm;
+        // The 10 ms period lets the Costas loop also hold 50 Hz off (half a cycle per period, taken for sign changes), where the data symbols
+        // alternate and no frame decodes. The prompt of the two halves of the period tells them apart: their phases differ by a quarter cycle there
+        // (the sign says which way), by nothing on the true frequency. Summed over 300 periods after the lock; checked in the phase loop below.
+        if (locked_ && locked_epochs_ >= 100 && locked_epochs_ < 400) {
+            const int h = N / 2;
+            float c1[6], c2[6];
+            correlate(band.at(pos_), h, theta_, fcar_ / fs, rp, rp, rp, c1);
+            correlate(band.at(pos_ + h), N - h, theta_ + fcar_ / fs * h, fcar_ / fs, rp + h, rp + h, rp + h, c2);
+            b1cCross_ += (double)c1[2] * c2[3] - (double)c1[3] * c2[2];
+            b1cDot_ += (double)c1[2] * c2[2] + (double)c1[3] * c2[3];
+        }
     }
 
     // ---- C/N0: the M2M4 estimator on the prompt magnitudes
@@ -257,6 +268,15 @@ void GnssTracker::epoch(const GnssBand& band, int N, double startIdx) {
                 }
                 flSum_ = flDiff_ = 0;
             }
+        }
+        if (spec.msg == GnssMsgB1c && locked_epochs_ == 400) {
+            if (std::fabs(b1cCross_) > b1cDot_) {
+                const double half = 0.5 / Tn;
+                pllF0_ = fcar_ + (b1cCross_ > 0 ? half : -half);
+                fcar_ = pllF0_; pllInt_ = 0; locked_epochs_ = 0; lockIdx_ = 0;
+                falseLocks_++;
+            }
+            b1cCross_ = b1cDot_ = 0;
         }
         // lock indicator: (I^2 - Q^2) / (I^2 + Q^2), averaged
         const double li = (I * I - Q * Q) / (I * I + Q * Q + 1e-12);

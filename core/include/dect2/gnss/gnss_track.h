@@ -128,6 +128,7 @@ private:
     std::vector<B1cCand> b1cPend_;     // frames whose subframe 1 was found, decoded once their 1800 symbols are in
     int64_t b1cNext_ = -1;             // the epoch the next frame starts at when synchronised
     int b1cPol_ = 1, b1cSoh_ = 0;
+    double b1cCross_ = 0, b1cDot_ = 0;   // the false lock check of B1C (gnss_track.cpp)
     std::deque<float> gsym_;           // GLONASS 10 ms symbols, absolute number gsymBase_ + index (symbol k starts at epoch firstBitEpoch_ + 10 k)
     int64_t gsymBase_ = 0;
     int64_t gloNextTm_ = -1;           // the symbol that ends the next time mark when synchronised
