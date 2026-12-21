@@ -51,7 +51,7 @@ int main() {
     GsmrCarrierSeen cs; cs.freqHz = 922.1e6; cs.levelDb = -40;
     g.gsmr.carriers = {cs};
     const std::string m = onair::resultsJson(g, true);
-    CHECK(!has(m, "e+0"), "no exponent anywhere: " + m.substr(0, 300));
+    CHECK(!has(m, "e+0"), "no exponent anywhere: %s", m.substr(0, 300).c_str());
     CHECK(has(m, "922.142 MHz") && has(m, "921.400 MHz") && has(m, "922.100 MHz"), "the centre, the cell and the carrier in MHz");
     return testSummary("android_results_hdr");
 }
