@@ -322,8 +322,12 @@ Generator::Generator(const GenConfig& cfg) : p_(new Impl) {
     m.dt = cfg.symbolRate * (1.0 + cfg.clockPpm * 1e-6) / cfg.sampleRate;
     { const double fl = std::floor(m.dt); m.dtInt = (long long)fl; m.dtFrac = (uint64_t)std::llround((m.dt - fl) * (double)Impl::kOne); if (m.dtFrac >= Impl::kOne) { m.dtFrac -= Impl::kOne; m.dtInt++; } }
     m.base = -(long long)m.half;
-    m.histR.assign((size_t)m.half, 0.f);
-    m.histI.assign((size_t)m.half, 0.f);
+    // the history holds at most about 12 frames (produce() drops what it has passed beyond 10): its memory is taken and touched now, so that
+    // no block later pays for a reallocation and its page faults
+    m.histR.assign((size_t)(14 * kFrameSyms), 0.f);
+    m.histI.assign((size_t)(14 * kFrameSyms), 0.f);
+    m.histR.resize((size_t)m.half);
+    m.histI.resize((size_t)m.half);
     const double w = 2.0 * dect2::math::kPi * cfg.cfoHz / cfg.sampleRate;
     m.step = std::complex<double>(std::cos(w), std::sin(w));
     if (cfg.snrDb < 150) {
