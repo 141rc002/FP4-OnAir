@@ -266,14 +266,16 @@ struct InnerTab {
 }
 
 void InnerEncoder::encode(const std::vector<uint8_t>& bits, std::vector<uint8_t>& coded) {
+    coded.resize(2 * bits.size() + 1);
+    coded.resize(encode(bits.data(), bits.size(), coded.data()));
+}
+
+size_t InnerEncoder::encode(const uint8_t* bits, size_t n, uint8_t* o) {
     // pattern per input step: bit0 = X present, bit1 = Y present
     static const int kPat[5][7] = {{3, 0, 0, 0, 0, 0, 0}, {3, 2, 0, 0, 0, 0, 0}, {3, 2, 1, 0, 0, 0, 0}, {3, 2, 1, 2, 1, 0, 0}, {3, 2, 2, 2, 1, 2, 1}};
     static const int kLen[5] = {1, 2, 3, 5, 7};
     static const InnerTab tab;
     const int k = kLen[rate_];
-    const size_t n = bits.size();
-    coded.resize(2 * n + 1);
-    uint8_t* o = coded.data();
     size_t w = 0;
     unsigned reg = reg_;
     int ph = (int)(step_ % (size_t)k);
@@ -289,7 +291,7 @@ void InnerEncoder::encode(const std::vector<uint8_t>& bits, std::vector<uint8_t>
     }
     reg_ = reg;
     step_ += n;
-    coded.resize(w);
+    return w;
 }
 
 namespace {

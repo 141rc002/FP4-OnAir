@@ -76,74 +76,102 @@ struct Generator::Impl {
     bool second(uint64_t sf) const { return cfg.changeAfterSuper >= 0 && sf >= (uint64_t)cfg.changeAfterSuper; }
     const std::vector<StreamCfg>& streamsAt(uint64_t sf) const { return second(sf) ? cfg.streams2 : cfg.streams; }
 
-    // the eight frames of the next super-frame
-    __attribute__((noinline)) void superFrame(std::vector<cf32>& out) {
-        const uint64_t sf = super++;
+    // The super-frame being sent goes out a frame at a time. The byte interleaver crosses all eight frames, so a super-frame's packets must all
+    // be in before its first frame: they are taken (and Reed-Solomon coded and interleaved) a frame's worth at a time while the super-frame
+    // before it is sent, so that no frame costs much more than another (a transmitter underruns on the slowest call, not the average one).
+    struct Ahead {                                      // the packets of the next super-frame
+        uint64_t sf = 0;
+        int f = 0;                                      // frames of packets done
         std::vector<int> order;
-        Tmcc now, announced;
-        tmccFromStreams(streamsAt(sf), second(sf) ? 1 : 0, now, nullptr, &order);
-        // the TMCC is sent two super-frames ahead of the frames it describes (TR-B15 6.2.1)
-        tmccFromStreams(streamsAt(sf + 2), second(sf + 2) ? 1 : 0, announced);
-        tmcc = now;
-        const std::vector<StreamCfg>& st = streamsAt(sf);
+        Tmcc now;
         Layout L;
-        L.build(now);
-        // packets -> RS(204,188) -> energy dispersal (the sync byte is left alone and not sent)
-        static thread_local std::vector<uint8_t> orig, inter;
-        orig.assign((size_t)kFramesPerSuper * kSlots * kSlotBytes, 0);
-        inter.assign(orig.size(), 0);
-        for (int f = 0; f < kFramesPerSuper; f++)
-            for (int s = 0; s < kSlots; s++) {
-                uint8_t ts[188], rs[204];
-                memset(ts, 0xFF, sizeof ts); ts[0] = 0x47; ts[1] = 0x1F; ts[2] = 0xFF; ts[3] = 0x10;   // null packet (dummy slots)
-                if (L.ordinal[(size_t)s] >= 0) {
-                    const StreamCfg& c = st[(size_t)order[now.slotTs[(size_t)s]]];
-                    if (c.src) c.src(ts);
-                    ts[0] = 0x47;
-                    packets++;
-                }
-                fecp::rs204Encode(ts, rs);
-                uint8_t* o = &orig[(size_t)(f * kSlots + s) * kSlotBytes];
-                for (int b = 1; b < 204; b++) o[b - 1] = rs[b] ^ prbsByte(f, s, b);
+        std::vector<uint8_t> inter;                     // interleaved bytes, slot by slot of each frame
+    } ahead;
+    bool begun = false;
+    Layout L;                                           // layout of the super-frame being sent
+    std::vector<uint8_t> inter;
+    uint8_t tm[kTmccCoded];
+    int curF = kFramesPerSuper;                         // next frame of the super-frame being sent
+    std::vector<std::vector<uint8_t>> gb;
+    std::vector<cf32> frameBuf;
+
+    void beginAhead(uint64_t sf) {
+        ahead.sf = sf;
+        ahead.f = 0;
+        ahead.order.clear();
+        ahead.now = Tmcc();
+        tmccFromStreams(streamsAt(sf), second(sf) ? 1 : 0, ahead.now, nullptr, &ahead.order);
+        ahead.L = Layout();
+        ahead.L.build(ahead.now);
+        ahead.inter.assign((size_t)kFramesPerSuper * kSlots * kSlotBytes, 0);
+    }
+    // one frame's packets of the next super-frame -> RS(204,188) -> energy dispersal (the sync byte is left alone and not sent) -> byte
+    // interleaving of each slot across the eight frames
+    void aheadFrame() {
+        const int f = ahead.f++;
+        const std::vector<StreamCfg>& st = streamsAt(ahead.sf);
+        for (int s = 0; s < kSlots; s++) {
+            uint8_t ts[188], rs[204];
+            memset(ts, 0xFF, sizeof ts); ts[0] = 0x47; ts[1] = 0x1F; ts[2] = 0xFF; ts[3] = 0x10;   // null packet (dummy slots)
+            if (ahead.L.ordinal[(size_t)s] >= 0) {
+                const StreamCfg& c = st[(size_t)ahead.order[ahead.now.slotTs[(size_t)s]]];
+                if (c.src) c.src(ts);
+                ts[0] = 0x47;
+                packets++;
             }
-        // byte interleaving of each slot across the eight frames
-        for (int f = 0; f < kFramesPerSuper; f++)
-            for (int s = 0; s < kSlots; s++)
-                for (int j = 0; j < kSlotBytes; j++) {
-                    int F, k;
-                    interleavePos(f, j, F, k);
-                    inter[(size_t)(F * kSlots + s) * kSlotBytes + (size_t)k] = orig[(size_t)(f * kSlots + s) * kSlotBytes + (size_t)j];
-                }
-        uint8_t tm[kTmccCoded];
-        const auto info = tmccPack(announced);
-        tmccEncode(info.data(), tm);
-        out.resize((size_t)kFramesPerSuper * kFrameSyms);
-        std::vector<std::vector<uint8_t>> gb(L.groups.size());
-        for (int f = 0; f < kFramesPerSuper; f++) {
-            for (size_t g = 0; g < L.groups.size(); g++) {
-                gb[g].clear();
-                const auto& G = L.groups[g];
-                for (int s = G.firstSlot; s < G.firstSlot + G.count; s++)
-                    if (L.ordinal[(size_t)s] >= 0) { const uint8_t* p = &inter[(size_t)(f * kSlots + s) * kSlotBytes]; gb[g].insert(gb[g].end(), p, p + kSlotBytes); }
+            fecp::rs204Encode(ts, rs);
+            for (int j = 0; j < kSlotBytes; j++) {
+                int F, k;
+                interleavePos(f, j, F, k);
+                ahead.inter[(size_t)(F * kSlots + s) * kSlotBytes + (size_t)k] = rs[j + 1] ^ prbsByte(f, s, j + 1);
             }
-            uint8_t hb[kHeaderBits];
-            headerBits(tm, f, hb);
-            if (cfg.burstData) {
-                std::vector<float> bd((size_t)kBlocks * kBurstSyms);
-                for (auto& v : bd) v = (rng() & 1) ? -1.f : 1.f;
-                enc.encode(L, hb, gb, &out[(size_t)f * kFrameSyms], bd.data());
-            } else {
-                enc.encode(L, hb, gb, &out[(size_t)f * kFrameSyms]);
-            }
-            frame++;
         }
+    }
+
+    // the next frame (kFrameSyms symbols)
+    __attribute__((noinline)) void nextFrame(cf32* out) {
+        if (curF == kFramesPerSuper) {
+            if (!begun) { beginAhead(super); begun = true; }
+            while (ahead.f < kFramesPerSuper) aheadFrame();   // only the very first super-frame is coded here all at once
+            const uint64_t sf = ahead.sf;
+            super = sf + 1;
+            tmcc = ahead.now;
+            L = ahead.L;
+            inter.swap(ahead.inter);
+            // the TMCC is sent two super-frames ahead of the frames it describes (TR-B15 6.2.1)
+            Tmcc announced;
+            tmccFromStreams(streamsAt(sf + 2), second(sf + 2) ? 1 : 0, announced);
+            const auto info = tmccPack(announced);
+            tmccEncode(info.data(), tm);
+            curF = 0;
+            beginAhead(sf + 1);
+        }
+        const int f = curF++;
+        gb.resize(L.groups.size());
+        for (size_t g = 0; g < L.groups.size(); g++) {
+            gb[g].clear();
+            const auto& G = L.groups[g];
+            for (int s = G.firstSlot; s < G.firstSlot + G.count; s++)
+                if (L.ordinal[(size_t)s] >= 0) { const uint8_t* p = &inter[(size_t)(f * kSlots + s) * kSlotBytes]; gb[g].insert(gb[g].end(), p, p + kSlotBytes); }
+        }
+        uint8_t hb[kHeaderBits];
+        headerBits(tm, f, hb);
+        if (cfg.burstData) {
+            std::vector<float> bd((size_t)kBlocks * kBurstSyms);
+            for (auto& v : bd) v = (rng() & 1) ? -1.f : 1.f;
+            enc.encode(L, hb, gb, out, bd.data());
+        } else {
+            enc.encode(L, hb, gb, out);
+        }
+        frame++;
+        aheadFrame();   // a frame's share of the next super-frame's packets
     }
 
     __attribute__((noinline)) void ensureSymbols(long long upto) {   // symbols with index < upto exist
         while (base + (long long)histR.size() < upto) {
-            std::vector<cf32> f;
-            superFrame(f);
-            for (const cf32& v : f) { histR.push_back(v.real()); histI.push_back(v.imag()); }
+            frameBuf.resize((size_t)kFrameSyms);
+            nextFrame(frameBuf.data());
+            for (const cf32& v : frameBuf) { histR.push_back(v.real()); histI.push_back(v.imag()); }
         }
     }
 
@@ -168,8 +196,10 @@ struct Generator::Impl {
             k0 += dtInt;
             if (frac >= kOne) { frac -= kOne; k0++; }
         }
-        // pass 2: carrier offset, noise and level
-        for (size_t i = 0; i < n; i++) {
+        // pass 2: carrier offset, noise and level (without either, the level alone: a turn by exactly 1 + 0j changes no value)
+        if (noiseSigma <= 0 && step == std::complex<double>(1.0, 0.0) && rot == std::complex<double>(1.0, 0.0)) {
+            for (size_t i = 0; i < n; i++) dst[i] = cf32(dst[i].real() * scale, dst[i].imag() * scale);
+        } else for (size_t i = 0; i < n; i++) {
             const double re = dst[i].real(), im = dst[i].imag();
             const double orr = re * rot.real() - im * rot.imag(), oi = re * rot.imag() + im * rot.real();
             rot = std::complex<double>(rot.real() * step.real() - rot.imag() * step.imag(), rot.real() * step.imag() + rot.imag() * step.real());

@@ -111,7 +111,11 @@ void headerBits(const uint8_t* tmcc512, int f, uint8_t* out) {
 
 // ============================================================================ encoder
 void FrameEncoder::encode(const Layout& L, const uint8_t* header, const std::vector<std::vector<uint8_t>>& groupBytes, cf32* frame, const float* burstIn) {
-    std::vector<cf32> data((size_t)kDataSyms + kHeaderSyms);
+    // the outputs of every (input, state) worked out once: convOut counts bits, a library call per bit without the popcnt instruction
+    static const auto kOut = [] { std::array<uint8_t, 128> t{}; for (unsigned w = 0; w < 128; w++) t[w] = (uint8_t)convOut(w & 63, (int)(w >> 6)); return t; }();
+    auto convOut = [&](unsigned st, int in) { return (unsigned)kOut[((unsigned)in << 6) | (st & 63)]; };
+    std::vector<cf32>& data = data_;   // kept: a frame's worth would otherwise be allocated (and its pages faulted in) every frame
+    data.assign((size_t)kDataSyms + kHeaderSyms, cf32(0, 0));
     size_t ns = 0;
     auto bpskBit = [&](int c) { data[ns++] = cf32(c ? -1.f : 1.f, 0.f); };
     for (int i = 0; i < kHeaderBits; i++) {
@@ -135,7 +139,8 @@ void FrameEncoder::encode(const Layout& L, const uint8_t* header, const std::vec
             }
         } else {
             const Punct& P = punct(G.mod);
-            std::vector<uint8_t> ser;
+            std::vector<uint8_t>& ser = ser_;
+            ser.clear();
             ser.reserve(nbits * 2);
             for (size_t i = 0; i < nbits; i++) {
                 const unsigned o = convOut(state_, bit(i));
