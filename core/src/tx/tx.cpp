@@ -1463,8 +1463,12 @@ bool TxSession::start(std::unique_ptr<TxSink> sink, const TxRequest& r, const Tx
         if (k == AudioIn::File && arg.empty()) aerr = "no audio file was chosen";
         if (!aerr.empty() || !audio_->start(k, 48000, arg, req_.toneHz > 0 ? req_.toneHz : 1000, aerr)) {
             if (k == AudioIn::Mic) { err = aerr; note("could not start: " + err); closeSink(); sink_.reset(); audio_.reset(); return false; }
-            if (k == AudioIn::File) note("audio file not used: " + aerr + "; a 1 kHz tone is sent instead");
-            audio_->start(AudioIn::Tone, 48000, {}, req_.toneHz > 0 ? req_.toneHz : 1000, aerr);
+            // the sound of the analog TV picture's own video file: a video without a soundtrack sends silence, not a test tone
+            const bool videoSound = k == AudioIn::File && mode->stdMode == 10 && req_.videoSrc == 1;
+            if (videoSound) note("the video file has no sound the transmitter can read: silence on the sound carrier");
+            else if (k == AudioIn::File) note("audio file not used: " + aerr + "; a 1 kHz tone is sent instead");
+            if (videoSound) audio_->start(AudioIn::Silence, 48000, {}, 0, aerr);
+            else audio_->start(AudioIn::Tone, 48000, {}, req_.toneHz > 0 ? req_.toneHz : 1000, aerr);
         }
         if (int gid = 0; audio_->kind() == AudioIn::File && vgen::parseGeneratorSpec(arg, gid))
             note("sound: video generator " + std::to_string(gid) + " (live; silence while it is not sending to the transmitter)");

@@ -12471,3 +12471,5 @@ Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's valida
 Remove this sonde	删除此探空仪
 Removes it and its track from the list and the map. The other sondes stay. If it is still being heard it comes back.	将其及其轨迹从列表和地图中删除。其他探空仪保留。如果仍能收到它，它会重新出现。
 Right-click to remove this sonde	右键单击可删除此探空仪
+Sound of the video file	视频文件的声音
+The video's own soundtrack. A video without sound sends silence.	视频自带的音轨。没有声音的视频发送静音。

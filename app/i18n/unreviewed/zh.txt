@@ -236,3 +236,5 @@ Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's valida
 Remove this sonde
 Removes it and its track from the list and the map. The other sondes stay. If it is still being heard it comes back.
 Right-click to remove this sonde
+Sound of the video file
+The video's own soundtrack. A video without sound sends silence.
