@@ -133,8 +133,9 @@ bool readData(const uint8_t* s, uint32_t len, DataDef& d, std::string& err) {
 bool unpack(const uint8_t* s, uint32_t len, const DataDef& d, size_t n, std::vector<float>& out, std::string& err) {
     const uint8_t* data = s + 5; const size_t dataLen = len >= 5 ? len - 5 : 0;
     const double scaleE = std::pow(2.0, d.E), scaleD = std::pow(10.0, -d.D);
-    out.assign(n, 0.f);
     if (d.tmpl == 0) {
+        if (d.bits != 0 && (uint64_t)n * (uint64_t)d.bits > (uint64_t)dataLen * 8) { err = "GRIB2 data section is cut short"; return false; }
+        out.assign(n, 0.f);
         if (d.bits == 0) { for (auto& x : out) x = (float)((double)d.R * scaleD); return true; }
         Bits b(data, dataLen);
         for (size_t i = 0; i < n; i++) { const double X = (double)b.get(d.bits); out[i] = (float)(((double)d.R + X * scaleE) * scaleD); }
@@ -142,7 +143,6 @@ bool unpack(const uint8_t* s, uint32_t len, const DataDef& d, size_t n, std::vec
         return true;
     }
     // 5.2 / 5.3
-    std::vector<int64_t> X(n, 0);
     Bits b(data, dataLen);
     int64_t first[2] = {0, 0}, minimum = 0;
     if (d.tmpl == 3) {
@@ -154,6 +154,8 @@ bool unpack(const uint8_t* s, uint32_t len, const DataDef& d, size_t n, std::vec
         b.pos = at * 8;
     }
     if (d.ng == 0 || d.ng > n) { err = "GRIB2 data section has an impossible group count"; return false; }
+    // the three group tables must fit in the data before anything of that size is allocated
+    if ((uint64_t)d.ng * ((uint64_t)d.bits + d.widthBits + d.lenBits) > (uint64_t)(dataLen * 8 - std::min(dataLen * 8, b.pos))) { err = "GRIB2 data section is cut short"; return false; }
     std::vector<uint32_t> ref(d.ng), width(d.ng), glen(d.ng);
     for (auto& r : ref) r = (uint32_t)b.get(d.bits);
     b.align();
@@ -164,14 +166,21 @@ bool unpack(const uint8_t* s, uint32_t len, const DataDef& d, size_t n, std::vec
     if (b.fail) { err = "GRIB2 data section is cut short"; return false; }
     // widthRef: the reference of the group widths (octet 36); lenRef: of the group lengths (octets 38-41)
     for (auto& w : width) w += (uint32_t)d.widthRef;
-    size_t k = 0;
+    // group lengths and the bits the values take, checked against the data before the values are allocated
+    std::vector<uint64_t> lens(d.ng);
+    uint64_t sum = 0, needBits = 0;
     for (uint32_t g = 0; g < d.ng; g++) {
-        const uint64_t L = (g + 1 == d.ng) ? d.lastLen : (uint64_t)d.lenRef + (uint64_t)glen[g] * (uint64_t)d.lenInc;
-        if (L > n - k) { err = "GRIB2 group lengths do not match the point count"; return false; }
-        if (width[g] > 57) { err = "GRIB2 group width is impossible"; return false; }
-        for (uint64_t i = 0; i < L; i++) X[k++] = (int64_t)ref[g] + (int64_t)b.get((int)width[g]);
+        lens[g] = (g + 1 == d.ng) ? d.lastLen : (uint64_t)d.lenRef + (uint64_t)glen[g] * (uint64_t)d.lenInc;
+        if (lens[g] > n || width[g] > 57) { err = "GRIB2 group lengths do not match the point count"; return false; }
+        sum += lens[g]; needBits += lens[g] * width[g];
     }
-    if (k != n) { err = "GRIB2 group lengths do not match the point count"; return false; }
+    if (sum != n) { err = "GRIB2 group lengths do not match the point count"; return false; }
+    if (needBits > (uint64_t)(dataLen * 8 - std::min(dataLen * 8, b.pos))) { err = "GRIB2 data section is cut short"; return false; }
+    out.assign(n, 0.f);
+    std::vector<int64_t> X(n, 0);
+    size_t k = 0;
+    for (uint32_t g = 0; g < d.ng; g++)
+        for (uint64_t i = 0; i < lens[g]; i++) X[k++] = (int64_t)ref[g] + (int64_t)b.get((int)width[g]);
     if (b.fail) { err = "GRIB2 data section is cut short"; return false; }
     if (d.tmpl == 3) {
         if ((size_t)d.order > n) { err = "GRIB2 data section is cut short"; return false; }
@@ -198,7 +207,7 @@ bool parse(const std::vector<uint8_t>& bytes, std::vector<Field>& out, std::stri
         const uint8_t* m = bytes.data() + pos;
         if (m[7] != 2) { out.clear(); err = "GRIB edition " + std::to_string(m[7]) + " is not supported (GRIB2 only)"; return false; }
         const uint64_t total = u64(m + 8);
-        if (total < 20 || pos + total > bytes.size()) { out.clear(); err = "the GRIB2 message is cut short"; return false; }
+        if (total < 20 || total > bytes.size() - pos) { out.clear(); err = "the GRIB2 message is cut short"; return false; }
         const int discipline = m[6];
         Grid grid; Product prod; DataDef def;
         double refUnix = 0;

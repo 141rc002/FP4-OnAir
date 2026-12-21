@@ -33,11 +33,11 @@ const grib2::Field* find(const std::vector<grib2::Field>& f, int cat, int num, d
     return nullptr;
 }
 
-void roundTrip(const char* name, int tmpl, int order) {
+void roundTrip(const char* name, int tmpl, int order, const grib2enc::Opt& o = grib2enc::Opt()) {
     const int nx = 7, ny = 5;
     std::vector<double> v;
     for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) v.push_back(1000 + 3.5 * i - 2.25 * j);
-    const std::vector<uint8_t> msg = grib2enc::encode(v, nx, ny, tmpl, order);
+    const std::vector<uint8_t> msg = grib2enc::encode(v, nx, ny, tmpl, order, o);
     std::vector<grib2::Field> f; std::string err;
     const bool ok = grib2::parse(msg, f, err);
     CHECK(ok && f.size() == 1, "%s: parse %d fields %zu err '%s'", name, (int)ok, f.size(), err.c_str());
@@ -45,7 +45,8 @@ void roundTrip(const char* name, int tmpl, int order) {
     const grib2::Field& x = f[0];
     CHECK(x.nx == nx && x.ny == ny && x.v.size() == v.size(), "%s: grid %d x %d, %zu values", name, x.nx, x.ny, x.v.size());
     CHECK(x.category == 2 && x.number == 2 && x.levelType == 100 && std::fabs(x.levelValue - 50000) < 1e-6, "%s: product %d/%d level %g", name, x.category, x.number, x.levelValue);
-    CHECK(std::fabs(x.lat1 - 50) < 1e-9 && std::fabs(x.lon1 - 10) < 1e-9 && std::fabs(x.dLat - 1) < 1e-9 && std::fabs(x.dLon - 1) < 1e-9, "%s: origin %g %g step %g %g", name, x.lat1, x.lon1, x.dLat, x.dLon);
+    const double wantDLon = (o.scan & 0x80) ? -1 : 1, wantDLat = (o.scan & 0x40) ? 1 : -1;
+    CHECK(std::fabs(x.lat1 - o.lat1) < 1e-9 && std::fabs(x.lon1 - 10) < 1e-9 && std::fabs(x.dLat - wantDLat) < 1e-9 && std::fabs(x.dLon - wantDLon) < 1e-9, "%s: origin %g %g step %g %g", name, x.lat1, x.lon1, x.dLat, x.dLon);
     CHECK(x.fcstHours == 6, "%s: forecast hour %d", name, x.fcstHours);
     CHECK(std::fabs(x.refUnix - 1797811200.0) < 1, "%s: run time %.0f", name, x.refUnix);
     double worst = 0;
@@ -59,6 +60,29 @@ int main() {
     roundTrip("complex 5.2", 2, 0);
     roundTrip("complex 5.3 order 1", 3, 1);
     roundTrip("complex 5.3 order 2", 3, 2);
+    {   // the parts the plain messages leave at zero: binary scale, width reference, lengths lenRef + stored * increment, a southern first
+        // point (sign bit), the other scanning directions
+        grib2enc::Opt o; o.E = -1;
+        roundTrip("simple 5.0, E = -1", 0, 0, o);
+        roundTrip("complex 5.2, E = -1", 2, 0, o);
+        o = grib2enc::Opt(); o.widthRef = true; o.varLen = true;
+        roundTrip("complex 5.2, width reference, lengths with increment", 2, 0, o);
+        roundTrip("complex 5.3 order 1, width reference, lengths with increment", 3, 1, o);
+        roundTrip("complex 5.3 order 2, width reference, lengths with increment", 3, 2, o);
+        o = grib2enc::Opt(); o.E = -2; o.widthRef = true; o.varLen = true; o.lat1 = -12.5; o.scan = 0xC0;
+        roundTrip("complex 5.3 order 2, everything, south, -i +j", 3, 2, o);
+        o = grib2enc::Opt(); o.lat1 = -0.5; o.scan = 0x00;
+        roundTrip("simple 5.0, south, +i -j", 0, 0, o);
+    }
+    {   // a second message with a length near 2^64 must not wrap the bounds check
+        std::vector<double> v(35, 1000.0); v[5] = 1003;
+        std::vector<uint8_t> msg = grib2enc::encode(v, 7, 5, 0);
+        std::vector<uint8_t> two = msg;
+        two.insert(two.end(), {'G', 'R', 'I', 'B', 0, 0, 0, 2, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xf0});
+        two.insert(two.end(), 64, 0);
+        std::vector<grib2::Field> f; std::string err;
+        CHECK(!grib2::parse(two, f, err) && f.empty() && !err.empty(), "a huge second length was accepted");
+    }
 
     {   // a template that is not supported is named
         std::vector<double> v(35, 1000.0);
