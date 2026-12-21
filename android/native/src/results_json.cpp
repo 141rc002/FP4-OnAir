@@ -511,7 +511,20 @@ void dab(Out& o, const DabTelemetry& d, const DabEnsemble* e) {
     o.card("SNR", fmt("%.1f dB", d.snrDb));
     o.card("FIC blocks ok / bad", std::to_string(d.fibOk) + " / " + std::to_string(d.fibBad));
     if (!d.ensembleLabel.empty()) o.card("Ensemble", d.ensembleLabel);
-    o.card("Audio decoder", d.audio.decoding ? d.audio.codec : "FFmpeg not built in (no sound)");
+    if (d.scrambled) o.card("Audio decoder", "Scrambled service");
+    else if (d.audio.sampleRate > 0) o.card("Audio decoder", d.audio.codec + " (" + d.audio.decoder + fmt(", %d Hz)", d.audio.sampleRate));
+    else if (d.audio.sub < 0) {
+        bool mp2 = false, plus = false;
+        if (e) for (const auto& kv : e->services) {
+            const auto* a = kv.second.audio();
+            if (!a || a->ca) continue;
+            if (a->ascty == 63) plus = true;
+            if (a->ascty == 0) mp2 = true;
+        }
+        o.card("Audio decoder", mp2 && !plus ? "DAB MP2 audio unavailable on Android" : "Waiting for a clear DAB+ service");
+    }
+    else if (d.audio.superframesOk && !d.audio.auOk && !d.audio.decoder.empty()) o.card("Audio decoder", d.audio.decoder);
+    else o.card("Audio decoder", "Waiting for DAB+ audio");
     if (!e || !e->valid) return;
     Table t({"Service", "Id", "Type", "kbit/s", "Subch", "Programme type", "Now playing"});
     int n = 0;
@@ -521,7 +534,8 @@ void dab(Out& o, const DabTelemetry& d, const DabEnsemble* e) {
         const DabComponent* a = s.audio();
         int br = 0;
         if (a) { auto it = e->subs.find(a->subId); if (it != e->subs.end()) br = it->second.bitrate; }
-        t.row({s.label, fmt("%X", s.sid), a ? (a->ascty == 63 ? "DAB+" : "DAB") : s.dmb() ? "DMB" : "data", br ? std::to_string(br) : "", a ? std::to_string(a->subId) : "",
+        if (a && a->subId == d.audio.sub) o.card("Selected service", s.label.empty() ? fmt("%X", s.sid) : s.label);
+        t.row({s.label, fmt("%X", s.sid), a ? (a->ca ? "Scrambled" : a->ascty == 63 ? "DAB+" : "DAB") : s.dmb() ? "DMB" : "data", br ? std::to_string(br) : "", a ? std::to_string(a->subId) : "",
                s.pty >= 0 ? std::to_string(s.pty) : "", s.dls});
     }
     addTable(o, "Services", t);
@@ -890,9 +904,18 @@ void tvCards(Out& o, const RxTelemetry& rx) {
 namespace {
 template <class T> std::string cell(const T& v) {
     if constexpr (std::is_same_v<T, std::string>) return v.size() > 400 ? v.substr(0, 400) : v;
-    else if constexpr (std::is_floating_point_v<T>) return std::isfinite(v) ? fmt("%.6g", (double)v) : std::string();
+    else if constexpr (std::is_floating_point_v<T>) {   // never 9.22142e+08: large values in full, small ones with six digits (#998)
+        if (!std::isfinite(v)) return std::string();
+        return std::fabs((double)v) >= 1e6 ? fmt("%.0f", (double)v) : fmt("%.6g", (double)v);
+    }
     else if constexpr (std::is_arithmetic_v<T>) return std::to_string(v);
     else return std::string();
+}
+// a frequency with its unit: "922.142 MHz", "12.50 kHz", "350 Hz"; empty for 0 (#998)
+std::string hzText(double v) {
+    if (!std::isfinite(v) || v == 0) return std::string();
+    const double a = std::fabs(v);
+    return a >= 1e6 ? fmt("%.3f MHz", v / 1e6) : a >= 1e3 ? fmt("%.2f kHz", v / 1e3) : fmt("%.0f Hz", v);
 }
 // a card only when the field says something (not empty, not zero)
 template <class T> void cardIf(Out& o, const char* k, const T& v) {

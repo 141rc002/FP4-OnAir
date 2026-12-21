@@ -761,7 +761,10 @@ void topBar(App& a, ImVec2 disp) {
             const bool on = memoryQuickStarred(a);
             ImGui::SetCursorScreenPos(ImVec2(x, o.y));
             if (iconFlat(Ic::Star, tr(on ? "Bookmarked (Memory, group Bookmarks). Click to remove" : "Bookmark this frequency, mode and filter (Memory, group Bookmarks). A favourite mode is the star beside it in the mode list."), on)) memoryStoreQuick(a);
-            x = ImGui::GetItemRectMax().x + 6 * gUi;
+            // the frequency and its star are one group, the mode another: a gap and a faint line between them (#977)
+            const float lx = std::floor(ImGui::GetItemRectMax().x + gap) + 0.5f;
+            ImGui::GetWindowDrawList()->AddLine(ImVec2(lx, o.y + bh * 0.2f), ImVec2(lx, o.y + bh * 0.8f), ImGui::GetColorU32(ImGuiCol_Separator), 1.f);
+            x = ImGui::GetItemRectMax().x + 2 * gap;
         }
         ImGui::SetCursorScreenPos(ImVec2(x, o.y));
         modePickerButton(a, "##modes_top");

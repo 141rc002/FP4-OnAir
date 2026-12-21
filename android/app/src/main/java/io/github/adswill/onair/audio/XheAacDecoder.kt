@@ -53,7 +53,13 @@ object XheSupport {
         return when (bits(3)) { 0 -> 768; 1 -> 1024; 2, 3 -> 2048; 4 -> 4096; else -> 1024 }
     }
 
-    /** How long one access unit lasts: the real frame length at the stream's rate, not a fixed 1024 samples at 48 kHz. */
+    // DAB+ uses 960-sample AAC frames. Explicit SBR (5) and PS (29) double the output rate.
+    fun dabFrameSamples(asc: ByteArray): Int = when ((asc.first().toInt() and 255) ushr 3) {
+        5, 29 -> 1920
+        else -> 960
+    }
+
+    /** Duration of one access unit at the stream's output sample rate. */
     fun frameDurationUs(samples: Int, rateHz: Int): Long = if (rateHz > 0 && samples > 0) samples * 1_000_000L / rateHz else 21_333L
 
     /** Input buffer tries (about 2 ms each, taking output in between) before a frame is given up as lost. */
@@ -75,16 +81,15 @@ class XheStats {
     var framesInAtFlush = 0L; var framesOutAtFlush = 0L
     /** Frames given to the codec whose output has not come back since the last flush (never below 0). */
     fun inFlight(): Long = maxOf(0L, (framesIn - framesInAtFlush) - (framesOut - framesOutAtFlush) - inputDropped.coerceAtMost(framesIn))
-    fun line(): String = "xHE-AAC frames in $framesIn, out $framesOut, empty calls $empty, input busy $inputBusy, dropped $inputDropped, errors $errors, flushes $flushes"
+    fun line(): String = "AAC frames in $framesIn, out $framesOut, empty calls $empty, input busy $inputBusy, dropped $inputDropped, errors $errors, flushes $flushes"
 }
 
 /**
- * Plays DRM xHE-AAC (USAC) with the phone's own MediaCodec decoder, for the core (native/src/jni_xhe.cpp calls the methods below by name and
- * signature: keep them in step). The core cuts the DRM audio super frame into raw access units and builds the AudioSpecificConfig (audio
- * object type 42) from the SDC (core/src/drm/drm_audio.cpp xheAscFromSdc); this class only feeds MediaCodec ("csd-0" = that config) and hands the
- * 16-bit PCM back. Synchronous MediaCodec, one thread at a time (the methods are synchronized).
+ * Plays DRM and DAB+ through the phone's MediaCodec decoder. The core supplies the AudioSpecificConfig and raw access
+ * units. Each receiver owns a separate instance. native/src/jni_xhe.cpp looks up these methods by name and signature.
+ * Returns 16-bit PCM. Synchronous MediaCodec, one thread at a time (the methods are synchronized).
  */
-class XheAacDecoder {
+class XheAacDecoder(private val dabPlus: Boolean = false) {
     private var codec: MediaCodec? = null
     private var rate = 0
     private var channels = 0
@@ -96,7 +101,7 @@ class XheAacDecoder {
     private var cfgChannels = 0
     private var pending = ShortArray(0)
     private var frameUs = 21_333L
-    private val stats = XheStats()
+    private var stats = XheStats()
 
     /** [xhe]: a decoder that lists xHE-AAC; else any AAC decoder (DRM AAC-LC goes through here too: the core has no FFmpeg on the phone, #516 #638). */
     private fun codecName(xhe: Boolean = true): String? = try {
@@ -116,27 +121,31 @@ class XheAacDecoder {
     /** Starts a decoder for the stream: [asc] is the AudioSpecificConfig. "" when it runs, else why not. */
     @Synchronized fun open(asc: ByteArray, rateHz: Int, channelCount: Int): String {
         close()
+        if (dabPlus && asc.isEmpty()) return "Missing DAB+ audio configuration"
         val xhe = XheSupport.isXheConfig(asc)
         val name = (if (!xhe) codecName(false) else if (Build.VERSION.SDK_INT >= XheSupport.MIN_SDK) codecName(true) else null)
-            ?: return if (xhe) XheSupport.NO_DECODER else "This phone has no AAC decoder; DRM audio of this service cannot play"
+            ?: return if (xhe) XheSupport.NO_DECODER else "This phone has no AAC decoder"
         return try {
             val fmt = MediaFormat.createAudioFormat(XheSupport.MIME, rateHz, channelCount)
-            fmt.setInteger(MediaFormat.KEY_AAC_PROFILE, if (xhe) XheSupport.AAC_OBJECT_XHE else 2)   // 2 = AAC-LC
+            val profile = if (dabPlus) (asc.first().toInt() and 255) ushr 3 else if (xhe) XheSupport.AAC_OBJECT_XHE else 2
+            fmt.setInteger(MediaFormat.KEY_AAC_PROFILE, profile)
             fmt.setByteBuffer("csd-0", ByteBuffer.wrap(asc))
             if (Build.VERSION.SDK_INT >= 24) fmt.setInteger(MediaFormat.KEY_PCM_ENCODING, 2)   // ENCODING_PCM_16BIT asked for; the buffers' own format is still read
-            frameUs = XheSupport.frameDurationUs(XheSupport.outputFrameSamples(asc), rateHz)
+            val samples = if (dabPlus) XheSupport.dabFrameSamples(asc) else XheSupport.outputFrameSamples(asc)
+            frameUs = XheSupport.frameDurationUs(samples, rateHz)
             val c = MediaCodec.createByCodecName(name)
             try {
                 c.configure(fmt, null, null, 0)
                 c.start()
             } catch (t: Throwable) { try { c.release() } catch (_: Throwable) {}; throw t }
+            stats = XheStats()
             codec = c; rate = rateHz; channels = channelCount; floatPcm = false; ptsUs = 0
             this.asc = asc.copyOf(); cfgRate = rateHz; cfgChannels = channelCount; pending = ShortArray(0)
             AppLog.i("xhe", "${if (xhe) "xHE-AAC" else "AAC"} decoder $name started: $rateHz Hz, $channelCount channel(s)")
             ""
         } catch (t: Throwable) {
-            AppLog.e("xhe", "xHE-AAC decoder $name did not start", t)
-            "The phone's xHE-AAC decoder ($name) did not accept this stream: ${t.message ?: t.javaClass.simpleName}"
+            AppLog.e("xhe", "AAC decoder $name did not start", t)
+            "The phone's AAC decoder ($name) did not accept this stream: ${t.message ?: t.javaClass.simpleName}"
         }
     }
 
@@ -169,7 +178,7 @@ class XheAacDecoder {
             }
             pending += drain(c, XheSupport.outputWaitUs(stats.framesOut > 0, stats.inFlight()))
         } catch (t: Throwable) {
-            AppLog.e("xhe", "xHE-AAC decode failed", t)
+            AppLog.e("xhe", "AAC decode failed", t)
             stats.errors++
             restart()
         }
@@ -185,7 +194,7 @@ class XheAacDecoder {
         val a = asc ?: return
         val r = rate; val ch = channels
         val why = open(a, if (r > 0) r else cfgRate, if (ch > 0) ch else cfgChannels)
-        if (why.isNotEmpty()) AppLog.e("xhe", "xHE-AAC decoder restart failed: $why", null)
+        if (why.isNotEmpty()) AppLog.e("xhe", "AAC decoder restart failed: $why", null)
     }
 
     private fun drain(c: MediaCodec, firstWaitUs: Long): ShortArray {
@@ -224,7 +233,7 @@ class XheAacDecoder {
     @Synchronized fun flush() {
         pending = ShortArray(0)
         stats.flushes++; stats.framesInAtFlush = stats.framesIn; stats.framesOutAtFlush = stats.framesOut
-        try { codec?.flush() } catch (t: Throwable) { AppLog.e("xhe", "xHE-AAC flush failed", t) }
+        try { codec?.flush() } catch (e: IllegalStateException) { AppLog.e("xhe", "AAC flush failed", e) }
     }
 
     @Synchronized fun close() {
@@ -238,7 +247,10 @@ class XheAacDecoder {
     companion object {
         /** Gives the core this phone's decoder; called once after the library is initialised. Safe to call again. */
         fun register(): Boolean = try {
-            XheNative.loaded && XheNative.nativeXheRegister(XheAacDecoder())
+            val registered = XheNative.loaded && XheNative.nativeXheRegister(XheAacDecoder())
+            if (XheNative.loaded && !XheNative.nativeDabRegister(XheAacDecoder(dabPlus = true)))
+                AppLog.e("dab", "could not register the DAB+ decoder")
+            registered
         } catch (t: Throwable) { AppLog.e("xhe", "could not register the xHE-AAC decoder", t); false }
     }
 }

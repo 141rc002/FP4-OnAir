@@ -16,6 +16,22 @@ namespace dect2 {
 namespace native {
 
 
+// The Linux UHD pulls in DPDK (librte_*), which the distributions build for SSE4.2 and newer: loading it runs that code at once, before UHD
+// is even asked for a radio, and a processor without SSE4.2 (an AMD Phenom II, Intel before 2008) stopped OnAir at start with SIGILL (#1001).
+// Such a computer gets no USRP; everything else starts.
+static bool cpuCanLoadUhd() {
+#if defined(__linux__) && (defined(__x86_64__) || defined(__i386__))
+    static const bool ok = [] {
+        const bool v = __builtin_cpu_supports("sse4.2") && __builtin_cpu_supports("popcnt");
+        if (!v) DIAG(518204, "This processor has no SSE4.2, which the USRP library (UHD and DPDK) needs, so USRP radios are not looked for.");
+        return v;
+    }();
+    return ok;
+#else
+    return true;
+#endif
+}
+
 struct UhdApi {
     typedef int err_t;   // uhd_error: 0 = success
     struct usrp_t; struct streamer_t; struct metadata_t; struct range_t_; struct strvec_t;
@@ -97,7 +113,7 @@ struct UhdApi {
         // Windows: the UHD the user installed from Ettus (uhd.dll, on the PATH) first, the one OnAir ships (libuhd.dll) only without it. A B210
         // shows up only after UHD has loaded its firmware, from the images of its own version (UHD_IMAGES_DIR of the Ettus install): our libuhd
         // first made a B210 that the Ettus UHD (and OnAir 0.2.0) saw disappear on a Windows 10 PC with UHD installed.
-        if (nativeDisabled() || !lib.open(libNames("uhd", {".4.8.0", ".4.7.0", ".4.6.0", ".4.5.0", ".4.4.0", ".4.3.0", ".4.2.0", ".4.1.0", ".4.0.0", ".3.15.0", ""}, {"uhd.dll", "libuhd.dll"}))) return;
+        if (nativeDisabled() || !cpuCanLoadUhd() || !lib.open(libNames("uhd", {".4.8.0", ".4.7.0", ".4.6.0", ".4.5.0", ".4.4.0", ".4.3.0", ".4.2.0", ".4.1.0", ".4.0.0", ".3.15.0", ""}, {"uhd.dll", "libuhd.dll"}))) return;
         ok = lib.get(find, "uhd_usrp_find") && lib.get(strvec_make, "uhd_string_vector_make") && lib.get(strvec_free, "uhd_string_vector_free") &&
              lib.get(strvec_size, "uhd_string_vector_size") && lib.get(strvec_at, "uhd_string_vector_at") && lib.get(make, "uhd_usrp_make") &&
              lib.get(free_, "uhd_usrp_free") && lib.get(set_rx_rate, "uhd_usrp_set_rx_rate") && lib.get(get_rx_rate, "uhd_usrp_get_rx_rate") &&

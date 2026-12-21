@@ -235,7 +235,9 @@ std::string autoLabelTuned(const App& a, double loMhz, double hiMhz, double cent
         const Label& l = gStore.at(i);
         if (l.allocation || l.text.empty()) continue;
         const double d = std::fabs(l.mhz - centreMhz);
-        if (d < best) { best = d; gTunedText = l.text; gTunedMhz = l.mhz; }
+        // an 8 MHz TV channel at 12.1 MHz showed a fax station 300 kHz away as its name: the name must be where the receiver is tuned
+        const double near = std::max(l.bwMhz * 0.5, std::min(0.005, (hiMhz - loMhz) * 0.05));
+        if (d <= near && d < best) { best = d; gTunedText = l.text; gTunedMhz = l.mhz; }
     }
     return gTunedText;
 }
@@ -270,7 +272,7 @@ void autoLabelsDraw(App& a, int plotId, ImVec2 plotMin, ImVec2 plotSize, double 
         sl.v = v; sl.rev = gStoreRev; sl.fs = fs; sl.valid = true;
     }
     const float y0 = plotMin.y + top;
-    dl->PushClipRect(ImVec2(plotMin.x, plotMin.y), ImVec2(plotMin.x + plotSize.x, plotMin.y + plotSize.y), true);
+    dl->PushClipRect(ImVec2(v.px0 - 6 * gUi, plotMin.y), ImVec2(plotMin.x + plotSize.x, plotMin.y + plotSize.y), true);   // not over the dB numbers at the left
     // the plot's own hover (nothing in front) and a press that began on the plot: a list or window over it must not click a name under it (#595)
     const bool over = ImGui::IsMouseHoveringRect(plotMin, ImVec2(plotMin.x + plotSize.x, plotMin.y + plotSize.y)) && plt::IsPlotHovered();
     static dect2::genauto::ClickGate gate[2];

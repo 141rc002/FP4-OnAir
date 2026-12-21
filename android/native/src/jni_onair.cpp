@@ -176,13 +176,35 @@ std::vector<RadioSetting> hackrfStageSettings() {
     };
 }
 
+// A SpyServer advertises discrete IQ rates at HELLO. Before that its desktop defaults
+// describe an Airspy R2, so leave the phone's controls empty until a probe or start.
+std::string tunerCaps(const DeviceInfo& d, const SpyServerStatus& spy) {
+    if (!spy.known && d.board != "airspyhf") return {};
+    std::string out = ",\"sampleRates\":[";
+    bool first = true;
+    for (const auto& range : d.rateRanges) {
+        if (range.first != range.second || range.first <= 0) continue;
+        if (!first) out += ',';
+        out += n(range.first);
+        first = false;
+    }
+    out += ']';
+    if (spy.known) {
+        out += ",\"gainIndex\":" + std::to_string(spy.gainIndex);
+        out += spy.canControl ? ",\"canControl\":true" : ",\"canControl\":false";
+    }
+    return out;
+}
+
 std::string deviceJson(const DeviceInfo& d0) {
     DeviceInfo d = d0;
     if (d.kind == DeviceInfo::HackRF) {
         for (auto& r : hackrfStageSettings()) d.settings.push_back(r);
         d.gainMinDb = 0; d.gainMaxDb = 116;   // the slider is the total of the three stages (startSource does the same)
     }
-    std::string s = "{\"name\":" + q(d.name) + ",\"gainMin\":" + n(d.gainMinDb) + ",\"gainMax\":" + n(d.gainMaxDb) + ",\"maxRate\":" + n(d.maxRateHz) +
+    const auto spy = spyServerStatus(d);
+    const double maxGain = d.board == "spyserver" ? spy.maxGainIndex : d.gainMaxDb;
+    std::string s = "{\"name\":" + q(d.name) + ",\"gainMin\":" + n(d.gainMinDb) + ",\"gainMax\":" + n(maxGain) + tunerCaps(d, spy) + ",\"maxRate\":" + n(d.maxRateHz) +
                     ",\"minRate\":" + n(d.minRateHz) + ",\"biasTee\":" + (d.hasBiasTee ? "true" : "false") + ",\"settings\":[";
     bool first = true;
     for (const RadioSetting& r : d.settings) {
@@ -228,6 +250,7 @@ void parseRadio(const std::string& s, std::map<std::string, std::string>& out) {
 void pushGain(Bridge& b) {
     const bool generic = b.dev.isGeneric();
     if (generic) b.tune.gainDb = std::max(0.0, std::min((double)b.gainMax, b.tune.gainDb));
+    if (b.dev.board == "spyserver") b.tune.gainDb = std::round(b.tune.gainDb);
     if (b.dev.kind == DeviceInfo::HackRF) {   // one slider on the phone: the total split over LNA, VGA and the amplifier as the desktop does
         const GainSetting g = gainForTotal((int)std::lround(std::max(0.0, std::min(116.0, b.tune.gainDb))));
         b.tune.lnaDb = g.lna; b.tune.vgaDb = g.vga; b.tune.ampOn = g.amp;
@@ -301,6 +324,7 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     Bridge& b = *gB;
     std::lock_guard<std::mutex> lk(b.mu);
     if (b.eng.running()) b.eng.stop();
+    if (b.eng.dabSelected() != -1) b.eng.dabSelect(-1);
     b.sourceKind = kind;
     std::string devErr;
     b.dev = makeDevice(kind, jstr(e, host), port, &devErr);
@@ -314,7 +338,8 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     parseRadio(jstr(e, radio), b.tune.radio);
     applyModeTuning(b, rate);
     b.gainMax = b.dev.gainMaxDb > 0 ? (int)b.dev.gainMaxDb : 0;
-    pushGain(b);
+    // The server clamps the first request to its own range during the handshake.
+    if (b.dev.board != "spyserver") pushGain(b);
     b.agcOn = agc; b.agc.reset(); b.agc.setGenericMax(b.gainMax);
     b.file = FileOptions();
     if (kind == kFile) {
@@ -336,11 +361,13 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     b.eng.setStandard(b.std);
     applySubMode(b.eng, b.sub);
     b.specSeq = 0; b.rxSeq = 0;
+    if (b.std == 4) b.eng.dabSelect(DabReceiver::kAutoDabPlus);
     const bool ok = b.eng.start(b.dev, b.tune, b.file);
     if (ok && b.dev.board == "spyserver") {   // its gain steps are known now that it answered (#962): the gain and the AGC go over all of them
         applyRadioOptionCaps(b.dev, b.tune);
-        b.gainMax = b.dev.gainMaxDb > 0 ? (int)b.dev.gainMaxDb : 0;
+        b.gainMax = (int)spyServerStatus(b.dev).maxGainIndex;
         b.agc.setGenericMax(b.gainMax);
+        pushGain(b);
     }
     b.eng.cdr().setListen(b.cdrListen);
     b.eng.hdr().setProgram(b.hdrProgram);
@@ -352,6 +379,7 @@ FN(void, nativeStop)(JNIEnv*, jobject) {
     if (!gB) return;
     std::lock_guard<std::mutex> lk(gB->mu);
     gB->eng.stop();
+    if (gB->eng.dabSelected() != -1) gB->eng.dabSelect(-1);
     onair::voiceStop();
 }
 // The phone's power saver and the screen: fewer spectrum and telemetry updates while either asks for it (power/power.h); decoding is not touched
@@ -370,7 +398,10 @@ FN(void, nativeRetune)(JNIEnv*, jobject, jdouble hz) {
     b.tune.centerHz = hz;
     // a new frequency forgets the old station (its RDS name and text, its queued sound), as the desktop does for FM and the modes after the TV
     // standards (#463: the next station kept the previous one's RDS); the gain and radio calls below keep using retune()
-    if (b.eng.running()) { if (moved && b.std >= 6) b.eng.retuneReset(b.tune); else b.eng.retune(b.tune); }
+    if (b.eng.running()) {
+        if (moved && b.std == 4) b.eng.dabSelect(DabReceiver::kAutoDabPlus);
+        if (moved && (b.std == 4 || b.std >= 6)) b.eng.retuneReset(b.tune); else b.eng.retune(b.tune);
+    }
 }
 FN(void, nativeSetGain)(JNIEnv*, jobject, jdouble db, jboolean agc) {
     if (!gB) return;
@@ -413,7 +444,8 @@ FN(jboolean, nativeSpectrum)(JNIEnv* e, jobject, jfloatArray out, jdoubleArray m
     e->SetFloatArrayRegion(out, 0, m, v.data());
     const double md[4] = {b.eng.captureCentreHz(), b.eng.sampleRate(), f.stats.rmsDbfs, f.stats.clipFraction};
     e->SetDoubleArrayRegion(meta, 0, 4, md);
-    if (b.agcOn && b.eng.running() && !b.dev.isGeneric() == false) {
+    if (b.agcOn && b.eng.running() && b.dev.isGeneric()) {
+        if (b.dev.board == "spyserver" && (b.gainMax == 0 || !spyServerStatus(b.dev).canControl)) return JNI_TRUE;
         GainSetting g = genericGain((int)std::lround(b.tune.gainDb), b.gainMax);
         const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
         if (b.agc.update(now, f.stats, g)) {
@@ -496,6 +528,18 @@ FN(jstring, nativeRecStats)(JNIEnv* e, jobject) {
                      std::to_string(r.droppedSamples) + "\t" + (gB->eng.recordingCapReached() ? "1" : "0") + "\t" + r.error + "\t" + r.path);
 }
 FN(void, nativeRecStop)(JNIEnv*, jobject) { if (!gB) return; gB->eng.stopRecording(); }
+
+// A row may be from a previous ensemble. Check the service again before selecting it.
+FN(void, nativeDabListen)(JNIEnv*, jobject, jint serviceId) {
+    if (!gB) return;
+    std::lock_guard<std::mutex> lk(gB->mu);
+    if (gB->std != 4 || !gB->eng.running()) return;
+    const DabEnsemble ens = gB->eng.dabEnsemble();
+    auto it = ens.services.find(serviceId);
+    if (it == ens.services.end()) return;
+    const auto* a = it->second.audio();
+    if (a && !a->ca && a->ascty == 63 && ens.subs.count(a->subId)) gB->eng.dabSelect(a->subId);
+}
 
 // CDR (#463): the service whose DRA+ sound plays; -1 the first audio service, 0 none
 FN(void, nativeCdrListen)(JNIEnv*, jobject, jint serviceId) {

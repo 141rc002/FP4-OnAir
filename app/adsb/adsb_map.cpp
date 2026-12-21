@@ -928,6 +928,8 @@ void fullToggle() {
 }  // namespace
 
 bool fullActive() { return gFullOn; }
+namespace { float gCtlBottom = 0; }
+float controlsBottom() { return gCtlBottom; }
 
 void fullCorner(ImVec2 p0, ImVec2 size) {
     if (!gFullCtx.body && !gFullOn) return;
@@ -1026,6 +1028,7 @@ void tileControls(const char* privacy, bool fullBtn) {
         }
         ImGui::PopStyleColor();
     }
+    gCtlBottom = ImGui::GetItemRectMax().y;
 }
 
 bool fullButton(bool on, const char* what) {

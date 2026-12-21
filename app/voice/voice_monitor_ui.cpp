@@ -25,6 +25,7 @@
 #include <vector>
 #include "../ui/font_size.h"
 #include "../i18n/i18n.h"
+#include "dect2/common/u8file.h"
 
 namespace voiceui {
 
@@ -122,7 +123,7 @@ void errorMeter(float er, float w) {
 
 void openFolder(const std::string& dir) {
     std::error_code ec;
-    fs::create_directories(fs::path(dir), ec);
+    fs::create_directories(dect2::u8file(dir), ec);
     dect2::openUrl(dir);
 }
 

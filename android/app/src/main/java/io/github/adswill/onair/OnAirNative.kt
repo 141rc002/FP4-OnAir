@@ -50,6 +50,7 @@ object OnAirNative {
     external fun nativeRecStart(dir: String, hw: String, hasGeo: Boolean, lat: Double, lon: Double, maxBytes: Long): String
     external fun nativeRecStats(): String
     external fun nativeRecStop()
+    external fun nativeDabListen(serviceId: Int)
     external fun nativeCdrListen(serviceId: Int)
     external fun nativeHdrProgram(program: Int)
     external fun nativeHdrImage(port: Int, lot: Int): ByteArray
