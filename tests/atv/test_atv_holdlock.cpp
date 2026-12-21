@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <map>
 #include <random>
@@ -155,7 +156,9 @@ static void run(const Case& c, double secs) {
 }
 
 int main() {
+    setvbuf(stdout, nullptr, _IONBF, 0);   // each line as it comes: a time-out still shows how far it got
     const double secs = 40;
+    const char* only = std::getenv("ONAIR_HOLD_ONLY");   // only the cases whose name contains this (e.g. "card")
     const auto fm = [](AtvReceiver& rx) { rx.setModulation(1); rx.setFmEmphasis(1); rx.setFmSound(-1); };
     const auto none = [](AtvReceiver&) {};
     const Case cases[] = {
@@ -177,7 +180,7 @@ int main() {
           {{6, 6}, {7, 0}, {12, -6}, {13, 0}, {24, 6}, {25, 6}, {30, -12}}, true },
         { "PAL B/G card weak",     "atv",   {{"atv.pattern", 0}},                         10e6, 35e3, 12, 18, none, {}, true },
     };
-    for (const Case& c : cases) run(c, secs);
+    for (const Case& c : cases) if (!only || std::string(c.name).find(only) != std::string::npos) run(c, secs);
     printf(fails ? "atv holdlock: %d FAILED\n" : "atv holdlock: all passed\n", fails);
     return fails ? 1 : 0;
 }
