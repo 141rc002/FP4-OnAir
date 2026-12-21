@@ -245,3 +245,11 @@ FM broadcast
 From the active band plan. A plan file can set the colour of each band.
 Marine
 Other
+Changes: 
+Forward to
+Nothing to redo.
+Nothing to undo yet: changes of frequency, mode and settings are kept here.
+Puts back what Undo took back. Nothing to redo.
+Redo what was undone
+Takes back the last change of frequency, mode or settings. Nothing to undo yet.
+Undo the last frequency, mode or settings change

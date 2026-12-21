@@ -17,6 +17,9 @@
 #include <climits>
 #include <cstring>
 #include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
 
 namespace {
 
@@ -498,6 +501,44 @@ void loadPrefs(App& a) {
         a.file.offsetBytes = i.offsetBytes; a.file.endBytes = i.endBytes;
         if (i.sampleRate > 0) a.file.sampleRate = i.sampleRate;
     }
+}
+
+// #1000: undo / redo (state/undo_ui.cpp) of this receiver's own settings: the table keys that are not shared by all receivers, as text. Left out:
+// the frequency (undo keeps it apart), the view of the 3D waterfall and the zoom (they move with every drag), and the gains while Auto gain sets them.
+namespace {
+struct MemPrefs : plat::Prefs {
+    std::map<std::string, std::string> m;
+    const std::string* at(const char* k) const { auto it = m.find(k); return it == m.end() ? nullptr : &it->second; }
+    bool has(const char* k) override { return at(k) != nullptr; }
+    double getD(const char* k, double d) override { const std::string* v = at(k); return v ? std::strtod(v->c_str(), nullptr) : d; }
+    long getI(const char* k, long d) override { const std::string* v = at(k); return v ? std::strtol(v->c_str(), nullptr, 10) : d; }
+    bool getB(const char* k, bool d) override { const std::string* v = at(k); return v ? *v == "1" : d; }
+    std::string getS(const char* k, const std::string& d) override { const std::string* v = at(k); return v ? *v : d; }
+    void setD(const char* k, double v) override { char b[40]; snprintf(b, sizeof b, "%.17g", v); m[k] = b; }
+    void setI(const char* k, long v) override { m[k] = std::to_string(v); }
+    void setB(const char* k, bool v) override { m[k] = v ? "1" : "0"; }
+    void setS(const char* k, const std::string& v) override { m[k] = v; }
+    std::vector<plat::Channel> getChannels() override { return {}; }
+    void setChannels(const std::vector<plat::Channel>&) override {}
+    std::string setAside() override { return std::string(); }
+};
+bool undoSkips(const App& a, const char* key) {
+    static const char* const kView[] = {"freqMhz", "specZoom", "wf3dYaw", "wf3dPitch", "wf3dDist"};
+    for (const char* k : kView) if (!std::strcmp(k, key)) return true;
+    if (a.agcOn) for (const char* k : {"lna", "vga", "gain", "amp"}) if (!std::strcmp(k, key)) return true;
+    return false;
+}
+}  // namespace
+
+std::map<std::string, std::string> prefsUndoSnapshot(const App& a) {
+    MemPrefs d;
+    for (const PrefKey& k : keyTable()) if (!k.shared && !undoSkips(a, k.key)) saveKey(d, a, k);
+    return std::move(d.m);
+}
+void prefsUndoRestore(App& a, const std::map<std::string, std::string>& s) {
+    MemPrefs d;
+    d.m = s;
+    for (const PrefKey& k : keyTable()) if (!k.shared && !undoSkips(a, k.key) && d.has(k.key)) loadKey(d, a, k);
 }
 
 // Tuning events (a click, a drag, the wheel, a step button) used to rewrite the whole settings file at once, on the UI thread, every time:

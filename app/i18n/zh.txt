@@ -12480,3 +12480,11 @@ FM broadcast	FM 广播
 From the active band plan. A plan file can set the colour of each band.	来自当前频段规划。规划文件可以设置每个频段的颜色。
 Marine	海事
 Other	其他
+Changes: 	变化：
+Forward to	前进到
+Nothing to redo.	没有可重做的操作。
+Nothing to undo yet: changes of frequency, mode and settings are kept here.	尚无可撤销的操作：频率、模式和设置的更改会记录在这里。
+Puts back what Undo took back. Nothing to redo.	恢复被撤销的更改。没有可重做的操作。
+Redo what was undone	重做已撤销的操作
+Takes back the last change of frequency, mode or settings. Nothing to undo yet.	撤销上一次频率、模式或设置的更改。尚无可撤销的操作。
+Undo the last frequency, mode or settings change	撤销上一次频率、模式或设置的更改

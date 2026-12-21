@@ -1067,6 +1067,12 @@ std::string saveFileDialog(const char* name);
 void wfExportRow(App& a, double now);   // gfx/wf_export.cpp: a row the waterfall took, for a running PNG export
 void wfExportPopup(App& a);             // gfx/wf_export.cpp: the Start / Stop block of the waterfall popup
 void loadPrefs(App& a);
+std::map<std::string, std::string> prefsUndoSnapshot(const App& a);              // state/prefs.cpp (#1000): this receiver's own settings as text, for undo / redo
+void prefsUndoRestore(App& a, const std::map<std::string, std::string>& s);      // and back (the keys it holds)
+void undoTick(App& a);       // state/undo_ui.cpp (#1000): once a frame: notes the frequency, mode and settings, and the undo / redo keys
+void undoMenuItems(App& a);  // the Undo and Redo entries (File menu)
+float undoBarButtons(App& a); // the two arrows in the menu bar; returns their width
+bool undoStep(App& a, bool redo);   // one undo or redo; false when there is none
 void applyStaleFromPrefs();   // the Settings > Decoding "remove after" times -> the trackers (dect2/limits.h)
 void applyFfmpegDirFromPrefs();   // Settings > Advanced: external FFmpeg folder + SDRconnect traffic log -> the core
 void applyFelinet(const dect2::FeedConfig& c);   // feeds_ui.cpp: start / stop the FELiNET upload from the settings
