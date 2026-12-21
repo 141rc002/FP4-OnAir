@@ -10,6 +10,7 @@
     <string name="panel_nothing">Nothing decoded yet</string>
     <string name="panel_no_match">Nothing matches the search</string>
     <string name="panel_count">%1$d of %2$d</string>
+    <string name="panel_tap_details">Tap a row for all its details.</string>
     <string name="panel_emergency">Emergency squawk</string>
     <string name="panel_tv">Watch</string>
     <string name="panel_cdr">Sound</string>

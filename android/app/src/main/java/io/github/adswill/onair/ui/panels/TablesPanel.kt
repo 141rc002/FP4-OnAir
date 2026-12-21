@@ -70,6 +70,7 @@ object TablesPanel : ModePanel {
         var sortCol by rememberSaveable { mutableIntStateOf(-1) }
         var desc by rememberSaveable { mutableStateOf(false) }
         var picked by remember { mutableStateOf<String?>(null) }
+        var opened by remember { mutableStateOf<String?>(null) }
         Column(modifier) {
             // no return out of the Column's content (#435: early returns from inline composable lambdas broke the slot table)
             if (tables.isEmpty()) Label(stringResource(R.string.panel_nothing), Modifier.padding(12.dp))
@@ -77,11 +78,13 @@ object TablesPanel : ModePanel {
                 val ix = tabIx.coerceIn(0, tables.size - 1)
                 val tab = tables[ix]
                 val scroll = remember(ix, tab.name) { ScrollState(0) }
-                val oneCol = tab.cols.size == 1                     // a list of text lines: full width and wrapped, nothing to scroll sideways
+                val det = detailsIndex(tab)
+                val shown = remember(tab.cols) { shownCols(tab) }
+                val oneCol = shown.size == 1                     // a list of text lines: full width and wrapped, nothing to scroll sideways
                 val located = ctx.standard !in Std.mapped && hasPositions(tab)
                 Column(Modifier.padding(horizontal = 12.dp)) {
                     if (tables.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        tables.forEachIndexed { i, x -> Chip(x.name, selected = ix == i) { tabIx = i; sortCol = -1; picked = null } }
+                        tables.forEachIndexed { i, x -> Chip(x.name, selected = ix == i) { tabIx = i; sortCol = -1; picked = null; opened = null } }
                     }
                     PanelSearch(query, { query = it })
                 }
@@ -91,8 +94,10 @@ object TablesPanel : ModePanel {
                     Label(stringResource(R.string.panel_count, rows.size, tab.rows.size), Modifier.weight(1f), size = TypeScale.CAPTION)
                     Chip(stringResource(R.string.results_clear)) { vm.clearResults() }
                 }
+                if (det >= 0) Label(stringResource(R.string.panel_tap_details), Modifier.padding(horizontal = 12.dp), size = TypeScale.CAPTION)
                 Row(Modifier.fillMaxWidth().background(p.header).ruleBelow(p.border).then(if (oneCol) Modifier else Modifier.horizontalScroll(scroll)), verticalAlignment = Alignment.CenterVertically) {
-                    tab.cols.forEachIndexed { i, c ->
+                    shown.forEach { i ->
+                        val c = tab.cols[i]
                         Text(
                             c + if (sortCol == i) (if (desc) " ▼" else " ▲") else "",
                             Modifier.clickable(role = Role.Button) { if (sortCol == i) desc = !desc else { sortCol = i; desc = false } }
@@ -107,13 +112,20 @@ object TablesPanel : ModePanel {
                         val dabId = if (ctx.standard == Std.DAB && tab.name == "Services" && tab.cell(r, "Type") == "DAB+")
                             tab.cell(r, "Id").toIntOrNull(16) else null
                         val hit = located && picked != null && r.firstOrNull() == picked
-                        Row(
-                            Modifier.fillMaxWidth().background(if (hit) p.selected else p.window).ruleBelow(p.rule)
-                                .then(if (dabId != null) Modifier.clickable(role = Role.Button) { vm.dabListen(dabId) } else Modifier)
-                                .then(if (located) Modifier.clickable(role = Role.Button) { picked = if (hit) null else r.firstOrNull() } else Modifier)
-                                .then(if (oneCol) Modifier else Modifier.horizontalScroll(scroll)).padding(vertical = 5.dp),
-                        ) {
-                            r.forEachIndexed { c, v -> Text(v, cell(tab.cols.getOrElse(c) { "" }, oneCol), color = p.text, fontFamily = Mono, fontSize = TypeScale.SMALL.sp, maxLines = if (oneCol) 8 else 2) }
+                        val detail = if (det >= 0) r.getOrElse(det) { "" } else ""
+                        val key = if (detail.isNotEmpty()) rowKey(tab, r) else null
+                        val open = key != null && key == opened
+                        Column(Modifier.fillMaxWidth().background(if (hit || open) p.selected else p.window).ruleBelow(p.rule)
+                            .then(if (key != null) Modifier.clickable(role = Role.Button) { opened = if (open) null else key } else Modifier)) {
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .then(if (dabId != null) Modifier.clickable(role = Role.Button) { vm.dabListen(dabId) } else Modifier)
+                                    .then(if (located) Modifier.clickable(role = Role.Button) { picked = if (hit) null else r.firstOrNull() } else Modifier)
+                                    .then(if (oneCol) Modifier else Modifier.horizontalScroll(scroll)).padding(vertical = 5.dp),
+                            ) {
+                                shown.forEach { c -> Text(r.getOrElse(c) { "" }, cell(tab.cols[c], oneCol), color = p.text, fontFamily = Mono, fontSize = TypeScale.SMALL.sp, maxLines = if (oneCol) 8 else 2) }
+                            }
+                            if (open) Text(detail, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), color = p.text, fontFamily = Mono, fontSize = TypeScale.SMALL.sp)
                         }
                     }
                 }
