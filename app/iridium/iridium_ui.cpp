@@ -403,10 +403,14 @@ void scatter(App& a, ImVec2 size, bool legend = true) {
         const float y = (float)(q1.y - k * (q1.y - q0.y));
         dl->AddLine(ImVec2(q0.x, y), ImVec2(q1.x, y), IM_COL32(120, 100, 50, 255));
     }
+    float freeX = q1.x;   // right to left; a label that would touch the one to its right is left out (a narrow plot drew "-2 s" over "-1 s")
     for (int s = 0; s <= 2; s++) {
         const float x = q1.x - s / 2.f * (q1.x - q0.x);
         char b[16]; snprintf(b, sizeof b, s ? "-%d s" : "now", s);
-        dl->AddText(ImVec2(std::min(x, q1.x - ImGui::CalcTextSize(b).x), q1.y + 3 * gUi), IM_COL32(150, 154, 158, 255), b);
+        const float w = ImGui::CalcTextSize(b).x, lx = std::max(q0.x, std::min(x - (s ? w * 0.5f : w), freeX - w));
+        if (s && lx + w > freeX - 6 * gUi) continue;
+        dl->AddText(ImVec2(lx, q1.y + 3 * gUi), IM_COL32(150, 154, 158, 255), b);
+        freeX = lx;
     }
     static const ImU32 kc[3] = {IM_COL32(110, 114, 120, 200), IM_COL32(240, 180, 70, 230), IM_COL32(100, 210, 120, 255)};
     if (live(a)) {
