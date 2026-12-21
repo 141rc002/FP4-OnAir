@@ -34,6 +34,8 @@ struct Case {
     std::function<void(AtvReceiver&)> setup;
     std::vector<std::pair<double, double>> steps = {};   // at this time (s) the radio's gain becomes this many dB (a step, as the gain loop makes)
     bool rolls = false;                       // follow the picture's vertical position (the test card)
+    double secs = 40;                         // how long
+    bool quick = false;                       // in every run; the others only with ONAIR_TEST_LONG
 };
 
 // the brightness of each row, centred and scaled (a gain change does not move it)
@@ -67,7 +69,8 @@ static int rowShift(const std::vector<float>& ref, const std::vector<float>& p) 
     return best;
 }
 
-static void run(const Case& c, double secs) {
+static void run(const Case& c) {
+    const double secs = c.secs;
     const TxModeSpec* m = txModeById(c.mode);
     CHECK(m, "%s: no transmit mode %s", c.name, c.mode);
     if (!m) return;
@@ -82,8 +85,13 @@ static void run(const Case& c, double secs) {
     if (!tx) return;
     AtvReceiver rx;
     rx.setSilent(true);
-    double logNow = 0;
-    if (std::getenv("ONAIR_HOLD_LOG")) rx.setLogCallback([&](const std::string& m) { printf("    log t=%6.2f  %s\n", logNow, m.c_str()); });
+    double logNow = 0, lockedAt = -1;
+    int syncLosses = 0;   // every loss of line sync after the lock, from the receiver's log (the state is only seen a few times a second)
+    const bool printLog = std::getenv("ONAIR_HOLD_LOG") != nullptr;
+    rx.setLogCallback([&](const std::string& m) {
+        if (printLog) printf("    log t=%6.2f  %s\n", logNow, m.c_str());
+        if (lockedAt >= 0 && m.find("sync lost") != std::string::npos) syncLosses++;
+    });
     c.setup(rx);
     rx.configure(c.rate);
     std::vector<cf32> x(65536);
@@ -94,7 +102,7 @@ static void run(const Case& c, double secs) {
     const double w = 2 * M_PI * c.offsetHz / c.rate;
     uint64_t tseq = 0;
     int last = -1;
-    double lockedAt = -1, lostAt = -1, lostFor = 0;
+    double lostAt = -1, lostFor = 0;
     int drops = 0;
     uint64_t fseq = 0;
     std::vector<float> ref;
@@ -148,7 +156,8 @@ static void run(const Case& c, double secs) {
     }
     if (rolling) rollFor += secs - rollFrom;
     if (lostAt >= 0) lostFor += secs - lostAt;
-    printf("%-24s locked at %.2f s, %d drops, %.2f s without a picture after the lock\n", c.name, lockedAt, drops, lostFor);
+    printf("%-24s locked at %.2f s, %d drops, %.2f s without a picture after the lock, line sync lost %d times\n", c.name, lockedAt, drops, lostFor, syncLosses);
+    CHECK(syncLosses == 0, "%s: line sync was lost %d times after the lock", c.name, syncLosses);
     CHECK(lockedAt >= 0 && lockedAt < 5, "%s: no lock within 5 s (at %.2f s)", c.name, lockedAt);
     CHECK(drops == 0, "%s: the lock was lost %d times after it was found (%.2f s without a picture)", c.name, drops, lostFor);
     if (c.rolls) {
@@ -160,7 +169,10 @@ static void run(const Case& c, double secs) {
 
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);   // each line as it comes: a time-out still shows how far it got
-    const double secs = 40;
+    const bool longRun = std::getenv("ONAIR_TEST_LONG") != nullptr;
+    const std::vector<std::pair<double, double>> probes10 = {{2, 6}, {3, 0}, {4, -6}, {5, 0}, {6, 6}, {7, 6}, {8, -12}};   // the probes, closer together
+    std::vector<std::pair<double, double>> fade10;   // a step every 0.5 s: 0, -3, -6, -3, 0, +2, -4, -8, -4, 0 dB, from 1 s
+    for (int i = 0; i < 18; i++) fade10.push_back({1 + 0.5 * i, (double)std::vector<int>{0, -3, -6, -3, 0, 2, -4, -8, -4, 0}[(size_t)(i % 10)]});
     const char* only = std::getenv("ONAIR_HOLD_ONLY");   // only the cases whose name contains this (e.g. "card")
     const auto fm = [](AtvReceiver& rx) { rx.setModulation(1); rx.setFmEmphasis(1); rx.setFmSound(-1); };
     const auto none = [](AtvReceiver&) {};
@@ -189,8 +201,15 @@ int main() {
         { "FM-ATV card fading",    "hamtv", {{"atv.pattern", 0}},                         20e6, 35e3, 12, 18, fm, {{1.0, 0}, {1.5, -3}, {2.0, -6}, {2.5, -3}, {3.0, 0}, {3.5, 2}, {4.0, -4}, {4.5, -8}, {5.0, -4}, {5.5, 0}, {6.0, 0}, {6.5, -3}, {7.0, -6}, {7.5, -3}, {8.0, 0}, {8.5, 2}, {9.0, -4}, {9.5, -8}, {10.0, -4}, {10.5, 0}, {11.0, 0}, {11.5, -3}, {12.0, -6}, {12.5, -3}, {13.0, 0}, {13.5, 2}, {14.0, -4}, {14.5, -8}, {15.0, -4}, {15.5, 0}, {16.0, 0}, {16.5, -3}, {17.0, -6}, {17.5, -3}, {18.0, 0}, {18.5, 2}, {19.0, -4}, {19.5, -8}, {20.0, -4}, {20.5, 0}, {21.0, 0}, {21.5, -3}, {22.0, -6}, {22.5, -3}, {23.0, 0}, {23.5, 2}, {24.0, -4}, {24.5, -8}, {25.0, -4}, {25.5, 0}, {26.0, 0}, {26.5, -3}, {27.0, -6}, {27.5, -3}, {28.0, 0}, {28.5, 2}, {29.0, -4}, {29.5, -8}, {30.0, -4}, {30.5, 0}, {31.0, 0}, {31.5, -3}, {32.0, -6}, {32.5, -3}, {33.0, 0}, {33.5, 2}, {34.0, -4}, {34.5, -8}, {35.0, -4}, {35.5, 0}, {36.0, 0}, {36.5, -3}, {37.0, -6}, {37.5, -3}, {38.0, 0}, {38.5, 2}}, true },
         { "AM-TV card 150 ppm",    "hamtv", {{"atv.pattern", 0}, {"hamtv.signal", 1}},    10e6, 35e3, 150, 30, none, {}, true },
         { "FM-ATV card 150 ppm",   "hamtv", {{"atv.pattern", 0}},                         20e6, 35e3, 150, 25, fm, {}, true },
+        // every run: 10 s each, the same impairments closer together
+        { "AM-TV quick probes",    "hamtv", {{"atv.pattern", 0}, {"hamtv.signal", 1}},    10e6, 35e3, 12, 30, none, probes10, true, 10, true },
+        { "FM-ATV quick probes",   "hamtv", {{"atv.pattern", 0}},                         20e6, 35e3, 12, 25, fm, probes10, true, 10, true },
+        { "AM-TV quick fading",    "hamtv", {{"atv.pattern", 0}, {"hamtv.signal", 1}},    10e6, 35e3, 12, 24, none, fade10, true, 10, true },
+        { "PAL B/G quick fading",  "atv",   {{"atv.pattern", 0}},                         10e6, 35e3, 12, 24, none, fade10, true, 10, true },
+        { "AM-TV quick 150 ppm",   "hamtv", {{"atv.pattern", 0}, {"hamtv.signal", 1}},    10e6, 35e3, 150, 30, none, {}, true, 10, true },
     };
-    for (const Case& c : cases) if (!only || std::string(c.name).find(only) != std::string::npos) run(c, secs);
+    for (const Case& c : cases)
+        if ((c.quick || longRun || only) && (!only || std::string(c.name).find(only) != std::string::npos)) run(c);
     printf(fails ? "atv holdlock: %d FAILED\n" : "atv holdlock: all passed\n", fails);
     return fails ? 1 : 0;
 }
