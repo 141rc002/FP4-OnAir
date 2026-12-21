@@ -8,7 +8,7 @@
 //   b) a front in the lowest kilometre, with a near-ground forecast at 0.8 m/s;
 //   c) ascent missed, the wind bank holding a flight launched an hour earlier, 20..30 km away;
 //   d) climbing with a burst timer (predicted every 2 km of the climb against the true landing);
-//   e) climbing, the launch site's history holding 5 earlier flights of the same family (burst, fall rate, climb rate).
+//   e) climbing, the launch site history holding 5 earlier flights; burst and fall rate of history and target drawn independently from a site distribution.
 // Checks per group: the 5.5 median error beats 4.0 at 5 km and 2 km above the ground (climbing: at 10 km and 20 km height), the 50 % radius
 // and area hold 25..85 % of the true landings, the 95 % radius and area hold more than 75 % (pooled over the group's predictions), and the
 // run takes under 120 s. Prints the table for the doc.
@@ -34,6 +34,7 @@ enum { V40, V55 };
 // errors by slot (descending: the six heights; climbing: slot k = 2k km of height) and the coverage of the 5.5 spread
 struct Acc {
     std::vector<double> e[2][kSlots];
+    int n55 = 0, engaged = 0;   // 5.5 predictions, and those where the feature under test went in (bank used, burst prior of the expected kind)
     int cn = 0, c50 = 0, c95 = 0, an = 0, a50 = 0, a95 = 0;
 };
 
@@ -78,12 +79,13 @@ void descend(const sim::Flight& F, unsigned seed, const SondePredictEnv& env40, 
             const double e = sim::errM(b.lat, b.lon, F.landLat, F.landLon);
             A.e[V55][slot].push_back(e);
             cover(A, b, F, e);
+            A.n55++; A.engaged += b.usedBank;
         }
     }
 }
 
 // The climb: predicted every 2 km of height until the burst. timer: the sonde's cut-down timer fires at the true burst. site: the launch site's history.
-void climb(const sim::Flight& F, unsigned seed, bool timer, const SondeSite* site, Acc& A) {
+void climb(const sim::Flight& F, unsigned seed, bool timer, const SondeSite* site, const char* expectFrom, Acc& A) {
     double tBurst = 0;
     for (const sim::Frame& f : F.frames) if (f.desc) { tBurst = f.t; break; }
     if (tBurst <= 0) return;
@@ -109,6 +111,7 @@ void climb(const sim::Flight& F, unsigned seed, bool timer, const SondeSite* sit
             const double e = sim::errM(b.lat, b.lon, F.landLat, F.landLon);
             A.e[V55][slot].push_back(e);
             cover(A, b, F, e);
+            A.n55++; A.engaged += b.burstFrom == expectFrom;
         }
     }
 }
@@ -143,7 +146,8 @@ void printRow(const Row& R) {
            R.A.an ? 100.0 * R.A.a50 / R.A.an : NAN, R.A.an ? 100.0 * R.A.a95 / R.A.an : NAN, R.A.an);
 }
 
-void check(const Row& R, const std::vector<int>& slots) {
+void check(const Row& R, const std::vector<int>& slots, double engagedMin) {
+    CHECK(R.A.n55 > 0 && R.A.engaged > engagedMin * R.A.n55, "%s: the feature went in on only %d of %d predictions", R.name, R.A.engaged, R.A.n55);
     for (int s : slots) {
         const std::string h = R.climbing ? std::to_string(2 * s) + " km high" : std::string(kHName[s]) + " above ground";
         CHECK(R.A.e[V40][s].size() >= 8 && R.A.e[V55][s].size() >= 8, "%s, %s: only %zu / %zu predictions", R.name, h.c_str(), R.A.e[V40][s].size(), R.A.e[V55][s].size());
@@ -218,24 +222,34 @@ int main() {
     }
     for (int k = 0; k < kFlights; k++) {   // d
         const unsigned seed = 20300 + k;
-        climb(sim::makeFlight(seed, sim::Scenario()), seed, true, nullptr, d.A);
+        climb(sim::makeFlight(seed, sim::Scenario()), seed, true, nullptr, "timer", d.A);
     }
     for (int k = 0; k < kFlights; k++) {   // e
         const unsigned seed = 20400 + k;
-        const sim::Flight F = sim::makeFlight(seed, sim::Scenario());
+        // one atmosphere; the site flies one kind of balloon: its burst and fall rate come from a site distribution (mean differs from the
+        // settings), and the 5 earlier flights and the target each draw theirs independently from it (burst sd 1.8 km, fall rate sd 8 %)
+        const sim::Flight base = sim::makeFlight(seed, sim::Scenario());
+        std::mt19937 g(seed * 13u + 11u);
+        std::uniform_real_distribution<double> U(0, 1);
+        std::normal_distribution<double> N(0, 1);
+        const double siteBurst = 23000 + 6000 * U(g), siteK = 5.5 + 1.0 * U(g);
+        auto drawB = [&] { return std::min(34000.0, std::max(18000.0, siteBurst + 1800 * N(g))); };
+        auto drawK = [&] { return std::max(3.0, siteK * (1 + 0.08 * N(g))); };
         SondeSite site;
-        for (int h = 1; h <= 5; h++) learn(sim::makeFlightLater(F, -21600.0 * h, 0, seed * 10 + h), site);
-        climb(F, seed, false, &site, e.A);
+        for (int h = 1; h <= 5; h++) { const double hb = drawB(), hk = drawK(); learn(sim::makeFlightLater(base, -21600.0 * h, 0, seed * 10 + h, hb, hk), site); }
+        const double tb = drawB(), tk = drawK();
+        const sim::Flight F = sim::makeFlightLater(base, 0, 0, seed * 10 + 9, tb, tk);
+        climb(F, seed, false, &site, "site", e.A);
     }
     const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
     for (const Row* R : {&a, &b, &c, &d, &e}) printRow(*R);
     printf("\nrun time %.1f s\n", secs);
-    check(a, {1, 2});
-    check(b, {1, 2});
-    check(c, {1, 2});
-    check(d, {5, 10});
-    check(e, {5, 10});
+    check(a, {1, 2}, -1);
+    check(b, {1, 2}, -1);
+    check(c, {1, 2}, 0.5);
+    check(d, {5, 10}, 0.5);
+    check(e, {5, 10}, 0.9);
     CHECK(secs < 120, "run time %.0f s", secs);
     return testSummary("sonde_predict_harness55");
 }

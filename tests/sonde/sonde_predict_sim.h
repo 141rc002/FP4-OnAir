@@ -129,7 +129,7 @@ struct Flight {
         return F;
     }
     // 5.5: winds 10 m .. 1.5 km above the ground at the three columns (heights above sea level), the truth without fine structure plus an
-    // error of sigmaMs correlated over about 1 km; each level carries sigmaMs as its error
+    // error of sigmaMs correlated between neighbouring levels (per level step, not per height); each level carries sigmaMs as its error
     dect2::sondepred::ForecastWinds nearGroundForecast(double sigmaMs, unsigned seed) const {
         std::mt19937 g(seed); std::normal_distribution<double> nd(0, 1);
         static const double hAgl[] = {10, 80, 120, 180, 300, 500, 800, 1200, 1500};
@@ -252,7 +252,7 @@ inline Flight makeFlight(unsigned seed, const Scenario& sc) {
 // and offsetKm from it, in a random direction. Its burst height and parachute follow the family of `f` (its own burst and fall rate, a few
 // per cent apart; random when `f` never showed them, e.g. an ascent that was missed). No dropouts or glitches, the GPS noise is small:
 // a sonde heard all the way (what a wind bank or a launch site's history is made of). One step a second.
-inline Flight makeFlightLater(const Flight& f, double laterS, double offsetKm, unsigned seed) {
+inline Flight makeFlightLater(const Flight& f, double laterS, double offsetKm, unsigned seed, double burstM = 0, double kSea = 0) {
     std::mt19937 g(seed * 104729u + 7u);
     std::uniform_real_distribution<double> U(0, 1);
     std::normal_distribution<double> N(0, 1);
@@ -267,7 +267,9 @@ inline Flight makeFlightLater(const Flight& f, double laterS, double offsetKm, u
     }
     double burst = burstSeen > 0 ? burstSeen + 1000 * N(g) : u(22000, 32000);
     burst = std::min(36000.0, std::max(18000.0, burst));
-    const double K0 = (kN >= 5 ? kSum / kN : u(4.0, 7.0)) * (1 + 0.05 * N(g));
+    double K0 = (kN >= 5 ? kSum / kN : u(4.0, 7.0)) * (1 + 0.05 * N(g));
+    if (burstM > 0) burst = burstM;
+    if (kSea > 0) K0 = kSea;
     const double ascent = u(4.5, 6.0), gpsH = u(1.5, 3), gpsV = u(2, 4);
     const double brg = u(0, 360);
     double e = offsetKm * 1000 * std::sin(brg * kD), n = offsetKm * 1000 * std::cos(brg * kD);
