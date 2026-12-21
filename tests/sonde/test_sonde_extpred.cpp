@@ -250,17 +250,19 @@ int main() {
             const std::string r2 = f.upgradeRequest(tg, now);
             std::string o;
             CHECK(f.receive(upgradeAnswer(r2), now, o, err), "second connection: %s", err.c_str());
-            CHECK(f.receive(serverMqtt(mq::encodeConnack(false, 0)), now, o, err) && f.backoffS() == 30, "a CONNACK resets the backoff");
+            CHECK(f.receive(serverMqtt(mq::encodeConnack(false, 0)), now, o, err) && f.backoffS() == 600, "a CONNACK alone does not reset the backoff");
             Wire w2; w2.feed(o);
             CHECK(w2.count(mq::SUBSCRIBE) == 2, "the wanted serials are subscribed again (%d)", w2.count(mq::SUBSCRIBE));
             // a refused CONNACK
             PredictionFeed r(8);
-            r.upgradeRequest(tg, 0);
             std::string o2;
             r.receive(upgradeAnswer(r.upgradeRequest(tg, 0)), 0, o2, err);
             CHECK(!r.receive(serverMqtt(mq::encodeConnack(false, 5)), 0, o2, err) && err.find("refused") != std::string::npos, "refused CONNACK: %s", err.c_str());
             // a WebSocket close
             CHECK(!f.receive(netp::wsFrame(8, std::string("\x03\xe8", 2)), now, o, err), "close frame ends the connection");
+            // Ready for 5 minutes: the next wait is back to 30 s
+            f.lost(now + 300);
+            CHECK(!f.mayConnect(now + 300 + 29) && f.mayConnect(now + 300 + 30) && f.backoffS() == 60, "stable for 5 minutes resets the backoff");
             // a clean close sends DISCONNECT and does not grow the backoff
             PredictionFeed c(9);
             c.heard("Z", 0);
@@ -269,6 +271,83 @@ int main() {
             c.receive(serverMqtt(mq::encodeConnack(false, 0)), 0, oc, err);
             Wire w3; w3.feed(c.close(5));
             CHECK(w3.count(mq::DISCONNECT) == 1 && c.state() == PredictionFeed::State::Down && c.mayConnect(5) && c.backoffS() == 30, "clean close");
+        }
+
+        // ---- fix round 1
+        auto toReady = [&](PredictionFeed& p, double t0) {
+            std::string o3, e3;
+            p.receive(upgradeAnswer(p.upgradeRequest(tg, t0)), t0, o3, e3);
+            p.receive(serverMqtt(mq::encodeConnack(false, 0)), t0, o3, e3);
+        };
+        {   // a broker that accepts and drops: the retry delays keep growing
+            PredictionFeed b(11);
+            double t0 = 0;
+            bool grows = true;
+            for (double d : {30.0, 60.0, 120.0, 240.0}) {
+                toReady(b, t0);
+                b.lost(t0 + 10);
+                grows = grows && !b.mayConnect(t0 + 10 + d - 1) && b.mayConnect(t0 + 10 + d);
+                t0 += 10 + d;
+            }
+            CHECK(grows && b.backoffS() == 480, "connect, CONNACK, drop within 1 min: the delays grow 30, 60, 120, 240 (%g)", b.backoffS());
+        }
+        {   // a refused subscription is not repeated for 10 minutes
+            PredictionFeed r(12);
+            std::string o4, e4;
+            r.heard("R1", 0);
+            toReady(r, 0);
+            CHECK(r.receive(serverMqtt(mq::encodeSuback(1, 0x80)), 0, o4, e4) && r.wanted().empty(), "SUBACK 0x80 removes the serial");
+            Wire wr;
+            bool refusedAll = true;
+            for (int t0 = 1; t0 <= 300; t0++) { refusedAll = refusedAll && !r.heard("R1", t0); wr.feed(r.tick(t0)); }
+            CHECK(refusedAll && wr.count(mq::SUBSCRIBE) == 0 && r.wanted().empty(), "no SUBSCRIBE for 5 minutes after the refusal (%d)", wr.count(mq::SUBSCRIBE));
+            CHECK(!r.heard("R1", 599), "still refused at 599 s");
+            CHECK(r.heard("R1", 600), "allowed again after 10 minutes");
+            wr.feed(r.tick(600));
+            wr.feed(r.tick(601));
+            CHECK(wr.count(mq::SUBSCRIBE) == 1 && wr.topics(mq::SUBSCRIBE)[0] == "prediction/R1", "exactly one SUBSCRIBE after the cooldown (%d)", wr.count(mq::SUBSCRIBE));
+        }
+        {   // the server base
+            CHECK(!tawhiriBaseAllowed("") && !tawhiriBaseAllowed("ftp://t.example") && !tawhiriBaseAllowed("t.example:8000") && !tawhiriBaseAllowed("https://api.v2.sondehub.org") &&
+                      !tawhiriBaseAllowed("https://predict.cusf.co.uk/") && !tawhiriBaseAllowed("HTTP://Predict.CUSF.co.uk:80/api") && !tawhiriBaseAllowed("https://x.sondehub.org/") &&
+                      !tawhiriBaseAllowed("https://u@api.v2.sondehub.org:443/") && !tawhiriBaseAllowed("https://"), "empty, ftp://, no scheme and the public service refused");
+            CHECK(tawhiriBaseAllowed("http://192.168.1.10:8000") && tawhiriBaseAllowed("https://tawhiri.example.org") && tawhiriBaseAllowed("http://localhost:8000/") &&
+                      tawhiriBaseAllowed("https://notsondehub.org"), "a private or own server allowed");
+            CHECK(tawhiriUrl("https://api.v2.sondehub.org", 50, 10, 0, 1408489200, 5, 30000, 10).empty() && tawhiriUrl("", 50, 10, 0, 1408489200, 5, 30000, 10).empty() &&
+                      tawhiriUrl("ftp://t.example", 50, 10, 0, 1408489200, 5, 30000, 10).empty(), "tawhiriUrl gives nothing for a refused base");
+        }
+        {   // longitude rounding and non-finite input
+            const std::string u = tawhiriUrl("https://t.example", 50, -1e-6, 0, 1408489200, 5, 30000, 10);
+            CHECK(u.find("launch_longitude=0.00000&") != std::string::npos, "a tiny negative longitude prints 0, not 360: %s", u.c_str());
+            CHECK(tawhiriUrl("https://t.example", 50, -1e-5, 0, 1408489200, 5, 30000, 10).find("launch_longitude=359.99999&") != std::string::npos, "-1e-5 stays 359.99999");
+            const double nan = std::nan(""), inf = INFINITY;
+            CHECK(tawhiriUrl("https://t.example", nan, 1, 0, 1408489200, 5, 30000, 10).empty() && tawhiriUrl("https://t.example", 1, inf, 0, 1408489200, 5, 30000, 10).empty() &&
+                      tawhiriUrl("https://t.example", 1, 1, nan, 1408489200, 5, 30000, 10).empty() && tawhiriUrl("https://t.example", 1, 1, 0, -inf, 5, 30000, 10).empty(),
+                  "NaN or inf latitude, longitude, altitude or time gives nothing");
+        }
+        {   // the size caps
+            PredictionFeed c1(13), c2(14);
+            toReady(c1, 0);
+            toReady(c2, 0);
+            std::string o5, e5;
+            std::string head(1, '\x30');
+            mq::putVarInt(head, 1u << 20);
+            CHECK(c1.receive(netp::wsFrame(2, head + std::string(400000, 'x')), 0, o5, e5) && c1.receive(netp::wsFrame(0, std::string(400000, 'x')), 0, o5, e5), "800 KB of one packet is still fine");
+            CHECK(!c1.receive(netp::wsFrame(0, std::string(400000, 'x')), 0, o5, e5) && !e5.empty(), "the reassembled message is capped at 1 MiB: %s", e5.c_str());
+            c1.lost(1);
+            CHECK(c1.state() == PredictionFeed::State::Down, "lost after the cap");
+            e5.clear();
+            CHECK(!c2.receive(netp::wsFrame(2, std::string("\x30\xff\xff\xff\x7f", 5)), 0, o5, e5) && e5.find("too big") != std::string::npos, "an MQTT remaining length over 1 MiB: %s", e5.c_str());
+        }
+        {   // upgradeRequest only when Down
+            PredictionFeed u(15);
+            CHECK(!u.upgradeRequest(tg, 0).empty() && u.state() == PredictionFeed::State::Handshake, "first request");
+            CHECK(u.upgradeRequest(tg, 1).empty() && u.state() == PredictionFeed::State::Handshake, "none while in Handshake");
+            PredictionFeed u2(16);
+            toReady(u2, 0);
+            CHECK(u2.upgradeRequest(tg, 1).empty() && u2.state() == PredictionFeed::State::Ready, "none while Ready");
+            u2.lost(2);
+            CHECK(!u2.upgradeRequest(tg, 40).empty(), "again after lost()");
         }
     }
     return testSummary("sonde_extpred");

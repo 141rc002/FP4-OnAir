@@ -23,6 +23,10 @@ namespace sondepred {
 // GET <serverBase>/api/v1/?profile=standard_profile&launch_latitude=..&launch_longitude=.. (0..360) &launch_datetime=RFC3339 (UTC)
 // &launch_altitude=..&ascent_rate=..&burst_altitude=..&descent_rate=.. . A trailing '/' of serverBase is dropped. A sonde already
 // descending asks with burstM = altM + 1 (the caller's job). The caller rounds the position it sends; the user's own position is never used.
+// false for an empty base, a scheme other than http:// or https://, and the hosts api.v2.sondehub.org, predict.cusf.co.uk and any subdomain of
+// sondehub.org: the public prediction service must not be used (owner rule). tawhiriUrl returns "" for such a base, and for a non-finite
+// latitude, longitude, altitude or time.
+bool tawhiriBaseAllowed(const std::string& base);
 std::string tawhiriUrl(const std::string& serverBase, double lat, double lon, double altM, double unixT, double ascentMs, double burstM, double descentMs);
 // The "ascent" and "descent" stages as one path in time order (the point the stages share is kept once, longitudes -180..180). false and err
 // on a non-JSON answer, an "error" fragment (err carries its description), or fewer than two points.
@@ -45,13 +49,18 @@ bool parseWssUrl(const std::string& body, WssTarget& t);
 
 // The MQTT connection of the feed, as bytes in and bytes out. Usage (the app, one thread): when the WSS TCP+TLS connection is up send
 // upgradeRequest(); give every received chunk to receive(); write what it and tick() return; call heard() for each sonde being received.
-// When the connection drops call lost(). mayConnect() says when to try again (backoff 30 s doubling to 10 min, back to 30 s once a CONNACK is in).
+// When the connection drops call lost(). mayConnect() says when to try again (backoff 30 s doubling to 10 min, back to 30 s only when the
+// connection stayed Ready for kStableS: a broker that accepts and then drops keeps the backoff growing). The app must call lost() when the
+// socket read times out with nothing received for 90 s (PINGREQ goes out every 30 s, so the silence threshold is 3x the keep-alive).
 class PredictionFeed {
 public:
     static constexpr size_t kMaxSerials = 8;        // subscriptions at once
     static constexpr double kIdleS = 600;           // a serial not heard for this long is unsubscribed
     static constexpr double kBackoffMinS = 30, kBackoffMaxS = 600;
     static constexpr uint16_t kKeepAliveS = 60;
+    static constexpr double kStableS = 300;         // Ready for this long resets the backoff
+    static constexpr double kRefusedS = 600;        // a serial the broker refused (SUBACK 0x80) is not subscribed again for this long
+    static constexpr size_t kMaxMsg = 1u << 20;     // the reassembled MQTT stream and any MQTT remaining length
 
     // seed: random bytes from the system (client id and WebSocket masks); fixed in the tests
     explicit PredictionFeed(uint64_t seed);
@@ -60,7 +69,8 @@ public:
 
     // ---- which sondes
     // The sonde `serial` is being received at nowS. false when it cannot be subscribed (a serial with characters of the topic syntax: empty,
-    // '#', '+', '/', control characters, over 40 bytes) or the eight places are taken (a serial already known always refreshes its time).
+    // '#', '+', '/', control characters, over 40 bytes), the broker refused it (SUBACK 0x80) less than kRefusedS ago, or the eight places are
+    // taken (a serial already known always refreshes its time).
     bool heard(const std::string& serial, double nowS);
     // The serials with a place now, sorted.
     std::vector<std::string> wanted() const;
@@ -68,7 +78,7 @@ public:
     // ---- the connection
     enum class State { Down, Handshake, MqttConnect, Ready };
     State state() const { return state_; }
-    // The HTTP upgrade request (Sec-WebSocket-Protocol: mqtt); the state becomes Handshake. nowS is the connection attempt's time.
+    // The HTTP upgrade request (Sec-WebSocket-Protocol: mqtt); the state becomes Handshake. "" (and nothing changes) unless the state is Down.
     std::string upgradeRequest(const WssTarget& t, double nowS);
     // Received bytes. Returns the bytes to write back (CONNECT after the 101 answer, SUBSCRIBE after the CONNACK, pongs). false: the connection is
     // dead (bad handshake, WebSocket close, refused CONNACK, malformed data): close the socket and call lost().
@@ -103,9 +113,10 @@ private:
     std::mt19937_64 rng_;
     State state_ = State::Down;
     std::map<std::string, Sub> subs_;
+    std::map<std::string, double> refused_;   // serial -> time of the SUBACK 0x80
     std::vector<std::string> unsubPending_;
     std::vector<Prediction> got_;
-    double nextTryS_ = 0, backoffS_ = kBackoffMinS, lastWriteS_ = 0;
+    double nextTryS_ = 0, backoffS_ = kBackoffMinS, lastWriteS_ = 0, readySinceS_ = 0;
     uint16_t pid_ = 0;
 };
 

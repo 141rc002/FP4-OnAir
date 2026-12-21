@@ -66,11 +66,41 @@ std::string formatRfc3339(double unixT) {
     return b;
 }
 
+bool tawhiriBaseAllowed(const std::string& base) {
+    const size_t se = base.find("://");
+    if (se == std::string::npos) return false;
+    const std::string scheme = lower(base.substr(0, se));
+    if (scheme != "http" && scheme != "https") return false;
+    size_t a = se + 3;
+    const size_t e = base.find_first_of("/?#", a);
+    std::string auth = base.substr(a, e == std::string::npos ? std::string::npos : e - a);
+    const size_t at = auth.rfind('@');
+    if (at != std::string::npos) auth.erase(0, at + 1);
+    std::string host;
+    if (!auth.empty() && auth[0] == '[') {
+        const size_t rb = auth.find(']');
+        if (rb == std::string::npos) return false;
+        host = auth.substr(1, rb - 1);
+    } else {
+        host = auth.substr(0, auth.rfind(':'));
+    }
+    host = lower(host);
+    while (!host.empty() && host.back() == '.') host.pop_back();
+    if (host.empty() || host.find_first_of(" \t\r\n") != std::string::npos) return false;
+    if (host == "api.v2.sondehub.org" || host == "predict.cusf.co.uk" || host == "sondehub.org") return false;
+    const std::string sub = ".sondehub.org";
+    if (host.size() > sub.size() && host.compare(host.size() - sub.size(), sub.size(), sub) == 0) return false;
+    return true;
+}
+
 std::string tawhiriUrl(const std::string& serverBase, double lat, double lon, double altM, double unixT, double ascentMs, double burstM, double descentMs) {
+    if (!tawhiriBaseAllowed(serverBase) || !finite(lat) || !finite(lon) || !finite(altM) || !finite(unixT)) return std::string();
     std::string base = serverBase;
     while (!base.empty() && base.back() == '/') base.pop_back();
     double l = std::fmod(lon, 360.0);
     if (l < 0) l += 360.0;
+    l = std::round(l * 1e5) / 1e5;   // as printed with %.5f
+    if (l >= 360.0) l = 0.0;
     char b[400];
     std::snprintf(b, sizeof b, "/api/v1/?profile=standard_profile&launch_latitude=%.5f&launch_longitude=%.5f&launch_datetime=%s&launch_altitude=%.1f&ascent_rate=%.2f&burst_altitude=%.1f&descent_rate=%.2f",
                   lat, l, formatRfc3339(unixT).c_str(), altM, ascentMs, burstM, descentMs);
@@ -179,6 +209,11 @@ bool PredictionFeed::heard(const std::string& serial, double nowS) {
     if (!serialOk(serial)) return false;
     auto it = subs_.find(serial);
     if (it != subs_.end()) { it->second.heardS = std::max(it->second.heardS, nowS); return true; }
+    const auto rf = refused_.find(serial);
+    if (rf != refused_.end()) {
+        if (nowS - rf->second < kRefusedS) return false;
+        refused_.erase(rf);
+    }
     expire(nowS);
     if (subs_.size() >= kMaxSerials) return false;
     Sub s; s.heardS = nowS;
@@ -217,6 +252,7 @@ std::string PredictionFeed::encodeUnsubscribe(uint16_t pid, const std::string& f
 }
 
 std::string PredictionFeed::upgradeRequest(const WssTarget& t, double) {
+    if (state_ != State::Down) return std::string();
     unsigned char r[16];
     for (auto& c : r) c = (unsigned char)(rng_() & 255);
     wsKey_ = netp::base64(std::string((const char*)r, 16));
@@ -245,19 +281,33 @@ bool PredictionFeed::onMqtt(double nowS, std::string& toSend, std::string& err) 
         mq::Packet pk;
         const int used = mq::parsePacket(msg_, pk);
         if (used < 0) { err = "the feed sent a malformed MQTT packet"; return false; }
-        if (used == 0) return true;
+        if (used == 0) {
+            uint32_t rl = 0;
+            if (msg_.size() >= 2 && mq::getVarInt((const uint8_t*)msg_.data() + 1, std::min<size_t>(msg_.size() - 1, 4), rl) > 0 && rl > kMaxMsg) {
+                err = "the feed sent an MQTT packet that is too big";
+                in_.clear(); msg_.clear();
+                return false;
+            }
+            return true;
+        }
         msg_.erase(0, (size_t)used);
         if (pk.type == mq::CONNACK) {
             bool sp; uint8_t rc;
             if (state_ != State::MqttConnect || !mq::decodeConnack(pk.body, sp, rc)) { err = "an unexpected CONNACK from the feed"; return false; }
             if (rc != 0) { err = std::string("the feed refused the connection: ") + mq::connackText(rc); return false; }
             state_ = State::Ready;
-            backoffS_ = kBackoffMinS;
+            readySinceS_ = nowS;
             toSend += subscribeNew();
         } else if (pk.type == mq::SUBACK) {
             uint16_t pid; uint8_t rc;
             if (mq::decodeSuback(pk.body, pid, rc) && rc == 0x80)
-                for (auto it = subs_.begin(); it != subs_.end(); ++it) if (it->second.pid == pid) { subs_.erase(it); break; }
+                for (auto it = subs_.begin(); it != subs_.end(); ++it)
+                    if (it->second.sent && it->second.pid == pid) {
+                        for (auto r = refused_.begin(); r != refused_.end();) { if (nowS - r->second >= kRefusedS) r = refused_.erase(r); else ++r; }
+                        refused_[it->first] = nowS;
+                        subs_.erase(it);
+                        break;
+                    }
         } else if (pk.type == mq::PUBLISH) {
             mq::Publish p;
             if (state_ != State::Ready || !mq::decodePublish(pk, p) || p.topic.compare(0, 11, "prediction/") != 0) continue;
@@ -295,6 +345,7 @@ bool PredictionFeed::onWsFrames(double nowS, std::string& toSend, std::string& e
         if (op == 8) { err = "the feed closed the connection"; return false; }
         if (op == 9) toSend += clientFrame(10, payload);
         else if (op == 0 || op == 1 || op == 2) {
+            if (msg_.size() + payload.size() > kMaxMsg) { err = "the feed sent too much data for one MQTT packet"; in_.clear(); msg_.clear(); return false; }
             msg_ += payload;
             if (!onMqtt(nowS, toSend, err)) return false;
         }
@@ -354,6 +405,7 @@ std::string PredictionFeed::tick(double nowS) {
 }
 
 void PredictionFeed::lost(double nowS) {
+    if (state_ == State::Ready && nowS - readySinceS_ >= kStableS) backoffS_ = kBackoffMinS;
     state_ = State::Down;
     in_.clear(); msg_.clear(); unsubPending_.clear();
     for (auto& kv : subs_) kv.second.sent = false;
