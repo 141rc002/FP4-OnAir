@@ -475,9 +475,13 @@ int genChild(const Entry& en, double rate, double secs, double snrDb, const std:
     // and noise together); without them the files are the same as before
     const uint32_t seedAdd = getenv("QA_SEED") ? (uint32_t)atoi(getenv("QA_SEED")) * 101u : 0u;
     const bool impNoise = getenv("QA_IMP_NOISE") != nullptr;
+    // QA_RATEGEN: the "rate" run of the sweep, which reads only its clean, pos and noise files: neg and snr are not made (their resampler and
+    // noise sources are their own, so the three files kept are the same bytes as before)
+    const bool rateGen = getenv("QA_RATEGEN") != nullptr;
     Writer w[kNC];   // the conditions (silence, the baseline of the saved results: writeSilence below)
     for (int c = 0; c < kNC; c++) {   // silence (kNC) is written at the end, from the clean file's length
         if (getenv("QA_CPUGEN") && c != 0 && c != 4) continue;   // --cpu: the clean file and noise alone
+        if (rateGen && (c == 2 || c == 3)) continue;
         if (c >= kCRate && c < kNC) continue;   // "rate" and its variants are their own generator run (below), not a resampled copy: a copy has no noise outside the old band and no image-free signal
         w[c].f = fopen((dir + "/" + (c < kNC ? kConds[c] : "zero") + ".ci16").c_str(), "wb");
         if (!w[c].f) return 4;
@@ -496,11 +500,13 @@ int genChild(const Entry& en, double rate, double secs, double snrDb, const std:
         tp.run(tmp.data(), tmp.size());
         if (impNoise) ns3.add(tmp.data(), tmp.size(), sigma);
         w[1].put(tmp);
-        tmp.clear(); rn.push(x.data(), x.size(), tmp);
-        tn.run(tmp.data(), tmp.size());
-        if (impNoise) ns4.add(tmp.data(), tmp.size(), sigma);
-        w[2].put(tmp);
-        o = x; ns1.add(o.data(), o.size(), sigma); w[3].put(o);
+        if (w[2].f) {
+            tmp.clear(); rn.push(x.data(), x.size(), tmp);
+            tn.run(tmp.data(), tmp.size());
+            if (impNoise) ns4.add(tmp.data(), tmp.size(), sigma);
+            w[2].put(tmp);
+        }
+        if (w[3].f) { o = x; ns1.add(o.data(), o.size(), sigma); w[3].put(o); }
         o.assign(x.size(), cf32(0, 0)); ns2.add(o.data(), o.size(), sigma); w[4].put(o);
     };
     emit(all);
@@ -929,6 +935,8 @@ ChildResult spawn(const std::vector<std::string>& args, double cpuLimit, double 
     if (fe[0] >= 0) close(fe[0]);
     r.cpu = (double)(ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) + (double)(ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) * 1e-6;
     r.wall = std::chrono::duration<double>(Clock::now() - t0).count();
+    if (getenv("QA_CHILD_TIMES"))   // where a mode's time goes: each child's stage, condition, wall and CPU seconds
+        fprintf(stderr, "\n  child %s %s %s: wall %.2f s cpu %.2f s", args.size() > 1 ? args[1].c_str() : "", args.size() > 2 ? args[2].c_str() : "", args.back().c_str(), r.wall, r.cpu);
     if (WIFSIGNALED(st)) r.status = 128 + WTERMSIG(st);
     else r.status = WEXITSTATUS(st);
     if (r.status != 0 && !r.timedOut && !r.err.empty()) {   // a crash: show why (the libstdc++ assertion text, a sanitizer report)
@@ -1300,7 +1308,7 @@ int main(int argc, char** argv) {
                 pool.add([&] {   // a non-default sample rate: the generator again at 1.37 x the rate, the radio's own noise over the whole new band
                     std::filesystem::create_directories(rateDir);
                     char rq[64]; snprintf(rq, sizeof rq, "%.4f", actual * kRateMul);
-                    const ChildResult g2 = spawn({self, "--gen", e->id, rq, ss, sn, rateDir}, 600, 900, {{"QA_NOTX", "1"}});
+                    const ChildResult g2 = spawn({self, "--gen", e->id, rq, ss, sn, rateDir}, 600, 900, {{"QA_NOTX", "1"}, {"QA_RATEGEN", "1"}});
                     const size_t rp2 = g2.out.find("RATE ");
                     if (g2.status != 0 || rp2 == std::string::npos) { r.c[kCRate].verdict = g2.timedOut ? "HANG" : "NOGEN2"; return; }
                     newRate = atof(g2.out.c_str() + rp2 + 5);
