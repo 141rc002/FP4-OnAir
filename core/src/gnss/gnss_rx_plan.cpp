@@ -197,7 +197,7 @@ void GnssReceiver::Impl::replanB1c(double center, unsigned mask) {
             b1cSpec.halfSpacingChips = 0.5;    // a quarter chip either side: inside the narrow main peak of BOC(1,1)
             b1cSpec.msg = GnssMsgB1c; b1cSpec.epochS = 10e-3;
             b1cCredit = 0; b1cPlan = SearchPlan();
-            b1cRoundSeen = 0; b1cRoundHits = 0; b1cEmptyRounds = 0; b1cIdleUntil = 0; b1cLong = false; b1cFeed = true;
+            b1cRoundSeen = 0; b1cRoundHits = 0; b1cEmptyRounds = 0; b1cIdleUntil = 0; b1cLong = false; b1cFeed = true; b1cHeld.clear();
         }
         b1cActive = true;
     } else {
@@ -306,7 +306,7 @@ void GnssReceiver::Impl::resetState() {
     for (auto& s : bsol) s = SolInfo();
     bdtGpsValid = false; bdsCredit = 0; bdsPlan = SearchPlan(); bdsRoundSeen = 0; bdsRoundHits = 0; bdsEmptyRounds = 0; bdsIdleUntil = 0;
     b1cBand.reset(); b1cAcq.reset();
-    b1cCredit = 0; b1cPlan = SearchPlan(); b1cRoundSeen = 0; b1cRoundHits = 0; b1cEmptyRounds = 0; b1cIdleUntil = 0; b1cLong = false; b1cFeed = true;
+    b1cCredit = 0; b1cPlan = SearchPlan(); b1cRoundSeen = 0; b1cRoundHits = 0; b1cEmptyRounds = 0; b1cIdleUntil = 0; b1cLong = false; b1cFeed = true; b1cHeld.clear();
     gloWide.reset(); gloWideFed = 0;
     for (int i = 0; i < kGloSlots; i++) { gloBand[i].reset(); gloAcq[i].reset(); gloSat[i] = SatNav(); gloNav[i] = GloNav(); gloEph[i] = GloEphemeris(); glsol[i] = SolInfo(); }
     gloTimeValid = false; gloTauGps = gloTauC = 0; gloN4 = 0; gloCredit = 0; gloPlan = SearchPlan(); gloNext = 0;

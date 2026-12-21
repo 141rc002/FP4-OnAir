@@ -196,7 +196,8 @@ struct GnssReceiver::Impl {
     uint32_t b1cRoundSeen = 0;
     int b1cRoundHits = 0, b1cEmptyRounds = 0;
     double b1cIdleUntil = 0;
-    bool b1cFeed = true;            // the B1C front end runs: a channel or the search needs it (between searches its samples are skipped)
+    bool b1cFeed = true;            // the B1C front end runs: a channel, a hit or a new search segment needs its samples (else they are skipped)
+    std::vector<GnssAcqHit> b1cHeld;   // hits waiting for the samples their confirmation reads (the front end was idle when they were found)
     bool b1cLong = false;
     // GLONASS: a band per frequency channel k = -7..6 (index k + 7), cut from the input or from a wide band around them all
     bool gloActive = false;

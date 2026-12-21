@@ -123,10 +123,11 @@ static int unitChecks() {
         std::vector<cf32> x(400000);
         std::mt19937 rg(7);
         std::normal_distribution<float> nz(0.f, 1.f);
-        for (size_t i = 0; i < x.size(); i++) x[i] = cf32(nz(rg), nz(rg));   // noise only: no bin is excised, so the frame alignment does not matter
+        for (size_t i = 0; i < x.size(); i++) x[i] = cf32(nz(rg), nz(rg));
         GnssBand a, b;
         a.init(4e6, 12345.0, 3.2768e6, 1 << 20);
         b.init(4e6, 12345.0, 3.2768e6, 1 << 20);
+        a.setExcision(false); b.setExcision(false);   // an excised bin depends on where the frames fall, which a skip moves
         a.process(x.data(), 150000); a.process(x.data() + 150000, 250000);
         b.process(x.data(), 50000); b.skip(100000); b.process(x.data() + 150000, 250000);
         const int64_t from = b.base() + 1024, to = std::min(a.end(), b.end());

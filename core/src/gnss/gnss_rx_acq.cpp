@@ -300,18 +300,27 @@ void GnssReceiver::Impl::runBdsAcq(double seconds, double signalNow) {
 
 // BeiDou B1C: with GPS in the tune it follows the GPS search as Galileo does (the window of the measured frequency error once GPS has a fix, the one
 // the GPS rounds are widening while nothing is locked, a sleep after an empty round); BeiDou alone on L1 widens its own window while nothing is found.
+// Next to GPS the search is light (a twelfth of the GPS budget: most L1 users want GPS, and an FFT of the 10 ms code is costly), and the B1C front end
+// runs only while a channel, a hit or a new segment of the search needs its samples.
 void GnssReceiver::Impl::runB1cAcq(double seconds, double signalNow) {
     if (!b1cActive) return;
     int nB = 0, nLocked = 0;
     for (auto& t : trackers) if (t->band == kB1cBand) { nB++; nLocked += t->carrierLocked(); }
+    // hits found while the front end was idle: confirmed once the samples they need are in
+    for (size_t i = 0; i < b1cHeld.size();) {
+        if (b1cBand.end() - b1cBand.base() < b1cAcq.confirmSamples(b1cHeld[i].blocks)) { i++; continue; }
+        const GnssAcqHit h = b1cHeld[i];
+        b1cHeld.erase(b1cHeld.begin() + (long)i);
+        startB1cFromHit(h);
+    }
+    b1cFeed = nB > 0 || !b1cHeld.empty();
     const uint32_t r = b1cAcq.rounds();
     double rateNow = (double)acqRate.load() / 8.0;     // a unit here is an FFT of 32768 points, about eight GPS ones
-    b1cFeed = nB > 0;                       // the front end runs for the channels, and below for a search about to work
     if (gpsActive) {
         const bool measured = fix.valid && cfoValid;
-        // lean: no GPS satellite at all after two whole GPS rounds (B1C searches the GPS window on its own); while GPS is still searching B1C waits
-        const bool lean = !measured && !gpsLocked() && gpsAcq.rounds() >= 2;
-        if (!measured && !lean) return;     // GPS is being pulled in: wait for its fix
+        // lean: no GPS satellite after a whole GPS round (B1C searches the GPS window on its own); while GPS is pulling in or has no fix B1C waits
+        const bool lean = !measured && !gpsLocked() && gpsAcq.rounds() >= 1;
+        if (!measured && !lean) return;
         if (r != b1cRoundSeen) {
             b1cRoundSeen = r;
             if (b1cRoundHits == 0 && nB == 0 && !lean) { b1cIdleUntil = signalNow + 10.0 * (1 << std::min(b1cEmptyRounds, 3)); b1cEmptyRounds++; }
@@ -321,10 +330,11 @@ void GnssReceiver::Impl::runB1cAcq(double seconds, double signalNow) {
         }
         if (signalNow < b1cIdleUntil) return;
         if (updateCodeRate()) b1cAcq.setCodeRateError(codeRateFrac);
-        // lean: the GPS window, up to the search range (a 10 ms period makes a wide window costly; a larger radio error waits for the GPS fix)
-        if (lean) b1cAcq.setPlan(gpsAcq.windowCenterHz(), std::min(gpsAcq.windowHalfHz(), dopHalf.load() + 500.0), 2 * kB1cBlocks);
-        else b1cAcq.setPlan(cfoEst, kSatDopplerHz, b1cLong ? 4 * kB1cBlocks : kB1cBlocks);
-        if (!(lean && nB == 0)) rateNow /= 3.0;   // a share next to GPS, as Galileo gets; the whole budget while nothing at all is tracked
+        // lean: the GPS window, up to the search range (a 10 ms period makes a wide window costly; a larger radio error waits for the GPS fix);
+        // measured: 20 ms rounds for the strong satellites, every third one 160 ms for the weak ones once B1C satellites are tracked
+        if (lean) b1cAcq.setPlan(gpsAcq.windowCenterHz(), std::min(gpsAcq.windowHalfHz(), dopHalf.load() + 500.0), kB1cBlocks);
+        else b1cAcq.setPlan(cfoEst, kSatDopplerHz, b1cLong ? 4 * kB1cBlocks : kB1cBlocks / 2);
+        rateNow /= 12.0;
     } else {
         planOwn(b1cAcq, b1cPlan, GnssBeidou, kGpsL1Hz, "BeiDou B1C");
         // The plan's integration is counted in 1 ms periods: a 10 ms period needs far fewer. With satellites tracked every other round integrates four
@@ -335,16 +345,20 @@ void GnssReceiver::Impl::runB1cAcq(double seconds, double signalNow) {
         if (updateCodeRate(GnssBeidou, 2 * kB1cChipRate)) b1cAcq.setCodeRateError(codeRateFrac);
         if (nLocked == 0) rateNow *= 2.0;
     }
-    b1cFeed = true;
     b1cCredit = std::min(b1cCredit + seconds * 1000.0 * rateNow, 120.0);   // at most ~50 ms of FFTs in one feed()
-    if (b1cCredit < 8) return;
-    std::vector<GnssAcqHit> hits;
-    const int used = b1cAcq.work(b1cBand, (int)b1cCredit, [this](int p) { return trackedSys(GnssBeidou, p); }, hits);
-    b1cCredit -= used;
-    units += (uint64_t)used * 8;
-    b1cRoundHits += (int)hits.size();
-    b1cPlan.roundHits += (int)hits.size();
-    for (auto& h : hits) startB1cFromHit(h);
+    if (b1cCredit >= 8) {
+        std::vector<GnssAcqHit> hits;
+        const int used = b1cAcq.work(b1cBand, (int)b1cCredit, [this](int p) { return trackedSys(GnssBeidou, p); }, hits);
+        b1cCredit -= used;
+        units += (uint64_t)used * 8;
+        b1cRoundHits += (int)hits.size();
+        b1cPlan.roundHits += (int)hits.size();
+        for (auto& h : hits) {
+            if (b1cBand.end() - b1cBand.base() >= b1cAcq.confirmSamples(h.blocks)) startB1cFromHit(h);
+            else if (b1cHeld.size() < 8) b1cHeld.push_back(h);
+        }
+    }
+    b1cFeed = b1cFeed || !b1cHeld.empty() || b1cAcq.wantsSegment() || nB > 0;
 }
 
 // GLONASS: every frequency channel has its own search of the one code. With L1 in the tune they follow the GPS window (scaled to 1602 MHz)
