@@ -46,13 +46,15 @@ int main() {
         st.burstsM = {31000, 33000, 32000, 30000, 34000};
         BurstPrior p = burstPrior(-1, 0, 0, 0, &st, 30000, 5.0);
         CHECK(std::fabs(p.burstM - 32000) < 1 && p.from == "site", "site bursts: %.0f from %s", p.burstM, p.from.c_str());
-        CHECK(std::fabs(p.burstSigM - 2000.0 / 1.349) < 5, "site burst sigma %.0f", p.burstSigM);
+        // n=5: sd = sqrt(10e6/4) = 1581.1 > IQR/1.349 = 1482.6; x sqrt(1.2) x 2.776/1.96 = 1581.1 x 1.5515 = 2453.1
+        CHECK(std::fabs(p.burstSigM - 2453.1) < 5, "site burst sigma %.0f", p.burstSigM);
         SondeSite two; two.burstsM = {31000, 33000};
         p = burstPrior(-1, 0, 0, 0, &two, 30000, 5.0);
         CHECK(p.burstM == 30000 && p.from == "settings", "two bursts: the settings");
         SondeSite k; k.fallK = {5.0f, 5.5f, 6.0f, 5.2f, 5.8f}; k.climbMs = {5.0f, 5.2f, 4.8f};
         p = burstPrior(-1, 0, 0, 0, &k, 30000, 5.0);
-        CHECK(std::fabs(p.K - 5.5) < 1e-6 && p.kSigRel >= 0.05 && p.kSigRel < 0.2, "site K %.3f sigma %.3f", p.K, p.kSigRel);
+        // sorted 5.0 5.2 5.5 5.8 6.0: IQR/1.349 = 0.6/1.349 = 0.4448 > sd = sqrt(0.68/4) = 0.4123; x 1.5515 = 0.6901; / 5.5 = 0.1255
+        CHECK(std::fabs(p.K - 5.5) < 1e-6 && std::fabs(p.kSigRel - 0.1255) < 0.003, "site K %.3f sigma %.3f", p.K, p.kSigRel);
         CHECK(std::fabs(p.climbMs - 5.0) < 1e-6 && p.from == "settings", "site climb %.2f", p.climbMs);
         // the timer with the site's climb rate
         p = burstPrior(1000, 0, 2000, 9.0, &k, 30000, 5.0);

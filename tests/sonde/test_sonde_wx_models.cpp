@@ -87,8 +87,10 @@ int main() {
             CHECK(pm[m].cols.size() == 2, "%s: %zu columns", want[m], pm[m].cols.size());
             for (const auto& c : pm[m].cols) {
                 CHECK(c.times.size() == 4 && c.levels.size() == 4 && c.times[0] == 1797843600, "%s: %zu times", want[m], c.times.size());
+                // the 0.25 degree IFS has only these 14 pressure levels (10..1000 hPa); GFS has 28, ICON 19
+                const size_t minLevels = m == 1 ? 14 : 15;
                 for (const auto& L : c.levels) {
-                    CHECK(L.size() >= 15 && increasing(L), "%s: %zu levels, increasing %d", want[m], L.size(), (int)increasing(L));
+                    CHECK(L.size() >= minLevels && increasing(L), "%s: %zu levels, increasing %d", want[m], L.size(), (int)increasing(L));
                     for (const auto& l : L) CHECK(std::hypot(l.ve, l.vn) < 150 && l.sig == 0, "%s: wind %g %g sig %g", want[m], l.ve, l.vn, l.sig);
                 }
             }
