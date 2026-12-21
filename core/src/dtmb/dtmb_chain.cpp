@@ -94,20 +94,24 @@ ChainStats FecChain::stats() const {
 // ---------------------------------------------------------------- symbols -> LLRs of the stream
 void FecChain::llrFrame(const cf32* sym, const float* var, std::vector<float>& out) {
     const Mapping m = prof_.map;
+    // scratch buffers instead of a fresh vector every frame (about 1600 frames a second)
+    static thread_local std::vector<float> raw, info, deint;
+    static thread_local std::vector<SymVar> in, de;
+    static thread_local std::vector<cf32> xs;
+    static thread_local std::vector<float> vs;
     if (m == Mapping::Qam4Nr) {
         // 4QAM LLRs, eight symbols = 16 LLRs -> NR decoder -> 8 LLRs, then the bit de-interleaver
-        std::vector<float> raw(2 * (size_t)kDataSymbols), info((size_t)kDataSymbols), deint((size_t)kDataSymbols);
+        raw.resize(2 * (size_t)kDataSymbols); info.resize((size_t)kDataSymbols); deint.resize((size_t)kDataSymbols);
         demapBlock(Mapping::Qam4, sym, var, (size_t)kDataSymbols, raw.data());
         for (int g = 0; g < kDataSymbols / 8; g++) nrSoftDecode(&raw[(size_t)g * 16], &info[(size_t)g * 8]);
         bitDe_.process(info.data(), deint.data(), info.size());
         out.insert(out.end(), deint.begin(), deint.end());
         return;
     }
-    std::vector<SymVar> in((size_t)kDataSymbols), de((size_t)kDataSymbols);
+    in.resize((size_t)kDataSymbols); de.resize((size_t)kDataSymbols);
+    xs.resize((size_t)kDataSymbols); vs.resize((size_t)kDataSymbols);
     for (int i = 0; i < kDataSymbols; i++) in[(size_t)i] = SymVar{sym[i], var[i]};
     symDe_.process(in.data(), de.data(), in.size());
-    std::vector<cf32> xs((size_t)kDataSymbols);
-    std::vector<float> vs((size_t)kDataSymbols);
     for (int i = 0; i < kDataSymbols; i++) { xs[(size_t)i] = de[(size_t)i].s; vs[(size_t)i] = de[(size_t)i].v; }
     const int bps = bitsPerSymbol(m);
     const size_t at = out.size();

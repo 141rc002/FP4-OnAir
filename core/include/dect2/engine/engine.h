@@ -1252,7 +1252,16 @@ private:
     mutable std::mutex secNoteMu_;
     std::string secNote_;
     void autoSelect(const RxTelemetry& t, bool tLocked);
-    void onTsPackets(const uint8_t* pk, size_t n, double secs);
+    void onTsPackets(const uint8_t* pk, size_t n, double secs);   // the receiver's thread: only queues from here (tsPacketsBody does the work)
+    void tsPacketsBody(const uint8_t* pk, size_t n, double secs);
+    void tsLoop();
+    struct TsBatch { std::vector<uint8_t> pk; double secs = 0; };
+    std::thread tsTh_;
+    std::mutex tsQMu_;
+    std::condition_variable tsQCv_;
+    std::deque<TsBatch> tsQ_;
+    bool tsStop_ = false;
+    uint64_t tsDropped_ = 0;
     void logDvbtEvents(const RxTelemetry& t);
     void logIsdbtEvents(const RxTelemetry& t);
     int logIMode_ = -1, logIGi_ = -1, logITmcc_ = -1; bool logISync_ = false;

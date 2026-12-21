@@ -933,6 +933,8 @@ void Engine::announceAndRun(const DeviceInfo& dev, const TuneSettings& tune) {
     if (!nap_) nap_ = std::make_unique<power::ReceivingActivity>();
     specStop_ = false;
     specQ_.clear();
+    { std::lock_guard<std::mutex> lk(tsQMu_); tsStop_ = false; tsQ_.clear(); }   // the transport-stream work starts with the radio
+    tsTh_ = std::thread([this] { tsLoop(); });
     specTh_ = std::thread([this] { spectrumLoop(); });
     th_ = std::thread([this] { analysisLoop(); });
     startSecondary();   // the second mode asked for before (or kept from the last start)

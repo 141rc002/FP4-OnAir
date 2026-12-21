@@ -213,6 +213,12 @@ void Engine::stop() {
         automation::receiverState("stopped", "receiver stopped");
     }
     rxA3_.stop();
+    {   // the transport-stream thread goes last: everything the receivers handed over is done before it ends
+        std::lock_guard<std::mutex> lk(tsQMu_);
+        tsStop_ = true;
+    }
+    tsQCv_.notify_all();
+    if (tsTh_.joinable()) tsTh_.join();
     running_ = false;
     nap_.reset();
     releaseDevice(receiverId_);
@@ -482,7 +488,24 @@ void Engine::applyReset() {
     resets_++;
 }
 
+// The receiver's thread: only a copy into the queue. Everything that used to run here (the demuxer, TR 290, teletext,
+// subtitles, MPE, the outputs and the player) is a quarter of the sample path on a slow computer, and the receiver's
+// thread is the one that must not wait for any of it. tsPacketsBody does the work on the TS thread.
 void Engine::onTsPackets(const uint8_t* pk, size_t n, double secs) {
+    TsBatch b;
+    b.pk.assign(pk, pk + n * 188);
+    b.secs = secs;
+    std::unique_lock<std::mutex> lk(tsQMu_);
+    while (tsQ_.size() >= 96) {   // behind: the older packets go (periodic tables are re-sent, the player conceals a gap), the receiver never waits
+        tsDropped_++;
+        tsQ_.pop_front();
+    }
+    tsQ_.push_back(std::move(b));
+    lk.unlock();
+    tsQCv_.notify_one();
+}
+
+void Engine::tsPacketsBody(const uint8_t* pk, size_t n, double secs) {
     std::lock_guard<std::mutex> lk(tsMu_);
     const int standard = stdMode_.load();
     demux_.setTextEncoding(standard == 9 ? dvbsi::TextEncoding::Gb2312 :
@@ -510,6 +533,22 @@ void Engine::onTsPackets(const uint8_t* pk, size_t n, double secs) {
     if (rtap_) rtap_(pk, n, &tsSnap_, secs);
     if (player_.selected() >= 0 && !playerExternal_) player_.push(pk, n, tsSnap_);
     outputs_.burstDone(secs);
+}
+
+void Engine::tsLoop() {
+    setThreadName("onair-ts");
+    setThreadPriority(ThreadPriority::High);   // the work of the packet callbacks, off the sample path
+    for (;;) {
+        TsBatch b;
+        {
+            std::unique_lock<std::mutex> lk(tsQMu_);
+            tsQCv_.wait(lk, [this] { return tsStop_ || !tsQ_.empty(); });
+            if (tsQ_.empty()) return;   // stopped and drained
+            b = std::move(tsQ_.front());
+            tsQ_.pop_front();
+        }
+        tsPacketsBody(b.pk.data(), b.pk.size() / 188, b.secs);
+    }
 }
 
 // Auto mode alternates between the two receivers until one locks, then stays with it. Only the active receiver sees samples,

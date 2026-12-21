@@ -5,6 +5,8 @@
 // with independent accumulators that the compiler can vectorise (float sums are not reassociated by default, so one accumulator would be serial).
 #pragma once
 #include "dect2/dsp/simd.h"
+#include <complex>
+#include <cstddef>
 #if defined(__ARM_NEON) && !defined(DECT2_NO_SIMD)
 #include <arm_neon.h>
 #endif
@@ -48,5 +50,31 @@ inline void dotRI2(const float* reA, const float* imA, const float* hA, const fl
     srB = vaddvq_f32(vaddq_f32(c0, c1)); siB = vaddvq_f32(vaddq_f32(d0, d1));
 }
 #endif
+
+namespace {   // inside dect2::dtmb, but with internal linkage: the header is included by four translation units
+
+// Carrier derotation of the pulled symbols: four independent rotators, as written out in dtmb_rx.cpp (std::complex multiplication
+// would check for NaN and call a library routine). Compiled for baseline and AVX2 + FMA, picked at run time.
+DECT2_SIMD_BODY void derotate4Body(const cf32* in, cf32* out, size_t n, cf32& rot, cf32 step) {
+    auto mul = [](cf32 a, cf32 b) { return cf32(a.real() * b.real() - a.imag() * b.imag(), a.real() * b.imag() + a.imag() * b.real()); };
+    cf32 r4[4];
+    {
+        cf32 r = rot;
+        for (int k = 0; k < 4; k++) { r4[k] = r; r = mul(r, step); }
+    }
+    const cf32 step2 = mul(step, step), step4 = mul(step2, step2);
+    size_t i = 0;
+    for (; i + 4 <= n; i += 4) {
+        for (int k = 0; k < 4; k++) { out[i + (size_t)k] = mul(in[i + (size_t)k], r4[k]); r4[k] = mul(r4[k], step4); }
+        if ((i & 1023) == 1020) for (int k = 0; k < 4; k++) r4[k] /= std::abs(r4[k]);
+    }
+    rot = r4[0];
+    for (; i < n; i++) {
+        out[i] = mul(in[i], rot);
+        rot = mul(rot, step);
+    }
+}
+DECT2_AVX2_DISPATCH(void, derotate4, (const cf32* in, cf32* out, size_t n, cf32& rot, cf32 step), (in, out, n, rot, step))
+} // anonymous namespace
 
 } // namespace dect2::dtmb
