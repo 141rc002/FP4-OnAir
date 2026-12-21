@@ -27,40 +27,37 @@ std::vector<Cand> lowCands(const prop::Terrain& t, const std::vector<PathPoint>&
     return c;
 }
 
-// the terrain stays under the straight line from the receiver (hrAsl above sea level) to the point, minus frac of the first Fresnel zone
-bool clearTo(const prop::Terrain& t, double rxLat, double rxLon, double hrAsl, const Cand& c, double lambdaM, double frac) {
+// heard when free-space loss over the slant range plus the terrain diffraction loss (delta-Bullington, 4/3 earth) stays within maxLossDb;
+// terrainLoss takes antenna heights above their local ground: the receiver is the profile start, the path point its end
+bool heardAt(const prop::Terrain& t, double rxLat, double rxLon, double rxAglM, double hrAsl, const Cand& c, double fMHz, double maxLossDb) {
     const double dM = prop::greatCircleKm(rxLat, rxLon, c.lat, c.lon) * 1000;
     if (dM < 30) return true;   // overhead
+    const double slantKm = std::max(std::hypot(dM, c.alt - hrAsl) / 1000, 0.03);
+    const double fspl = 32.45 + 20 * std::log10(fMHz) + 20 * std::log10(slantKm);
+    if (fspl > maxLossDb) return false;
     const int n = std::min(400, std::max(3, static_cast<int>(dM / 30) + 1));
     const prop::Profile pr = prop::pathProfile(t, rxLat, rxLon, c.lat, c.lon, n);
     if (!pr.complete || pr.hM.size() < 3) return false;
-    for (size_t i = 1; i + 1 < pr.hM.size(); i++) {
-        const double d1 = pr.dKm[i] * 1000, d2 = dM - d1;
-        if (d2 <= 0) continue;
-        const double line = hrAsl + (c.alt - hrAsl) * d1 / dM;
-        const double bulge = d1 * d2 / (2 * kAeM);
-        const double f1 = std::sqrt(lambdaM * d1 * d2 / dM);
-        if (pr.hM[i] + bulge > line - frac * f1) return false;
-    }
-    return true;
+    const prop::TerrainLoss tl = prop::terrainLoss(pr, rxAglM, c.agl, fMHz);
+    return fspl + tl.diffractionDb <= maxLossDb;
 }
 
 // lowest clear candidate with agl <= bound; false when there is none
-bool scan(const prop::Terrain& t, double rxLat, double rxLon, double rxAglM, const std::vector<Cand>& cands, double lambdaM,
-          double frac, double bound, double& aglOut) {
+bool scan(const prop::Terrain& t, double rxLat, double rxLon, double rxAglM, const std::vector<Cand>& cands, double fMHz,
+          double maxLossDb, double bound, double& aglOut) {
     double g = 0;
     if (!t.heightAt(rxLat, rxLon, g)) return false;
     const double hr = g + rxAglM;
     for (const auto& c : cands) {
         if (c.agl > bound) break;
-        if (clearTo(t, rxLat, rxLon, hr, c, lambdaM, frac)) { aglOut = c.agl; return true; }
+        if (heardAt(t, rxLat, rxLon, rxAglM, hr, c, fMHz, maxLossDb)) { aglOut = c.agl; return true; }
     }
     return false;
 }
 } // namespace
 
 HearResult lowestHeard(const prop::Terrain& t, double rxLat, double rxLon, double rxAglM, const std::vector<PathPoint>& path,
-                       double freqMHz, double fresnelFrac) {
+                       double freqMHz, double maxLossDb) {
     HearResult r;
     double g = 0;
     if (t.empty() || freqMHz <= 0 || !t.heightAt(rxLat, rxLon, g)) return r;
@@ -68,20 +65,19 @@ HearResult lowestHeard(const prop::Terrain& t, double rxLat, double rxLon, doubl
     if (path.empty() || (cands.empty() && std::none_of(path.begin(), path.end(), [&](const PathPoint& p) { double h; return t.heightAt(p.lat, p.lon, h); }))) return r;
     r.ok = true;
     double agl = kMaxAglM;
-    if (!scan(t, rxLat, rxLon, rxAglM, cands, 299.792458 / freqMHz, fresnelFrac, kMaxAglM, agl)) agl = kMaxAglM;
+    if (!scan(t, rxLat, rxLon, rxAglM, cands, freqMHz, maxLossDb, kMaxAglM, agl)) agl = kMaxAglM;
     r.lowestAglM = agl;
     r.toGround = agl < 10;
     return r;
 }
 
 SpotResult bestSpot(const prop::Terrain& t, const std::vector<PathPoint>& path, double rxLat, double rxLon, double freqMHz,
-                    double radiusKm, double stepM, const std::function<bool()>& cancel) {
+                    double radiusKm, double stepM, const std::function<bool()>& cancel, double maxLossDb) {
     SpotResult out;
     if (t.empty() || path.empty() || freqMHz <= 0 || radiusKm <= 0 || stepM < 1) return out;
     const std::vector<Cand> cands = lowCands(t, path);
     if (cands.empty()) return out;
-    const double lambdaM = 299.792458 / freqMHz, frac = 0.6;
-    const double cLat = path.back().lat, cLon = path.back().lon;
+        const double cLat = path.back().lat, cLon = path.back().lon;
     const double mPerDegLat = 111320.0;
     const double cosLat = std::max(std::cos(cLat * kPi / 180), 0.01);   // near a pole the grid gets as wide as it can
     struct Spot { double lat, lon, agl, dKm; };
@@ -100,7 +96,7 @@ SpotResult bestSpot(const prop::Terrain& t, const std::vector<PathPoint>& path, 
             if (lon < -180) lon += 360;
             double agl = 0;
             // a spot only counts when it beats the best so far by up to 10 m (ties are decided below)
-            if (!scan(t, lat, lon, 2.0, cands, lambdaM, frac, std::min(best + 10, kMaxAglM), agl)) continue;
+            if (!scan(t, lat, lon, 2.0, cands, freqMHz, maxLossDb, std::min(best + 10, kMaxAglM), agl)) continue;
             found.push_back({lat, lon, agl, prop::greatCircleKm(rxLat, rxLon, lat, lon)});
             best = std::min(best, agl);
         }
