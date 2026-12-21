@@ -233,3 +233,14 @@ SondeHub asks for an upload every 15 s or longer. While a DFM or Meisei sonde is
 Keep a validation log##sondehublog
 Writes every frame sent to SondeHub, exactly as sent (one JSON per line), to sondehub-validation.jsonl in the recordings folder. SondeHub checks such logs of whole flights, per sonde type, before OnAir's uploads appear on the tracker.
 Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's validation database, not yet to the tracker map (issue #526).
+(helicopter by its type: no category received)
+Every pass of the chosen satellite, as long as this is ticked. Choose another pass to follow more satellites. To receive one pass, arm it instead.
+Following:
+For armed passes and those taken by themselves. Off: the pass is still tuned, followed and decoded, but no IQ file is written (a satellite OnAir does not decode then leaves nothing).
+Lists only the passes of the satellites ticked in the satellite list (the ones on the map). "Take every listed pass by itself" then takes only these. With none ticked, all are listed.
+Only the ticked satellites
+Save the IQ recording
+Stop following this satellite
+Track this pass
+Track this pass now
+another list has this name

@@ -5807,7 +5807,6 @@ Every library OnAir SDR loads at run time and does not ship (MP3, AAC, voice cod
 Every message OnAir SDR decodes, in every mode, is appended to a file in the folder below: one file per day per mode (for example onair-Inmarsat-C-2026-10-31.jsonl). Each record has the UTC time, mode, sender / id, frequency, signal quality and the message text with all decoded fields.	OnAir SDR 解码的每条消息（任何模式）都会追加到下方文件夹中的文件：每个模式每天一个文件（例如 onair-Inmarsat-C-2026-10-31.jsonl）。每条记录包含 UTC 时间、模式、发送者/ID、频率、信号质量和含全部解码字段的消息文本。
 Every other amateur mode OnAir SDR decodes (JS8Call, SSTV, digital voice, packet, SSB / AM / FM): opens its own screen. Your log, callbook and spots stay in the Ham view.	OnAir SDR 解码的其他业余模式（JS8Call、SSTV、数字语音、分组、SSB / AM / FM）：各自打开自己的界面。你的日志、通联簿和热点通报留在「业余」视图。
 Every parameter of the selected radio. Changes apply with Listen (or Apply while listening).	所选电台的全部参数。更改在“收听”时生效（收听中点“应用”）。
-Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead.	只要勾选，就接收此卫星的每次过境。若只接收一次，请改为预备该次过境。
 Every squelch opening of every channel becomes a short WAV named with the channel, the frequency and the UTC time. How many are kept, and for how many days, is set in the list below.	每个信道每次静噪打开都生成一个以信道、频率和 UTC 时间命名的短 WAV。保留数量和天数在下面列表中设置。
 Every word must be found in the address, callsign, registration, type or operator (any case).	每个词都必须出现在地址、呼号、注册号、机型或运营人中（不分大小写）。
 Everyone who is connected (each listener has their own tuner)	所有已连接者（每个听众有自己的调谐器）
@@ -9663,7 +9662,6 @@ floor +%.0f dB	底噪 +%.0f dB
 flux (Jy)	通量 (Jy)
 follow	跟随
 followed	已跟随
-following #%d	正在跟随 #%d
 for example Vilnius	例如 Vilnius
 forward	转发
 frame build	帧构建
@@ -12468,3 +12466,14 @@ SondeHub asks for an upload every 15 s or longer. While a DFM or Meisei sonde is
 Keep a validation log##sondehublog	保存验证日志##sondehublog
 Writes every frame sent to SondeHub, exactly as sent (one JSON per line), to sondehub-validation.jsonl in the recordings folder. SondeHub checks such logs of whole flights, per sonde type, before OnAir's uploads appear on the tracker.	将发送到 SondeHub 的每一帧按原样（每行一个 JSON）写入录音文件夹中的 sondehub-validation.jsonl。在 OnAir 的上传出现在跟踪地图上之前，SondeHub 会按探空仪类型检查此类完整飞行的日志。
 Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's validation database, not yet to the tracker map (issue #526).	在 SondeHub 检查完 OnAir 的解码器之前，其上传数据进入 SondeHub 的验证数据库，暂不显示在跟踪地图上（问题 #526）。
+(helicopter by its type: no category received)	（按机型判定为直升机：未收到类别）
+Every pass of the chosen satellite, as long as this is ticked. Choose another pass to follow more satellites. To receive one pass, arm it instead.	只要勾选，就接收所选卫星的每次过境。选择另一次过境可跟随更多卫星。若只接收一次，请改为预备该次过境。
+Following:	正在跟随：
+For armed passes and those taken by themselves. Off: the pass is still tuned, followed and decoded, but no IQ file is written (a satellite OnAir does not decode then leaves nothing).	用于已预备的过境和自动接收的过境。关闭时：过境仍会调谐、跟随并解码，但不写入 IQ 文件（OnAir 不解码的卫星则不会留下任何内容）。
+Lists only the passes of the satellites ticked in the satellite list (the ones on the map). "Take every listed pass by itself" then takes only these. With none ticked, all are listed.	只列出在卫星列表中勾选的卫星（即地图上的卫星）的过境。此时“自动接收列出的每次过境”也只接收这些。未勾选任何卫星时，列出全部。
+Only the ticked satellites	仅勾选的卫星
+Save the IQ recording	保存 IQ 录制
+Stop following this satellite	停止跟随此卫星
+Track this pass	跟踪此次过境
+Track this pass now	立即跟踪此次过境
+another list has this name	已有其他列表使用此名称

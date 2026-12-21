@@ -7688,9 +7688,7 @@ Starts	Avvii
 conflict with %s	in conflitto con %s
 Track and record this pass: at AOS the receiver tunes, sets the mode, follows the Doppler shift and records	Segui e registra questo passaggio: all'AOS il ricevitore si sintonizza, imposta la modalità, segue lo spostamento Doppler e registra
 Follow and schedule	Segui e pianifica
-following #%d	segue #%d
 Follow the satellite	Segui il satellite
-Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead.	Ogni passaggio di questo satellite, finché è selezionato. Per ricevere un solo passaggio, armalo invece.
 Point the antenna mount	Punta il supporto dell'antenna
 Drives the rotator or telescope mount set up in Analyse > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS	Pilota il rotore o il supporto del telescopio configurato in Visualizza > Rotore antenna: attende nel punto di sorgere, segue il satellite, si parcheggia al LOS
 horizon %.0f deg	orizzonte %.0f gradi
