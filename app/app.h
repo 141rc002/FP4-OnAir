@@ -1318,6 +1318,7 @@ struct ScanLive { bool running = false; int state = 0 /* 0 idle 1 listening 2 ac
 ScanLive scannerLive();
 void scannerControl(App& a, int what);                                  // 0 stop, 1 skip, 2 lockout the current channel
 void scannerTuning(float squelchDb, double hangSec, double holdMaxSec, double prioritySec);
+const std::vector<std::pair<double, double>>& scannerSkipList();   // scanner_ui.cpp: the frequencies no scan stops on (Hz, lo..hi; #971), saved as scanSkip
 void selectMode(App& a, int family, const char* subId = nullptr);
 // After setMode() on a running receiver: true when only a retune is needed (General <-> decoder, same radio, same rate: ui/mode_switch.h). oldFam/oldDev: before setMode.
 bool modeSwitchKeepsRadio(App& a, int oldFam, int oldDev);
