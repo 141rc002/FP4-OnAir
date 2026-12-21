@@ -176,13 +176,35 @@ std::vector<RadioSetting> hackrfStageSettings() {
     };
 }
 
+// A SpyServer advertises discrete IQ rates at HELLO. Before that its desktop defaults
+// describe an Airspy R2, so leave the phone's controls empty until a probe or start.
+std::string tunerCaps(const DeviceInfo& d, const SpyServerStatus& spy) {
+    if (!spy.known && d.board != "airspyhf") return {};
+    std::string out = ",\"sampleRates\":[";
+    bool first = true;
+    for (const auto& range : d.rateRanges) {
+        if (range.first != range.second || range.first <= 0) continue;
+        if (!first) out += ',';
+        out += n(range.first);
+        first = false;
+    }
+    out += ']';
+    if (spy.known) {
+        out += ",\"gainIndex\":" + std::to_string(spy.gainIndex);
+        out += spy.canControl ? ",\"canControl\":true" : ",\"canControl\":false";
+    }
+    return out;
+}
+
 std::string deviceJson(const DeviceInfo& d0) {
     DeviceInfo d = d0;
     if (d.kind == DeviceInfo::HackRF) {
         for (auto& r : hackrfStageSettings()) d.settings.push_back(r);
         d.gainMinDb = 0; d.gainMaxDb = 116;   // the slider is the total of the three stages (startSource does the same)
     }
-    std::string s = "{\"name\":" + q(d.name) + ",\"gainMin\":" + n(d.gainMinDb) + ",\"gainMax\":" + n(d.gainMaxDb) + ",\"maxRate\":" + n(d.maxRateHz) +
+    const auto spy = spyServerStatus(d);
+    const double maxGain = d.board == "spyserver" ? spy.maxGainIndex : d.gainMaxDb;
+    std::string s = "{\"name\":" + q(d.name) + ",\"gainMin\":" + n(d.gainMinDb) + ",\"gainMax\":" + n(maxGain) + tunerCaps(d, spy) + ",\"maxRate\":" + n(d.maxRateHz) +
                     ",\"minRate\":" + n(d.minRateHz) + ",\"biasTee\":" + (d.hasBiasTee ? "true" : "false") + ",\"settings\":[";
     bool first = true;
     for (const RadioSetting& r : d.settings) {
@@ -228,6 +250,7 @@ void parseRadio(const std::string& s, std::map<std::string, std::string>& out) {
 void pushGain(Bridge& b) {
     const bool generic = b.dev.isGeneric();
     if (generic) b.tune.gainDb = std::max(0.0, std::min((double)b.gainMax, b.tune.gainDb));
+    if (b.dev.board == "spyserver") b.tune.gainDb = std::round(b.tune.gainDb);
     if (b.dev.kind == DeviceInfo::HackRF) {   // one slider on the phone: the total split over LNA, VGA and the amplifier as the desktop does
         const GainSetting g = gainForTotal((int)std::lround(std::max(0.0, std::min(116.0, b.tune.gainDb))));
         b.tune.lnaDb = g.lna; b.tune.vgaDb = g.vga; b.tune.ampOn = g.amp;
@@ -315,7 +338,8 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     parseRadio(jstr(e, radio), b.tune.radio);
     applyModeTuning(b, rate);
     b.gainMax = b.dev.gainMaxDb > 0 ? (int)b.dev.gainMaxDb : 0;
-    pushGain(b);
+    // The server clamps the first request to its own range during the handshake.
+    if (b.dev.board != "spyserver") pushGain(b);
     b.agcOn = agc; b.agc.reset(); b.agc.setGenericMax(b.gainMax);
     b.file = FileOptions();
     if (kind == kFile) {
@@ -341,8 +365,9 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     const bool ok = b.eng.start(b.dev, b.tune, b.file);
     if (ok && b.dev.board == "spyserver") {   // its gain steps are known now that it answered (#962): the gain and the AGC go over all of them
         applyRadioOptionCaps(b.dev, b.tune);
-        b.gainMax = b.dev.gainMaxDb > 0 ? (int)b.dev.gainMaxDb : 0;
+        b.gainMax = (int)spyServerStatus(b.dev).maxGainIndex;
         b.agc.setGenericMax(b.gainMax);
+        pushGain(b);
     }
     b.eng.cdr().setListen(b.cdrListen);
     b.eng.hdr().setProgram(b.hdrProgram);
@@ -419,7 +444,8 @@ FN(jboolean, nativeSpectrum)(JNIEnv* e, jobject, jfloatArray out, jdoubleArray m
     e->SetFloatArrayRegion(out, 0, m, v.data());
     const double md[4] = {b.eng.captureCentreHz(), b.eng.sampleRate(), f.stats.rmsDbfs, f.stats.clipFraction};
     e->SetDoubleArrayRegion(meta, 0, 4, md);
-    if (b.agcOn && b.eng.running() && !b.dev.isGeneric() == false) {
+    if (b.agcOn && b.eng.running() && b.dev.isGeneric()) {
+        if (b.dev.board == "spyserver" && (b.gainMax == 0 || !spyServerStatus(b.dev).canControl)) return JNI_TRUE;
         GainSetting g = genericGain((int)std::lround(b.tune.gainDb), b.gainMax);
         const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
         if (b.agc.update(now, f.stats, g)) {
