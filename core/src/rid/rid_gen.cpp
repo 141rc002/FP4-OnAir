@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <cstdint>
 #include "dect2/common/mathconst.h"
 
 namespace dect2 {
@@ -111,6 +112,7 @@ struct RidGenerator::Impl {
     int loCount = 0;
     std::vector<float> taps, taps2;   // taps2: the doubled layout of firDot
     std::vector<cf32> hist, a, b, x;   // hist: the last taps of the double-rate signal; x: history + block, kept between calls
+    std::vector<uint32_t> nz;
 };
 
 RidGenerator::RidGenerator(const RidGenConfig& c) : p_(std::make_unique<Impl>()) {
@@ -122,12 +124,14 @@ RidGenerator::RidGenerator(const RidGenConfig& c) : p_(std::make_unique<Impl>())
         BleGenConfig g;
         g.rate = r2; g.snrDb = c.snrDb; g.cfoHz = c.cfoHz; g.dialOffsetHz = plan.bleOffsetHz; g.seed = c.seed;
         g.pkts = ridBleSchedule();
+        g.cacheBursts = true;   // a fixed looped schedule: each burst made once, here
         m.ble = std::make_unique<BleGenerator>(g);
     }
     if (c.wifi) {
         WifiGenConfig g;
         g.rate = r2; g.snrDb = c.snrDb; g.cfoHz = c.cfoHz; g.seed = c.seed + 7;
         g.frames = ridWifiSchedule();
+        g.cacheBursts = true;
         m.wifi = std::make_unique<WifiGenerator>(g);
         m.loStep = std::polar(1.0, 2 * kPi * plan.wifiOffsetHz / r2);
     }
@@ -174,7 +178,13 @@ void RidGenerator::generate(cf32* out, size_t n) {
     m.x.resize(L - 1 + n2);
     std::copy(m.hist.begin(), m.hist.end(), m.x.begin());
     std::copy(m.a.begin(), m.a.end(), m.x.begin() + (ptrdiff_t)(L - 1));
-    for (size_t k = 0; k < n; k++) out[k] = firDot(m.taps2.data(), m.x.data() + 2 * k, (int)L);
+    // the gaps between the bursts are exact zeros: an output whose whole window is zero is zero (as the dot product would give), so the filter
+    // runs only near the bursts. nz[i]: the first non-zero sample at or after x[i]
+    const size_t nx = m.x.size();
+    m.nz.resize(nx + 1);
+    m.nz[nx] = (uint32_t)nx;
+    for (size_t i = nx; i-- > 0;) m.nz[i] = m.x[i] != cf32(0, 0) ? (uint32_t)i : m.nz[i + 1];
+    for (size_t k = 0; k < n; k++) out[k] = m.nz[2 * k] < 2 * k + L ? firDot(m.taps2.data(), m.x.data() + 2 * k, (int)L) : cf32(0, 0);
     m.hist.assign(m.x.end() - (ptrdiff_t)(L - 1), m.x.end());
 }
 
