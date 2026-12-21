@@ -8246,7 +8246,6 @@ Some decoder changes could not be applied live. Press Apply again, or stop and s
 Something else	其他
 SondeHub (tracker.sondehub.org)	SondeHub (tracker.sondehub.org)
 SondeHub's last answer:	SondeHub 最近的应答：
-SondeHub's own uploader uses 15 s. While a DFM or Meisei sonde is heard the wait is 1.5 times longer (at most 30 s) so SondeHub's checks get enough points.	SondeHub 自带的上传器使用 15 秒。听到 DFM 或 Meisei 探空仪时，等待时间延长 1.5 倍（最多 30 秒），使 SondeHub 的检查有足够的点。
 Sound (s)	声音 (s)
 Sound card	声卡
 Sound carrier	伴音载波
@@ -10870,7 +10869,6 @@ Memory (RAM)	内存（RAM）
 Own height (m)	自身高度（米）
 Recommended	推荐
 Serial / NMEA output	串口 / NMEA 输出
-SondeHub upload is switched off until SondeHub has validated OnAir SDR's decoders (see issue #526)	在 SondeHub 验证 OnAir SDR 解码器之前，SondeHub 上传已关闭（参见 issue #526）
 USB radio drivers	USB 电台驱动
 0 = default (128)	0 = 默认（128）
 A driver library is only needed for its own radio. A radio with a red cross is plugged in but cannot be opened: the line says why.	驱动库只在其对应的电台上需要。带红叉的电台已插入但无法打开：此行会说明原因。
@@ -12466,3 +12464,7 @@ In SimTX: Bandwidth %.0f Hz, IQ port %d	在 SimTX 中：带宽 %.0f Hz，IQ 端�
 Sends at this mode's rate again instead of the number typed below.	改回按此模式的速率发送，而不是下面输入的数值。
 SimTX Bandwidth for this mode:	此模式的 SimTX 带宽：
 Use it	使用它
+SondeHub asks for an upload every 15 s or longer. While a DFM or Meisei sonde is heard the wait is at least 30 s, so SondeHub's checks get enough points.	SondeHub 要求上传间隔为 15 秒或更长。收到 DFM 或 Meisei 探空仪时，间隔至少为 30 秒，以便 SondeHub 的检查有足够的数据点。
+Keep a validation log##sondehublog	保存验证日志##sondehublog
+Writes every frame sent to SondeHub, exactly as sent (one JSON per line), to sondehub-validation.jsonl in the recordings folder. SondeHub checks such logs of whole flights, per sonde type, before OnAir's uploads appear on the tracker.	将发送到 SondeHub 的每一帧按原样（每行一个 JSON）写入录音文件夹中的 sondehub-validation.jsonl。在 OnAir 的上传出现在跟踪地图上之前，SondeHub 会按探空仪类型检查此类完整飞行的日志。
+Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's validation database, not yet to the tracker map (issue #526).	在 SondeHub 检查完 OnAir 的解码器之前，其上传数据进入 SondeHub 的验证数据库，暂不显示在跟踪地图上（问题 #526）。

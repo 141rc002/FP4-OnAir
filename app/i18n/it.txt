@@ -7260,7 +7260,6 @@ Add a target...	Aggiungi un destinatario...
 more frames like it	altri frame simili
 SondeHub (tracker.sondehub.org)	SondeHub (tracker.sondehub.org)
 off by default, see note	disattivato di default, vedi nota
-SondeHub upload is switched off until SondeHub has validated OnAir SDR's decoders (see issue #526)	Il caricamento su SondeHub è disattivato finché SondeHub non ha convalidato i decodificatori di OnAir SDR (vedi issue #526)
 The SondeHub database and map. Not APRS-IS: OnAir SDR sends the frames over HTTPS in SondeHub's own format, every 15 s.	Il database e la mappa di SondeHub. Non APRS-IS: OnAir SDR invia i frame tramite HTTPS nel formato proprio di SondeHub, ogni 15 s.
 %s, %llu frames uploaded, %llu station uploads, %llu dropped, %llu retries	%s, %llu frame caricati, %llu caricamenti di stazione, %llu persi, %llu tentativi
 %llu frames kept back (last: %s)	%llu frame trattenuti (ultimo: %s)
@@ -7279,7 +7278,6 @@ SondeHub's last answer:	Ultima risposta di SondeHub:
 (none yet)	(nessuna per ora)
 Advanced##sondehubadv	Avanzate##sondehubadv
 upload every (s)##sondehub	carica ogni (s)##sondehub
-SondeHub's own uploader uses 15 s. While a DFM or Meisei sonde is heard the wait is 1.5 times longer (at most 30 s) so SondeHub's checks get enough points.	Il caricatore ufficiale di SondeHub usa 15 s. Mentre si sente una sonda DFM o Meisei l'attesa è 1,5 volte più lunga (al massimo 30 s), così i controlli di SondeHub hanno abbastanza punti.
 Contact e-mail (optional, only the SondeHub admins see it)	E-mail di contatto (facoltativa, la vede solo chi amministra SondeHub)
 Server##sondehubsrv	Server##sondehubsrv
 %s, %llu packets forwarded, %llu beacons, %llu dropped, %llu reconnects	%s, %llu pacchetti inoltrati, %llu beacon, %llu persi, %llu riconnessioni

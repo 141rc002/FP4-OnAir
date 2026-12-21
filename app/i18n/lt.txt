@@ -7230,7 +7230,6 @@ Add a target...	Pridėti paskirties vietą...
 more frames like it	daugiau panašių kadrų
 SondeHub (tracker.sondehub.org)	SondeHub (tracker.sondehub.org)
 off by default, see note	pagal nutylėjimą išjungta, žr. pastabą
-SondeHub upload is switched off until SondeHub has validated OnAir SDR's decoders (see issue #526)	SondeHub įkėlimas išjungtas, kol SondeHub nepatvirtins OnAir SDR dekoderių (žr. problemą #526)
 The SondeHub database and map. Not APRS-IS: OnAir SDR sends the frames over HTTPS in SondeHub's own format, every 15 s.	SondeHub duomenų bazė ir žemėlapis. Ne APRS-IS: OnAir SDR kadrus siunčia per HTTPS SondeHub formatu kas 15 s.
 %s, %llu frames uploaded, %llu station uploads, %llu dropped, %llu retries	%s, įkelta kadrų %llu, stočių įkėlimų %llu, prarasta %llu, bandymų %llu
 %llu frames kept back (last: %s)	sulaikyta kadrų %llu (paskutinis: %s)
@@ -7249,7 +7248,6 @@ SondeHub's last answer:	Paskutinis SondeHub atsakymas:
 (none yet)	(dar nėra)
 Advanced##sondehubadv	Išplėstiniai##sondehubadv
 upload every (s)##sondehub	įkelti kas (s)##sondehub
-SondeHub's own uploader uses 15 s. While a DFM or Meisei sonde is heard the wait is 1.5 times longer (at most 30 s) so SondeHub's checks get enough points.	SondeHub savo įkėlėjas naudoja 15 s. Kai girdimas DFM ar Meisei zondas, laukimas 1,5 karto ilgesnis (ne daugiau kaip 30 s), kad SondeHub patikros gautų pakankamai taškų.
 Contact e-mail (optional, only the SondeHub admins see it)	Kontaktinis el. paštas (neprivaloma, mato tik SondeHub administratoriai)
 Server##sondehubsrv	Serveris##sondehubsrv
 %s, %llu packets forwarded, %llu beacons, %llu dropped, %llu reconnects	%s, persiųsta paketų %llu, signalinių šviesulių %llu, prarasta %llu, prisijungta iš naujo %llu
