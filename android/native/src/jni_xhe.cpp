@@ -15,6 +15,8 @@
 #include <vector>
 
 #include "dect2/drm/drm_usac_ext.h"
+#include "dect2/engine/engine.h"
+#include "jni_radio.h"
 
 using namespace dect2::drm;
 
@@ -140,5 +142,16 @@ XFN(jboolean, nativeXheRegister)(JNIEnv* e, jobject, jobject decoder) {
     auto d = std::make_shared<AndroidUsac>(e, decoder);
     if (!d->ok()) { __android_log_print(ANDROID_LOG_ERROR, "onair", "xHE-AAC decoder object has no matching methods"); return JNI_FALSE; }
     usac_ext::setShared(d);
+    return JNI_TRUE;
+}
+
+// Same MediaCodec bridge, separate instance: DRM and DAB+ must never flush or close each other's codec.
+XFN(jboolean, nativeDabRegister)(JNIEnv* e, jobject, jobject decoder) {
+    auto* engine = onair::bridgeEngine();
+    if (!engine || !decoder) return JNI_FALSE;
+    if (!gVm) e->GetJavaVM(&gVm);
+    auto d = std::make_shared<AndroidUsac>(e, decoder);
+    if (!d->ok()) return JNI_FALSE;
+    engine->dabAudio().setExternalAac(d);
     return JNI_TRUE;
 }

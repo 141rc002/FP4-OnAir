@@ -22,7 +22,7 @@ import io.github.adswill.onair.model.Tuning
 class OnAirCore internal constructor() {
     val libraryLoaded: Boolean get() = OnAirNative.loaded
 
-    /** Also hands the core the phone's xHE-AAC decoder for DRM sound (audio/XheAacDecoder.kt); a phone without one gets a status line instead. */
+    /** Registers separate MediaCodec decoders for DRM and DAB+ audio. */
     fun init(resultsDir: String): Boolean = OnAirNative.nativeInit(resultsDir).also { if (it) io.github.adswill.onair.audio.XheAacDecoder.register() }
     fun modeTable(): ModeTable = ModeTable.parse(OnAirNative.nativeModeTable())
     fun setMode(family: Int, subId: String?): Tuning = Tuning.parse(OnAirNative.nativeSetMode(family, subId ?: ""))
@@ -74,6 +74,7 @@ class OnAirCore internal constructor() {
     fun version(): String = OnAirNative.nativeVersion()
 
     /** CDR (#463): the service whose sound plays; -1 the first audio service, 0 none. */
+    fun dabListen(serviceId: Int) = OnAirNative.nativeDabListen(serviceId)
     fun cdrListen(serviceId: Int) = OnAirNative.nativeCdrListen(serviceId)
     fun hdrProgram(program: Int) = OnAirNative.nativeHdrProgram(program)
     fun hdrImage(port: Int, lot: Int): ByteArray = OnAirNative.nativeHdrImage(port, lot)

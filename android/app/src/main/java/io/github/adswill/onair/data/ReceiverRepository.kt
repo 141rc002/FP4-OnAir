@@ -556,6 +556,7 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
     }
 
     /** CDR: the service whose sound plays; -1 the first audio service. */
+    fun dabListen(serviceId: Int) { if (engine.ready) engine.post("dabListen") { it.dabListen(serviceId) } }
     fun cdrListen(serviceId: Int) { if (engine.ready) engine.post("cdrListen") { it.cdrListen(serviceId) } }
     fun hdrProgram(program: Int) { if (engine.ready) engine.post("hdrProgram") { it.hdrProgram(program) } }
     suspend fun hdrImage(port: Int, lot: Int): ByteArray? = if (engine.ready) engine.call("hdrImage") { it.hdrImage(port, lot) } else null

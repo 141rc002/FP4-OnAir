@@ -211,6 +211,7 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     fun confirmCodecImport() = repo.confirmCodecImport()
     fun cancelCodecImport() = repo.cancelCodecImport()
     fun removeCodecFile(file: String) = repo.removeCodecFile(file)
+    fun dabListen(serviceId: Int) = repo.dabListen(serviceId)
     fun cdrListen(serviceId: Int) = repo.cdrListen(serviceId)
     fun hdrProgram(program: Int) = repo.hdrProgram(program)
     suspend fun hdrImage(port: Int, lot: Int) = repo.hdrImage(port, lot)

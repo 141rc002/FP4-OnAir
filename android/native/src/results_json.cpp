@@ -511,7 +511,20 @@ void dab(Out& o, const DabTelemetry& d, const DabEnsemble* e) {
     o.card("SNR", fmt("%.1f dB", d.snrDb));
     o.card("FIC blocks ok / bad", std::to_string(d.fibOk) + " / " + std::to_string(d.fibBad));
     if (!d.ensembleLabel.empty()) o.card("Ensemble", d.ensembleLabel);
-    o.card("Audio decoder", d.audio.decoding ? d.audio.codec : "FFmpeg not built in (no sound)");
+    if (d.scrambled) o.card("Audio decoder", "Scrambled service");
+    else if (d.audio.sampleRate > 0) o.card("Audio decoder", d.audio.codec + " (" + d.audio.decoder + fmt(", %d Hz)", d.audio.sampleRate));
+    else if (d.audio.sub < 0) {
+        bool mp2 = false, plus = false;
+        if (e) for (const auto& kv : e->services) {
+            const auto* a = kv.second.audio();
+            if (!a || a->ca) continue;
+            if (a->ascty == 63) plus = true;
+            if (a->ascty == 0) mp2 = true;
+        }
+        o.card("Audio decoder", mp2 && !plus ? "DAB MP2 audio unavailable on Android" : "Waiting for a clear DAB+ service");
+    }
+    else if (d.audio.superframesOk && !d.audio.auOk && !d.audio.decoder.empty()) o.card("Audio decoder", d.audio.decoder);
+    else o.card("Audio decoder", "Waiting for DAB+ audio");
     if (!e || !e->valid) return;
     Table t({"Service", "Id", "Type", "kbit/s", "Subch", "Programme type", "Now playing"});
     int n = 0;
@@ -521,7 +534,8 @@ void dab(Out& o, const DabTelemetry& d, const DabEnsemble* e) {
         const DabComponent* a = s.audio();
         int br = 0;
         if (a) { auto it = e->subs.find(a->subId); if (it != e->subs.end()) br = it->second.bitrate; }
-        t.row({s.label, fmt("%X", s.sid), a ? (a->ascty == 63 ? "DAB+" : "DAB") : s.dmb() ? "DMB" : "data", br ? std::to_string(br) : "", a ? std::to_string(a->subId) : "",
+        if (a && a->subId == d.audio.sub) o.card("Selected service", s.label.empty() ? fmt("%X", s.sid) : s.label);
+        t.row({s.label, fmt("%X", s.sid), a ? (a->ca ? "Scrambled" : a->ascty == 63 ? "DAB+" : "DAB") : s.dmb() ? "DMB" : "data", br ? std::to_string(br) : "", a ? std::to_string(a->subId) : "",
                s.pty >= 0 ? std::to_string(s.pty) : "", s.dls});
     }
     addTable(o, "Services", t);
