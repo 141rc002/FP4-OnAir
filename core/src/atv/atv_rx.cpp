@@ -375,10 +375,13 @@ struct AtvReceiver::Impl {
         double f, prom, lvl;
         const double c = front.carrierHz();
         if (!search.peakNear(c, 150e3, f, prom, lvl)) return;
-        // the line is as strong as it was when the carrier was taken, within 12 dB; if not, the signal went somewhere else, or went off
-        if (!haveRef) { refDb = lvl; haveRef = true; }
-        refDb = std::max(refDb - 0.1, lvl);
-        if (prom < 12 || lvl < refDb - 12) {
+        // the line is as strong as it was when the carrier was taken, within 12 dB; if not, the signal went somewhere else, or went off.
+        // While the picture is locked a lower level is the radio's gain or a fade, not a carrier gone (the lock itself says it is there; the
+        // lost-lock rule handles a real loss): the reference follows the level, so a gain cut of 12 dB or more no longer drops a good picture
+        const bool held = video.lineLocked();
+        if (!haveRef || held) { refDb = lvl; haveRef = true; }
+        else refDb = std::max(refDb - 0.1, lvl);
+        if (prom < 12 || (!held && lvl < refDb - 12)) {
             afcHave = false;
             if (++goneN >= 4) { goneN = 0; DIAG_DEBUG(214876, "The analog TV vision carrier near %.3f MHz disappeared from the spectrum, so the receiver searches for carriers again.", front.carrierHz() / 1e6); log("analog TV: the vision carrier is gone"); backToSearch(); pending.clear(); }
             return;
