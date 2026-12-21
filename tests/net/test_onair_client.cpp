@@ -182,6 +182,8 @@ int main() {
         CHECK(waitFor([&] { std::lock_guard<std::mutex> lk(host.mu); return host.running && host.freq == 14074000 && host.gain == 20 && host.rate == 250000 && host.family == 43 && host.sub == "ft8"; }));
         CHECK(waitFor([&] { const onairc::Status s = cl.status(); return s.valid && s.running && s.family == 43 && s.sub == "ft8" && s.freqHz == 14074000; }));
         CHECK(waitFor([&] { return cl.latestSpectrum(f, 0, centre, rate) && std::fabs(centre - 14074000) < 2; }));   // the spectrum follows the server
+        cl.setSampleRate(0);        // Auto goes too: the server holds a rate until it is told otherwise
+        CHECK(waitFor([&] { std::lock_guard<std::mutex> lk(host.mu); return host.rate == 0; }));
         cl.setFrequency(7074000);
         cl.setFrequency(7047500);   // the newest value of each is what goes
         CHECK(waitFor([&] { std::lock_guard<std::mutex> lk(host.mu); return host.freq == 7047500; }));

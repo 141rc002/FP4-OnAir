@@ -101,6 +101,7 @@ private:
     int port_;
     std::atomic<bool> quit_{false}, wsUp_{false}, audioOn_{true};
     std::atomic<float> volume_{1.0f};
+    std::atomic<double> sentRate_{-1.0};   // the sample rate last sent (-1: none yet)
     std::atomic<double> kbps_{0};
     std::atomic<long long> wsSock_{-1};
     std::thread ws_, cmd_;

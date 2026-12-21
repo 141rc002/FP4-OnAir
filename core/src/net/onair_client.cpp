@@ -237,7 +237,9 @@ void OnAirClient::setMode(int family, const std::string& sub) {
     queue("/api/v1/mode", b + "}");
 }
 void OnAirClient::setGain(double db) { char b[64]; std::snprintf(b, sizeof b, "{\"db\":%.1f}", db); queue("/api/v1/gain", b); }
-void OnAirClient::setSampleRate(double hz) { char b[64]; std::snprintf(b, sizeof b, "{\"hz\":%.0f}", hz); queue("/api/v1/samplerate", b); }
+void OnAirClient::setSampleRate(double hz) {
+    if (sentRate_.exchange(hz) == hz) return;   // the server stops and starts its radio for every one it gets
+    char b[64]; std::snprintf(b, sizeof b, "{\"hz\":%.0f}", hz); queue("/api/v1/samplerate", b); }
 void OnAirClient::watchJobs(bool on) { if (on && !jobsWatch_.exchange(true)) cmdCv_.notify_all(); else if (!on) jobsWatch_ = false; }
 bool OnAirClient::jobs(std::string& json, uint64_t lastSeq, uint64_t& seq) const {
     std::lock_guard<std::mutex> lk(jobsMu_);
