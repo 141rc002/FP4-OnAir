@@ -535,6 +535,8 @@ struct App {
     bool monNet = false; int monPort = 7355; bool monBindAll = false, monWav = true;
     std::string monKey;                 // the monitor settings last handed to the engine
     bool audioRecWasActive = false; int audioRecMode = 0; double audioRecFreq = 0; std::string audioRecDonePath;
+    bool atvRecPic = true, atvRecSnd = true, atvRecOne = true;   // Analog TV recording: the picture, the sound, both in one file (prefs "atvRec...")
+    bool atvRecWasActive = false; int atvRecMode = 0; double atvRecFreq = 0; std::string atvRecDonePath;
     int recFormat = 0;                  // IQ recording format: 0 = 8-bit, 1 = float, 2 = X-Midas BLUE .tmp with float samples, 3 = 16-bit (pref "recFormat")
     int tvBufMb = 256;                  // TV live buffer for Pause (pref "tvBufMb")
     // HD / SD simulcast (core/src/tv/hd_pair.h): the services of the scanned multiplexes (prefs "tvCatalog"), the user's pairing table ("tvHdPairs"), the per-programme

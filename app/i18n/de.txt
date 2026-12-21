@@ -8249,3 +8249,7 @@ Hear the signal	Signal anhören
 Stop hearing the signal	Signal nicht mehr anhören
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Löscht alle bisherigen Daten: die dekodierten Listen aller Modi auf jedem offenen Empfänger (fragt vorher)
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Leert die dekodierten Listen dieses Modus. „Alles löschen“ rechts in der Menüleiste leert alle Modi.
+Record TV	TV aufnehmen
+Separate files	Getrennte Dateien
+One file with both	Eine Datei mit beidem
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Speichert Bild und Ton, die Sie empfangen. Das Bild ist MPEG-2 in einer .mkv-Datei; der Ton ist WAV oder FLAC, wie neben Audio aufnehmen gewählt.

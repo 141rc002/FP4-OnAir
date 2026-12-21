@@ -7861,3 +7861,7 @@ Hear the signal	A jel meghallgatása
 Stop hearing the signal	A jel hallgatásának leállítása
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Törli az összes korábbi adatot: minden mód dekódolt listáit minden nyitott vevőn (előbb rákérdez)
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Kiüríti ennek a módnak a dekódolt listáit. A menüsor jobb oldalán lévő „Összes törlése” minden módot kiürít.
+Record TV	TV felvétele
+Separate files	Külön fájlok
+One file with both	Egy fájl mindkettővel
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Elmenti a vett képet és hangot. A kép MPEG-2 egy .mkv fájlban; a hang WAV vagy FLAC, ahogy a Hang felvétele mellett választotta.

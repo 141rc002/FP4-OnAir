@@ -7301,3 +7301,7 @@ Hear the signal	Слушать сигнал
 Stop hearing the signal	Перестать слушать сигнал
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Очищает все прежние данные: декодированные списки всех режимов на каждом открытом приёмнике (сначала спрашивает)
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Очищает декодированные списки этого режима. «Очистить всё» справа в строке меню очищает все режимы.
+Record TV	Записать ТВ
+Separate files	Отдельные файлы
+One file with both	Один файл с обоими
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Сохраняет принимаемые изображение и звук. Изображение: MPEG-2 в файле .mkv; звук: WAV или FLAC, как выбрано рядом с «Записать звук».

@@ -7179,3 +7179,7 @@ Hear the signal	Het signaal beluisteren
 Stop hearing the signal	Stoppen met het signaal beluisteren
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Wist alle eerdere gegevens: de gedecodeerde lijsten van elke modus, op elke open ontvanger (vraagt eerst)
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Leegt de gedecodeerde lijsten van deze modus. 'Alles wissen', rechts in de menubalk, leegt elke modus.
+Record TV	TV opnemen
+Separate files	Aparte bestanden
+One file with both	Eén bestand met beide
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Slaat het ontvangen beeld en geluid op. Het beeld is MPEG-2 in een .mkv-bestand; het geluid is WAV of FLAC zoals gekozen naast Audio opnemen.

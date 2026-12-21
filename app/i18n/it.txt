@@ -8079,3 +8079,7 @@ Hear the signal	Ascolta il segnale
 Stop hearing the signal	Smetti di ascoltare il segnale
 Clears all previous data: the decoded lists of every mode, on every open receiver (asks first)	Cancella tutti i dati precedenti: gli elenchi decodificati di ogni modo, su ogni ricevitore aperto (chiede prima)
 Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode.	Svuota gli elenchi decodificati di questo modo. «Cancella tutto», a destra della barra dei menu, svuota tutti i modi.
+Record TV	Registra TV
+Separate files	File separati
+One file with both	Un file con entrambi
+Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Salva l'immagine e l'audio ricevuti. L'immagine è MPEG-2 in un file .mkv; l'audio è WAV o FLAC come scelto accanto a Registra audio.
