@@ -3697,7 +3697,6 @@ Show the frequency in Discord	Показывать частоту в Discord
 Include the tuned frequency in the Discord status.	Указывать настроенную частоту в статусе Discord.
 Speak the interface (screen reader)	Озвучивать интерфейс (экранный диктор)
 Reduce motion	Уменьшить движение
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Пульсирующие индикаторы (лампа передачи, пеленгатор, экскурсия по программе) остаются неподвижными.
 Light or high contrast	Светлая или высококонтрастная тема
 Dark (default), light, or black/white/yellow high contrast.	Тёмная (по умолчанию), светлая или высококонтрастная чёрно-бело-жёлтая.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Полосы уровня, усиления и S-метра: Полосы (по умолчанию) или Аналоговые шкалы — небольшие стрелочные приборы с иглой, маркером пика и цветными зонами.

@@ -5285,7 +5285,6 @@ Rich Presence: tell Discord which mode you listen to. Off until you turn it on.	
 Show the frequency in Discord	Frequenz in Discord anzeigen
 Include the tuned frequency in the Discord status.	Die eingestellte Frequenz im Discord-Status angeben.
 Speak the interface (screen reader)	Oberfläche vorlesen (Bildschirmleser)
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Blinkende Anzeigen (die Sendelampe, die Peilung, die Führung) bleiben stattdessen ruhig.
 Dark (default), light, or black/white/yellow high contrast.	Dunkel (Standard), hell oder Hochkontrast in Schwarz, Weiß und Gelb.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Pegel-, Verstärkungs- und S-Meter-Balken: Balken (Standard) oder Analoganzeigen, kleine Drehspulinstrumente mit Zeiger, Spitzenmarke und farbigen Zonen.
 Bars|Analogue dials	Balken|Analoganzeigen

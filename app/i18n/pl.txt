@@ -3713,7 +3713,6 @@ Show the frequency in Discord	Pokaż częstotliwość w Discordzie
 Include the tuned frequency in the Discord status.	Dołącz nastrojoną częstotliwość do statusu Discord.
 Speak the interface (screen reader)	Czytaj interfejs (czytnik ekranu)
 Reduce motion	Ogranicz ruch
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Wskaźniki pulsujące (lampka nadawania, namiernik, wycieczka z przewodnikiem) pozostają nieruchome.
 Light or high contrast	Jasny lub wysoki kontrast
 Dark (default), light, or black/white/yellow high contrast.	Ciemny (domyślnie), jasny lub wysoki kontrast czarno-biało-żółty.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Paski poziomu, wzmocnienia i S-metru: Paski (domyślnie) lub analogowe wskazówki, małe mierniki z igłą, znacznikiem szczytu i kolorowymi strefami.

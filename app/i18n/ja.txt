@@ -3707,7 +3707,6 @@ Show the frequency in Discord	Discord に周波数を表示
 Include the tuned frequency in the Discord status.	Discord のステータスに同調中の周波数を含めます。
 Speak the interface (screen reader)	インターフェースを読み上げる (スクリーンリーダー)
 Reduce motion	動きを減らす
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	点滅するインジケーター (送信ランプ、方向探知、ガイドツアー) は点滅せず、常時表示になります。
 Light or high contrast	明るい配色またはハイコントラスト
 Dark (default), light, or black/white/yellow high contrast.	暗い (既定)、明るい、または黒・白・黄のハイコントラスト。
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	レベル、ゲイン、S メーターのバー: バー (既定) またはアナログ計器 (針、ピークマーカー、色分けされた小型可動コイルメーター)。

@@ -3727,7 +3727,6 @@ Show the frequency in Discord	Rodyti dažnį Discord
 Include the tuned frequency in the Discord status.	Įtraukti derinamą dažnį į Discord būseną.
 Speak the interface (screen reader)	Kalbėti sąsają (ekrano skaitytuvas)
 Reduce motion	Sumažinti judesį
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Pulsuojantys indikatoriai (perdavimo lemputė, krypties radijo pelengatorius, vadovaujama ekskursija) lieka nejudantys.
 Light or high contrast	Šviesi arba didelio kontrasto
 Dark (default), light, or black/white/yellow high contrast.	Tamsi (numatyta), šviesi arba juoda/balta/geltona didelio kontrasto.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Lygio, stiprinimo ir S-metro juostos: Juostos (numatyta) arba Analoginiai ciferblatai – nedideli judančios ritės matuokliai su rodykle, smailės žymekliu ir spalvotomis zonomis.

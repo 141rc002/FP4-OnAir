@@ -10763,7 +10763,6 @@ Hide my location	隐藏我的位置
 Hide network addresses	隐藏网络地址
 Hide the modes that are used only in other countries than the one in the setup (for example DTMB or DVB-T2 when you are in North America). Show hidden lists them again.	隐藏仅在设置中所选国家以外地区使用的模式（例如在北美时的 DTMB 或 DVB-T2）。显示隐藏项会重新列出它们。
 How many worker threads the decoders use, 0 to 64. -1 lets OnAir SDR choose from the number of CPU cores. A lower number leaves cores free for other programs; takes effect at the next start. The DECT2_THREADS environment variable still wins.	解码器使用的工作线程数，0 到 64。-1 表示由 OnAir SDR 根据 CPU 核心数自动选择。数值较小可为其他程序留出核心；下次启动时生效。环境变量 DECT2_THREADS 仍然优先。
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	闪烁的指示（发射灯、测向仪、引导导览）改为常亮。
 IoT mesh, headers only	物联网网状网，仅头部
 IoT uplink, hopping	物联网上行，跳频
 IQ stream: %.6f MHz, %.6g Msps, %d-bit, %.1f Mbit/s	IQ 流：%.6f MHz，%.6g Msps，%d 位，%.1f Mbit/s

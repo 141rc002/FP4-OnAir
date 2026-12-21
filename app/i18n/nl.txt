@@ -3711,7 +3711,6 @@ Show the frequency in Discord	Frequentie tonen in Discord
 Include the tuned frequency in the Discord status.	Neem de afgestelde frequentie op in de Discord-status.
 Speak the interface (screen reader)	Interface voorlezen (schermlezer)
 Reduce motion	Beweging verminderen
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Knipperende indicatoren (het zendlampje, de richtingzoeker, de rondleiding) blijven in plaats daarvan stil.
 Light or high contrast	Licht of hoog contrast
 Dark (default), light, or black/white/yellow high contrast.	Donker (standaard), licht, of zwart/wit/geel hoog contrast.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Niveau-, versterkings- en S-meterbalken: Balken (standaard) of Analoge wijzers, kleine draaispoelmeters met een naald, een piekmarkering en gekleurde zones.

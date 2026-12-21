@@ -4076,7 +4076,6 @@ Show the frequency in Discord	Frekansı Discord'da göster
 Include the tuned frequency in the Discord status.	Ayarlanan frekansı Discord durumuna ekle.
 Speak the interface (screen reader)	Arayüzü seslendir (ekran okuyucu)
 Reduce motion	Hareketi azalt
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Yanıp sönen göstergeler (iletim lambası, yön bulucu, rehberli tur) bunun yerine sabit kalır.
 Light or high contrast	Açık ya da yüksek kontrast
 Dark (default), light, or black/white/yellow high contrast.	Koyu (varsayılan), açık ya da siyah/beyaz/sarı yüksek kontrast.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Seviye, kazanç ve S-metre çubukları: Çubuklar (varsayılan) ya da Analog göstergeler; iğneli küçük hareketli bobin ölçerler, tepe işaretçisi ve renkli bölgeler.
