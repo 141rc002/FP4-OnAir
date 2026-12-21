@@ -150,7 +150,6 @@ bool descending(const SondeInfo& s) { return s.hasVel && s.vSpeed < -1.0 && s.ma
 
 void tick(App& a) {
     sondeSitesTick(a, live(a));
-    sondePredict40FeedFollow();   // the network feed follows Offline / the predictor switch at once, whatever the receiver does
     if (sondePredict40On() && live(a) && a.engine.running()) sondePredict40Tick(a.rx.sonde.sondes);   // 5.5: scores landed sondes for the calibration
     loadState();
     pushTypeFilter(a);

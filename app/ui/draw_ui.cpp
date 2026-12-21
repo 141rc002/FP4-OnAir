@@ -32,6 +32,7 @@
 #include "../ext/extension.h"
 
 bool gIdentifyDev = false;   // --identify
+void sondePredict40FeedFollow();   // app/sonde/sonde_predict_ui.cpp
 
 // the per-frame work of a receiver: ingest, the mode's tick, scans, EPG, gain control, the video and subtitles (drawn or not)
 static void tickReceiver(App& a) {
@@ -41,6 +42,7 @@ static void tickReceiver(App& a) {
     dabHistory(a);
     fmHistory(a);
     if (const ModeUi* mu = modeUi(a.family)) if (mu->tick) mu->tick(a);
+    sondePredict40FeedFollow();   // in every mode: the radiosonde network feed drops at once when Offline or its switch goes off
     horusListenLeave(a);
     syncAdsbReference(a);
     wideSync(a);
