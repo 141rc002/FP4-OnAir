@@ -125,6 +125,7 @@ struct Feed {
     std::vector<cf32> data;        // what the next start() plays, once (then silence is not sent: the source just idles)
     std::atomic<uint64_t> sent{0};
     std::atomic<bool> endless{false};   // lifecycle phase: loop `data` for ever
+    std::atomic<IqRing*> ring{nullptr}; // the engine's ring the source writes to: empty once the analysis thread has taken every sample
 };
 Feed gFeed;
 
@@ -134,6 +135,7 @@ public:
     bool start(const TuneSettings& s, IqRing& ring, std::string&) override {
         rate_ = s.sampleRate > 0 ? s.sampleRate : 2e6;
         ring_ = &ring;
+        gFeed.ring = &ring;
         run_ = true;
         th_ = std::thread([this] { loop(); });
         return true;
@@ -293,6 +295,7 @@ bool playThrough(Engine& e, const Entry& en, double rate, size_t total, const ch
     auto lastMove = Clock::now();
     uint64_t lastSent = 0;
     double lastSig = -1;
+    Clock::time_point emptySince{};
     for (;;) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
         gBeat = nowMs();
@@ -301,7 +304,13 @@ bool playThrough(Engine& e, const Entry& en, double rate, size_t total, const ch
         double rxs = 0, sig = 0;
         sscanf(e.loadProfile().c_str(), "analysis thread: receiver %lf s for %lf s of signal", &rxs, &sig);
         if (sent != lastSent || sig != lastSig) { lastSent = sent; lastSig = sig; lastMove = Clock::now(); }
-        if (sent >= total && Clock::now() - lastMove > std::chrono::milliseconds(300)) return true;
+        // done when every sample was sent and the analysis thread has read all of them from the ring (stop() then finishes the block it
+        // is on and flushes the receiver's queue), plus two telemetry ticks (33 ms each) so the last report is published and polled
+        IqRing* ring = gFeed.ring.load();
+        if (sent >= total && ring && ring->available() == 0) {
+            if (emptySince == Clock::time_point{}) emptySince = Clock::now();
+            else if (Clock::now() - emptySince > std::chrono::milliseconds(70)) return true;
+        } else emptySince = Clock::time_point{};
         if (Clock::now() - lastMove > std::chrono::seconds(30)) {
             printf("    HANG in %s: %s: no progress for 30 s (%llu of %zu samples taken, %.2f of %.2f s analysed)\n", en.id.c_str(), what,
                    (unsigned long long)sent, total, sig, secs);
@@ -317,10 +326,14 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
     const size_t L = (size_t)std::min(rate * (lng ? 0.2 : 0.03), (double)(lng ? 1 << 20 : 1 << 16));
     const size_t nValid = (size_t)std::min(rate * (lng ? 2.0 : 0.25), (double)(lng ? 1 << 23 : 1 << 20));
     startWatchdog(en.id);
+    const auto tc0 = Clock::now();
+    auto secsSince = [](Clock::time_point a) { return std::chrono::duration<double>(Clock::now() - a).count(); };
     STAGE("test signal");
     const std::vector<cf32> valid = testSignal(en, rate, nValid);
     printf("    %zu samples of test signal at %.0f Hz\n", valid.size(), rate);
     std::vector<Seg> segs = inputs(valid, L, g);
+    const double tSignal = secsSince(tc0);
+    const auto tc1 = Clock::now();
     setTestSourceFactory([](const DeviceInfo&) { return std::unique_ptr<IqSource>(new MemSource); });
     Engine e;
     quiet(e);
@@ -351,6 +364,8 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
         e.stop();
     }
     // 2. lifecycle on the endless test signal: retunes, a rate change while running, switches to other modes and back, start / stop loops
+    const double tInputs = secsSince(tc1);
+    const auto tc2 = Clock::now();
     std::vector<cf32> loopSig = valid.empty() ? segs[0].x : valid;
     { std::lock_guard<std::mutex> lk(gFeed.mu); gFeed.data = loopSig; }
     gFeed.endless = true;
@@ -378,6 +393,8 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
         runFor(40);
     }
     e.stop();
+    const double tSwitch = secsSince(tc2);
+    const auto tc3 = Clock::now();
     STAGE("start/stop loops");
     size_t heap[6] = {};
     for (int c = 0; c < 6; c++) {
@@ -395,6 +412,8 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
            heap[4] / 1e6, heap[5] / 1e6, perCycle / 1e3);
     if (perCycle > 2e6 && heap[2] < heap[3] && heap[3] < heap[4] && heap[4] < heap[5]) { printf("    LEAK: %.1f MB per start/stop cycle\n", perCycle / 1e6); rc = 6; }
 #endif
+    printf("    timing: test signal %.1f s, inputs %.1f s, retune+rate+switches %.1f s (%zu partners), start/stop %.1f s\n", tSignal, tInputs, tSwitch,
+           partners.size(), secsSince(tc3));
     printf("    done\n");
     return rc;
 }
@@ -494,7 +513,12 @@ int main(int argc, char** argv) {
             const Entry& en = all[(size_t)live[j].idx];
             const bool ok = st != -1 && WIFEXITED(st) && WEXITSTATUS(st) == 0;
             done++;
-            if (ok) printf("[%3d/%zu] %-14s ok (%.1f s)\n", done, run.size(), en.id.c_str(), el);
+            if (ok) {
+                std::ifstream lf(live[j].log);
+                std::string l, timing;
+                while (std::getline(lf, l)) if (l.find("    timing:") == 0) timing = l.substr(4);
+                printf("[%3d/%zu] %-14s ok (%.1f s) %s\n", done, run.size(), en.id.c_str(), el, timing.c_str());
+            }
             else {
                 char why[64];
                 if (st == -1) snprintf(why, sizeof why, "TIMEOUT after %.0f s", el);
