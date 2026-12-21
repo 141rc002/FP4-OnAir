@@ -1,5 +1,7 @@
 # Radiosonde landing prediction 4.0
 
+> 5.5 adds more weather models, near-ground winds, shared winds, landing areas, hearing help and self-calibration: see [SONDE-PREDICT-5.5.md](SONDE-PREDICT-5.5.md).
+
 Core: `core/include/dect2/sonde/sonde_predict.h`, `core/src/sonde/sonde_predict.cpp`, `core/src/sonde/sonde_predict_net.cpp`.
 App: `app/sonde/sonde_predict_ui.cpp` (wired into `app/sonde/sonde_ui.cpp`). Tests: `tests/sonde/test_sonde_predict*.cpp`.
 
