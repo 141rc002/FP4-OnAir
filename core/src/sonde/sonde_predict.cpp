@@ -3,6 +3,7 @@
 
 // Radiosonde landing prediction 4.0: see core/include/dect2/sonde/sonde_predict.h and docs/SONDE-PREDICT-4.0.md.
 #include "dect2/sonde/sonde_predict.h"
+#include "dect2/sonde/sonde_burst_prior.h"
 #include "dect2/sonde/sonde_land_area.h"
 #include "dect2/sonde/sonde_wind_bank.h"
 #include <algorithm>
@@ -578,7 +579,7 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
     const bool desc = descending();
     P.climbing = !desc;
     if (!desc && f_[top].alt - last.alt >= 150) return P;   // came down and is no longer falling: landed (or floating)
-    if (P.climbing && last.alt >= o.burstM - 50 && f_.back().alt <= f_[f_.size() - 2].alt) return P;   // at or past the assumed burst but not yet falling
+    if (P.climbing && last.alt >= (env.burst ? env.burst->burstM : o.burstM) - 50 && f_.back().alt <= f_[f_.size() - 2].alt) return P;   // at or past the assumed burst but not yet falling
     const Atmosphere atm = atmosphere();
     const double r0 = atm.rho0();
     const LayerWinds asc = o.useAscent ? ascentWinds(o.layerM) : LayerWinds();
@@ -605,7 +606,7 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
     const Rates rt = sondepred::smoothedRates(f_, desc ? top + 1 : 0, o.rateWindowS);   // averaged over the window, not point to point
     DescentFit fit;
     if (desc && o.useFit) fit = fitDescent(f_, top, atm, approach ? std::max(60.0, std::min(o.descentTauS, 4 * o.approachWindowS)) : o.descentTauS);
-    double K = o.defaultSeaLevelDescentMs, kSig = 0.15;
+    double K = env.burst ? env.burst->K : o.defaultSeaLevelDescentMs, kSig = env.burst ? env.burst->kSigRel : 0.15;   // the prior (timer, site history) when there is one
     if (fit.ok) { K = fit.K; kSig = std::max(0.02, fit.sigmaRel) + 0.02; P.fitted = true; P.noParachute = fit.noParachute; }
     else if (desc && rt.ok && -rt.vz > 0.5) { K = -rt.vz * std::sqrt(atm.density(h0) / r0); kSig = 0.08; }
     else if (desc && dr.ok && -dr.vz > 0.5) { K = -dr.vz * std::sqrt(atm.density(h0) / r0); kSig = 0.08; }
@@ -655,8 +656,11 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
     P.driftVe = dr.ok ? dr.ve : M.holdE; P.driftVn = dr.ok ? dr.vn : M.holdN;
     P.ascentLayers = asc.okCount(); P.usedForecast = fc != nullptr;
     // climbing: the rest of the way up first
-    const double climbMs = (!desc && rt.ok && rt.vz > 0.5) ? rt.vz : ((!desc && dr.ok && dr.vz > 0.5) ? dr.vz : 5.0);
-    const double burstNom = P.climbing ? std::max(o.burstM, h0 + 100) : h0;
+    const double climbMs = (!desc && rt.ok && rt.vz > 0.5) ? rt.vz : ((!desc && dr.ok && dr.vz > 0.5) ? dr.vz : ((env.burst && env.burst->climbMs > 0.5) ? env.burst->climbMs : 5.0));
+    const double burstNom = P.climbing ? std::max(env.burst ? env.burst->burstM : o.burstM, h0 + 100) : h0;
+    // the timer cuts the climb: the height reached by the time it fires
+    const double burstCap = (env.burst && env.burst->killUnix > 0) ? h0 + climbMs * std::max(0.0, env.burst->killUnix - t0) : 1e18;
+    if (P.climbing && env.burst) P.burstFrom = env.burst->from;
 
     // ---- the integration
     Grid G;
@@ -754,7 +758,9 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
         const double gSig = (o.useTerrain && env.ground) ? 8.0 : 20.0;
         for (int m = 0; m < o.members; m++) {
             Run r; r.kMul = std::exp(kSig * nd(rng)); r.gOff = gSig * nd(rng);
-            r.burst = P.climbing ? std::max(h0 + 100, burstNom * (1 + 0.08 * nd(rng))) : h0;
+            if (!P.climbing) r.burst = h0;
+            else if (env.burst) r.burst = std::max(h0 + 100, std::min(burstCap, burstNom + env.burst->burstSigM * nd(rng)));
+            else r.burst = std::max(h0 + 100, burstNom * (1 + 0.08 * nd(rng)));
             r.de = 0.7 * o.gpsSigmaM * nd(rng); r.dn = 0.7 * o.gpsSigmaM * nd(rng);
             // unit wind error, correlated over 1.5 km, from the top down; at the sonde's height it is the drift's own error
             double xe = nd(rng), xn = nd(rng);

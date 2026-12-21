@@ -97,6 +97,7 @@ struct PathPoint { double lat = 0, lon = 0, altM = 0, unixT = 0; };
 ForecastWinds windsFromPath(const std::vector<PathPoint>& path, const std::string& source = "Tawhiri");
 
 class WindBank;   // sonde_wind_bank.h
+struct BurstPrior;   // sonde_burst_prior.h
 // A probability area of the landing points (sonde_land_area.h makes them); defined here because SondePrediction holds them.
 struct LandArea {
     double level = 0;   // the probability inside the area, e.g. 0.5
@@ -170,6 +171,7 @@ struct SondePredictEnv {
     const sondepred::ForecastWinds* forecast = nullptr;
     const sondepred::WindBank* bank = nullptr;   // winds measured by other sondes (never the one in `serial`)
     std::string serial;
+    const sondepred::BurstPrior* burst = nullptr;   // burst height and fall rate priors; null: opts.burstM and defaultSeaLevelDescentMs
 };
 
 struct SondePrediction {
@@ -190,6 +192,7 @@ struct SondePrediction {
     std::vector<std::pair<double, double>> path;       // nominal ground track, every ~20 s
     std::vector<sondepred::PathPoint> pathFull;        // the same points with height and time (unix s)
     std::vector<sondepred::LandArea> areas;            // probability areas of the members (50 members or more)
+    std::string burstFrom;                             // climbing with a prior: "settings", "site" or "timer"
     bool usedBank = false;                             // winds of other sondes went in
     // what went in
     double seaLevelDescentMs = 0; bool fitted = false, noParachute = false;
