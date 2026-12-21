@@ -203,44 +203,50 @@ LayerWinds layerWinds(const std::vector<Fix>& f, size_t i0, size_t i1, double la
 
 // ---- forecast winds ---------------------------------------------------------------------------------------------------------------
 namespace {
-bool levelAt(const std::vector<ForecastWinds::Level>& L, double h, double& ve, double& vn) {
+// sig: 1-sigma of the level (0 = unknown, also when either neighbour is unknown)
+bool levelAt(const std::vector<ForecastWinds::Level>& L, double h, double& ve, double& vn, double& sig) {
     if (L.empty()) return false;
-    if (h <= L.front().zM) { ve = L.front().ve; vn = L.front().vn; return true; }
-    if (h >= L.back().zM) { ve = L.back().ve; vn = L.back().vn; return true; }
+    if (h <= L.front().zM) { ve = L.front().ve; vn = L.front().vn; sig = L.front().sig; return true; }
+    if (h >= L.back().zM) { ve = L.back().ve; vn = L.back().vn; sig = L.back().sig; return true; }
     const size_t j = std::upper_bound(L.begin(), L.end(), h, [](double v, const ForecastWinds::Level& l) { return v < l.zM; }) - L.begin();
     const auto& a = L[j - 1]; const auto& b = L[j];
     const double u = (h - a.zM) / std::max(1e-6, b.zM - a.zM);
     ve = a.ve + u * (b.ve - a.ve); vn = a.vn + u * (b.vn - a.vn);
+    sig = (a.sig > 0 && b.sig > 0) ? a.sig + u * (b.sig - a.sig) : 0;
     return true;
 }
-bool columnAt(const ForecastWinds::Column& c, double h, double t, double& ve, double& vn) {
+bool columnAt(const ForecastWinds::Column& c, double h, double t, double& ve, double& vn, double& sig) {
     if (c.times.empty() || c.levels.size() != c.times.size()) return false;
     size_t j = std::upper_bound(c.times.begin(), c.times.end(), t) - c.times.begin();
-    double e1, n1, e2, n2;
+    double e1, n1, e2, n2, s1, s2;
     if (j == 0 || j == c.times.size()) {
         const size_t k = j == 0 ? 0 : c.times.size() - 1;
-        return levelAt(c.levels[k], h, ve, vn);
+        return levelAt(c.levels[k], h, ve, vn, sig);
     }
-    const bool a = levelAt(c.levels[j - 1], h, e1, n1), b = levelAt(c.levels[j], h, e2, n2);
+    const bool a = levelAt(c.levels[j - 1], h, e1, n1, s1), b = levelAt(c.levels[j], h, e2, n2, s2);
     if (!a && !b) return false;
-    if (!a) { ve = e2; vn = n2; return true; }
-    if (!b) { ve = e1; vn = n1; return true; }
+    if (!a) { ve = e2; vn = n2; sig = s2; return true; }
+    if (!b) { ve = e1; vn = n1; sig = s1; return true; }
     const double u = (t - c.times[j - 1]) / std::max(1e-6, c.times[j] - c.times[j - 1]);
     ve = e1 + u * (e2 - e1); vn = n1 + u * (n2 - n1);
+    sig = (s1 > 0 && s2 > 0) ? s1 + u * (s2 - s1) : 0;
     return true;
 }
 }  // namespace
 
-bool ForecastWinds::at(double lat, double lon, double h, double t, double& ve, double& vn) const {
-    double sw = 0, se = 0, sn = 0;
+bool ForecastWinds::at(double lat, double lon, double h, double t, double& ve, double& vn) const { return at(lat, lon, h, t, ve, vn, nullptr); }
+bool ForecastWinds::at(double lat, double lon, double h, double t, double& ve, double& vn, double* sig) const {
+    double sw = 0, se = 0, sn = 0, ss = 0, sws = 0;
     for (const Column& c : cols) {
-        double e, n;
-        if (!columnAt(c, h, t, e, n)) continue;
+        double e, n, g = 0;
+        if (!columnAt(c, h, t, e, n, g)) continue;
         const double d = distM(lat, lon, c.lat, c.lon), w = 1.0 / (d * d + 5000.0 * 5000.0);
         sw += w; se += w * e; sn += w * n;
+        if (g > 0) { ss += w * g; sws += w; }
     }
     if (sw <= 0) return false;
     ve = se / sw; vn = sn / sw;
+    if (sig) *sig = sws > 0 ? ss / sws : 0;
     return true;
 }
 double ForecastWinds::topM() const {
@@ -523,8 +529,8 @@ struct WindModel {
             const double s2 = w.sigma * w.sigma + std::pow(o->windChangeMsPerH * age, 2) + std::pow(o->windChangeMsPer100Km * dkm / 100.0, 2);
             sw += 1 / s2; se += w.ve / s2; sn += w.vn / s2;
         }
-        double fe, fn;
-        if (fc && fc->at(lat, lon, h, t, fe, fn)) { const double s2 = o->forecastSigmaMs * o->forecastSigmaMs; sw += 1 / s2; se += fe / s2; sn += fn / s2; }
+        double fe, fn, fs = 0;
+        if (fc && fc->at(lat, lon, h, t, fe, fn, &fs)) { const double fsig = fs > 0 ? fs : o->forecastSigmaMs, s2 = fsig * fsig; sw += 1 / s2; se += fe / s2; sn += fn / s2; }
         if (sw <= 0 && asc && asc->okCount() > 0 && asc->at(h, w, 1e9)) {   // beyond what the ascent measured and no forecast: its end, held
             const double gap = h > ascTop ? h - ascTop : (h < ascBot ? ascBot - h : 0);
             const double s = 2.0 + 2.0 * gap / 1000.0;

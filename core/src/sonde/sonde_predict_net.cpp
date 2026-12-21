@@ -1,7 +1,12 @@
-// Wind forecasts for the landing prediction (sonde_predict.h): Open-Meteo pressure-level winds of the GFS model (https://open-meteo.com,
-// data CC BY 4.0, GFS from NOAA, public domain), parsed into ForecastWinds, fetched in the background and cached as files.
+// Wind forecasts for the landing prediction (sonde_predict.h): Open-Meteo pressure-level winds of several models (https://open-meteo.com,
+// data CC BY 4.0; GFS from NOAA, public domain; ECMWF IFS and DWD ICON through Open-Meteo), combined (sonde_wx_models.h), with NOAA's own
+// GFS from NOMADS (sonde_wx_noaa.h) when Open-Meteo does not answer; parsed into ForecastWinds, fetched in the background, cached as files.
+#include "dect2/common/diag.h"
 #include "dect2/common/incognito.h"
+#include "dect2/sonde/grib2.h"
 #include "dect2/sonde/sonde_predict.h"
+#include "dect2/sonde/sonde_wx_models.h"
+#include "dect2/sonde/sonde_wx_noaa.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/common/timecompat.h"
 #include "dect2/mcp/mcp.h"
@@ -140,6 +145,24 @@ namespace {
 std::filesystem::path u8p(const std::string& s) { return std::filesystem::path(reinterpret_cast<const char8_t*>(s.c_str())); }
 }
 
+namespace {
+// a saved Open-Meteo answer (several models) into one forecast
+bool combineOpenMeteo(const std::string& body, sondepred::ForecastWinds& w, std::string& err) {
+    std::vector<sondepred::ForecastWinds> pm; sondepred::ForecastWinds ng;
+    if (!sondepred::parseOpenMeteoMulti(body, pm, ng, err)) return false;
+    w = sondepred::combineModels(pm, ng.empty() ? nullptr : &ng);
+    return !w.empty();
+}
+bool noaaFromBytes(const std::string& body, const std::vector<std::pair<double, double>>& pts, sondepred::ForecastWinds& w, std::string& err) {
+    std::vector<grib2::Field> f;
+    if (!grib2::parse(std::vector<uint8_t>(body.begin(), body.end()), f, err)) return false;
+    return sondepred::gribToForecast(f, pts, w, err);
+}
+std::string sourceLine(const sondepred::ForecastWinds& w, bool noaa) {
+    return noaa ? "wind forecast: NOAA GFS (NOMADS)" : "wind forecast: " + w.source + " (Open-Meteo)";
+}
+}  // namespace
+
 bool SondeWindFetcher::request(const std::vector<std::pair<double, double>>& pts, double unixT, double now) {
     if (pts.empty()) return false;
     const std::string key = cacheKey(pts, unixT);
@@ -147,14 +170,15 @@ bool SondeWindFetcher::request(const std::vector<std::pair<double, double>>& pts
         std::lock_guard<std::mutex> l(d_->mu);
         if (d_->done.count(key)) return true;
     }
-    if (!cacheDir.empty()) {   // a file from an earlier run
-        std::ifstream in(u8p(cacheDir + "/" + key + ".json"), std::ios::binary);
-        if (in) {
+    if (!cacheDir.empty()) {   // files from an earlier run: Open-Meteo first, then NOAA
+        for (int noaa = 0; noaa < 2; noaa++) {
+            std::ifstream in(u8p(cacheDir + "/" + key + (noaa ? "_noaa.grib2" : "_multi.json")), std::ios::binary);
+            if (!in) continue;
             std::stringstream ss; ss << in.rdbuf();
             sondepred::ForecastWinds w; std::string err;
-            if (sondepred::parseOpenMeteo(ss.str(), w, err)) {
+            if (noaa ? noaaFromBytes(ss.str(), pts, w, err) : combineOpenMeteo(ss.str(), w, err)) {
                 std::lock_guard<std::mutex> l(d_->mu);
-                d_->done[key] = w; d_->status = "wind forecast: Open-Meteo GFS (cached)";
+                d_->done[key] = w; d_->status = sourceLine(w, noaa != 0) + " (cached)";
                 return true;
             }
         }
@@ -164,32 +188,56 @@ bool SondeWindFetcher::request(const std::vector<std::pair<double, double>>& pts
         std::lock_guard<std::mutex> l(d_->mu);
         if (now - d_->lastAsk < minGapS) return false;
         d_->lastAsk = now;
-        d_->lastUrl = sondepred::openMeteoUrl(pts, unixT, base);
+        d_->lastUrl = sondepred::openMeteoMultiUrl(pts, unixT, 6, base);
     }
     if (d_->th.joinable()) d_->th.join();
     d_->busy = true;
-    const std::string u = lastUrl(), dir = cacheDir;
-    d_->th = namedThread("onair-sondewind", [this, key, u, dir] {
+    const std::string u = lastUrl(), dir = cacheDir, nomads = nomadsBase;
+    d_->th = namedThread("onair-sondewind", [this, key, u, dir, nomads, pts, unixT] {
         iptv::HttpOptions o;
         o.userAgent = std::string("OnAir-") + ONAIR_VERSION;
         o.keepErrorBody = true;
         o.connectTimeoutMs = 15000; o.readTimeoutMs = 30000;
         iptv::HttpResult hr;
-        std::string body, msg;
+        std::string body, msg, omErr;
         sondepred::ForecastWinds w;
         bool ok = false;
-        if (u.compare(0, 8, "https://") == 0 && !iptv::httpsAvailable()) msg = "this build has no HTTPS support, so the wind forecast cannot be fetched";
-        else if (!iptv::httpRequestAll(u, o, body, hr, 4u << 20)) msg = hr.error.empty() ? "no answer from Open-Meteo" : hr.error;
-        else {
-            std::string err;
-            ok = sondepred::parseOpenMeteo(body, w, err);
-            msg = ok ? "wind forecast: Open-Meteo GFS" : (hr.status != 200 ? "HTTP " + std::to_string(hr.status) + ": " : std::string()) + err;
-        }
-        if (ok && !dir.empty()) {
+        auto put = [&](const std::string& name, const std::string& data) {
+            if (dir.empty()) return;
             std::error_code ec;
             std::filesystem::create_directories(u8p(dir), ec);
-            dect2::SaveStream of(u8p(dir + "/" + key + ".json"), std::ios::binary);
-            if (of) of << body;
+            dect2::SaveStream of(u8p(dir + "/" + key + name), std::ios::binary);
+            if (of) of << data;
+        };
+        if (u.compare(0, 8, "https://") == 0 && !iptv::httpsAvailable()) { omErr = msg = "this build has no HTTPS support, so the wind forecast cannot be fetched"; }
+        else {
+            // Open-Meteo, several models; any failure (no answer, timeout, HTTP 429, a bad answer) goes on to NOAA
+            if (!iptv::httpRequestAll(u, o, body, hr, 8u << 20)) omErr = hr.error.empty() ? "no answer from Open-Meteo" : hr.error;
+            else {
+                std::string err;
+                ok = combineOpenMeteo(body, w, err);
+                if (!ok) omErr = (hr.status != 200 ? "HTTP " + std::to_string(hr.status) + ": " : std::string()) + err;
+            }
+            if (ok) { msg = sourceLine(w, false); put("_multi.json", body); }
+            else {
+                // NOAA's own GFS: the newest run, then the one 6 h older (a run that is not posted yet answers with a page, not a file)
+                std::string nErr;
+                for (int back : {0, 6}) {
+                    const std::string nu = sondepred::nomadsUrl(pts, unixT, systemNowSec(), back, nomads);
+                    std::string nb;
+                    iptv::HttpResult nr;
+                    sondepred::ForecastWinds nw;
+                    if (!iptv::httpRequestAll(nu, o, nb, nr, 8u << 20)) { nErr = nr.error.empty() ? "no answer from NOMADS" : nr.error; continue; }
+                    if (nr.status != 200) { nErr = "HTTP " + std::to_string(nr.status); continue; }
+                    std::string err;
+                    if (noaaFromBytes(nb, pts, nw, err)) { w = nw; ok = true; msg = sourceLine(w, true); put("_noaa.grib2", nb); break; }
+                    nErr = err;
+                }
+                if (!ok) {
+                    msg = "Open-Meteo: " + omErr + "; NOAA: " + nErr;
+                    DIAG_EVERY(624817, 300, "No wind forecast: Open-Meteo and NOAA both failed (%s). The landing prediction uses the winds the sonde measured.", msg.c_str());
+                }
+            }
         }
         w.fetchedUnix = systemNowSec();
         {
