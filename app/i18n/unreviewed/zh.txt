@@ -247,3 +247,23 @@ Stop following this satellite
 Track this pass
 Track this pass now
 another list has this name
+Adds the frequency now on to the skip list and moves on
+Frequencies and ranges in MHz the scan never stops on, separated by commas. Also used by the Scan bar of the General receiver.
+Skip this frequency
+%.4f - %.4f MHz
+A thin strip in the colours of the band plan's bars over the spectrum: each band of the active plan in its service's colour (or the colour the plan file gives it). Point at it for the band's name.
+AM broadcast
+Aviation
+Band plan bar along the top
+FM broadcast
+From the active band plan. A plan file can set the colour of each band.
+Marine
+Other
+Changes: 
+Forward to
+Nothing to redo.
+Nothing to undo yet: changes of frequency, mode and settings are kept here.
+Puts back what Undo took back. Nothing to redo.
+Redo what was undone
+Takes back the last change of frequency, mode or settings. Nothing to undo yet.
+Undo the last frequency, mode or settings change

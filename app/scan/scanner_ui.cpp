@@ -98,10 +98,12 @@ void load() {
     S.m.hangSec = p.getD("scanHang", 3);
     S.m.prioritySec = p.getD("scanPrio", 5);
     S.thrDb = (float)p.getD("scanThr", 8);
+    dect2::wideSkipParse(p.getS("scanSkip", ""), S.m.skipHz);   // #971: the skip list (same text as Whole span's)
 }
 void save(App& a) {
     plat::Prefs& p = plat::prefs();
     p.setD("scanHang", S.m.hangSec); p.setD("scanPrio", S.m.prioritySec); p.setD("scanThr", S.thrDb);
+    p.setS("scanSkip", dect2::wideSkipText(S.m.skipHz));
     savePrefs(a);
     S.dirty = false;
 }
@@ -294,6 +296,32 @@ void memoryScanTab(App& a) {
         ImGui::SameLine(); ImGui::SetNextItemWidth(140 * gUi);
         if (ImGui::SliderFloat("##prio", &prio, 0, 60, tr(prio > 0 ? "priority every %.0f s" : "priority off"))) { S.m.prioritySec = prio; S.dirty = true; }
     }
+    {   // #971: frequencies and ranges no scan stops on (this list, the band scan and the General screen's Scan bar)
+        static char buf[512] = "";
+        static std::string shown;
+        static bool typing = false;   // the list changed elsewhere (the Skip button below) is shown unless the user is typing in the field
+        const std::string cur = dect2::wideSkipText(S.m.skipHz);
+        if (cur != shown && !typing) { shown = cur; snprintf(buf, sizeof buf, "%s", cur.c_str()); }
+        ImGui::SetNextItemWidth(260 * gUi);
+        const bool edited = ImGui::InputTextWithHint(tr("Skip (MHz)##scanskip"), "145.5, 446.0-446.2", buf, sizeof buf);
+        typing = ImGui::IsItemActive();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Frequencies and ranges in MHz the scan never stops on, separated by commas. Also used by the Scan bar of the General receiver."));
+        std::vector<std::pair<double, double>> z;
+        if (edited && dect2::wideSkipParse(buf, z)) { S.m.skipHz = z; shown = dect2::wideSkipText(z); S.dirty = true; }
+        else if (edited) { ImGui::SameLine(); ImGui::TextColored(pal::warnAmber(), "%s", tr("not a frequency list")); }
+        if (run) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("Skip this frequency"))) {
+                const double hz = std::round(S.m.target().mhz * 1e6);
+                S.m.skipHz.emplace_back(hz, hz);
+                S.dirty = true;
+                closeHit(glfwGetTime());
+                if (S.m.skip(glfwGetTime())) tuneTo(a, S.m.target()); else S.msg = tr("nothing left to scan");
+            }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Adds the frequency now on to the skip list and moves on"));
+        }
+        if (!S.m.skipHz.empty()) { ImGui::SameLine(); if (ImGui::SmallButton(tr("Clear##scanskip"))) { S.m.skipHz.clear(); S.dirty = true; } }
+    }
     ImGui::Separator();
     if (!run && S.m.list.empty()) fill(memoryScanSeeds());   // what Start would scan
     listTable();
@@ -342,6 +370,7 @@ void scannerControl(App& a, int what) {
     else if (what == 1) { if (S.m.skip(now)) tuneTo(a, S.m.target()); }
     else if (what == 2) { if (S.m.lockout(now)) tuneTo(a, S.m.target()); }
 }
+const std::vector<std::pair<double, double>>& scannerSkipList() { load(); return S.m.skipHz; }
 void scannerTuning(float squelchDb, double hangSec, double holdMaxSec, double prioritySec) {
     S.thrDb = squelchDb; S.m.hangSec = hangSec; S.m.holdMaxSec = holdMaxSec; S.m.prioritySec = prioritySec;
 }

@@ -11,6 +11,7 @@
 #include "dect2/engine/updater.h"
 #include <filesystem>
 #include "../general/general_panels.h"
+#include "band_bars.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -185,7 +186,34 @@ void bandPlanLabelSource(const App& a, std::vector<autolabel::Label>& out) {
 
 // Once a frame (draw_ui.cpp): a plan file edited in a text editor is read again within two seconds, so the change shows at once (#895).
 // A file with a mistake is left out and the message says where (the plan picker shows it, the log too).
+namespace {
+// #969: the bars of the active plan (band_bars.h), made again when the plan or its files change; empty key: no plan
+std::vector<bandbars::Src> gBarSrc;
+std::string gBarKey = "?";
+bool gBarPlan = false;
+void barsRefresh(const App& a) {
+    const bp::Plan* p = activePlan(a);
+    const std::string key = p ? p->id + "|" + std::to_string(p->bands.size()) + "|" + gPlanStamp : std::string();
+    if (key == gBarKey) return;
+    gBarKey = key; gBarPlan = p != nullptr;
+    gBarSrc.clear();
+    if (!p) return;
+    for (const bp::Band& b : p->bands) {
+        bandbars::Src x;
+        x.loHz = b.startHz; x.hiHz = b.endHz; x.name = b.name; x.service = b.service; x.note = b.note;
+        x.ownColour = !b.colour.empty() && bp::parseColour(b.colour, x.rgb);
+        gBarSrc.push_back(std::move(x));
+    }
+}
+}  // namespace
+
+const std::vector<bandbars::Src>* bandPlanBarSources() { return gBarPlan ? &gBarSrc : nullptr; }
+
 void bandPlanTick(App& a) {
+    {   // the bars follow a plan picked or edited at once (a cheap check: four times a second)
+        static double nextBars = 0;
+        if (ImGui::GetTime() >= nextBars) { nextBars = ImGui::GetTime() + 0.25; barsRefresh(a); }
+    }
     static double next = 0;
     const double now = ImGui::GetTime();
     if (now < next) return;

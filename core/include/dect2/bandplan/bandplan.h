@@ -27,6 +27,7 @@ struct Band {
     std::vector<std::string> modes;   // suggested modes (names as in the mode list: "DVB-T2", "FM", "Airband" ...)
     std::vector<NamedChannel> channels;   // explicit channels instead of a raster
     std::string note, source;
+    std::string colour;               // #969: the colour of its bar over the spectrum, "#rrggbb"; empty: the colour of its service
 
     int count() const;                          // number of channels (0 for a plain range)
     std::vector<Channel> list(size_t cap = 100000) const;
@@ -58,6 +59,8 @@ bool parseFrequenzplanLines(const std::vector<std::vector<std::string>>& pages, 
 std::string toJson(const Plan& p);
 std::string toCsv(const Plan& p);
 std::string slug(const std::string& name);   // "My plan (DE)" -> "my-plan-de"
+// #969: "#rrggbb" (or "rrggbb", either case) to 0xRRGGBB; false for anything else
+bool parseColour(const std::string& s, unsigned& rgb);
 
 // The built-in plans plus the ones in the user's folder. A user plan is one JSON file <id>.json, written atomically.
 class Registry {

@@ -177,6 +177,7 @@ static void floatingWindows(App& a, ImVec2 disp) {
     txTick(a);
     autodetTick(a);
     bandPlanTick(a);
+    undoTick(a);   // #1000: notes the frequency, mode and settings; Ctrl+Z / Ctrl+Shift+Z
     stationGpsTick(a);
     shareTick(a);
     midiTick(a);

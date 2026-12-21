@@ -66,7 +66,13 @@ void tuneTo(App& a, double mhz) { generalSetListenHz(a, mhz * 1e6); gDialSetMhz 
 }  // namespace
 
 // a quiet channel is heard for at least 2 s with the Tone squelch, or the scan would leave before the tone is read
-static genscan::Settings scanSettings() { genscan::Settings s = gSet; if (generalToneSquelch()) s.dwellSec = std::max(s.dwellSec, 2.0); return s; }
+// and the skip list of the Scan view (#971) holds here too
+static genscan::Settings scanSettings() {
+    genscan::Settings s = gSet;
+    if (generalToneSquelch()) s.dwellSec = std::max(s.dwellSec, 2.0);
+    s.skipHz = scannerSkipList();
+    return s;
+}
 
 void generalScanBar(App& a) {
     const double now = glfwGetTime();
@@ -97,7 +103,7 @@ void generalScanBar(App& a) {
             gNote = "Some memories use another mode, so the scan runs in the Scan view.";
         } else {
             gKey = key;
-            if (!gScan.startMemories(genscan::sameMode(all, key), scanSettings(), now)) gNote = "Nothing to scan: every memory is locked out.";
+            if (!gScan.startMemories(genscan::sameMode(all, key), scanSettings(), now)) gNote = "Nothing to scan: every memory is locked out or skipped.";
             else tuneTo(a, gScan.target().mhz);
         }
     }

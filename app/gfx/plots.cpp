@@ -27,6 +27,7 @@
 #include "../general/general_names.h"
 #include "dect2/channels/freq_db.h"
 #include "dect2/specan/specan_dsp.h"
+#include "../bandplan/band_bars.h"
 #include "../simtx/simtx_ui.h"
 #include <ctime>
 
@@ -1346,6 +1347,8 @@ void wfDisplayPopup(App& a) {
     ImGui::Separator();
     ImGui::TextDisabled("%s", tr("Colour map"));
     colourMapList(a);
+    if (ImGui::Checkbox(tr("Band plan bar along the top"), &a.wfBandBar)) savePrefs(a);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("A thin strip in the colours of the band plan's bars over the spectrum: each band of the active plan in its service's colour (or the colour the plan file gives it). Point at it for the band's name."));
     if (ImGui::Checkbox(tr("Smooth noise (2D low-pass)"), &a.wfLowPass)) savePrefs(a);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Softens the speckle of the noise: each point is averaged with its neighbours across and in time. Off by default: it also softens the weakest narrow signals."));
     if (a.wf.autoTrack) {
@@ -1661,29 +1664,77 @@ float bandPlanStripHeight() {
     return std::ceil(lh + 2.f * pad);
 }
 
+static ImU32 barColour(unsigned rgb, int alpha) { return pal::remap(IM_COL32((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, alpha)); }
+
+// #969: the tooltip of the band under the mouse: its name, service, edges and note
+static void bandBarTip(const std::vector<bandbars::Src>& src, double mhz) {
+    const int i = bandbars::at(src, mhz);
+    if (i < 0) return;
+    const bandbars::Src& b = src[(size_t)i];
+    std::string svc = b.service;
+    if (svc == "tv") svc = tr("TV"); else if (svc == "fm") svc = tr("FM broadcast"); else if (svc == "dab") svc = "DAB"; else if (svc == "am") svc = tr("AM broadcast");
+    else if (svc == "air") svc = tr("Aviation"); else if (svc == "pmr") svc = "PMR"; else if (svc == "marine") svc = tr("Marine"); else if (svc == "ham") svc = tr("Amateur");
+    else if (svc == "ism") svc = "ISM"; else svc = tr("Other");
+    ImGui::BeginTooltip();
+    ImGui::ColorButton("##bandcol", ImGui::ColorConvertU32ToFloat4(barColour(bandbars::colourOf(b), 255)), ImGuiColorEditFlags_NoTooltip, ImVec2(ImGui::GetFontSize(), ImGui::GetFontSize()));
+    ImGui::SameLine();
+    ImGui::Text("%s  (%s)", b.name.c_str(), svc.c_str());
+    ImGui::TextDisabled(tr("%.4f - %.4f MHz"), b.loHz / 1e6, b.hiHz / 1e6);
+    if (!b.note.empty()) { ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28); ImGui::TextUnformatted(b.note.c_str()); ImGui::PopTextWrapPos(); }
+    ImGui::TextDisabled("%s", tr("From the active band plan. A plan file can set the colour of each band."));
+    ImGui::EndTooltip();
+}
+
 void drawBandPlanStrip(ImDrawList* dl, float x0, float x1, float y, float h, double loMhz, double hiMhz) {
     if (!dl || x1 <= x0 || h < 1 || !(hiMhz > loMhz)) return;
     dl->PushClipRect(ImVec2(x0, y), ImVec2(x1, y + h), true);
     dl->AddRectFilled(ImVec2(x0, y), ImVec2(x1, y + h), IM_COL32(14, 16, 18, 255));
-    int nb = 0;
-    const dect2::SaBand* bd = dect2::saAllocations(nb);
     auto X = [&](double mhz) { return (float)(x0 + (mhz - loMhz) / (hiMhz - loMhz) * (x1 - x0)); };
     const float lh = ImGui::GetTextLineHeight();
     const float ty = y + std::max(0.f, (h - lh) * 0.5f);
-    for (int i = 0; i < nb; i++) {
-        if (bd[i].hiMhz < loMhz || bd[i].loMhz > hiMhz) continue;
-        const float a = std::max(x0, X(bd[i].loMhz)), b = std::min(x1, X(bd[i].hiMhz));
-        const ImU32 fill = pal::remap((i % 2) ? IM_COL32(70, 110, 160, 150) : IM_COL32(150, 110, 60, 150));
-        dl->AddRectFilled(ImVec2(a, y + 1), ImVec2(std::max(a + 1.f, b), y + h - 1), fill);
-        const ImVec2 ts = ImGui::CalcTextSize(bd[i].name);
-        if (ts.x + 4 < b - a && ts.y <= h + 0.5f) dl->AddText(ImVec2(a + 2, ty), IM_COL32(220, 222, 224, 230), bd[i].name);
+    const std::vector<bandbars::Src>* src = bandPlanBarSources();
+    if (src) {   // the active band plan: every band, in its colour, the narrow ones over the wide ones
+        for (const bandbars::Bar& bar : bandbars::inView(*src, loMhz, hiMhz)) {
+            const float a = X(bar.loMhz), b = X(bar.hiMhz);
+            dl->AddRectFilled(ImVec2(a, y + 1), ImVec2(std::max(a + 1.f, b), y + h - 1), barColour(bar.rgb, 170));
+            if (b - a >= 3) dl->AddLine(ImVec2(a + 0.5f, y + 1), ImVec2(a + 0.5f, y + h - 1), barColour(bar.rgb, 255));   // the start edge, so neighbours of one colour stay apart
+            const char* nm = (*src)[(size_t)bar.src].name.c_str();
+            const ImVec2 ts = ImGui::CalcTextSize(nm);
+            if (ts.x + 4 < b - a && ts.y <= h + 0.5f) dl->AddText(ImVec2(a + 2, ty), IM_COL32(236, 238, 240, 240), nm);
+        }
+    } else {     // no plan (None): the built-in European allocations as before
+        int nb = 0;
+        const dect2::SaBand* bd = dect2::saAllocations(nb);
+        for (int i = 0; i < nb; i++) {
+            if (bd[i].hiMhz < loMhz || bd[i].loMhz > hiMhz) continue;
+            const float a = std::max(x0, X(bd[i].loMhz)), b = std::min(x1, X(bd[i].hiMhz));
+            const ImU32 fill = pal::remap((i % 2) ? IM_COL32(70, 110, 160, 150) : IM_COL32(150, 110, 60, 150));
+            dl->AddRectFilled(ImVec2(a, y + 1), ImVec2(std::max(a + 1.f, b), y + h - 1), fill);
+            const ImVec2 ts = ImGui::CalcTextSize(bd[i].name);
+            if (ts.x + 4 < b - a && ts.y <= h + 0.5f) dl->AddText(ImVec2(a + 2, ty), IM_COL32(220, 222, 224, 230), bd[i].name);
+        }
     }
     dl->PopClipRect();
     if (ImGui::IsMouseHoveringRect(ImVec2(x0, y), ImVec2(x1, y + h), false)) {
         const float mx = ImGui::GetIO().MousePos.x;
         const double mhz = loMhz + (mx - x0) / (x1 - x0) * (hiMhz - loMhz);
-        if (const dect2::SaBand* at = dect2::saAllocationAt(mhz)) ImGui::SetTooltip("%s — %s", at->name, at->use);
+        if (src) bandBarTip(*src, mhz);
+        else if (const dect2::SaBand* at = dect2::saAllocationAt(mhz)) ImGui::SetTooltip("%s — %s", at->name, at->use);
     }
+}
+
+void drawBandPlanWfBar(ImDrawList* dl, float x0, float x1, float y, float h, double loMhz, double hiMhz) {
+    const std::vector<bandbars::Src>* src = bandPlanBarSources();
+    if (!dl || !src || x1 <= x0 || h < 1 || !(hiMhz > loMhz)) return;
+    auto X = [&](double mhz) { return (float)(x0 + (mhz - loMhz) / (hiMhz - loMhz) * (x1 - x0)); };
+    dl->PushClipRect(ImVec2(x0, y), ImVec2(x1, y + h), true);
+    for (const bandbars::Bar& bar : bandbars::inView(*src, loMhz, hiMhz)) {
+        const float a = X(bar.loMhz), b = X(bar.hiMhz);
+        dl->AddRectFilled(ImVec2(a, y), ImVec2(std::max(a + 1.f, b), y + h), barColour(bar.rgb, 210));
+    }
+    dl->PopClipRect();
+    if (ImGui::IsMouseHoveringRect(ImVec2(x0, y), ImVec2(x1, y + h), false))
+        bandBarTip(*src, loMhz + (ImGui::GetIO().MousePos.x - x0) / (x1 - x0) * (hiMhz - loMhz));
 }
 
 // One toggle by the spectrum controls (shared by all modes): normal tuning (a click moves the marker inside the captured band, the radio
@@ -2429,6 +2480,7 @@ static void waterfallPlot(App& a, ImVec2 size, int extraFlags, bool movingView) 
         }
         wfScaleBar(a, plotMin, plotSize);
         autoLabelsDraw(a, 1, plotMin, plotSize, plt::GetPlotLimits().X.Min, plt::GetPlotLimits().X.Max);
+        if (a.wfBandBar) drawBandPlanWfBar(ImGui::GetWindowDrawList(), plotMin.x, plotMin.x + plotSize.x, plotMin.y, std::max(3.f, std::round(4 * gUi)), plt::GetPlotLimits().X.Min, plt::GetPlotLimits().X.Max);
         generalAutoPlot(a, 1, plotMin, plotSize, plt::GetPlotLimits().X.Min, plt::GetPlotLimits().X.Max);
         clickToTune(a, 1);
         identifyPlotInput(a, 1);

@@ -6,6 +6,7 @@ Where it shows:
 
 - **Scan tab (TV modes): Band plan.** Pick a country (or **Automatic**, which uses the interface language and then the system's region). The range list under it holds the TV bands of the plan for the mode you are in: DVB-T / T2, ATSC, ISDB-T or DTMB. **None** keeps the old fixed ranges.
 - **Toolbar, next to the channel width: the channel list** of the same plan. Choosing a channel sets the frequency.
+- **The bars over the spectrum** (and a thin strip along the top of the waterfall, which the Waterfall menu turns off): every band of the active plan, each in the colour of its service (TV, FM, DAB, AM, aviation, PMR, marine, amateur, ISM, other) or in the `color` its file gives it. A narrow band is drawn over the wide one it sits in; pointing at a bar shows the band's name, edges and note. With **None** the strip shows the built-in European allocations as before.
 - The ranges are named by band function: **VHF TV** and **UHF TV**. The UHF band is not only DVB-T: it carries DVB-T2, ATSC, ISDB-T and DTMB depending on the country.
 
 ## Built-in plans
@@ -135,6 +136,7 @@ The header may use `_khz` or `_mhz` instead of `_hz` for `start`, `end`, `step`,
 | `channels` | Instead of a raster: an explicit list of `{label, centre_hz}` (DAB blocks, Australia's 9A). Cannot be combined with `step_hz`. |
 | `modes` | Suggested modes, by the names in OnAir's mode list. For `tv` bands the standard decides which bands a TV mode uses: `DVB-T2` / `DVB-T`, `ATSC`, `ATSC 3.0`, `ISDB-T`, `DTMB`. |
 | `note`, `source` | Free text. |
+| `color` | The colour of the band's bar over the spectrum and the waterfall, `#rrggbb` (for example `#3a7bd5`; `colour` is read too). Missing: the colour of its service. |
 
 Plan fields: `name` (required), `region`, `itu_region` (1, 2 or 3), `countries` (ISO codes), `source`, `note`, `verified` (JSON: `false` shows the "not fully verified" note; CSV: `# verified: no`).
 

@@ -642,6 +642,8 @@ static void fullMenus(App& a) {
     if (ImGui::BeginMenu(tr("File"))) {
         if (ImGui::MenuItem(tr(running ? "Stop receiver" : "Start receiver"), "Space")) { if (running) a.engine.stop(); else startReceiver(a); }
         ImGui::Separator();
+        undoMenuItems(a);   // #1000
+        ImGui::Separator();
         workspaceMenu(a);
         ImGui::Separator();
         incognitoMenuItem();
@@ -711,6 +713,7 @@ float menuBar(App& a) {
     if (ImGui::BeginMainMenuBar()) {
         menuH = ImGui::GetWindowHeight();
         fullMenus(a);
+        undoBarButtons(a);   // #1000: the two arrows after the menus
         static float switchW = 0;   // as wide as it was last frame (SimTX and a running transmitter add to it)
         const float right = ImGui::GetWindowWidth() - switchW;
         menuBarRight(a, right);

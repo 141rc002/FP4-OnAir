@@ -12480,3 +12480,23 @@ Stop following this satellite	停止跟随此卫星
 Track this pass	跟踪此次过境
 Track this pass now	立即跟踪此次过境
 another list has this name	已有其他列表使用此名称
+Adds the frequency now on to the skip list and moves on	将当前频率加入跳过列表并继续
+Frequencies and ranges in MHz the scan never stops on, separated by commas. Also used by the Scan bar of the General receiver.	扫描永不停留的频率和范围（MHz），用逗号分隔。通用接收机的扫描栏也使用此列表。
+Skip this frequency	跳过此频率
+%.4f - %.4f MHz	%.4f - %.4f MHz
+A thin strip in the colours of the band plan's bars over the spectrum: each band of the active plan in its service's colour (or the colour the plan file gives it). Point at it for the band's name.	一条细条，颜色与频谱上方的频段规划条相同：当前频段规划的每个频段按其业务的颜色显示（或按规划文件指定的颜色）。指向它可查看频段名称。
+AM broadcast	AM 广播
+Aviation	航空
+Band plan bar along the top	顶部显示频段规划条
+FM broadcast	FM 广播
+From the active band plan. A plan file can set the colour of each band.	来自当前频段规划。规划文件可以设置每个频段的颜色。
+Marine	海事
+Other	其他
+Changes: 	变化：
+Forward to	前进到
+Nothing to redo.	没有可重做的操作。
+Nothing to undo yet: changes of frequency, mode and settings are kept here.	尚无可撤销的操作：频率、模式和设置的更改会记录在这里。
+Puts back what Undo took back. Nothing to redo.	恢复被撤销的更改。没有可重做的操作。
+Redo what was undone	重做已撤销的操作
+Takes back the last change of frequency, mode or settings. Nothing to undo yet.	撤销上一次频率、模式或设置的更改。尚无可撤销的操作。
+Undo the last frequency, mode or settings change	撤销上一次频率、模式或设置的更改
