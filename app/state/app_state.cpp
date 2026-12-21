@@ -390,8 +390,10 @@ double modeMinSampleRate(const App& a) {
 void applyBandwidth(App& a) {
     syncRadioSettings(a);   // the selected radio's own settings go with every start
     if (const std::string bc = biasContext(a); bc != a.biasCtx) { a.biasCtx = bc; loadBiasTee(a); }   // antenna power saved for this mode and radio
-    // HackRF Pro: the tuned centre is only exact at <= 10 Msps and at 20 Msps, so use 10 Msps (8 for narrow channels)
-    a.tune.sampleRate = kBw[a.bwIdx].mhz >= 7 ? 10e6 : 8e6;
+    // HackRF Pro: the tuned centre is only exact at <= 10 Msps and at 20 Msps, so use 10 Msps (8 for narrow channels). #955: the amateur widths
+    // (1 MHz down to 125 kHz) take 2 Msps, which every radio offers: at 8 Msps a 125 kHz channel was under 2 % of the capture, too narrow for
+    // the receiver to find it beside the centre, and the resampler did six times the work
+    a.tune.sampleRate = kBw[a.bwIdx].mhz >= 7 ? 10e6 : kBw[a.bwIdx].mhz >= 1.5 ? 8e6 : 2e6;
     {   // a radio that cannot reach that rate runs as fast as it can (the source picks the nearest rate it offers)
         const DeviceInfo& dv = a.devices[a.devIdx];
         // the DVB-T/T2 channel is natively 64/7 Msps per 8 MHz: a PlutoSDR can run exactly that, which saves the receiver its resampler (a sixth

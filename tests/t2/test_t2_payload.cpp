@@ -166,6 +166,13 @@ int main() {
         {"T2-Lite 256QAM 2/5",      3, true,  3, 7, false, 3, 19},
         {"T2-Lite 64QAM 1/2",       3, true,  2, 0, true,  3, 16},
         {"T2-Lite 1.7 MHz 16QAM 1/3", 3, true, 1, 6, true,  3, 9, 1.7},
+        // #955: the narrow amateur widths (the elementary period scaled by the width), with the radio a little off tune (P1 searches +-64 of its
+        // carriers: +-71 kHz at 1 MHz, +-8.9 kHz at 125 kHz) and its clock 20 ppm off
+        {"T2-Lite 1 MHz QPSK 1/2 +2 kHz 20 ppm",   3, true, 0, 0, false, 3, 10, 1.0,     1, 2, 0, false, 2, 2000, 20},
+        {"T2-Lite 500 kHz 16QAM 1/2 -1.5 kHz",     3, true, 1, 0, true,  3, 13, 0.5,     1, 2, 0, false, 2, -1500},
+        {"T2-Lite 333 kHz 16QAM 2/5 +900 Hz",      3, true, 1, 7, false, 3, 10, 1.0 / 3, 1, 2, 0, false, 2, 900},
+        {"T2-Lite 250 kHz QPSK 1/2 -1 kHz -20 ppm", 3, true, 0, 0, false, 3, 10, 0.25,   1, 2, 0, false, 2, -1000, -20},
+        {"T2-Lite 125 kHz QPSK 1/2 +800 Hz",       3, true, 0, 0, false, 3, 10, 0.125,   1, 2, 0, false, 2, 800},
         // the guard intervals 1/128, 19/256 and 19/128 make P1 signal its own FFT codes (7 for 32K, 6 for 8K): a real 32K 19/128 mux (Hungary)
         // never got to L1-pre, because the receiver read its tables with the raw code
         {"32K GI 1/8 (P1 code 5)",      0, false, 2, 2, true,  3, 22, 8, 5, 2, 7},
