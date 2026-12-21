@@ -81,7 +81,9 @@ inline bool sockWaitReadable(sock_t s, int ms) {
 #else
     struct pollfd p{};
     p.fd = s; p.events = POLLIN;
-    return ::poll(&p, 1, ms) != 0;
+    int r;
+    do { r = ::poll(&p, 1, ms); } while (r < 0 && errno == EINTR);   // a signal is not data: wait again
+    return r != 0;
 #endif
 }
 
