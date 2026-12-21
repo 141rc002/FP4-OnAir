@@ -13,6 +13,7 @@
 #include "dect2/airband/airband_mil.h"
 #include "airband/airport_ui.h"
 #include "airband/name_cell.h"
+#include "airband/airband_lists.h"
 #include "dect2/airband/airband_store.h"
 #include "dect2/airband/airband_blacklist.h"
 #include "dect2/airband/airband_tel.h"
@@ -53,6 +54,7 @@ struct State {
     std::vector<std::pair<std::string, std::string>> lists;   // #959: saved channel lists, name and encoded channels
     bool listsLoaded = false;
     char listName[64] = "";
+    int renaming = -1; char renameBuf[64] = ""; bool renameTaken = false, renameFocus = false;   // #959: the saved list being renamed
     float squelch = 6, hang = 0.5f;
     bool scan = false, hold = false;
     bool autoOn = true, hopOn = true;    // 4.5: open what keys up by itself, hop across the whole band (no list needed)
@@ -243,17 +245,14 @@ void channelListsButton() {
     listsLoad();
     if (ImGui::Button(tr("Lists##airlists"))) ImGui::OpenPopup("##airlistspop");
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Save the channel list under a name and load it again later"));
-    if (!ImGui::BeginPopup("##airlistspop")) return;
+    if (!ImGui::BeginPopup("##airlistspop")) { S.renaming = -1; return; }
     ImGui::TextDisabled("%s", tr("Save this list as"));
     ImGui::SetNextItemWidth(200 * gUi);
     const bool enter = ImGui::InputText("##airlistname", S.listName, sizeof S.listName, ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::SameLine();
     ImGui::BeginDisabled(!S.listName[0] || S.chans.empty());
     if (ImGui::Button(tr("Save##airlistsave")) || (enter && S.listName[0] && !S.chans.empty())) {
-        bool found = false;   // the same name: the list is replaced
-        for (auto& l : S.lists) if (l.first == S.listName) { l.second = dect2::airbandEncode(S.chans); found = true; }
-        if (!found) S.lists.emplace_back(S.listName, dect2::airbandEncode(S.chans));
-        listsSave();
+        if (airlists::save(S.lists, S.listName, dect2::airbandEncode(S.chans)) >= 0) listsSave();   // the same name: the list is replaced
         S.listName[0] = 0;
     }
     ImGui::EndDisabled();
@@ -263,6 +262,22 @@ void channelListsButton() {
         ImGui::PushID((int)i);
         const auto ch = dect2::airbandDecode(S.lists[i].second);
         ImGui::AlignTextToFramePadding();
+        if (S.renaming == (int)i) {   // #959: rename in place; Enter or OK keeps it, Esc leaves it
+            ImGui::SetNextItemWidth(160 * gUi);
+            if (S.renameFocus) { ImGui::SetKeyboardFocusHere(); S.renameFocus = false; }
+            const bool ok = ImGui::InputText("##airlistrename", S.renameBuf, sizeof S.renameBuf, ImGuiInputTextFlags_EnterReturnsTrue);
+            const bool esc = ImGui::IsItemFocused() && ImGui::IsKeyPressed(ImGuiKey_Escape);
+            ImGui::SameLine();
+            if (ImGui::SmallButton(tr("OK##airlistok")) || ok) {
+                const airlists::RenameResult r = airlists::rename(S.lists, i, S.renameBuf);
+                S.renameTaken = r == airlists::RenameResult::Taken;
+                if (r == airlists::RenameResult::Ok) { listsSave(); S.renaming = -1; }
+            }
+            if (esc) S.renaming = -1;
+            if (S.renameTaken && S.renaming == (int)i) { ImGui::SameLine(); ImGui::TextColored(pal::warnAmber(), "%s", tr("another list has this name")); }
+            ImGui::PopID();
+            continue;
+        }
         ImGui::Text("%s", S.lists[i].first.c_str());
         ImGui::SameLine(); ImGui::TextDisabled(tr("%zu channels"), ch.size());
         ImGui::SameLine();
@@ -272,6 +287,8 @@ void channelListsButton() {
         if (ImGui::SmallButton(tr("Add"))) { applyChannels(ch, false); S.editing = -1; save(); }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Add the channels that are not in the list yet"));
         ImGui::SameLine();
+        if (ImGui::SmallButton(tr("Rename"))) { S.renaming = (int)i; snprintf(S.renameBuf, sizeof S.renameBuf, "%s", S.lists[i].first.c_str()); S.renameTaken = false; S.renameFocus = true; }
+        ImGui::SameLine();
         if (ImGui::SmallButton(tr("Delete"))) drop = (int)i;
         ImGui::PopID();
     }
@@ -279,7 +296,8 @@ void channelListsButton() {
         plat::Prefs& d = plat::prefs();
         const std::string k = "airList." + std::to_string(S.lists.size() - 1);   // the last slot is freed; the others are rewritten
         d.setS((k + ".name").c_str(), ""); d.setS((k + ".chans").c_str(), "");
-        S.lists.erase(S.lists.begin() + drop);
+        airlists::remove(S.lists, (size_t)drop);
+        S.renaming = -1;
         listsSave();
     }
     if (!S.before.empty()) {

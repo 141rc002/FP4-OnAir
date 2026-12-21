@@ -36,6 +36,8 @@ std::string registrationOf(uint32_t icao) { return icao >> 24 ? "" : S.db.regist
 
 std::string operatorOf(uint32_t icao) { const dect2::AdsbRegEntry* e = icao >> 24 ? nullptr : S.db.find(icao); return e ? e->operatorName : ""; }
 
+std::string dbTypeOf(uint32_t icao) { const dect2::AdsbRegEntry* e = icao >> 24 ? nullptr : S.db.find(icao); return e ? e->type : ""; }
+
 std::string typeOf(const AdsbAircraft& ac) {
     const dect2::AdsbRegEntry* e = ac.icao >> 24 ? nullptr : S.db.find(ac.icao);
     std::string ty = e ? e->type : "";

@@ -8,6 +8,7 @@
 #include "map/pos_predict.h"
 #include "adsb_acars.h"
 #include "trail_draw.h"
+#include "rotorcraft.h"
 #include "ui/kit/kit.h"
 #include "gfx/render_caps.h"
 
@@ -275,7 +276,7 @@ static void drawAircraft(ImDrawList* dl, const AdsbTelemetry& t, ImVec2 p0, ImVe
                 const float h = hd * (float)M_PI / 180.f, s = std::sin(h), c = std::cos(h);
                 auto rot = [&](float x, float y) { return ImVec2(q.x + (x * c - y * s) * r, q.y + (x * s + y * c) * r); };
                 dl->AddTriangleFilled(rot(0, -1), rot(0.7f, 0.8f), rot(-0.7f, 0.8f), fill);
-            } else if (ac.category == "A7") drawHeli(dl, q, hd, r, fill, sel);   // rotorcraft (#958)
+            } else if (rotor::isRotorcraft(ac.category, ac.category.empty() && !(ac.icao >> 24) ? dbTypeOf(ac.icao) : std::string())) drawHeli(dl, q, hd, r, fill, sel);   // rotorcraft (#958): category A7, or with none the database type
             else drawPlane(dl, q, hd, r, fill, sel);
         }
         if (est && !lite) { pospred::drawPredictionMarks(dl, pe, q, fill, gPred.ellipses); pospred::hoverTooltip(pe, q); }

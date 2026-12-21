@@ -7698,9 +7698,7 @@ Starts	Pradžia
 conflict with %s	konfliktas su %s
 Track and record this pass: at AOS the receiver tunes, sets the mode, follows the Doppler shift and records	Sekti ir įrašyti šį praėjimą: AOS metu imtuvas dere, nustato režimą, seka Doplerio poslinkį ir įrašo
 Follow and schedule	Sekti ir suplanuoti
-following #%d	seka #%d
 Follow the satellite	Sekti palydovą
-Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead.	Kiekvienas šio palydovo praėjimas, kol ši parinktis pažymėta. Vienam praėjimui priimti jį geriau įjunkite atskirai.
 Point the antenna mount	Nukreipti antenos laikiklį
 Drives the rotator or telescope mount set up in Analyse > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS	Valdo rotatorių arba teleskopo laikiklį, nustatytą Rodinys > Antenos rotatorius: laukia pakilimo taško, seka palydovą ir LOS metu parkuojasi
 horizon %.0f deg	horizontas %.0f laipsnių

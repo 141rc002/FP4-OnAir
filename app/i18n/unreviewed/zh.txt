@@ -236,3 +236,14 @@ Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's valida
 Remove this sonde
 Removes it and its track from the list and the map. The other sondes stay. If it is still being heard it comes back.
 Right-click to remove this sonde
+(helicopter by its type: no category received)
+Every pass of the chosen satellite, as long as this is ticked. Choose another pass to follow more satellites. To receive one pass, arm it instead.
+Following:
+For armed passes and those taken by themselves. Off: the pass is still tuned, followed and decoded, but no IQ file is written (a satellite OnAir does not decode then leaves nothing).
+Lists only the passes of the satellites ticked in the satellite list (the ones on the map). "Take every listed pass by itself" then takes only these. With none ticked, all are listed.
+Only the ticked satellites
+Save the IQ recording
+Stop following this satellite
+Track this pass
+Track this pass now
+another list has this name

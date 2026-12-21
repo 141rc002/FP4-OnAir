@@ -7670,9 +7670,7 @@ Starts	Início
 conflict with %s	conflito com %s
 Track and record this pass: at AOS the receiver tunes, sets the mode, follows the Doppler shift and records	Rastrear e gravar esta passagem: no AOS o receptor sintoniza, define o modo, acompanha o desvio Doppler e grava
 Follow and schedule	Acompanhar e agendar
-following #%d	acompanhando #%d
 Follow the satellite	Acompanhar o satélite
-Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead.	Cada passagem deste satélite, enquanto estiver marcado. Para receber uma passagem, arme-a.
 Point the antenna mount	Apontar a montagem da antena
 Drives the rotator or telescope mount set up in Analyse > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS	Controla o rotor ou a montagem de telescópio configurados em Exibir > Rotor de antena: aguarda no ponto de nascer, acompanha o satélite, estaciona no LOS
 horizon %.0f deg	horizonte %.0f graus

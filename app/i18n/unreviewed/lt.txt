@@ -3832,9 +3832,7 @@ Starts
 conflict with %s
 Track and record this pass: at AOS the receiver tunes, sets the mode, follows the Doppler shift and records
 Follow and schedule
-following #%d
 Follow the satellite
-Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead.
 Point the antenna mount
 Drives the rotator or telescope mount set up in Analyse > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS
 horizon %.0f deg
