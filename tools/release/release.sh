@@ -147,16 +147,24 @@ check_start "$LID" "Linux start check" 6
 check_start "$WID" "Windows click-through" 4
 check_start "$MID" "macOS click-through" 5
 check_start "$LID" "Linux click-through" 8
-for pair in "windows:$WID" "macos:$MID" "linux:$LID" "android:$AID"; do
-  n=0; until gh run download "${pair#*:}" --repo $REPO --dir "$DL/${pair%%:*}-$n"; do n=$((n+1)); [ $n -lt 4 ] || die "could not download the artifacts of run ${pair#*:}"; sleep 20; done
-done
+# only the artifacts that go on the release (each run also keeps GBs of compile parts, symbols and check output), all runs at once
+dl_run() { # platform run-id artifact...
+  local plat=$1 id=$2 n=0; shift 2
+  local args=(); for a in "$@"; do args+=(-n "$a"); done
+  until gh run download "$id" --repo $REPO --dir "$DL/$plat-$n" "${args[@]}"; do n=$((n+1)); [ $n -lt 4 ] || return 1; sleep 20; done
+}
+dl_run windows "$WID" windows-x64 & d1=$!
+dl_run macos "$MID" macos-dmg-arm64 macos-dmg-x86_64 & d2=$!
+dl_run linux "$LID" linux-x86_64 linux-arm64 & d3=$!
+dl_run android "$AID" onair-android-apk & d4=$!
+for p in $d1 $d2 $d3 $d4; do wait "$p" || die "could not download the release artifacts (see above)"; done
 
 say "3. Collect"
 find "$DL" -type f \( -name '*.dmg' -o -name '*.deb' -o -name '*-portable.tar.gz' -o -name '*.AppImage' -o -name '*-windows-x64.zip' -o -name '*-windows-x64-setup.exe' \) -exec cp {} "$DIST/" \;
 if [ -n "$WINDIR" ]; then cp "$WINDIR"/OnAir-"$V"-windows-x64.zip "$WINDIR"/OnAir-"$V"-windows-x64-setup.exe "$DIST/"; fi
 if [ -n "$APK" ]; then cp "$APK" "$DIST/OnAir-$V-android.apk"
 else
-  f=$(find "$DL/android" -name '*.apk' | head -1)
+  f=$(find "$DL"/android-* -name '*.apk' | head -1)
   case "$f" in
     "") die "no APK in the android.yml run";;
     *unsigned*) die "the CI built an UNSIGNED APK (no signing secrets in $REPO). Build the signed one on your Mac (android/README.md, Signing) and pass --apk FILE";;
