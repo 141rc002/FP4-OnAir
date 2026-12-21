@@ -73,7 +73,7 @@ struct LayerWinds {
 
 // Forecast winds: columns (lat, lon), each with times and levels (height above sea level, wind).
 struct ForecastWinds {
-    struct Level { double zM = 0, ve = 0, vn = 0; };
+    struct Level { double zM = 0, ve = 0, vn = 0; double sig = 0; };   // sig: 1-sigma m/s, 0 = unknown (forecastSigmaMs is used)
     struct Column { double lat = 0, lon = 0; std::vector<double> times; std::vector<std::vector<Level>> levels; };   // levels[time], by height
     std::vector<Column> cols;
     std::string source;            // "Open-Meteo GFS", "Tawhiri"
@@ -81,6 +81,8 @@ struct ForecastWinds {
     bool empty() const { return cols.empty(); }
     // inverse-distance weighting over the columns, linear in time (held at the ends) and height (held at the ends)
     bool at(double lat, double lon, double hM, double unixT, double& ve, double& vn) const;
+    // sig (may be null): the weighted 1-sigma of the levels it came from, 0 when any of them has none
+    bool at(double lat, double lon, double hM, double unixT, double& ve, double& vn, double* sig) const;
     double topM() const;
 };
 
@@ -209,8 +211,8 @@ private:
 // Stateless form for code that has only the receiver's track (thinned): builds a tracker from it.
 SondePrediction predictSondeLanding40(const std::vector<SondeTrackPoint>& track, const SondePredictOpts& o, const SondePredictEnv& env);
 
-// Open-Meteo wind forecasts in the background, one request at a time, only when the user turned the network on. The answers are kept
-// in memory and, when cacheDir is set, as files named after the points and the 3-hour slot, so the same flight never asks twice.
+// Wind forecasts in the background (Open-Meteo, several models combined; NOAA NOMADS when it fails), one request at a time, only when the user turned the network on. The answers are kept
+// in memory and, when cacheDir is set, as files named after the points and the 3-hour slot plus the source (_multi.json, _noaa.grib2), so the same flight never asks twice.
 class SondeWindFetcher {
 public:
     SondeWindFetcher();
@@ -218,6 +220,7 @@ public:
     SondeWindFetcher(const SondeWindFetcher&) = delete;
     SondeWindFetcher& operator=(const SondeWindFetcher&) = delete;
     std::string base = "https://api.open-meteo.com";
+    std::string nomadsBase = "https://nomads.ncep.noaa.gov";   // the fallback when Open-Meteo does not answer (sonde_wx_noaa.h)
     std::string cacheDir;
     double minGapS = 120;              // between two network requests
     static std::string cacheKey(const std::vector<std::pair<double, double>>& pts, double unixT);
