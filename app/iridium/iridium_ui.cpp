@@ -9,6 +9,7 @@
 #include "ui/ui_common.h"
 #include "iridium_sky.h"
 #include "ui/kit/mode_frame.h"
+#include "ui/kit/kit.h"
 #include "ui/kit/session_list.h"
 #include "../adsb/adsb_map.h"
 #include "dect2/iridium/iridium_tel.h"
@@ -22,6 +23,7 @@
 #include "../voice/voice_clips_ui.h"
 #include "../state/recdir.h"
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <cmath>
 #include <cstring>
@@ -578,26 +580,7 @@ void panels(App& a) {
     ImGui::SameLine(0, gap);
     ImGui::BeginGroup();
     captionFit(colW, "Frames by type");
-    {
-        const ImVec2 p = ImGui::GetCursorScreenPos();
-        ImGui::InvisibleButton("##irtypes", ImVec2(colW, plotH));
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        const int nb = dect2::kIridiumTypeSlots;
-        uint64_t mx = 1;
-        if (on) for (int i = 0; i < nb; i++) mx = std::max(mx, t.typeCount[i]);
-        const float bw = colW / nb, base = p.y + plotH - 14 * gUi;
-        for (int i = 0; i < nb; i++) {
-            const int k = (i + 1) % nb;   // "other" last
-            const uint64_t n = on ? t.typeCount[k] : 0;
-            const float h = (plotH - 18 * gUi) * (float)n / (float)mx;
-            dl->AddRectFilled(ImVec2(p.x + i * bw + 2, base - h), ImVec2(p.x + (i + 1) * bw - 2, base), ImGui::ColorConvertFloat4ToU32(pal::accent(k == 12 ? 0.35f : 0.8f)));
-            const char* lb = dect2::iridiumTypeLabel(k);
-            char sh[4] = {lb[0], lb[1], lb[2], 0};   // three letters under a bar, fewer when the bars are narrow
-            while (sh[0] && ImGui::CalcTextSize(sh).x > bw - 2) sh[strlen(sh) - 1] = 0;
-            const ImVec2 ts = ImGui::CalcTextSize(sh);
-            if (sh[0]) dl->AddText(ImVec2(p.x + i * bw + (bw - ts.x) * 0.5f, base + 1 * gUi), IM_COL32(150, 154, 158, 255), sh);
-        }
-    }
+    kit::countRows("##irtypes", ImVec2(colW, plotH), t.typeCount, dect2::kIridiumTypeSlots, dect2::iridiumTypeLabel, 0, on);   // "other" paler
     ImGui::EndGroup();
     ImGui::SameLine(0, gap);
     ImGui::BeginGroup();

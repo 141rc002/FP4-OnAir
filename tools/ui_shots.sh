@@ -124,8 +124,10 @@ SHOTS=(
   "x-light-modes|--light --pick ACARS"
   "x-specdemo|--specdemo --pick FM"
   "m-atv|--pick Analog TV"
+  "m-iridium|--pick Iridium"
+  "m-iridium-analysis|--pick Iridium --tab Analysis"
 )
-[ "$SET" = quick ] && SHOTS=("${SHOTS[@]:0:17}" "${SHOTS[@]:27:3}" "d-settings|--settings" "x-light-dvb|--light --pick DVB" "m-fm|--pick FM" "m-atv|--pick Analog TV")
+[ "$SET" = quick ] && SHOTS=("${SHOTS[@]:0:17}" "${SHOTS[@]:27:3}" "d-settings|--settings" "x-light-dvb|--light --pick DVB" "m-fm|--pick FM" "m-atv|--pick Analog TV" "m-iridium|--pick Iridium" "m-iridium-analysis|--pick Iridium --tab Analysis")
 
 shoot() {   # name, args string
   local name=$1 args=$2 home png
