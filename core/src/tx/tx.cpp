@@ -425,20 +425,20 @@ public:
     FrameGen(double rate, std::function<void(std::vector<cf32>&)> next, float gain) : rate_(rate), next_(std::move(next)), gain_(gain) {}
     double sampleRate() const override { return rate_; }
     void generate(cf32* out, size_t n) override {
-        while (pending_.size() - pos_ < n) {
-            frame_.clear();
-            next_(frame_);
-            pending_.insert(pending_.end(), frame_.begin(), frame_.end());
+        // straight from the last frame: no growing buffer to copy (a megabyte-sized copy and fresh pages made a block several times slower)
+        for (size_t done = 0; done < n;) {
+            if (pos_ == frame_.size()) { frame_.clear(); next_(frame_); pos_ = 0; continue; }
+            const size_t take = std::min(n - done, frame_.size() - pos_);
+            for (size_t i = 0; i < take; i++) out[done + i] = frame_[pos_ + i] * gain_;
+            done += take;
+            pos_ += take;
         }
-        for (size_t i = 0; i < n; i++) out[i] = pending_[pos_ + i] * gain_;
-        pos_ += n;
-        if (pos_ > (1u << 20)) { pending_.erase(pending_.begin(), pending_.begin() + (long)pos_); pos_ = 0; }
     }
 private:
     double rate_;
     std::function<void(std::vector<cf32>&)> next_;
     float gain_;
-    std::vector<cf32> pending_, frame_;
+    std::vector<cf32> frame_;
     size_t pos_ = 0;
 };
 
