@@ -7,10 +7,15 @@
 #include "isdbs_fec.h"
 #include "dect2/fec/fec_proto.h"
 #include "dect2/common/mathconst.h"
+#include "dect2/dsp/simd.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <random>
+#if defined(DECT2_X86_DISPATCH) && defined(__SSE2__)
+#include <immintrin.h>
+#define ISDBS_AVX2 1
+#endif
 
 namespace dect2 {
 namespace isdbs {
@@ -47,6 +52,66 @@ bool tmccFromStreams(const std::vector<StreamCfg>& in, int change, Tmcc& t, std:
     return true;
 }
 
+namespace {
+constexpr int kTapStride = 24;                // a row of the pulse table: 2 * half taps, then zeros up to three 8-float vectors
+constexpr uint64_t kPosOne = 1ull << 40;      // the fraction of the sample position (40 bits)
+
+#if defined(ISDBS_AVX2)
+// one shaped sample: the 24 taps of the nearest phase against the real and imaginary symbols (three multiply-adds each), then the next position
+DECT2_AVX2_TARGET DECT2_SIMD_BODY void shapeOneAvx2(const float* hr, const float* hi, const float* tp, long long first, long long& k0, uint64_t& frac,
+                                                    long long dtInt, uint64_t dtFrac, __m256& ar, __m256& ai) {
+    const int p0 = (int)(((frac >> 29) + 1) >> 1);
+    const float* r = tp + (size_t)p0 * kTapStride;
+    const size_t at = (size_t)(k0 + first);
+    const __m256 t0 = _mm256_loadu_ps(r), t1 = _mm256_loadu_ps(r + 8), t2 = _mm256_loadu_ps(r + 16);
+    ar = _mm256_mul_ps(_mm256_loadu_ps(hr + at), t0);
+    ai = _mm256_mul_ps(_mm256_loadu_ps(hi + at), t0);
+    ar = _mm256_fmadd_ps(_mm256_loadu_ps(hr + at + 8), t1, ar);
+    ai = _mm256_fmadd_ps(_mm256_loadu_ps(hi + at + 8), t1, ai);
+    ar = _mm256_fmadd_ps(_mm256_loadu_ps(hr + at + 16), t2, ar);
+    ai = _mm256_fmadd_ps(_mm256_loadu_ps(hi + at + 16), t2, ai);
+    frac += dtFrac;
+    k0 += dtInt;
+    if (frac >= kPosOne) { frac -= kPosOne; k0++; }
+}
+// the sums of four samples' lanes, as their four complex values (re, im, re, im, ...)
+DECT2_AVX2_TARGET DECT2_SIMD_BODY __m256 sum4Avx2(__m256 r0, __m256 i0, __m256 r1, __m256 i1, __m256 r2, __m256 i2, __m256 r3, __m256 i3) {
+    const __m256 g0 = _mm256_hadd_ps(_mm256_hadd_ps(r0, i0), _mm256_hadd_ps(r1, i1));   // lane halves: r0 i0 r1 i1
+    const __m256 g1 = _mm256_hadd_ps(_mm256_hadd_ps(r2, i2), _mm256_hadd_ps(r3, i3));   // r2 i2 r3 i3
+    return _mm256_add_ps(_mm256_permute2f128_ps(g0, g1, 0x20), _mm256_permute2f128_ps(g0, g1, 0x31));
+}
+// pass 1 of produce() on AVX2 + FMA: four samples at a time, times `scale`
+DECT2_AVX2_TARGET void shapeAvx2(const float* hr, const float* hi, const float* tp, long long first, long long& k0io, uint64_t& fracio,
+                                 long long dtInt, uint64_t dtFrac, float scale, cf32* dst, size_t n) {
+    long long k0 = k0io;
+    uint64_t frac = fracio;
+    float* df = reinterpret_cast<float*>(dst);
+    const __m256 sc = _mm256_set1_ps(scale);
+    __m256 r0, i0, r1, i1, r2, i2, r3, i3;
+    size_t i = 0;
+    for (; i + 4 <= n; i += 4) {
+        shapeOneAvx2(hr, hi, tp, first, k0, frac, dtInt, dtFrac, r0, i0);
+        shapeOneAvx2(hr, hi, tp, first, k0, frac, dtInt, dtFrac, r1, i1);
+        shapeOneAvx2(hr, hi, tp, first, k0, frac, dtInt, dtFrac, r2, i2);
+        shapeOneAvx2(hr, hi, tp, first, k0, frac, dtInt, dtFrac, r3, i3);
+        _mm256_storeu_ps(df + 2 * i, _mm256_mul_ps(sum4Avx2(r0, i0, r1, i1, r2, i2, r3, i3), sc));
+    }
+    if (i < n) {   // the last one to three samples (the unused lanes repeat the last one)
+        const size_t c = n - i;
+        shapeOneAvx2(hr, hi, tp, first, k0, frac, dtInt, dtFrac, r0, i0);
+        r1 = r2 = r3 = r0; i1 = i2 = i3 = i0;
+        if (c > 1) { shapeOneAvx2(hr, hi, tp, first, k0, frac, dtInt, dtFrac, r1, i1); r2 = r3 = r1; i2 = i3 = i1; }
+        if (c > 2) { shapeOneAvx2(hr, hi, tp, first, k0, frac, dtInt, dtFrac, r2, i2); r3 = r2; i3 = i2; }
+        float tmp[8];
+        _mm256_storeu_ps(tmp, _mm256_mul_ps(sum4Avx2(r0, i0, r1, i1, r2, i2, r3, i3), sc));
+        memcpy(df + 2 * i, tmp, c * 2 * sizeof(float));
+    }
+    k0io = k0;
+    fracio = frac;
+}
+#endif
+}  // namespace
+
 struct Generator::Impl {
     GenConfig cfg;
     std::string err;
@@ -58,10 +123,10 @@ struct Generator::Impl {
     // pulse shaping
     static constexpr int kPhases = 1024;
     int half = 10;
-    std::vector<float> taps;                            // kPhases + 1 rows of 2 * half
+    std::vector<float> taps;                            // kPhases + 1 rows of kTapStride (2 * half taps, then zeros)
     std::vector<float> histR, histI;                    // symbols (real and imaginary parts apart, so the shaping sums vectorise), index 0 is symbol base
     long long base = 0;
-    static constexpr uint64_t kOne = 1ull << 40;
+    static constexpr uint64_t kOne = kPosOne;
     long long k0 = 0;                                   // symbol before the next sample, and the fraction after it (40 bits)
     uint64_t frac = 0, dtFrac = 0;
     long long dtInt = 0;
@@ -94,6 +159,8 @@ struct Generator::Impl {
     int curF = kFramesPerSuper;                         // next frame of the super-frame being sent
     std::vector<std::vector<uint8_t>> gb;
     std::vector<cf32> frameBuf;
+    std::vector<uint8_t> prbs;                          // energy dispersal byte of (frame, slot, byte), as prbsByte()
+    std::vector<int> ilvAt;                             // interleaving: where byte j of frame f lands in the super-frame's bytes (slot 0)
 
     void beginAhead(uint64_t sf) {
         ahead.sf = sf;
@@ -120,11 +187,10 @@ struct Generator::Impl {
                 packets++;
             }
             fecp::rs204Encode(ts, rs);
-            for (int j = 0; j < kSlotBytes; j++) {
-                int F, k;
-                interleavePos(f, j, F, k);
-                ahead.inter[(size_t)(F * kSlots + s) * kSlotBytes + (size_t)k] = rs[j + 1] ^ prbsByte(f, s, j + 1);
-            }
+            const uint8_t* pr = &prbs[(size_t)(f * kSlots + s) * 204];
+            const int* at = &ilvAt[(size_t)f * kSlotBytes];
+            uint8_t* to = ahead.inter.data() + (size_t)s * kSlotBytes;
+            for (int j = 0; j < kSlotBytes; j++) to[at[j]] = rs[j + 1] ^ pr[j];
         }
     }
 
@@ -171,20 +237,33 @@ struct Generator::Impl {
         while (base + (long long)histR.size() < upto) {
             frameBuf.resize((size_t)kFrameSyms);
             nextFrame(frameBuf.data());
-            for (const cf32& v : frameBuf) { histR.push_back(v.real()); histI.push_back(v.imag()); }
+            const size_t o = histR.size();
+            histR.resize(o + (size_t)kFrameSyms);
+            histI.resize(o + (size_t)kFrameSyms);
+            float* r = histR.data() + o;
+            float* q = histI.data() + o;
+            for (size_t i = 0; i < (size_t)kFrameSyms; i++) { r[i] = frameBuf[i].real(); q[i] = frameBuf[i].imag(); }
         }
     }
 
     void produce(cf32* dst, size_t n) {   // straight into the caller's buffer: the cost of a call follows its size
-        ensureSymbols(k0 + (long long)((double)n * dt) + half + 3);
+        ensureSymbols(k0 + (long long)((double)n * dt) + half + 12);   // the AVX2 path reads kTapStride symbols from k0 - half + 1
         const float* hr = histR.data();
         const float* hi = histI.data();
         const float* tp = taps.data();
         const int span = 2 * half;
+        const bool plain = noiseSigma <= 0 && step == std::complex<double>(1.0, 0.0) && rot == std::complex<double>(1.0, 0.0);
+        bool scaled = false;
         // pass 1: the shaped samples, the position kept in fixed point (symbol number and a 40-bit fraction), the nearest of the fine phases
+#if defined(ISDBS_AVX2)
+        if (cpuHasAvx2()) {
+            shapeAvx2(hr, hi, tp, -half + 1 - base, k0, frac, dtInt, dtFrac, plain ? scale : 1.f, dst, n);
+            scaled = plain;
+        } else
+#endif
         for (size_t i = 0; i < n; i++) {
             const int p0 = (int)(((frac >> 29) + 1) >> 1);   // 0 .. kPhases
-            const float* r0 = tp + (size_t)p0 * (size_t)span;
+            const float* r0 = tp + (size_t)p0 * (size_t)kTapStride;
             const size_t at = (size_t)(k0 - half + 1 - base);
             const float* sr = hr + at;
             const float* si = hi + at;
@@ -197,8 +276,8 @@ struct Generator::Impl {
             if (frac >= kOne) { frac -= kOne; k0++; }
         }
         // pass 2: carrier offset, noise and level (without either, the level alone: a turn by exactly 1 + 0j changes no value)
-        if (noiseSigma <= 0 && step == std::complex<double>(1.0, 0.0) && rot == std::complex<double>(1.0, 0.0)) {
-            for (size_t i = 0; i < n; i++) dst[i] = cf32(dst[i].real() * scale, dst[i].imag() * scale);
+        if (plain) {
+            if (!scaled) for (size_t i = 0; i < n; i++) dst[i] = cf32(dst[i].real() * scale, dst[i].imag() * scale);
         } else for (size_t i = 0; i < n; i++) {
             const double re = dst[i].real(), im = dst[i].imag();
             const double orr = re * rot.real() - im * rot.imag(), oi = re * rot.imag() + im * rot.real();
@@ -226,13 +305,20 @@ Generator::Generator(const GenConfig& cfg) : p_(new Impl) {
     if (cfg.changeAfterSuper >= 0) { Tmcc t2; if (!tmccFromStreams(cfg.streams2, 1, t2, &m.err)) return; }
     m.rng.seed(cfg.seed);
     m.half = std::max(6, 10);
-    m.taps.assign((size_t)(Impl::kPhases + 1) * 2 * (size_t)m.half, 0.f);
+    m.taps.assign((size_t)(Impl::kPhases + 1) * kTapStride, 0.f);
     for (int p = 0; p <= Impl::kPhases; p++)
         for (int mm = 0; mm < 2 * m.half; mm++) {
             // sample at fractional position fr = p / kPhases after symbol k0; symbol k = k0 - half + 1 + mm sits (fr + half - 1 - mm) symbol periods away
             const double d = (double)p / Impl::kPhases + (double)(m.half - 1 - mm);
-            m.taps[(size_t)p * 2 * (size_t)m.half + (size_t)mm] = (float)dvbs::rrcAt(d, kRollOff);
+            m.taps[(size_t)p * kTapStride + (size_t)mm] = (float)dvbs::rrcAt(d, kRollOff);
         }
+    m.prbs.resize((size_t)kFramesPerSuper * kSlots * 204);
+    for (int f = 0; f < kFramesPerSuper; f++)
+        for (int s = 0; s < kSlots; s++)
+            for (int b = 1; b <= kSlotBytes; b++) m.prbs[(size_t)(f * kSlots + s) * 204 + (size_t)(b - 1)] = prbsByte(f, s, b);
+    m.ilvAt.resize((size_t)kFramesPerSuper * kSlotBytes);
+    for (int f = 0; f < kFramesPerSuper; f++)
+        for (int j = 0; j < kSlotBytes; j++) { int F, k; interleavePos(f, j, F, k); m.ilvAt[(size_t)f * kSlotBytes + (size_t)j] = F * kSlots * kSlotBytes + k; }
     m.dt = cfg.symbolRate * (1.0 + cfg.clockPpm * 1e-6) / cfg.sampleRate;
     { const double fl = std::floor(m.dt); m.dtInt = (long long)fl; m.dtFrac = (uint64_t)std::llround((m.dt - fl) * (double)Impl::kOne); if (m.dtFrac >= Impl::kOne) { m.dtFrac -= Impl::kOne; m.dtInt++; } }
     m.base = -(long long)m.half;
