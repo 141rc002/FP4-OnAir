@@ -204,7 +204,8 @@ void drawShell2(App& a, ImVec2 disp) {
     if (!ham && !scan && !tx) receiverTabs(disp.x);
     ImGui::PopStyleVar();
     const float statusH = std::floor(statusStripBlockHeight() + 4 * gUi);
-    const float bodyH = std::max(40.f, ImGui::GetContentRegionAvail().y - statusH);
+    const float noticeH = kit::noticeStripHeight();   // 5.5: notices (Rare catch...) get their own rows above the status line, over nothing
+    const float bodyH = std::max(40.f, ImGui::GetContentRegionAvail().y - statusH - noticeH);
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, 0));
     ImGui::BeginGroup();
     ImGui::PopStyleVar();
@@ -219,6 +220,7 @@ void drawShell2(App& a, ImVec2 disp) {
     else receiveView(a, bodyH, disp);
     if (lightDim) ImGui::PopStyleVar();
     ImGui::EndGroup();
+    kit::noticeStripAt(ImVec2(ImGui::GetWindowPos().x, ImGui::GetWindowPos().y + ImGui::GetWindowHeight() - statusH - noticeH), disp.x);
     ImGui::SetCursorPosY(ImGui::GetWindowHeight() - statusH);
     bottomBar(a, disp);
     ImGui::End();
