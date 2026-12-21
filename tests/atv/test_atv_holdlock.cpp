@@ -82,6 +82,8 @@ static void run(const Case& c, double secs) {
     if (!tx) return;
     AtvReceiver rx;
     rx.setSilent(true);
+    double logNow = 0;
+    if (std::getenv("ONAIR_HOLD_LOG")) rx.setLogCallback([&](const std::string& m) { printf("    log t=%6.2f  %s\n", logNow, m.c_str()); });
     c.setup(rx);
     rx.configure(c.rate);
     std::vector<cf32> x(65536);
@@ -113,6 +115,7 @@ static void run(const Case& c, double secs) {
             for (const auto& st : c.steps) if (tNow >= st.first) db = st.second;
             if (db != 0) { const float g = (float)std::pow(10.0, db / 20); for (auto& v : x) v *= g; }
         }
+        logNow = (double)(done + x.size()) / c.rate;
         rx.feed(x.data(), x.size());
         AtvTelemetry t;
         if (!rx.telemetry(t, tseq)) continue;
