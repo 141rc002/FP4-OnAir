@@ -15,6 +15,7 @@
 #include <cstring>
 #include <filesystem>
 #include <thread>
+#include "dect2/common/u8file.h"
 
 namespace dect2 {
 
@@ -313,12 +314,12 @@ StudioLoopback studioLoopback(const TxModeSpec& m, const StudioSignal& s, double
     std::error_code ec;
     char nm[64];
     snprintf(nm, sizeof nm, "onair_txstudio_%llu.cf32", (unsigned long long)std::chrono::steady_clock::now().time_since_epoch().count());
-    const std::string path = (fs::temp_directory_path(ec) / nm).string();
-    FILE* fp = dect2::saveFopen(path.c_str(), "wb");
+    const std::string path = dect2::u8str(fs::temp_directory_path(ec) / nm);   // UTF-8 (#1006)
+    FILE* fp = dect2::u8fopen(path, "wb");
     if (!fp) { d.summary = "cannot write the temporary file"; return d; }
     const bool wrote = fwrite(s.iq.data(), sizeof(cf32), s.iq.size(), fp) == s.iq.size();
     fclose(fp);
-    if (!wrote) { dect2::saveRemove(path, ec); d.summary = "cannot write the temporary file"; return d; }
+    if (!wrote) { dect2::saveRemove(dect2::u8file(path), ec); d.summary = "cannot write the temporary file"; return d; }
     Engine e;
     DeviceInfo dev; dev.kind = DeviceInfo::File; dev.name = "TX studio";
     const ModeTuning* mt = modeTuning(m.stdMode);
