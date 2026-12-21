@@ -13,12 +13,23 @@
 #include "dect2/prop/prop_terrain.h"
 #include "dect2/sonde/sonde_predict.h"
 #include "dect2/sonde/sonde_tel.h"
+#include "dect2/sonde/sonde_wind_bank.h"
+#include "dect2/sonde/sonde_calib.h"
+#include "dect2/sonde/sonde_burst_prior.h"
+#include "dect2/sonde/sonde_prelaunch.h"
+#include "dect2/sonde/sonde_land_area.h"
+#include "dect2/sonde/sonde_hearing.h"
+#include "dect2/sonde/sonde_sites.h"
+#include "dect2/sonde/sonde_launch_clock.h"
+#include "dect2/sonde/sonde_map_overlay.h"
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -32,6 +43,11 @@ void sondePredict40Draw(ImDrawList* dl, const dect2::SondePrediction& p);
 void sondePredict40Advanced();
 void sondePredict40Network();
 void sondePredict40Popup();
+void sondePredict40Extras(App& a, ImDrawList* dl, const dect2::SondeInfo& s, bool selected);
+void sondePredict40PreLaunch(ImDrawList* dl);
+void sondePredict40CalibLine();
+const std::vector<dect2::SondeSite>& sondeSitesAll();   // sonde_sites_ui.cpp
+bool sondeStationMark(App& a, dect2::SondeMapStation& st);   // sonde_chase_ui.cpp
 
 namespace {
 
@@ -42,6 +58,8 @@ struct Opts {
     float burstKm = 30.f, descent = 5.f;   // assumed while the sonde climbs
     int members = 200;
     float approachS = 60, windChange = 1.0f, corrLen = 600;
+    int areaMode = 2;            // 5.5: landing area 0 shaded, 1 circles, 2 both
+    bool hear = true, pre = true;   // 5.5: hearing help, before-launch flights
 };
 Opts& O() {
     static Opts o;
@@ -51,6 +69,7 @@ Opts& O() {
         o.on = p.getB("sondePred40", true); o.net = p.getB("sondePredNet", true); o.terrain = p.getB("sondePredTerrain", true);
         o.ascent = p.getB("sondePredAscent", true); o.fit = p.getB("sondePredFit", true); o.kalman = p.getB("sondePredKalman", true);
         o.drawMembers = p.getB("sondePredDots", true);
+        o.areaMode = std::max(0, std::min(2, (int)p.getI("sondePredArea", 2))); o.hear = p.getB("sondePredHear", true); o.pre = p.getB("sondePredPre", true);
         // 5.4: "sondePredWind" (0 Open-Meteo, 1 none); the older "sondePredSource" had the SondeHub prediction as 1 and none as 2
         o.source = p.getI("sondePredWind", -1) >= 0 ? std::min(1, (int)p.getI("sondePredWind", 0)) : (p.getI("sondePredSource", 0) == 2 ? 1 : 0);
         o.burstKm = (float)std::max(15.0, std::min(40.0, p.getD("sondePredBurstKm", 30.0)));
@@ -66,6 +85,7 @@ void save() {
     const Opts& o = O(); plat::Prefs& p = plat::prefs();
     p.setB("sondePred40", o.on); p.setB("sondePredNet", o.net); p.setB("sondePredTerrain", o.terrain); p.setB("sondePredAscent", o.ascent);
     p.setB("sondePredFit", o.fit); p.setB("sondePredKalman", o.kalman); p.setB("sondePredDots", o.drawMembers); p.setI("sondePredWind", o.source);
+    p.setI("sondePredArea", o.areaMode); p.setB("sondePredHear", o.hear); p.setB("sondePredPre", o.pre);
     p.setD("sondePredBurstKm", o.burstKm); p.setD("sondePredDescent", o.descent);
     p.setI("sondePredMembers", o.members); p.setD("sondePredApproachS", o.approachS); p.setD("sondePredWindChange", o.windChange); p.setD("sondePredCorrLen", o.corrLen);
 }
@@ -139,14 +159,42 @@ dect2::SondeWindFetcher& fetcher() {
     return *f;
 }
 
+// 5.5: one wind bank and one calibration for the app, kept in the wind cache folder
+fs::path cacheFile(const char* name) { return P(plat::dataDir() + "/sonde-wind") / name; }
+struct Shared {
+    bool loaded = false;
+    dect2::sondepred::WindBank bank;
+    dect2::SondeCalib calib;
+    double bankSavedAt = 0; bool bankDirty = false;
+};
+Shared& SH() {
+    static Shared* s = new Shared();
+    if (!s->loaded) {
+        s->loaded = true;
+        auto slurp = [](const char* n) { std::ifstream f(cacheFile(n), std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); };
+        s->bank.load(slurp("sonde_wind_bank.txt"));
+        s->calib.load(slurp("sonde_calib.txt"));
+    }
+    return *s;
+}
+void writeCache(const char* name, const std::string& text) {
+    std::error_code ec;
+    fs::create_directories(P(plat::dataDir() + "/sonde-wind"), ec);
+    dect2::SaveStream o(cacheFile(name), std::ios::binary | std::ios::trunc);
+    o << text;
+}
+
 struct Entry {
     dect2::SondeLandTracker tr;
+    bool seenDesc = false, calibDone = false;   // seen descending after its burst (calibration only counts those)
+    double lastMoveT = 0, lastMoveLat = 0, lastMoveLon = 0, lastMoveAlt = 0, bankAt = -1e9;
     double lastUnix = -1;
     double predAt = -1e9;
     size_t predFixes = 0;
     dect2::SondePrediction pred;
     std::vector<std::pair<double, double>> fcPts;   // the forecast points asked for this flight (kept so the cache key stays)
     double fcT = 0;
+    bool altEll = false;
     dect2::sondepred::ForecastWinds fc;
     bool fcOk = false;
 };
@@ -170,6 +218,19 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
     if (e.tr.size() == 0 && s.trackIncluded && !s.track.empty() && (s.track.front().unixT != 0) == s.hasTime) e.tr.seed(s.track);
     if (tNow > e.lastUnix) { e.tr.addFix(tNow, s.lat, s.lon, s.altM, s.hasTemp ? s.tempC : -999); e.lastUnix = tNow; }
     const double now = ImGui::GetTime();
+    Shared& sh = SH();
+    // calibration counts a sonde seen descending (after its burst) only: an ascending one near the ground would score against the launch point
+    if (e.tr.descending()) e.seenDesc = true;
+    if (std::fabs(s.altM - e.lastMoveAlt) > 5 || distKm(e.lastMoveLat, e.lastMoveLon, s.lat, s.lon) > 0.005 || e.lastMoveT == 0) {
+        e.lastMoveT = tNow; e.lastMoveLat = s.lat; e.lastMoveLon = s.lon; e.lastMoveAlt = s.altM;
+    }
+    if (e.seenDesc && !e.calibDone && e.pred.valid) {
+        const double geoid = e.altEll ? dect2::sondepred::geoidUndulationM(s.lat, s.lon) : 0;
+        const double agl = s.altM - geoid - e.pred.groundM;
+        double vz = s.hasVel ? s.vSpeed : 0;
+        if (!s.hasVel) { const dect2::sondepred::Rates r = e.tr.smoothedRates(10); if (r.ok) vz = r.vz; }
+        if (sh.calib.landed(s.serial, s.lat, s.lon, agl, vz, tNow - e.lastMoveT)) { e.calibDone = true; writeCache("sonde_calib.txt", sh.calib.save()); }
+    }
     const bool fresh = e.tr.size() != e.predFixes;   // a new frame since the last prediction
     if (!fresh || now - e.predAt < (selected ? 1.0 : 3.0)) return e.pred.valid ? &e.pred : nullptr;
     // the environment
@@ -189,7 +250,18 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
         if (!e.fcOk) { fetcher().request(e.fcPts, e.fcT, now); e.fcOk = fetcher().get(e.fcPts, e.fcT, e.fc); }
         if (e.fcOk) env.forecast = &e.fc;
     }
+    // burst height and fall rate priors: the settings, then the launch site's earlier sondes, then the burst timer
+    dect2::sondepred::BurstPrior bprior;
+    {
+        const auto& fx = e.tr.fixes();
+        const dect2::SondeSite* site = nullptr;
+        double best = 15;
+        if (!fx.empty()) for (const auto& st : sondeSitesAll()) { const double d = distKm(st.lat, st.lon, fx.front().lat, fx.front().lon); if (d < best) { best = d; site = &st; } }
+        bprior = dect2::sondepred::burstPrior(s.burstKillS, tNow, s.altM, s.hasVel && s.vSpeed > 0 ? s.vSpeed : 0, site, o.burstKm * 1000.0, o.descent);
+    }
+    env.burst = &bprior; env.bank = &sh.bank; env.serial = s.serial;
     dect2::SondePredictOpts po;
+    po.spreadScale = [&sh](double agl) { return sh.calib.spreadFactor(agl); };
     po.useAscent = o.ascent; po.useFit = o.fit; po.useKalman = o.kalman; po.useTerrain = o.terrain;
     po.approachWindowS = o.approachS; po.windChangeMsPerH = o.windChange; po.driftCorrLenM = o.corrLen;
     po.rateWindowS = std::min(60.0, std::max(0.0, plat::prefs().getD("sondeAvgS", 10.0)));   // the "landing average" slider also sets the rate window
@@ -197,8 +269,18 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
     po.burstM = o.burstKm * 1000.0; po.defaultSeaLevelDescentMs = o.descent;
     // RS41, RS92, M10 and MRZ (ECEF) send heights above the WGS 84 ellipsoid, the terrain is above the geoid; DFM and iMet send mean sea level
     po.altEllipsoid = s.type == "RS41" || s.type == "RS92" || s.type == "M10" || (s.type == "MRZ" && s.subtype.find("lat/lon") == std::string::npos);
+    e.altEll = po.altEllipsoid;
     e.pred = e.tr.predict(po, env);
     e.predAt = now; e.predFixes = e.tr.size();
+    if (e.pred.valid) {
+        // winds this sonde measured go in the shared bank (not every refresh: the layer fit is the costly part), the spread is kept for the calibration
+        if (now - e.bankAt > 15) { e.bankAt = now; sh.bank.put(s.serial, e.tr.ascentWinds(200), e.tr.descentWinds(200)); sh.bankDirty = true; }
+        if (e.seenDesc && e.pred.hasSpread) {
+            const double geoid = po.altEllipsoid ? dect2::sondepred::geoidUndulationM(s.lat, s.lon) : 0;
+            sh.calib.note(s.serial, s.altM - geoid - e.pred.groundM, e.pred);
+        }
+        if (sh.bankDirty && now - sh.bankSavedAt > 60) { sh.bankSavedAt = now; sh.bankDirty = false; writeCache("sonde_wind_bank.txt", sh.bank.save()); }
+    }
     return e.pred.valid ? &e.pred : nullptr;
 }
 
@@ -215,8 +297,28 @@ bool sondeSmoothedVSpeed(const dect2::SondeInfo& s, double& v) {
     return true;
 }
 
+namespace {
+ImU32 palCol(ImVec4 c, float a) { c.w = a; return ImGui::ColorConvertFloat4ToU32(c); }
+}
+
 void sondePredict40Draw(ImDrawList* dl, const dect2::SondePrediction& p) {
     if (!p.valid) return;
+    const int am = O().areaMode;
+    if (am != 1) {   // 5.5: the probability areas as filled shapes, the 95 % one first so the 50 % one is on top and strongest
+        static const float alpha[3] = {0.40f, 0.24f, 0.12f};
+        for (int i = (int)p.areas.size() - 1; i >= 0; i--) {
+            const dect2::sondepred::LandArea& ar = p.areas[i];
+            const int k = ar.level <= 0.6 ? 0 : (ar.level <= 0.85 ? 1 : 2);
+            const ImU32 fill = palCol(pal::warnAmber(), alpha[k]), edge = palCol(pal::warnAmber(), std::min(1.f, alpha[k] + 0.35f));
+            for (const auto& ring : ar.rings) {
+                if (ring.size() < 4) continue;
+                std::vector<ImVec2> pts;
+                for (size_t j = 0; j + 1 < ring.size(); j++) pts.push_back(adsbmap::project(ring[j].first, ring[j].second));
+                dl->AddConcavePolyFilled(pts.data(), (int)pts.size(), fill);
+                dl->AddPolyline(pts.data(), (int)pts.size(), edge, ImDrawFlags_Closed, 1.f * gUi);
+            }
+        }
+    }
     const double k = 3.14159265358979323846 / 180, R = 6371000.0;
     auto at = [&](double de, double dn) { return adsbmap::project(p.lat + dn / R / k, p.lon + de / (R * std::cos(p.lat * k)) / k); };
     const ImU32 cDots = IM_COL32(255, 120, 90, 70), c50 = IM_COL32(255, 210, 90, 230), c95 = IM_COL32(255, 150, 70, 200), cEl = IM_COL32(120, 200, 255, 220);
@@ -225,7 +327,7 @@ void sondePredict40Draw(ImDrawList* dl, const dect2::SondePrediction& p) {
         ImVec2 prev = adsbmap::project(p.path.front().first, p.path.front().second);
         for (size_t i = 1; i < p.path.size(); i++) { const ImVec2 q = adsbmap::project(p.path[i].first, p.path[i].second); dl->AddLine(prev, q, IM_COL32(255, 120, 90, 120), 1.f * gUi); prev = q; }
     }
-    if (p.hasSpread) {
+    if (p.hasSpread && (am != 0 || p.areas.empty())) {
         ImVec2 pts[73];
         auto circle = [&](double r, ImU32 col, float w) {
             for (int i = 0; i <= 72; i++) { const double a = i * 5 * k; pts[i] = at(r * std::sin(a), r * std::cos(a)); }
@@ -278,6 +380,13 @@ void sondePredict40Advanced() {
     ch |= ImGui::Checkbox(tr("drift filter##sp40k"), &o.kalman);
     ch |= ImGui::Checkbox(tr("terrain##sp40t"), &o.terrain); ImGui::SameLine();
     ch |= ImGui::Checkbox(tr("ensemble dots##sp40d"), &o.drawMembers);
+    {
+        const char* am[] = {tr("shaded"), tr("circles"), tr("both")};
+        ImGui::SetNextItemWidth(std::min(120 * gUi, ImGui::GetContentRegionAvail().x));
+        ch |= ImGui::Combo(tr("landing area##sp40area"), &o.areaMode, am, 3);
+    }
+    ch |= ImGui::Checkbox(tr("hearing help##sp40hear"), &o.hear); ImGui::SameLine();
+    ch |= ImGui::Checkbox(tr("before launch##sp40pre"), &o.pre);
     const char* src[] = {"Open-Meteo GFS", "none"};
     ImGui::SetNextItemWidth(std::min(190 * gUi, ImGui::GetContentRegionAvail().x));
     if (ImGui::Combo(tr("wind forecast##sp40s"), &o.source, src, 2)) ch = true;
@@ -324,5 +433,190 @@ void sondePredict40Popup() {
     if (ImGui::SliderFloat(tr("descent at sea level (m/s)##sondepd"), &o.descent, 2, 12, "%.1f")) save();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("How fast the parachute falls near the ground, assumed before the burst. Metres per second. Typical 5 (RS41 about 5, DFM about 6)."));
     ImGui::TextDisabled("%s", tr("Used while the sonde climbs; once it falls, the measured fall rate is used."));
+    if (ImGui::Button(tr("forget shared winds##sondepforget"))) { SH().bank.forget(); writeCache("sonde_wind_bank.txt", SH().bank.save()); }
     sondePredict40Network();
+}
+
+void sondePredict40CalibLine() {
+    const dect2::SondeCalib::BandStat st = SH().calib.stat(1);   // band 1 is 5 km above ground
+    if (st.n >= 5) ImGui::TextDisabled(tr("your median error from 5 km: %.0f m (%d flights)"), st.medianErrM, st.n);
+}
+
+namespace {
+struct Hear {
+    std::mutex mu;
+    dect2::StaticThread th;
+    std::atomic<bool> busy{false}, cancel{false};
+    std::string runSerial, forSerial;
+    double startedAt = -1e9;
+    bool have = false;
+    dect2::sondepred::HearResult r;
+    dect2::sondepred::SpotResult spot;
+};
+Hear& H() { static Hear* h = new Hear(); return *h; }   // never destroyed: the thread may run at exit
+
+double aglOf(const Entry& e, const dect2::SondeInfo& s) {
+    const double geoid = e.altEll ? dect2::sondepred::geoidUndulationM(s.lat, s.lon) : 0;
+    return s.altM - geoid - e.pred.groundM;
+}
+
+void hearingHelp(App& a, ImDrawList* dl, const dect2::SondeInfo& s, Entry& e) {
+    Hear& h = H();
+    const double now = ImGui::GetTime();
+    if (!h.busy.load() && h.th.joinable()) h.th.join();
+    if (h.busy.load() && h.runSerial != s.serial) h.cancel = true;   // another sonde was chosen: stop the old search
+    dect2::SondeMapStation me;
+    const bool haveMe = sondeStationMark(a, me) && me.set;
+    std::shared_ptr<const dect2::prop::Terrain> terr;
+    { std::lock_guard<std::mutex> l(T().mu); terr = T().t; }
+    if (!e.pred.valid || e.pred.pathFull.empty()) return;
+    if (haveMe && terr && !terr->empty() && !h.busy.load() && (now - h.startedAt > 30 || h.forSerial != s.serial)) {
+        h.cancel = false; h.busy = true; h.startedAt = now; h.runSerial = s.serial;
+        const std::vector<dect2::sondepred::PathPoint> path = e.pred.pathFull;
+        const double la = me.lat, lo = me.lon, mhz = s.freqHz > 0 ? s.freqHz / 1e6 : 403.0;
+        const std::string serial = s.serial;
+        h.th = std::thread([terr, path, la, lo, mhz, serial] {
+            Hear& hh = H();
+            const dect2::sondepred::HearResult r = dect2::sondepred::lowestHeard(*terr, la, lo, 2.0, path, mhz);
+            const dect2::sondepred::SpotResult sp = dect2::sondepred::bestSpot(*terr, path, la, lo, mhz, 10, 300, [&hh] { return hh.cancel.load(); });
+            std::lock_guard<std::mutex> l(hh.mu);
+            if (!hh.cancel.load()) { hh.r = r; hh.spot = sp; hh.forSerial = serial; hh.have = true; }
+            hh.busy = false;
+        });
+    }
+    const ImVec2 e0 = adsbmap::project(e.pred.lat, e.pred.lon);
+    ImVec2 at(e0.x + 9 * gUi, e0.y + 20 * gUi);
+    const ImU32 col = palCol(pal::okGreen(), 0.95f);
+    if (!haveMe) { adsbmap::mapLabel(dl, at, col, tr("set your position for hearing help")); return; }
+    std::lock_guard<std::mutex> l(h.mu);
+    if (!h.have || h.forSerial != s.serial || !h.r.ok) return;
+    char b[128];
+    std::snprintf(b, sizeof b, tr("you should hear it down to about %.0f m above ground"), h.r.lowestAglM);
+    adsbmap::mapLabel(dl, at, col, b);
+    if (h.spot.ok) {
+        const ImVec2 q = adsbmap::project(h.spot.lat, h.spot.lon);
+        dl->AddCircle(q, 7 * gUi, col, 18, 1.8f * gUi);
+        dl->AddCircleFilled(q, 2 * gUi, col, 8);
+        std::snprintf(b, sizeof b, tr("best spot to listen: %.1f km from you"), h.spot.distFromRxKm);
+        adsbmap::mapLabel(dl, ImVec2(q.x + 10 * gUi, q.y - 7 * gUi), col, b);
+    }
+}
+}  // namespace
+
+// 5.5, per sonde on the map: the lost-signal marker (the sonde was falling above ground and has not been heard for 20 s) and, for the
+// selected sonde, the hearing help. The search runs on a background thread; this only draws its answer.
+void sondePredict40Extras(App& a, ImDrawList* dl, const dect2::SondeInfo& s, bool selected) {
+    auto it = E().find(s.serial);
+    if (it == E().end()) return;
+    Entry& e = it->second;
+    if (!e.pred.valid || e.pred.pathFull.empty()) return;
+    if (e.seenDesc && s.lastHeardS > 20 && aglOf(e, s) > 150) {
+        const double unixNow = e.lastUnix + s.lastHeardS;   // the sonde's own clock (or the wall clock when it sends none) at the last frame, plus the silence
+        const dect2::sondepred::NowEstimate est = dect2::sondepred::estimateNow(e.pred.pathFull, unixNow);
+        if (est.ok) {
+            const ImVec2 q = adsbmap::project(est.lat, est.lon);
+            const ImU32 col = palCol(pal::warnAmber(), 0.95f);
+            dl->AddCircle(q, 7 * gUi, col, 20, 1.8f * gUi);
+            char b[96];
+            if (!est.landed) { const int sl = (int)std::max(0.0, est.secondsToLanding); std::snprintf(b, sizeof b, tr("lands in %d:%02d"), sl / 60, sl % 60); }
+            else {
+                const time_t t = (time_t)e.pred.pathFull.back().unixT; const struct tm lt = *localtime(&t);
+                std::snprintf(b, sizeof b, tr("landed about %02d:%02d (%d min ago)"), lt.tm_hour, lt.tm_min, (int)std::max(0.0, -est.secondsToLanding / 60));
+            }
+            adsbmap::mapLabel(dl, ImVec2(q.x + 10 * gUi, q.y + 4 * gUi), col, b);
+        }
+    }
+    if (selected && O().hear && O().terrain) hearingHelp(a, dl, s, e);
+}
+
+namespace {
+struct PreRes { dect2::SondePrediction pred; };
+struct PreState {
+    std::mutex mu;
+    dect2::StaticThread th;
+    std::atomic<bool> busy{false};
+    std::map<int, PreRes> res;                    // by site id, written by the worker
+    std::map<int, double> asked;                  // UI thread: when each site was last started (ImGui time)
+    std::map<int, std::vector<std::pair<double, double>>> pts;
+    std::map<int, dect2::sondepred::ForecastWinds> fc;
+    std::map<int, bool> fcOk;
+};
+PreState& PS() { static PreState* p = new PreState(); return *p; }
+}  // namespace
+
+// 5.5, before launch: for each known site whose launch clock says a launch within 3 hours, the flight from the site is predicted once per
+// 10 minutes (background thread) and drawn faint with the launch time.
+void sondePredict40PreLaunch(ImDrawList* dl) {
+    const Opts& o = O();
+    if (!o.pre || !o.on) return;
+    PreState& ps = PS();
+    const double now = ImGui::GetTime();
+    const int64_t wall = (int64_t)std::time(nullptr);
+    if (!ps.busy.load() && ps.th.joinable()) ps.th.join();
+    std::shared_ptr<const dect2::prop::Terrain> terr;
+    { std::lock_guard<std::mutex> l(T().mu); terr = T().t; }
+    bool started = false;
+    for (const dect2::SondeSite& site : sondeSitesAll()) {
+        const dect2::LaunchPrediction lp = dect2::predictNextLaunch(site.launchTimes, wall);
+        if (!lp.valid || lp.nextUtc - wall > 3 * 3600) continue;
+        const ImVec2 sp = adsbmap::project(site.lat, site.lon);
+        {   // drawn faint: the flight, its landing, the launch time
+            std::lock_guard<std::mutex> l(ps.mu);
+            auto r = ps.res.find(site.id);
+            if (r != ps.res.end() && r->second.pred.valid) {
+                const dect2::SondePrediction& p = r->second.pred;
+                ImVec2 prev = sp;
+                for (const auto& q : p.path) { const ImVec2 c = adsbmap::project(q.first, q.second); dl->AddLine(prev, c, palCol(pal::accent(), 0.35f), 1.f * gUi); prev = c; }
+                const ImVec2 e = adsbmap::project(p.lat, p.lon);
+                const float rr = 5 * gUi;
+                dl->AddLine(ImVec2(e.x - rr, e.y - rr), ImVec2(e.x + rr, e.y + rr), palCol(pal::accent(), 0.5f), 1.5f * gUi);
+                dl->AddLine(ImVec2(e.x - rr, e.y + rr), ImVec2(e.x + rr, e.y - rr), palCol(pal::accent(), 0.5f), 1.5f * gUi);
+            }
+        }
+        const int sod = (int)(lp.nextUtc % 86400);
+        char b[64];
+        std::snprintf(b, sizeof b, tr("next launch %02d:%02d UTC"), sod / 3600, sod / 60 % 60);
+        adsbmap::mapLabel(dl, ImVec2(sp.x + 9 * gUi, sp.y + 6 * gUi), palCol(pal::accent(), 0.7f), b);
+        if (started || ps.busy.load() || now - (ps.asked.count(site.id) ? ps.asked[site.id] : -1e9) < 600) continue;
+        // one site per frame: the wind forecast for the launch hour (the same fetch path and switch as the live prediction)
+        const dect2::sondepred::WindBank& bank = SH().bank;
+        bool fcOk = ps.fcOk[site.id];
+        if (o.source == 0 && netAllowed() && !fcOk) {
+            double mla = site.lat, mlo = site.lon;
+            if (!site.landings.empty()) { mla = mlo = 0; for (const auto& l : site.landings) { mla += l.first; mlo += l.second; } mla /= site.landings.size(); mlo /= site.landings.size(); }
+            ps.pts[site.id] = dect2::sondepred::forecastPoints(site.lat, site.lon, mla, mlo);
+            fetcher().request(ps.pts[site.id], (double)lp.nextUtc, now);
+            fcOk = ps.fcOk[site.id] = fetcher().get(ps.pts[site.id], (double)lp.nextUtc, ps.fc[site.id]);
+            if (!fcOk) { started = true; continue; }   // not here yet; the next frame asks again (one site asks at a time)
+        }
+        if (!fcOk && bank.serials() == 0) continue;   // neither a forecast nor shared winds: the predictor would answer invalid
+        started = true;
+        ps.asked[site.id] = now; ps.fcOk[site.id] = false;
+        ps.busy = true;
+        if (ps.th.joinable()) ps.th.join();
+        const dect2::SondeSite sc = site;
+        const dect2::sondepred::ForecastWinds fcc = fcOk ? ps.fc[site.id] : dect2::sondepred::ForecastWinds();
+        const dect2::sondepred::WindBank bankCopy = bank;   // the UI thread keeps changing the live one
+        const double burstKm = o.burstKm, descent = o.descent;
+        const int members = std::min(o.members, 100);
+        const bool useFc = fcOk;
+        ps.th = std::thread([sc, fcc, bankCopy, terr, burstKm, descent, members, useFc, launch = lp.nextUtc] {
+            PreState& p = PS();
+            dect2::SondePredictEnv env;
+            if (useFc) env.forecast = &fcc;
+            env.bank = &bankCopy;
+            double h0 = 0;
+            if (terr && !terr->empty()) {
+                env.ground = [terr](double la, double lo, double& h) { return terr->heightAt(la, lo, h); };
+                if (!terr->heightAt(sc.lat, sc.lon, h0)) h0 = 0;   // the terrain's datum, which is the one env.ground returns
+            }
+            const dect2::sondepred::BurstPrior prior = dect2::sondepred::burstPrior(-1, (double)launch, h0, 0, &sc, burstKm * 1000.0, descent);
+            dect2::SondePredictOpts po;
+            po.members = members; po.useTerrain = terr && !terr->empty(); po.burstM = burstKm * 1000.0; po.defaultSeaLevelDescentMs = descent;
+            const dect2::SondePrediction r = dect2::predictFromSite(sc.lat, sc.lon, h0, (double)launch, prior, po, env);
+            std::lock_guard<std::mutex> l(p.mu);
+            p.res[sc.id].pred = r;
+            p.busy = false;
+        });
+    }
 }
