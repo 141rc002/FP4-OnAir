@@ -213,6 +213,7 @@ The table below is the list of topic pages.
 | [PLUGIN-MARKETPLACE-4.0.md](PLUGIN-MARKETPLACE-4.0.md) | Community plugin marketplace (plugins.on-air.dev) |
 | [MAP-BADGES-4.0.md](MAP-BADGES-4.0.md) | Live map sign-in and badges |
 | [SONDE-PREDICT-4.0.md](SONDE-PREDICT-4.0.md) | Radiosonde landing predictor and its accuracy |
+| [SONDE-PREDICT-5.5.md](SONDE-PREDICT-5.5.md) | Radiosonde predictor 5.5: models, shared winds, landing areas, privacy, accuracy |
 | [SONDEHUB-4.0.md](SONDEHUB-4.0.md) | SondeHub upload, launch sites, radiosonde map |
 | [HFDL-STATIONS-4.0.md](HFDL-STATIONS-4.0.md) | HFDL nearby ground stations and band choice |
 | [PERF-4.0.md](PERF-4.0.md) | Sample-loss warnings, nRSP-ST, receiver thread |

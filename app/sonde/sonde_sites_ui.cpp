@@ -23,6 +23,7 @@ void sondeSitesTick(App& a, bool live);
 void sondeSitesView(App& a);
 void sondeSitesDraw(App& a, ImDrawList* dl, ImVec2 p0, ImVec2 size, int zoom);
 bool sondeStationMark(App& a, dect2::SondeMapStation& st);   // sonde_chase_ui.cpp
+const std::vector<dect2::SondeSite>& sondeSitesAll();   // 5.5: the learned sites (priors and launch clock for the predictor)
 
 namespace {
 namespace fs = std::filesystem;
@@ -52,6 +53,8 @@ void save() {
     G.st.clearDirty();
 }
 }  // namespace
+
+const std::vector<dect2::SondeSite>& sondeSitesAll() { load(); return G.st.sites(); }
 
 void sondeSitesTick(App& a, bool live) {
     load();

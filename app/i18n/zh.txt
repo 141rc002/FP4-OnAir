@@ -12366,7 +12366,7 @@ No songs yet.	还没有歌曲。
 Now playing:	正在播放：
 Off: the lines run free at the set rate (use the line length to stop the picture drifting)	关：各行以设定速率自由运行（用行长度阻止画面漂移）
 Off: the picture starts again after every full set of lines	关：每一整组行之后画面重新开始
-On by default. The landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- pressure-level winds of the GFS model for up to three points near the flight (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder.\nNothing else is sent. Offline mode (Settings) turns all of it off.	默认开启。着陆预测可能获取：\n- 高程瓦片（1 x 1 度 SRTM，s3.amazonaws.com/elevation-tiles-prod，每个 10 到 25 MB，保存在地形文件夹中），\n- GFS 模型在飞行附近最多三个点的气压层风（api.open-meteo.com；它收到这些点，取整到 0.25 度，以及小时），最多每 2 分钟一次，保存在 sonde-wind 文件夹中。\n不发送其他任何内容。离线模式（设置）会关闭所有这些。
+On by default. The landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- winds of three models (GFS, ECMWF, ICON) and near-ground winds for a small box of rounded points around the sonde (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder,\n- GFS winds from NOAA NOMADS when Open-Meteo fails.\nNothing else is sent. Offline mode (Settings) turns all of it off.	默认开启。着陆预测可能获取：\n- 高程瓦片（1 x 1 度 SRTM，s3.amazonaws.com/elevation-tiles-prod，每个 10 到 25 MB，保存在地形文件夹中），\n- 三个模型（GFS、ECMWF、ICON）的风，以及探空仪周围一小片取整后各点的近地面风（api.open-meteo.com；它收到这些点，取整到 0.25 度，以及小时），最多每 2 分钟一次，保存在 sonde-wind 文件夹中，\n- Open-Meteo 失败时，从 NOAA NOMADS 获取 GFS 风。\n不发送其他任何内容。离线模式（设置）会关闭所有这些。
 OnAir server	OnAir 服务器
 Open all groups	展开所有组
 Other sideband	另一边带
@@ -12456,6 +12456,41 @@ Record TV	录制电视
 Separate files	分开的文件
 One file with both	合成一个文件
 Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	保存接收到的图像和声音。图像为 .mkv 文件中的 MPEG-2；声音为 WAV 或 FLAC，按录音旁的选择。
+shaded	阴影
+circles	圆圈
+both	两者
+landing area	落点区域
+hearing help	收听帮助
+before launch	放飞前
+forget shared winds	清除共享风场
+your median error from 5 km: %.0f m (%d flights)	从5公里高度起的中位误差：%.0f 米（%d 次飞行）
+set your position for hearing help	请设置您的位置以获得收听帮助
+you should hear it down to about %.0f m above ground	您大约能收听到离地 %.0f 米
+best spot to listen: %.1f km from you	最佳收听点：距您 %.1f 公里
+lands in %d:%02d	将在 %d:%02d 后着陆
+landed about %02d:%02d UTC (%d min ago)	约 %02d:%02d UTC 着陆（%d 分钟前）
+next launch %02d:%02d UTC	下次放飞 %02d:%02d UTC
+Network prediction feed	网络预测数据流
+Off by default. Listens to the radiosonde network's own landing predictions of the sondes you are receiving, over one MQTT-over-WebSockets connection (api.v2.sondehub.org gives the address). It sends the serial numbers of the sondes you are receiving now (up to 8) and nothing else. The prediction is drawn as a separate thin line.	默认关闭。通过一个 MQTT-over-WebSockets 连接（地址由 api.v2.sondehub.org 提供）接收探空仪网络对您正在接收的探空仪的着陆预测。它只发送您当前正在接收的探空仪序列号（最多 8 个），不发送其他内容。该预测以单独的细线绘制。
+Optional. The address of a Tawhiri prediction server you run yourself, e.g. http://192.168.1.10:8000. Empty: off.\nFor the selected sonde, at most every 2 minutes, it receives the sonde's position (rounded to 0.25 degrees), height and time, and its path is used as one more wind model. The public prediction service is never used.	可选。您自己运行的 Tawhiri 预测服务器地址，例如 http://192.168.1.10:8000。留空：关闭。\n对于所选探空仪，最多每 2 分钟向其发送一次探空仪的位置（取整到 0.25 度）、高度和时间，其返回的路径将作为另一个风场模型使用。从不使用公共预测服务。
+Your own Tawhiri server	您自己的 Tawhiri 服务器
+your Tawhiri server	您的 Tawhiri 服务器
+connection closed	连接已关闭
+connection lost	连接已断开
+could not connect	无法连接
+network prediction	网络预测
+network prediction feed	网络预测数据流
+no address from the discovery service	发现服务未返回地址
+no answer	无应答
+no answer from the server	服务器无应答
+no sonde received for 10 minutes	10 分钟内未收到探空仪
+nothing received for 90 s	90 秒内未收到任何数据
+path received	已收到路径
+the path has no winds	该路径没有风数据
+this build has no HTTPS support	此版本不支持 HTTPS
+this build has no TLS	此版本不支持 TLS
+this server cannot be used; enter a server you run	无法使用此服务器；请输入您自己运行的服务器
+waiting for a sonde	正在等待探空仪
 Copies the number, to paste into SimTX's Bandwidth field.	复制该数值，以粘贴到 SimTX 的带宽字段中。
 In SimTX: Bandwidth %.0f Hz, IQ port %d	在 SimTX 中：带宽 %.0f Hz，IQ 端口 %d
 Sends at this mode's rate again instead of the number typed below.	改回按此模式的速率发送，而不是下面输入的数值。
