@@ -28,6 +28,7 @@
 #include <ctime>
 #include <string>
 #include <vector>
+#include "ui/kit/kit.h"
 
 namespace {
 
@@ -385,7 +386,7 @@ void controls(App& a) {
     flowNext(6 * gUi);
     ImGui::TextDisabled("keep"); ImGui::SameLine();
     ImGui::SetNextItemWidth(60 * gUi);
-    if (ImGui::InputInt("files (0 = all)##saakeep", &S.autoKeep, 0, 0)) { S.autoKeep = std::max(0, S.autoKeep); pc = true; }
+    if (kit::inputIntDone("files (0 = all)##saakeep", &S.autoKeep, 0, 2000000000, 0, 0)) pc = true;
     flowNext(6 * gUi);
     ImGui::SetNextItemWidth(260 * gUi);
     if (ImGui::InputText("##saadir", S.autoDir, sizeof S.autoDir)) pc = true;

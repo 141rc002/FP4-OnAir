@@ -15,6 +15,7 @@
 #include <map>
 struct App;
 
+#include "input_done.h"   // kit::inputIntDone
 namespace kit {
 
 // ---- tabs: a flat strip, the selected tab filled with the accent tint, a thin rule under the strip

@@ -24,6 +24,7 @@
 #include <ctime>
 #include <filesystem>
 #include <thread>
+#include "ui/kit/kit.h"
 
 using namespace dect2;
 
@@ -983,7 +984,7 @@ void tvRecordingsTab(App& a) {
         ImGui::SetNextItemWidth(80 * gUi); ch |= ImGui::InputInt(tr("End later (s)"), &s.padPost, 0, 0);
         ImGui::SetNextItemWidth(80 * gUi); ch |= ImGui::InputInt(tr("Tuners"), &s.cfg.tuners, 0, 0);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("How many different multiplexes can be received at once. Services of the same multiplex always record together."));
-        ImGui::SetNextItemWidth(80 * gUi); ch |= ImGui::InputInt(tr("Keep free (GB)"), &s.minFreeGb, 0, 0);
+        ImGui::SetNextItemWidth(80 * gUi); ch |= kit::inputIntDone(tr("Keep free (GB)"), &s.minFreeGb, 0, 2000000000, 0, 0);
         double loss = s.cfg.lossStopSec; ImGui::SetNextItemWidth(80 * gUi);
         if (ImGui::InputDouble(tr("Stop after signal loss (s, 0 = never)"), &loss, 0, 0, "%.0f")) { s.cfg.lossStopSec = std::max(0.0, loss); ch = true; }
         ch |= ImGui::Checkbox(tr("Save teletext subtitles next to recordings (.srt, .vtt)"), &s.cfg.saveSubtitles);

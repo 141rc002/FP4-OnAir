@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include "kit.h"
 
 namespace kit {
 namespace {
@@ -143,7 +144,7 @@ void recordRulesDialog(uint16_t mode) {
     ImGui::SameLine(); ImGui::Checkbox(tr("IQ clip"), &e.iq);
     ImGui::SameLine(); ImGui::Checkbox(tr("Emergencies only"), &e.emerg);
     ImGui::SetNextItemWidth(90 * u); ImGui::InputInt(tr("Longest call (min, 0 = no limit)"), &e.maxMin);
-    ImGui::SetNextItemWidth(90 * u); ImGui::InputInt(tr("Disk cap (MB, 0 = none)"), &e.capMB);
+    ImGui::SetNextItemWidth(90 * u); kit::inputIntDone(tr("Disk cap (MB, 0 = none)"), &e.capMB);
     if (e.iq) {
         ImGui::SetNextItemWidth(90 * u); ImGui::InputInt(tr("IQ clip length (s)"), &e.iqSec);
         ImGui::TextDisabled("%s", tr("An IQ clip is the whole radio band from the start of the call: size = sample rate x 8 bytes x seconds (10 Msps x 10 s = 800 MB). It also contains neighbouring channels."));

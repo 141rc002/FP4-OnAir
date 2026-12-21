@@ -224,3 +224,8 @@ Record TV
 Separate files
 One file with both
 Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.
+Copies the number, to paste into SimTX's Bandwidth field.
+In SimTX: Bandwidth %.0f Hz, IQ port %d
+Sends at this mode's rate again instead of the number typed below.
+SimTX Bandwidth for this mode:
+Use it
