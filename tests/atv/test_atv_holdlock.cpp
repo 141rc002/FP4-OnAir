@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 // Analog TV keeps its lock: amateur TV (FM-ATV, AM-TV) and broadcast PAL from the transmit modes into the receiver for 40 seconds, with what a
 // real radio adds (a carrier offset, a clock error, noise). Once the picture is locked it must stay locked: a user reported a picture that syncs,
-// then loses sync after about 10 seconds and does not come back. Every change of the receiver's state is printed with its time.
+// then loses sync after about 10 seconds and does not come back. The automatic gain, once settled, tries a neighbouring gain after 6, 12, 24 s
+// (each one a level step the receiver hears), so the "probe" cases step the level the same way. Every change of state is printed with its time.
 #include "dect2/atv/atv_rx.h"
 #include "dect2/tx/tx.h"
 #include "dect2/tx/tx_params.h"
@@ -12,6 +13,7 @@
 #include <map>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 using namespace dect2;
 
@@ -25,6 +27,7 @@ struct Case {
     double rate;                              // sample rate
     double offsetHz, ppm, snrDb;              // what the radio adds
     std::function<void(AtvReceiver&)> setup;
+    std::vector<std::pair<double, double>> steps = {};   // at this time (s) the radio's gain becomes this many dB (a step, as the gain loop makes)
 };
 
 static void run(const Case& c, double secs) {
@@ -62,6 +65,12 @@ static void run(const Case& c, double secs) {
             v = v * cf32((float)std::cos(ph), (float)std::sin(ph)) + cf32(sd * nd(rng), sd * nd(rng));
             ph = std::fmod(ph + w, 2 * M_PI);
         }
+        {
+            const double tNow = (double)done / c.rate;
+            double db = 0;
+            for (const auto& st : c.steps) if (tNow >= st.first) db = st.second;
+            if (db != 0) { const float g = (float)std::pow(10.0, db / 20); for (auto& v : x) v *= g; }
+        }
         rx.feed(x.data(), x.size());
         AtvTelemetry t;
         if (!rx.telemetry(t, tseq)) continue;
@@ -91,6 +100,11 @@ int main() {
         { "FM-ATV radio",          "hamtv", {{"atv.pattern", 1}},                         20e6, 35e3, 12, 25, fm },
         { "AM-TV clean",           "hamtv", {{"atv.pattern", 1}, {"hamtv.signal", 1}},    10e6,     0,  0, 60, none },
         { "AM-TV radio",           "hamtv", {{"atv.pattern", 1}, {"hamtv.signal", 1}},    10e6, 35e3, 12, 30, none },
+        // the gain loop's probes: a step to a neighbour gain, held about a second, then back (or kept), at 6, 12 and 24 s
+        { "AM-TV gain probes",     "hamtv", {{"atv.pattern", 1}, {"hamtv.signal", 1}},    10e6, 35e3, 12, 30, none,
+          {{6, 6}, {7, 0}, {12, -6}, {13, 0}, {24, 6}, {25, 6}, {30, -12}} },
+        { "FM-ATV gain probes",    "hamtv", {{"atv.pattern", 1}},                         20e6, 35e3, 12, 25, fm,
+          {{6, 6}, {7, 0}, {12, -6}, {13, 0}, {24, 6}, {25, 6}, {30, -12}} },
     };
     for (const Case& c : cases) run(c, secs);
     printf(fails ? "atv holdlock: %d FAILED\n" : "atv holdlock: all passed\n", fails);
