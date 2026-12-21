@@ -295,7 +295,7 @@ std::vector<uint8_t> encodeRsBlock(const CmctMf& mf, const std::vector<uint8_t>&
     const int krs = rsInfoBytes(mf.rs);
     const size_t infoCap = (size_t)mi * (size_t)krs;
     std::vector<uint8_t> payload(infoCap, 0);
-    std::memcpy(payload.data(), frameBytes.data(), std::min(frameBytes.size(), infoCap));
+    std::copy_n(frameBytes.begin(), std::min(frameBytes.size(), infoCap), payload.begin());
     std::vector<uint8_t> rsRows((size_t)mi * 240, 0);
     std::vector<uint8_t> rowInfo((size_t)krs, 0);
     for (int r = 0; r < mi; r++) {
@@ -315,7 +315,7 @@ std::vector<cf32> encodeSlotCarriers(Modulation mod, LdpcRate rate, int slotNumb
     const int nCw = 15 * bps;
     const size_t need = (size_t)nCw * (size_t)kldpc / 8;
     std::vector<uint8_t> info(need, 0);
-    if (slotBytes && nBytes) std::memcpy(info.data(), slotBytes, std::min(nBytes, need));
+    if (slotBytes && nBytes) std::copy_n(slotBytes, std::min(nBytes, need), info.begin());
 
     static const LdpcCode codeHalf(LdpcRate::Half);
     static const LdpcCode codeThreeQ(LdpcRate::ThreeQuarters);
