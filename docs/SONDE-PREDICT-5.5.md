@@ -77,7 +77,7 @@ The app never contacts any public prediction service.
 
 ## Accuracy
 
-These are **simulated flights**, run on GitHub (`ctest sonde_predict_harness`, run 50753752258, Linux, all checks passed), built the same way as the 4.0
+These are **simulated flights**, run on GitHub (`ctest sonde_predict_harness55`, run 50788901288, Linux, all checks passed), built the same way as the 4.0
 flights. Median error in metres, 4.0 to 5.5, at the height above the ground where the prediction was made; the number of flights
 evaluated is in brackets. The groups are the ones where 5.5 has something new to use.
 
@@ -91,7 +91,7 @@ Climbing sondes, error of the landing point predicted at that height of the clim
 
 | Group | 4 km | 10 km | 20 km | 28 km |
 |---|---|---|---|---|
-| Burst timer | 14975 to 13794 | 20901 to 14814 | 15088 to 11711 | 12397 to 8619 |
+| Burst timer (set 50 to 90 min after launch) | 29045 to 13622 | 32972 to 13292 | 18165 to 9082 | 14798 to 13413 (2 flights) |
 | Site history of 5 flights | 17950 to 8485 | 19540 to 11156 | 18585 to 7250 | 10783 to 7225 |
 
 How often the true landing was inside the circles (r50 / r95):
@@ -101,14 +101,16 @@ How often the true landing was inside the circles (r50 / r95):
 | Three models | 78 % / 99 % |
 | Front in the lowest km | 51 % / 93 % |
 | Wind bank | 51 % / 96 % |
-| Burst timer, climbing | 29 % / 86 % |
+| Burst timer, climbing | 29 % / 80 % |
 | Site history, climbing | 47 % / 88 % |
 
-The 50 % and 95 % areas are checked in the same run: the 95 % area holds more than 75 % of the true landings in every group.
+The 50 % and 95 % areas are checked in the same run: the 95 % area holds at least 75 % of the true landings in every group.
 
 What the numbers say:
 
 - Errors fall most with the models in the first group and with the wind bank, and while the sonde still climbs.
+- With a burst timer the error is about half of 4.0's, but the circles are too small: only 29 % of landings fall inside r50. Treat
+  the circles of a climbing sonde as a rough guide.
 - In the front group, 1 km and below the result is about the same or a little worse than 4.0 (a few tens of metres, on 9 to 13
   flights).
 - These flights are made up by a simulator, not real flights. The wind, the models' errors and the sonde's noise are invented, so they
