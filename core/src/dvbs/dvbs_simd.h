@@ -14,6 +14,15 @@
 #if defined(DECT2_X86_DISPATCH) && defined(DVBS_SSE2)
 #include <immintrin.h>
 #define DVBS_AVX2_DOT 1
+// AVX-512 without fused multiply-add (the timing loop's rounding must stay as it is). GCC takes "no-fma" next to avx512f; clang counts FMA as part
+// of AVX-512F, so there "no-fma" switched AVX-512 off too and the build for Intel Macs failed. Clang gets AVX-512 alone and does not fuse
+// multiplies and adds in this code (the only way it could use FMA here).
+#if defined(__clang__)
+#define DVBS_AVX512_NOFMA "avx512f,avx512vl"
+#pragma clang fp contract(off)
+#else
+#define DVBS_AVX512_NOFMA "avx512f,avx512vl,no-fma"
+#endif
 #endif
 
 namespace dect2 {
@@ -124,7 +133,7 @@ __attribute__((target("avx512f,avx512vl,fma"))) DECT2_SIMD_BODY void dot2Avx512(
     _mm_storel_pi(reinterpret_cast<__m64*>(out), _mm_add_ps(s, _mm_movehl_ps(s, s)));
 }
 
-__attribute__((target("avx512f,avx512vl,no-fma"))) DECT2_SIMD_BODY void dot4Avx512(const float* h, const float* a0, const float* a1, const float* a2, const float* a3, int n, float* out) {
+__attribute__((target(DVBS_AVX512_NOFMA))) DECT2_SIMD_BODY void dot4Avx512(const float* h, const float* a0, const float* a1, const float* a2, const float* a3, int n, float* out) {
     __m512 s0, s1, s2, s3;
     if (n == 40) {
         const __m512 h0 = _mm512_loadu_ps(h), h1 = _mm512_loadu_ps(h + 16);
@@ -265,7 +274,7 @@ __attribute__((target("avx2,no-fma"))) DECT2_SIMD_BODY void dot2NoFmaAvx2(const 
     _mm_storel_pi(reinterpret_cast<__m64*>(out), _mm_add_ps(s, _mm_movehl_ps(s, s)));
 }
 
-__attribute__((target("avx512f,avx512vl,no-fma"))) DECT2_SIMD_BODY void dot2NoFmaAvx512(const float* h, const float* a0, const float* a1, int n, float* out) {
+__attribute__((target(DVBS_AVX512_NOFMA))) DECT2_SIMD_BODY void dot2NoFmaAvx512(const float* h, const float* a0, const float* a1, int n, float* out) {
     __m512 s0, s1;
     if (n == 32) {
         const __m512 h0 = _mm512_loadu_ps(h), h1 = _mm512_loadu_ps(h + 16);
