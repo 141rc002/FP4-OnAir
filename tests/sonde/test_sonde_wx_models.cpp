@@ -65,7 +65,7 @@ int main() {
         CHECK(m.size() == 3 && std::string(m[0].id) == "gfs_seamless" && std::string(m[1].id) == "ecmwf_ifs025" && std::string(m[2].id) == "icon_seamless", "model list");
         CHECK(std::string(m[0].name) == "GFS" && std::string(m[1].name) == "ECMWF IFS" && std::string(m[2].name) == "ICON", "model names");
         const std::string u = openMeteoMultiUrl({{54.75, 25.25}, {54.5, 25.0}}, 1797843600 + 1800, 6);   // 2026-12-21 09:30 UTC
-        CHECK(u.compare(0, 41, "https://api.open-meteo.com/v1/forecast?lati") == 0, "url start '%s'", u.substr(0, 60).c_str());
+        CHECK(u.rfind("https://api.open-meteo.com/v1/forecast?", 0) == 0, "url start '%s'", u.substr(0, 60).c_str());
         CHECK(u.find("latitude=54.75,54.50&longitude=25.25,25.00") != std::string::npos, "points");
         CHECK(u.find("&models=gfs_seamless,ecmwf_ifs025,icon_seamless,best_match") != std::string::npos, "models");
         CHECK(u.find("wind_speed_unit=ms") != std::string::npos && u.find("timeformat=unixtime") != std::string::npos, "units");

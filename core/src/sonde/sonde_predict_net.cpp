@@ -209,7 +209,7 @@ bool SondeWindFetcher::request(const std::vector<std::pair<double, double>>& pts
             dect2::SaveStream of(u8p(dir + "/" + key + name), std::ios::binary);
             if (of) of << data;
         };
-        if (u.compare(0, 8, "https://") == 0 && !iptv::httpsAvailable()) { omErr = "this build has no HTTPS support, so the wind forecast cannot be fetched"; }
+        if (u.compare(0, 8, "https://") == 0 && !iptv::httpsAvailable()) { omErr = msg = "this build has no HTTPS support, so the wind forecast cannot be fetched"; }
         else {
             // Open-Meteo, several models; any failure (no answer, timeout, HTTP 429, a bad answer) goes on to NOAA
             if (!iptv::httpRequestAll(u, o, body, hr, 8u << 20)) omErr = hr.error.empty() ? "no answer from Open-Meteo" : hr.error;
