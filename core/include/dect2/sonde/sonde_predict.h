@@ -96,6 +96,13 @@ std::vector<std::pair<double, double>> forecastPoints(double lat, double lon, do
 struct PathPoint { double lat = 0, lon = 0, altM = 0, unixT = 0; };
 ForecastWinds windsFromPath(const std::vector<PathPoint>& path, const std::string& source = "Tawhiri");
 
+class WindBank;   // sonde_wind_bank.h
+// A probability area of the landing points (sonde_land_area.h makes them); defined here because SondePrediction holds them.
+struct LandArea {
+    double level = 0;   // the probability inside the area, e.g. 0.5
+    std::vector<std::vector<std::pair<double, double>>> rings;   // (lat, lon); a region with holes or lobes has several rings
+};
+
 // ---- the fixes -------------------------------------------------------------------------------------------------------------------
 struct Fix { double t = 0, lat = 0, lon = 0, alt = 0, tempC = -999; };
 
@@ -145,6 +152,9 @@ struct SondePredictOpts {
     double windChangeMsPer100Km = 2.0;   // and by this per 100 km from where it was measured
     double forecastSigmaMs = 2.5;
     double gpsSigmaM = 4;
+    // Scales every member's offset from the nominal landing point by spreadScale(height above ground now, metres); empty = 1. The ellipse,
+    // radii and areas are taken from the scaled members.
+    std::function<double(double aglM)> spreadScale;
     int members = 200;              // ensemble size (0: no ensemble)
     unsigned seed = 1;
     double groundM = 0;             // ground when there is no terrain model
@@ -158,6 +168,8 @@ struct SondePredictOpts {
 struct SondePredictEnv {
     std::function<bool(double lat, double lon, double& hM)> ground;   // terrain model; empty or false: opts.groundM
     const sondepred::ForecastWinds* forecast = nullptr;
+    const sondepred::WindBank* bank = nullptr;   // winds measured by other sondes (never the one in `serial`)
+    std::string serial;
 };
 
 struct SondePrediction {
@@ -176,6 +188,9 @@ struct SondePrediction {
     double secondsSigma = 0;
     std::vector<std::pair<double, double>> members;    // landing points of the members (lat, lon)
     std::vector<std::pair<double, double>> path;       // nominal ground track, every ~20 s
+    std::vector<sondepred::PathPoint> pathFull;        // the same points with height and time (unix s)
+    std::vector<sondepred::LandArea> areas;            // probability areas of the members (50 members or more)
+    bool usedBank = false;                             // winds of other sondes went in
     // what went in
     double seaLevelDescentMs = 0; bool fitted = false, noParachute = false;
     int ascentLayers = 0; bool usedForecast = false; bool usedDrift = false;

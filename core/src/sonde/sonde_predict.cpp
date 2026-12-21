@@ -3,6 +3,8 @@
 
 // Radiosonde landing prediction 4.0: see core/include/dect2/sonde/sonde_predict.h and docs/SONDE-PREDICT-4.0.md.
 #include "dect2/sonde/sonde_predict.h"
+#include "dect2/sonde/sonde_land_area.h"
+#include "dect2/sonde/sonde_wind_bank.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -514,6 +516,9 @@ namespace {
 struct WindModel {
     const LayerWinds* asc = nullptr;
     const ForecastWinds* fc = nullptr;
+    const WindBank* bank = nullptr;  // other sondes' winds (not `serial`)
+    const std::string* serial = nullptr;
+    mutable bool bankUsed = false;
     const SondePredictOpts* o = nullptr;
     bool persist = false;            // no prior anywhere: the drift now, held
     double H = 0;                    // the sonde's height now
@@ -531,6 +536,10 @@ struct WindModel {
         }
         double fe, fn, fs = 0;
         if (fc && fc->at(lat, lon, h, t, fe, fn, &fs)) { const double fsig = fs > 0 ? fs : o->forecastSigmaMs, s2 = fsig * fsig; sw += 1 / s2; se += fe / s2; sn += fn / s2; }
+        double be, bn, bs;
+        if (bank && bank->at(h, t, lat, lon, serial ? *serial : std::string(), o->windChangeMsPerH, o->windChangeMsPer100Km, be, bn, bs)) {
+            const double s2 = std::max(1e-4, bs * bs); sw += 1 / s2; se += be / s2; sn += bn / s2; bankUsed = true;
+        }
         if (sw <= 0 && asc && asc->okCount() > 0 && asc->at(h, w, 1e9)) {   // beyond what the ascent measured and no forecast: its end, held
             const double gap = h > ascTop ? h - ascTop : (h < ascBot ? ascBot - h : 0);
             const double s = 2.0 + 2.0 * gap / 1000.0;
@@ -609,7 +618,7 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
     auto kAt = [&](double h) { return fit.ok ? fit.kAt(h) : K; };
     P.seaLevelDescentMs = K;
     // the wind model
-    WindModel M; M.asc = &asc; M.fc = fc; M.o = &o; M.H = h0;
+    WindModel M; M.asc = &asc; M.fc = fc; M.bank = env.bank; M.serial = &env.serial; M.o = &o; M.H = h0;
     M.ascTop = asc.topM(); M.ascBot = asc.bottomM();
     M.Lc = std::max(100.0, o.driftCorrLenM);
     M.holdE = dr.ok ? dr.ve : 0; M.holdN = dr.ok ? dr.vn : 0; M.sigV = dr.ok ? std::max(0.2, dr.sigmaV) : 3.0;
@@ -652,7 +661,7 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
     // ---- the integration
     Grid G;
     struct Run { double kMul = 1, gOff = 0, burst = 0, de = 0, dn = 0; const std::vector<double>* we = nullptr; const std::vector<double>* wn = nullptr; };
-    auto fly = [&](const Run& r, bool nominal, std::vector<std::pair<double, double>>* path) {
+    auto fly = [&](const Run& r, bool nominal, std::vector<std::pair<double, double>>* path, std::vector<PathPoint>* full = nullptr) {
         Landing L;
         double la = lat0, lo = lon0, h = h0, t = t0;
         moveM(la, lo, r.de, r.dn);
@@ -670,14 +679,14 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
             }
         };
         double lastPath = -1e9;
-        if (path) { path->push_back({la, lo}); lastPath = t; }
+        if (path) { path->push_back({la, lo}); if (full) full->push_back({la, lo, h, t}); lastPath = t; }
         if (P.climbing) {
             const double top2 = r.burst;
             while (h < top2) {
                 const double dt = 10, hm = h + climbMs * dt / 2;
                 double e, n; wind(std::min(hm, top2), t + dt / 2, e, n);
                 moveM(la, lo, e * dt, n * dt); h += climbMs * dt; t += dt;
-                if (path && t - lastPath >= 20) { path->push_back({la, lo}); lastPath = t; }
+                if (path && t - lastPath >= 20) { path->push_back({la, lo}); if (full) full->push_back({la, lo, h, t}); lastPath = t; }
             }
             h = top2;
             if (nominal) { P.hasBurst = true; P.burstLat = la; P.burstLon = lo; P.burstAltM = top2; P.burstUnix = t; }
@@ -698,7 +707,7 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
             if (h2 <= g2) {
                 const double u = std::min(1.0, std::max(0.0, (h - g) / std::max(1e-6, (h - g) - (h2 - g2))));
                 L.lat = la + u * (la2 - la); L.lon = lo + u * (lo2 - lo); L.t = t + u * dt; L.ground = g + u * (g2 - g); L.terrain = ft;
-                if (path) path->push_back({L.lat, L.lon});
+                if (path) { path->push_back({L.lat, L.lon}); if (full) full->push_back({L.lat, L.lon, L.ground, L.t}); }
                 return L;
             }
             la = la2; lo = lo2; h = h2; t += dt; g = g2; fromT = ft;
@@ -706,14 +715,15 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
                 double we, wn, s, c; M.at(hm, t - dt / 2, la, lo, we, wn, s, c);
                 G.e.push_back(we); G.n.push_back(wn); G.s.push_back(s); G.c.push_back(hm);
             }
-            if (path && t - lastPath >= 20) { path->push_back({la, lo}); lastPath = t; }
+            if (path && t - lastPath >= 20) { path->push_back({la, lo}); if (full) full->push_back({la, lo, h, t}); lastPath = t; }
         }
         L.lat = la; L.lon = lo; L.t = t; L.ground = g; L.terrain = fromT;
         return L;
     };
     Run nom; nom.burst = burstNom;
-    const Landing Ln = fly(nom, true, &P.path);
+    const Landing Ln = fly(nom, true, &P.path, &P.pathFull);
     P.valid = true; P.lat = Ln.lat; P.lon = Ln.lon; P.secondsLeft = Ln.t - t0; P.landUnix = Ln.t; P.groundM = Ln.ground; P.groundFromTerrain = Ln.terrain;
+    P.usedBank = M.bankUsed;
 
     // ---- the ensemble
     if (o.members > 0 && G.c.size() >= 2) {
@@ -754,6 +764,15 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
             dE.push_back(eastM(L.lon, P.lon, P.lat)); dN.push_back(northM(L.lat, P.lat)); dT.push_back(L.t - Ln.t);
             P.members.push_back({L.lat, L.lon});
         }
+        if (o.spreadScale) {   // the members' offsets from the nominal point, scaled by the height above ground now
+            const double sc = o.spreadScale(agl);
+            if (std::isfinite(sc) && sc >= 0)
+                for (size_t i = 0; i < dE.size(); i++) {
+                    dE[i] *= sc; dN[i] *= sc;
+                    double la = P.lat, lo = P.lon; moveM(la, lo, dE[i], dN[i]);
+                    P.members[i] = {la, lo};
+                }
+        }
         const double N = (double)dE.size();
         double me = 0, mn = 0, mt = 0;
         for (size_t i = 0; i < dE.size(); i++) { me += dE[i]; mn += dN[i]; mt += dT[i]; }
@@ -774,14 +793,16 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
         P.r50M = r[(size_t)(0.50 * (r.size() - 1))]; P.r95M = r[(size_t)(0.95 * (r.size() - 1))];
         P.secondsSigma = std::sqrt(ctt / N);
         P.hasSpread = true;
+        if (P.members.size() >= 50) P.areas = landingAreas(P.members);
     }
     char b[256];
     const int s = (int)std::max(0.0, P.secondsLeft);
     std::snprintf(b, sizeof b, "%s%d:%02d%s; descent %.1f m/s at sea level (%s)%s; wind: %s%s%s", P.climbing ? "climbing; lands in about " : "lands in ",
                   s / 60, s % 60, P.hasSpread ? "" : "", K, P.fitted ? "fitted" : "assumed", P.noParachute ? ", no parachute" : "",
-                  asc.okCount() ? "ascent" : (fc ? "" : "drift now"), fc ? (asc.okCount() ? " + forecast" : "forecast") : "",
+                  asc.okCount() ? "ascent" : (fc ? "" : (P.usedBank ? "shared winds" : "drift now")), fc ? (asc.okCount() ? " + forecast" : "forecast") : "",
                   P.usedDrift ? " + drift now" : "");
     P.text = b;
+    if (P.usedBank && (asc.okCount() || fc)) P.text += " + shared winds";
     if (P.hasSpread) {
         std::snprintf(b, sizeof b, "; 50 %% within %.0f m, 95 %% within %.0f m", P.r50M, P.r95M);
         P.text += b;

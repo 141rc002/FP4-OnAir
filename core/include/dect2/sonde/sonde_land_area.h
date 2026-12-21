@@ -17,10 +17,7 @@
 namespace dect2 {
 namespace sondepred {
 
-struct LandArea {
-    double level = 0;   // the probability inside the area, e.g. 0.5
-    std::vector<std::vector<std::pair<double, double>>> rings;   // (lat, lon); a region with holes or lobes has several rings
-};
+// LandArea (level and rings) is defined in sonde_predict.h.
 
 // One area per level, in the order of `levels` (levels outside 0..1 are skipped). Fewer than 10 members, or all within 1 m of their
 // mean: empty. grid is the number of cells per side of the density grid (limited to 16..256).
