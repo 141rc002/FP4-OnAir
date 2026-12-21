@@ -27,7 +27,9 @@ namespace {
 struct Prep { Sig base; double power = 0; size_t trialN = 0, maxOff = 0; double need = 1; };
 struct Res { bool ok = false; double lockS = -1, good = 0; };
 
-Res trial(const Mode& m, const Prep& P, double snrDb, double cfoHz, double sroPpm, bool noiseOnly, uint64_t seed) {
+// early: the caller reads only ok and lockS, so a session whose good count only grows stops once it has both (the rest of the signal is shifted and
+// given its noise chunk by chunk, the same values as all at once)
+Res trial(const Mode& m, const Prep& P, double snrDb, double cfoHz, double sroPpm, bool noiseOnly, uint64_t seed, bool early = false) {
     std::mt19937 rng((uint32_t)(seed ^ (seed >> 32)));
     const size_t off = P.maxOff ? (size_t)(mix64(seed ^ 0x51ed) % P.maxOff) : 0;
     Sig x(P.base.begin() + (long)off, P.base.begin() + (long)std::min(P.base.size(), off + P.trialN + 64));
@@ -35,14 +37,18 @@ Res trial(const Mode& m, const Prep& P, double snrDb, double cfoHz, double sroPp
     if (x.size() > P.trialN) x.resize(P.trialN);
     if (noiseOnly) std::fill(x.begin(), x.end(), cf32(0, 0));
     std::uniform_real_distribution<double> U(0, 2 * M_PI);
-    shift(x, cfoHz, m.rate, U(rng));
-    addNoise(x, P.power * (m.rate / m.bwHz) / std::pow(10.0, snrDb / 10), rng);
+    const double phase0 = U(rng), sigma2 = P.power * (m.rate / m.bwHz) / std::pow(10.0, snrDb / 10);
     auto s = m.make(m.rate);
+    early = early && s->goodOnlyGrows();
     Res r;
-    const size_t chunk = 65536;
+    const size_t chunk = 65536;   // a multiple of shiftAt's 4096
     for (size_t o = 0; o < x.size(); o += chunk) {
-        s->feed(x.data() + o, std::min(chunk, x.size() - o));
+        const size_t k = std::min(chunk, x.size() - o);
+        shiftAt(x.data() + o, k, o, cfoHz, m.rate, phase0);
+        addNoise(x.data() + o, k, sigma2, rng);
+        s->feed(x.data() + o, k);
         if (r.lockS < 0) { s->settle(); if (s->poll().good >= 1) r.lockS = (double)std::min(x.size(), o + chunk) / m.rate; }
+        if (early && r.lockS >= 0 && s->poll().good >= P.need) break;
     }
     s->finish();
     r.good = s->poll().good;
@@ -62,7 +68,7 @@ double rate(const Mode& m, const Prep& P, double snr, double cfo, double sro, in
     while (stopAt >= 0 && minOk < n && (double)minOk / n < stopAt) minOk++;
     std::atomic<int> next{0}, oks{0}, misses{0};
     auto settled = [&] { return stopAt >= 0 && (oks.load() >= minOk || misses.load() > n - minOk); };
-    auto work = [&] { for (;;) { if (settled()) return; const int i = next++; if (i >= n) return; res[(size_t)i] = trial(m, P, snr, cfo, sro, false, mix64(hashStr(m.id.size() > 4 && m.id.compare(m.id.size() - 4, 4, "-off") == 0 ? m.id.substr(0, m.id.size() - 4) : m.id) ^ salt ^ (uint64_t)(snr * 16 + 4096) * 131 ^ (uint64_t)i)); ran[(size_t)i] = 1; (res[(size_t)i].ok ? oks : misses)++; } };
+    auto work = [&] { for (;;) { if (settled()) return; const int i = next++; if (i >= n) return; res[(size_t)i] = trial(m, P, snr, cfo, sro, false, mix64(hashStr(m.id.size() > 4 && m.id.compare(m.id.size() - 4, 4, "-off") == 0 ? m.id.substr(0, m.id.size() - 4) : m.id) ^ salt ^ (uint64_t)(snr * 16 + 4096) * 131 ^ (uint64_t)i), true); ran[(size_t)i] = 1; (res[(size_t)i].ok ? oks : misses)++; } };
     std::vector<std::thread> th;
     for (int k = 0; k < std::max(1, std::min(threads, n)); k++) th.emplace_back(work);
     for (auto& t : th) t.join();

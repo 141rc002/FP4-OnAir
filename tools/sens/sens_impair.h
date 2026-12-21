@@ -58,18 +58,29 @@ inline double activePower(const Sig& x) {
     return k ? sum / (double)k : ref;
 }
 
-inline void addNoise(Sig& x, double sigma2, std::mt19937& rng) {
+inline void addNoise(cf32* x, size_t n, double sigma2, std::mt19937& rng) {   // a pair of draws per sample: the same values however x is split
     dect2::genutil::PortableNormal g((float)std::sqrt(sigma2 / 2));
-    g.add(x.data(), x.size(), rng);
+    g.add(x, n, rng);
 }
+inline void addNoise(Sig& x, double sigma2, std::mt19937& rng) { addNoise(x.data(), x.size(), sigma2, rng); }
 
-// carrier offset (a tuning error or an off-centre channel)
-inline void shift(Sig& x, double hz, double rate, double phase0) {
+// carrier offset (a tuning error or an off-centre channel). shiftAt: samples at..at+n of a signal shifted as a whole (at a multiple of 4096), the
+// same values as shift() gives them.
+inline void shiftAt(cf32* x, size_t n, size_t at, double hz, double rate, double phase0) {
     if (hz == 0 && phase0 == 0) return;
+    if (hz == 0) {   // the step is exactly (1, 0), so c and s stay as they start: the same products without the serial recurrence
+        const std::complex<double> r0 = std::polar(1.0, std::remainder(phase0, 2 * M_PI));
+        const double c = r0.real(), s = r0.imag();
+        for (size_t i = 0; i < n; i++) {
+            const double re = x[i].real(), im = x[i].imag();
+            x[i] = cf32((float)(re * c - im * s), (float)(re * s + im * c));
+        }
+        return;
+    }
     const double w = 2 * M_PI * hz / rate;
-    for (size_t o = 0; o < x.size(); o += 4096) {
-        const std::complex<double> r0 = std::polar(1.0, std::remainder(phase0 + w * (double)o, 2 * M_PI)), st = std::polar(1.0, w);
-        const size_t e = std::min(x.size(), o + 4096);
+    for (size_t o = 0; o < n; o += 4096) {
+        const std::complex<double> r0 = std::polar(1.0, std::remainder(phase0 + w * (double)(at + o), 2 * M_PI)), st = std::polar(1.0, w);
+        const size_t e = std::min(n, o + 4096);
         // the products written out: std::complex checks each one for infinities
         double c = r0.real(), s = r0.imag();
         const double sc = st.real(), ss = st.imag();
@@ -81,6 +92,7 @@ inline void shift(Sig& x, double hz, double rate, double phase0) {
         }
     }
 }
+inline void shift(Sig& x, double hz, double rate, double phase0) { shiftAt(x.data(), x.size(), 0, hz, rate, phase0); }
 
 // 24 complex samples against 24 taps, each tap twice in a row
 DECT2_SIMD_BODY cf32 dot24Body(const float* p, const float* k) {

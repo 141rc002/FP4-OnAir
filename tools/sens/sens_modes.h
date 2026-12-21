@@ -108,6 +108,7 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 namespace sens {
@@ -126,6 +127,7 @@ struct Session {
     virtual Metric poll() = 0;
     virtual void settle() {}     // threaded receivers: give the decoder threads a moment to catch up with what was fed
     virtual void finish() {}     // end of the signal: flush and wait for the decoder threads
+    virtual bool goodOnlyGrows() const { return false; }   // poll().good never goes down while the session is fed (a trial may stop once it is enough)
 };
 using Factory = std::function<std::unique_ptr<Session>(double rate)>;
 
@@ -166,7 +168,8 @@ struct Sess : Session {
     Rx rx;
     std::function<Metric(const Tel&)> measure;
     std::function<void(Rx&)> fin;
-    bool threaded = false;
+    bool threaded = false, grows = false;
+    bool goodOnlyGrows() const override { return grows; }
     Metric poll() override { Tel t; rx.telemetry(t, 0); return measure(t); }
     void feed(const cf32* x, size_t n) override { rx.feed(x, n); }
     void settle() override {
@@ -194,18 +197,25 @@ struct Sess : Session {
     }
 };
 
+template <class Tel>
+Metric blocks(const Tel& t) { return {(double)t.blocksOk, (double)t.blocksBad}; }
+
+// blocksOk only counts up (configure and reset requests clear it, never fed samples); NDB recounts its idents, so it is left out
+template <class Rx, class Tel>
+bool countsOnlyUp(const std::function<Metric(const Tel&)>& measure) {
+    if constexpr (std::is_same_v<Rx, NdbReceiver>) return false;
+    else { auto f = measure.template target<Metric (*)(const Tel&)>(); return f && *f == &blocks<Tel>; }
+}
+
 template <class Rx, class Tel>
 Factory factory(std::function<void(Rx&, double)> prep, std::function<Metric(const Tel&)> measure, bool threaded = false, std::function<void(Rx&)> fin = nullptr) {
     return [=](double rate) -> std::unique_ptr<Session> {
         auto s = std::make_unique<Sess<Rx, Tel>>();
-        s->measure = measure; s->threaded = threaded; s->fin = fin;
+        s->measure = measure; s->threaded = threaded; s->fin = fin; s->grows = countsOnlyUp<Rx, Tel>(measure);
         prep(s->rx, rate);
         return s;
     };
 }
-
-template <class Tel>
-Metric blocks(const Tel& t) { return {(double)t.blocksOk, (double)t.blocksBad}; }
 
 // the usual set-up: silent, configured, the tune offset of the mode mixed out as the engine does for a radio
 template <class Rx>
