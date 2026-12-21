@@ -204,11 +204,13 @@ jobs:
           git fetch --depth=1 origin "$CMP"
           git worktree add "$RUNNER_TEMP/cmp" FETCH_HEAD
           LD=""; [ "$RUNNER_OS" = Linux ] && LD="-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"
-          cmake -S "$RUNNER_TEMP/cmp" -B build-cmp -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache $LD
+          cmake -S "$RUNNER_TEMP/cmp" -B build-cmp -G Ninja -DCMAKE_BUILD_TYPE=Release -DDECT2_BUILD_APP=ON -DDECT2_BUILD_TESTS=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_C_FLAGS=-g0 "-DCMAKE_CXX_FLAGS=-g0 -D_GLIBCXX_ASSERTIONS" -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache $LD
           T=""; for t in $TESTS; do T="$T test_$t"; done
+          # the programs behind the test names (fuzz_engine_modes_2 runs fuzz_engine_modes), as for this branch's build
+          python3 tools/ci_select.py --build-dir build-cmp --only "$TESTS" --out sel-cmp && [ -f sel-cmp/targets.txt ] && T=$(tr -d "\r" < sel-cmp/targets.txt)
           ALL=$(ninja -C build-cmp -t targets all | cut -d: -f1)
           SEL=""; for t in $T; do echo "$ALL" | grep -qx "$t" && SEL="$SEL $t"; done
-          [ -n "$SEL" ] && cmake --build build-cmp -j 4 --target $SEL
+          if [ -n "$SEL" ]; then cmake --build build-cmp -j 4 --target $SEL; else echo "::warning::no targets for $TESTS in $CMP"; fi
       - name: Collect this branch's ccache delta
         id: dl
         if: always()
