@@ -148,7 +148,7 @@ void printRow(const Row& R) {
            R.A.an ? 100.0 * R.A.a50 / R.A.an : NAN, R.A.an ? 100.0 * R.A.a95 / R.A.an : NAN, R.A.an);
 }
 
-void check(const Row& R, const std::vector<int>& slots, double engagedMin) {
+void check(const Row& R, const std::vector<int>& slots, double engagedMin, bool calibrated = false) {
     CHECK(R.A.n55 > 0 && R.A.engaged > engagedMin * R.A.n55, "%s: the feature went in on only %d of %d predictions", R.name, R.A.engaged, R.A.n55);
     for (int s : slots) {
         const std::string h = R.climbing ? std::to_string(2 * s) + " km high" : std::string(kHName[s]) + " above ground";
@@ -161,11 +161,19 @@ void check(const Row& R, const std::vector<int>& slots, double engagedMin) {
         const double c50 = (double)R.A.c50 / R.A.cn, c95 = (double)R.A.c95 / R.A.cn;
         CHECK(c50 > 0.25 && c50 < 0.85, "%s: %.0f %% inside r50", R.name, 100 * c50);
         CHECK(c95 > 0.75, "%s: %.0f %% inside r95", R.name, 100 * c95);
+        if (calibrated) {   // the circles must be calibrated, not just loose
+            CHECK(c50 > 0.42 && c50 < 0.58, "%s: %.0f %% inside r50, not about 50 %%", R.name, 100 * c50);
+            CHECK(c95 > 0.89 && c95 < 0.99, "%s: %.0f %% inside r95, not about 95 %%", R.name, 100 * c95);
+        }
     }
     if (R.A.an >= 30) {
         const double a50 = (double)R.A.a50 / R.A.an, a95 = (double)R.A.a95 / R.A.an;
         CHECK(a50 > 0.25 && a50 < 0.85, "%s: %.0f %% inside the 50 %% area", R.name, 100 * a50);
         CHECK(a95 > 0.75, "%s: %.0f %% inside the 95 %% area", R.name, 100 * a95);
+        if (calibrated) {
+            CHECK(a50 > 0.40 && a50 < 0.60, "%s: %.0f %% inside the 50 %% area, not about 50 %%", R.name, 100 * a50);
+            CHECK(a95 > 0.85, "%s: %.0f %% inside the 95 %% area", R.name, 100 * a95);
+        }
     }
 }
 }  // namespace
@@ -255,7 +263,7 @@ int main() {
     check(a, {1, 2}, -1);
     check(b, {1, 2}, -1);
     check(c, {1, 2}, 0.5);
-    check(d, {5, 10}, 0.5);
+    check(d, {5, 10}, 0.5, true);   // the timer circles are calibrated: about 50 % inside r50, 95 % inside r95
     check(e, {5, 10}, 0.9);
     CHECK(secs < 120, "run time %.0f s", secs);
     return testSummary("sonde_predict_harness55");

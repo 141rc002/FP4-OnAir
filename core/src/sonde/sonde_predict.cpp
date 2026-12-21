@@ -774,7 +774,7 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
             P.members.push_back({L.lat, L.lon});
         }
         // A climbing sonde whose burst timer sets the burst: the members' spread is too narrow on its own (simulated timer flights had 29 %
-        // inside r50 and 80 % inside r95), so their offsets from the nominal point are widened to put about half the landings inside r50.
+        // inside r50 and 80 % inside r95), so their offsets from the nominal point are widened; this sets the 50 / 95 % areas (about 48 / 90 %).
         // Only the circles and areas change: the nominal landing point is not moved.
         constexpr double kTimerSpreadWiden = 1.4;
         const bool timerBurst = P.climbing && env.burst && env.burst->from == "timer" && burstCap < 1e17;
@@ -805,6 +805,9 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
         P.ellAngleDeg = ang;
         std::sort(r.begin(), r.end());
         P.r50M = r[(size_t)(0.50 * (r.size() - 1))]; P.r95M = r[(size_t)(0.95 * (r.size() - 1))];
+        if (timerBurst) {   // the widened members still had 40 % inside r50 and 97 % inside r95: each circle is set on its own
+            P.r50M *= 1.25; P.r95M *= 0.95;
+        }
         P.secondsSigma = std::sqrt(ctt / N);
         P.hasSpread = true;
         if (P.members.size() >= 50) P.areas = landingAreas(P.members);
