@@ -182,25 +182,6 @@ case 33: {
     { Table tb({"Wall Time", "Sec", "Pci", "Cells", "Plmn", "Category", "Text", "Lang"}); int n = 0; for (auto it = t.warnings.rbegin(); it != t.warnings.rend() && n < 80; ++it, ++n) { const auto& e = *it; tb.row({cell(e.wallTime), cell(e.sec), cell(e.pci), cell(e.cells), cell(e.plmn), cell(e.category), cell(e.text), cell(e.lang)}); } if (n) addTable(o, "Warnings", tb); }
     break;
 }
-case 40: {
-    const auto& t = rx.gsmr; (void)t;
-    cardIf(o, "Cfo", hzText(t.cfoHz));
-    cardIf(o, "Snr dB", t.snrDb);
-    cardIf(o, "Level dB", t.levelDb);
-    cardIf(o, "Blocks OK", t.blocksOk);
-    cardIf(o, "Blocks Bad", t.blocksBad);
-    cardIf(o, "Time Sec", t.timeSec);
-    cardIf(o, "Input Rate", t.inputRate);
-    cardIf(o, "Center", hzText(t.centerHz));
-    cardIf(o, "Dial Offset", hzText(t.dialOffsetHz));
-    cardIf(o, "Blocks", t.blocks);
-    cardIf(o, "Retunes", t.retunes);
-    cardIf(o, "Last Block Center", hzText(t.lastBlockCenterHz));
-    { Table tb({"Freq", "Level dB"}); int n = 0; for (auto it = t.carriers.rbegin(); it != t.carriers.rend() && n < 80; ++it, ++n) { const auto& e = *it; tb.row({cell(hzText(e.freqHz)), cell(e.levelDb)}); } if (n) addTable(o, "Carriers", tb); }
-    { Table tb({"Freq", "Arfcn", "Bsic", "Ncc", "Bcc", "Fn", "Mcc", "Op"}); int n = 0; for (auto it = t.cells.rbegin(); it != t.cells.rend() && n < 80; ++it, ++n) { const auto& e = *it; tb.row({cell(hzText(e.freqHz)), cell(e.arfcn), cell(e.bsic), cell(e.ncc), cell(e.bcc), cell(e.fn), cell(e.mcc), cell(e.op)}); } if (n) addTable(o, "Cells", tb); }
-    { Table tb({"Wall Time", "Sec", "Text"}); int n = 0; for (auto it = t.events.rbegin(); it != t.events.rend() && n < 80; ++it, ++n) { const auto& e = *it; tb.row({cell(e.wallTime), cell(e.sec), cell(e.text)}); } if (n) addTable(o, "Events", tb); }
-    break;
-}
 case 42: {
     const auto& t = rx.specx; (void)t;
     cardIf(o, "Rate", t.rate);

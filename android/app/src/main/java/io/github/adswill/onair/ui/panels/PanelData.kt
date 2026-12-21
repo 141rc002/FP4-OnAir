@@ -49,6 +49,18 @@ fun ResultTable.col(name: String): Int = cols.indexOf(name)
 fun ResultTable.cell(row: List<String>, name: String): String = row.getOrNull(col(name)) ?: ""
 fun List<ResultTable>.named(name: String): ResultTable? = firstOrNull { it.name.equals(name, ignoreCase = true) }
 
+/** The name of a table's hidden column (#999): its text is shown under a row when the row is tapped, not as a column of its own. */
+const val DETAILS_COL = "Details"
+
+/** The index of [t]'s details column, -1 when it has none. */
+fun detailsIndex(t: ResultTable): Int = t.cols.indexOf(DETAILS_COL)
+
+/** The indices of the columns drawn as columns: all but the details. */
+fun shownCols(t: ResultTable): List<Int> = t.cols.indices.filter { t.cols[it] != DETAILS_COL }
+
+/** What keeps a row open while its values update: its first three shown cells (frequency, channel, identity). */
+fun rowKey(t: ResultTable, r: List<String>): String = shownCols(t).take(3).joinToString("|") { r.getOrElse(it) { "" } }
+
 /** Case-insensitive "all words appear somewhere in the row" search; a blank query keeps everything. */
 fun filterRows(rows: List<List<String>>, query: String): List<List<String>> {
     val words = query.trim().lowercase().split(' ').filter { it.isNotEmpty() }

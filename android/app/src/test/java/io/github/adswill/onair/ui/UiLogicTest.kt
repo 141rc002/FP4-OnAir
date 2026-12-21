@@ -13,6 +13,7 @@ import io.github.adswill.onair.ui.nav.BackStack
 import io.github.adswill.onair.ui.nav.DeepLink
 import io.github.adswill.onair.ui.nav.Dest
 import io.github.adswill.onair.ui.receiver.autoStepHz
+import io.github.adswill.onair.ui.receiver.snapToStep
 import io.github.adswill.onair.ui.receiver.viewWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -130,6 +131,15 @@ class PrefsAndCreditsTest {
         assertEquals("Roof/top,x", back[0].name)
         assertEquals(l[1], back[1])
         assertTrue(NetworkRadio.decodeAll("0|x|h|1;;2|n|h|99999").isEmpty())   // test signal is not a network radio; bad port
+    }
+
+    // #993: a tap on the spectrum lands on the step of the - and + buttons; step 0 leaves it free
+    @Test fun tapSnapsToStep() {
+        assertEquals(100.0125e6, snapToStep(100.01311e6, 12.5e3), 1e-3)
+        assertEquals(100.025e6, snapToStep(100.0189e6, 12.5e3), 1e-3)
+        assertEquals(7.074e6, snapToStep(7.07412e6, 1e3), 1e-6)
+        assertEquals(98.7654321e6, snapToStep(98.7654321e6, 0.0), 0.0)
+        assertEquals(Double.NaN, snapToStep(Double.NaN, 1e3), 0.0)
     }
 
     @Test fun sdrppServerRadioRoundTrip() {

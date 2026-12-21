@@ -61,6 +61,8 @@ class ReceiverEngine(
     @Volatile var uiVisible = true
     @Volatile var peakHold = true
     @Volatile var agc = false
+    /** The converter shift of the running radio (#992, settings/Converter.kt): the spectrum is labelled with the frequency on the air. */
+    @Volatile var shiftHz = 0.0
     /** Ask for a full telemetry snapshot next time (after a mode change). */
     @Volatile var forceTelemetry = true
 
@@ -183,7 +185,7 @@ class ReceiverEngine(
             val top = sortBuf[n - 1 - n / 100]
             wfFloor += (med - 4f - wfFloor) * 0.05f
             wfCeil += (maxOf(med + 30f, top + 3f) - wfCeil) * 0.05f
-            _frames.value = SpectrumFrame(++seq, buf.copyOf(), next, meta[0], meta[1], meta[2], meta[3], wfFloor, wfCeil)
+            _frames.value = SpectrumFrame(++seq, buf.copyOf(), next, meta[0] - shiftHz, meta[1], meta[2], meta[3], wfFloor, wfCeil)
         }
         if (agc) _gainNow.value = core.gainNow()
     }

@@ -188,6 +188,9 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     fun setDtmbWidth(mhz: Int) = repo.updateSettings { it.copy(dtmbBwMhz = mhz) }
     fun setFileFormat(code: Int) = repo.updateSettings { it.copy(fileFormat = io.github.adswill.onair.model.FileFormat.of(code)) }
     fun setFileRate(hz: Double) = repo.updateSettings { it.copy(fileRateHz = hz) }
+    fun converterKey(s: Settings): String = repo.converterKey(s)
+    fun converterShift(s: Settings): Double = repo.shiftHz(s)
+    fun setConverterShift(hz: Double) = repo.setConverterShift(hz)
     fun setRate(hz: Double) = repo.setRate(hz)
     fun setGain(db: Double, agc: Boolean) = repo.setGain(db, agc)
     fun setBiasTee(on: Boolean) = repo.setBiasTee(on)
@@ -247,6 +250,7 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     fun setHideUnused(on: Boolean) = uiStore.update { it.copy(hideUnused = on) }
     fun setOnlyCapable(on: Boolean) = uiStore.update { it.copy(onlyCapable = on) }
     fun setCentreTuning(on: Boolean) = uiStore.update { it.copy(centreTuning = on) }
+    fun setTapSteps(on: Boolean) = uiStore.update { it.copy(tapSteps = on) }
     fun setLandscapeSplit(f: Float) = uiStore.update { it.copy(landscapeSplit = f.coerceIn(0.3f, 0.8f)) }
     fun setStepHz(hz: Double) = uiStore.update { it.copy(stepHz = hz) }
     fun setDiscovery(on: Boolean) = uiStore.update { it.copy(discoveryOptIn = on) }

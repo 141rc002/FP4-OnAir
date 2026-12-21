@@ -57,6 +57,9 @@ fun autoStepHz(channelHz: Double): Double {
     return StepChoices.filter { it > 0 && it <= target }.maxOrNull() ?: 1.0
 }
 
+/** [hz] moved to the nearest whole multiple of [stepHz] (a tap on the spectrum with "Tap tunes in steps", #993); [stepHz] 0 leaves it free. */
+fun snapToStep(hz: Double, stepHz: Double): Double = if (stepHz > 0 && hz.isFinite()) Math.round(hz / stepHz) * stepHz else hz
+
 fun stepText(hz: Double): String = when {
     hz >= 1e6 -> String.format(Locale.US, "%.0f MHz", hz / 1e6)
     hz >= 1e3 -> String.format(Locale.US, "%.1f kHz", hz / 1e3).replace(".0 ", " ")

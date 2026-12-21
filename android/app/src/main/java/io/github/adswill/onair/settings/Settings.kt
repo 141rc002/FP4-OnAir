@@ -93,6 +93,8 @@ data class Settings(
     /** Quiet hours as minutes of the day. */
     val watchQuietStart: Int = 22 * 60,
     val watchQuietEnd: Int = 7 * 60,
+    /** Up- and down-converter shifts per radio (#992): Converter.key -> Hz added to the shown frequency to get the radio's. */
+    val converters: Map<String, Double> = emptyMap(),
 ) {
     // A network gain index and decimated IQ rate must not carry over to a USB receiver.
     val requestedGain: Double get() = if (source == SourceKind.SPYSERVER) spyGainIndex.toDouble() else gainDb
@@ -158,6 +160,7 @@ class SettingsStore(ctx: Context) {
         val watchQuietOn = booleanPreferencesKey("watchQuietOn")
         val watchQuietStart = intPreferencesKey("watchQuietStart")
         val watchQuietEnd = intPreferencesKey("watchQuietEnd")
+        val converters = stringPreferencesKey("converters")
         fun freq(mode: Int) = stringPreferencesKey("f.$mode")
         fun radio(kind: SourceKind) = stringPreferencesKey("radio.${kind.code}")
     }
@@ -206,6 +209,7 @@ class SettingsStore(ctx: Context) {
             freqMhz = freqs,
             radio = radios,
             usbDevice = p[K.usbDevice] ?: d.usbDevice,
+            converters = Converter.parse(p[K.converters] ?: ""),
             netRadios = p[K.netRadios] ?: d.netRadios,
             netSelected = p[K.netSelected] ?: d.netSelected,
             netDiscovery = p[K.netDiscovery] ?: d.netDiscovery,
@@ -263,6 +267,7 @@ class SettingsStore(ctx: Context) {
         put(K.sheet, s.sheetFraction, old.sheetFraction)
         put(K.mapConsent, s.mapConsent, old.mapConsent)
         put(K.usbDevice, s.usbDevice, old.usbDevice)
+        if (s.converters != old.converters) p[K.converters] = Converter.encode(s.converters)
         put(K.netRadios, s.netRadios, old.netRadios)
         put(K.netSelected, s.netSelected, old.netSelected)
         put(K.netDiscovery, s.netDiscovery, old.netDiscovery)
