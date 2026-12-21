@@ -10,26 +10,24 @@
 namespace dect2 {
 namespace rclink {
 
-static void fftInPlace(std::vector<cf32>& a) {
+// The FFT of the frames: radix 2 in place, with the bit-reversal swaps and the twiddles of every stage worked out once in configure() (they were
+// recomputed for every frame, which made this most of a hopping-link receiver's time). The twiddles come from the same recurrence (w *= wl in
+// float, from 1), so every product, and the spectrum, is bit for bit what it was.
+static void fftInPlace(std::vector<cf32>& a, const std::vector<std::array<int, 2>>& swaps, const std::vector<cf32>& tw) {
     const size_t n = a.size();
-    for (size_t i = 1, j = 0; i < n; i++) {
-        size_t bit = n >> 1;
-        for (; j & bit; bit >>= 1) j ^= bit;
-        j ^= bit;
-        if (i < j) std::swap(a[i], a[j]);
-    }
+    for (const auto& s : swaps) std::swap(a[(size_t)s[0]], a[(size_t)s[1]]);
+    const cf32* w = tw.data();
     for (size_t len = 2; len <= n; len <<= 1) {
-        const double ang = -2.0 * M_PI / (double)len;
-        const cf32 wl((float)std::cos(ang), (float)std::sin(ang));
+        const size_t h = len / 2;
         for (size_t i = 0; i < n; i += len) {
-            cf32 w(1.f, 0.f);
-            for (size_t j = 0; j < len / 2; j++) {
-                const cf32 u = a[i + j], v = a[i + j + len / 2] * w;
-                a[i + j] = u + v;
-                a[i + j + len / 2] = u - v;
-                w *= wl;
+            cf32* p = a.data() + i;
+            for (size_t j = 0; j < h; j++) {
+                const cf32 u = p[j], v = p[j + h] * w[j];
+                p[j] = u + v;
+                p[j + h] = u - v;
             }
         }
+        w += h;
     }
 }
 
@@ -44,6 +42,25 @@ void BurstFinder::configure(double rate, double thresholdDb, double maxSec) {
     win_.resize(n);
     for (int i = 0; i < n; i++) win_[i] = (float)(0.5 - 0.5 * std::cos(2.0 * M_PI * (i + 0.5) / n));
     fft_.resize(n);
+    swaps_.clear();
+    for (int i = 1, j = 0; i < n; i++) {
+        int bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) swaps_.push_back({i, j});
+    }
+    tw_.clear();
+    for (int len = 2; len <= n; len <<= 1) {
+        const double ang = -2.0 * M_PI / (double)len;
+        const cf32 wl((float)std::cos(ang), (float)std::sin(ang));
+        cf32 w(1.f, 0.f);
+        for (int j = 0; j < len / 2; j++) { tw_.push_back(w); w *= wl; }
+    }
+    shifted_.resize(3 * (size_t)n);
+    for (int i = 0; i < n; i++) {
+        const int a = (i + n / 2) % n;
+        shifted_[3 * (size_t)i] = (a + n - 1) % n; shifted_[3 * (size_t)i + 1] = a; shifted_[3 * (size_t)i + 2] = (a + 1) % n;
+    }
     power_.assign(n, 0.f);
     smooth_.assign(n, 0.f);
     floor_.assign(n, 0.f);
@@ -74,12 +91,12 @@ void BurstFinder::close(const Open& o, const std::function<void(const Burst&)>& 
 
 void BurstFinder::frame(const cf32* w, const std::function<void(const Burst&)>& cb) {
     for (int i = 0; i < N_; i++) fft_[i] = w[i] * win_[i];
-    fftInPlace(fft_);
+    fftInPlace(fft_, swaps_, tw_);
     for (int i = 0; i < N_; i++) power_[i] = std::norm(fft_[i]);
     // bin k of the shifted spectrum: k - N/2
     for (int i = 0; i < N_; i++) {
-        const int a = (i + N_ / 2) % N_, l = (a + N_ - 1) % N_, r = (a + 1) % N_;
-        smooth_[i] = (power_[l] + 2.f * power_[a] + power_[r]) * 0.25f;
+        const int* q = &shifted_[3 * (size_t)i];
+        smooth_[i] = (power_[q[0]] + 2.f * power_[q[1]] + power_[q[2]]) * 0.25f;
     }
     if (!floorSet_) {
         floor_ = smooth_;
@@ -91,7 +108,8 @@ void BurstFinder::frame(const cf32* w, const std::function<void(const Burst&)>& 
         }
         floorSet_ = true;
     }
-    std::vector<std::array<int, 2>> segs;
+    std::vector<std::array<int, 2>>& segs = segs_;
+    segs.clear();
     for (int i = 0; i < N_;) {
         if (smooth_[i] > (float)thr_ * floor_[i]) {
             int j = i;
@@ -134,7 +152,6 @@ void BurstFinder::frame(const cf32* w, const std::function<void(const Burst&)>& 
 void BurstFinder::feed(const cf32* x, size_t n, const std::function<void(const Burst&)>& cb) {
     if (fs_ <= 0) return;
     hist_.insert(hist_.end(), x, x + n);
-    std::vector<cf32> w(N_);
     while (next_ + N_ <= end()) {
         frame(at(next_), cb);
         next_ += hop_;

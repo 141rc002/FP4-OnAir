@@ -150,8 +150,32 @@ Prepared prepare(const std::vector<cf32>& clean, const Strongest& q, double fs, 
     p.x = clean;
     impair::shift(p.x, p.offHz, fs);
     const double sigma = std::sqrt(power * frac / std::pow(10.0, snrDb / 10) * (fs / w0) / 2);
-    for (auto& v : p.x) {
-        v += cf32((float)(sigma * r.n()), (float)(sigma * r.n()));
+    // r.n() for every value, in blocks: the polar method's draws and logarithms one at a time (the engine is serial), its division and square
+    // root (correctly rounded, so the same in a vector) in a loop of their own. The same values from the same draws, a good part faster (this
+    // noise was a third of the test's time).
+    {
+        constexpr size_t kB = 4096;
+        static thread_local double us[kB], ss[kB], ls[kB], nb[kB];
+        const double stddev = 1, mean = 0;   // r.n()'s distribution
+        size_t left = 2 * p.x.size(), have = 0, at = 0;   // values still to draw: never more, so r goes on where r.n() would have left it
+        auto next = [&]() {
+            if (at == have) {
+                have = std::min(kB, left); left -= have; at = 0;
+                dect2::uniform_real_distribution<double> uni(-1, 1);
+                for (size_t j = 0; j < have; j++) {
+                    double u, v, s2;
+                    do {
+                        u = uni(r.g);
+                        v = uni(r.g);
+                        s2 = u * u + v * v;
+                    } while (s2 > 1 || s2 == 0);
+                    us[j] = u; ss[j] = s2; ls[j] = std::log(s2);
+                }
+                for (size_t j = 0; j < have; j++) nb[j] = us[j] * std::sqrt(-2 * ls[j] / ss[j]) * stddev + mean;
+            }
+            return nb[at++];
+        };
+        for (auto& v : p.x) v += cf32((float)(sigma * next()), (float)(sigma * next()));
     }
     p.clickOff = c0 + p.offHz + r.u(-0.2, 0.2) * std::min(w0, 25e3);   // a click lands near, not exactly on, the middle
     return p;
