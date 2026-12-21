@@ -706,18 +706,18 @@ void cdrResults(Out& o, const CdrTelemetry& t, int listen, std::string& extra) {
     else sound = "DRA+ add-on loaded, waiting for sound";
     o.card("Sound", sound);
     auto ch = [](int c) { return c == 1 ? std::string("mono") : c == 2 ? std::string("stereo") : c == 3 ? std::string("5.1") : std::string("-"); };
-    Table tb({"Id", "Kind", "Format", "Kbps", "Language", "Text", "Playing"});
+    Table tb({"Id", "Kind", "Format", "Share kbps", "Language", "Text", "Playing"});
     std::string svc;
     for (const auto& s : t.services) {
-        std::string format, lang;
+        std::string format = cdrSubFrameStatus(s), lang;
         if (s.audio && !s.streams.empty()) {
             const auto& a = s.streams[0];
             format = a.bitrate > 0 ? fmt("DRA+ %.0f kbit/s, %g kHz %s", a.bitrate / 1000.0, a.sampleRate / 1000.0, ch(a.channelsCode).c_str())
                                    : fmt("DRA+, %g kHz %s", a.sampleRate / 1000.0, ch(a.channelsCode).c_str());
             lang = a.language;
         }
-        const char* kind = s.audio ? "audio" : s.data ? "data" : "-";
-        tb.row({fmt("%04X", s.id), kind, format, fmt("%.1f", s.kbps), lang, s.text, (int)s.id == playing ? "yes" : ""});
+        const char* kind = cdrServiceKind(s);
+        tb.row({fmt("%04X", s.id), kind, format, s.seen ? fmt("%.1f", s.kbps) : "-", lang, s.text, playing != 0 && (int)s.id == playing ? "yes" : ""});
         if (!svc.empty()) svc += ',';
         svc += "{\"id\":" + std::to_string(s.id) + ",\"audio\":" + (s.audio ? "true" : "false") + ",\"name\":" + q(fmt("%s %04X", kind, s.id)) + ",\"format\":" + q(format) + "}";
     }

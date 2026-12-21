@@ -69,19 +69,19 @@ const char* rateText(int r) { static const char* n[] = {"1/4", "1/3", "1/2", "3/
 const char* modName(int m) { return m >= 0 && m <= 2 ? dect2::cdr::modText(m) : "-"; }
 
 std::string serviceName(const dect2::CdrServiceInfo& s) {
-    char b[48]; snprintf(b, sizeof b, "%s %04X", s.audio ? "Audio service" : s.data ? "Data service" : "Service", s.id); return b;
+    char b[48]; snprintf(b, sizeof b, "%s %04X", s.audio ? "Audio service" : cdrServiceKind(s), s.id); return b;
 }
 
 std::string channelsText(int c) { return c == 1 ? "mono" : c == 2 ? "stereo" : c == 3 ? "5.1" : "-"; }
 
 std::string serviceFacts(const dect2::CdrServiceInfo& s) {
     char b[160];
+    if (!s.seen) return cdrSubFrameStatus(s);
     if (s.audio && !s.streams.empty()) {
         const auto& st = s.streams[0];
         if (st.bitrate > 0) snprintf(b, sizeof b, "DRA+ %.0f kbit/s, %g kHz %s", st.bitrate / 1000.0, st.sampleRate / 1000.0, channelsText(st.channelsCode).c_str());
         else snprintf(b, sizeof b, "DRA+ (rate not signalled), %g kHz %s", st.sampleRate / 1000.0, channelsText(st.channelsCode).c_str());   // #189: never show "0 kbit/s"
-    } else if (s.data) snprintf(b, sizeof b, "data %.1f kbit/s%s", s.kbps, s.text.empty() ? "" : ", text");
-    else snprintf(b, sizeof b, "%.1f kbit/s", s.kbps);
+    } else snprintf(b, sizeof b, "%.1f kbit/s share%s", s.kbps, s.data && !s.text.empty() ? ", text" : "");
     return b;
 }
 
@@ -162,8 +162,9 @@ void details(App& a, float w, float h) {
     ImGui::Spacing();
     char b[96];
     snprintf(b, sizeof b, "%04X  (multiplex frame %d, sub-frame %d)", s->id, s->smfId, s->subIndex); kvRow(a, "service id", b);
-    kvRow(a, "kind", s->audio ? "audio" : s->data ? "data" : "-");
-    snprintf(b, sizeof b, "%.1f kbit/s", s->kbps); kvRow(a, "share", b);
+    kvRow(a, "kind", cdrServiceKind(*s));
+    if (s->seen) { snprintf(b, sizeof b, "%.1f kbit/s", s->kbps); kvRow(a, "share", b); }
+    else kvRow(a, "status", cdrSubFrameStatus(*s).c_str());
     for (const auto& st : s->streams) {
         snprintf(b, sizeof b, "DRA+ (algorithm code %d)", st.algo); kvRow(a, "codec", b);
         snprintf(b, sizeof b, "%.1f kbit/s", st.bitrate / 1000.0); kvRow(a, "bit rate", st.bitrate ? b : "-");
@@ -174,7 +175,11 @@ void details(App& a, float w, float h) {
         snprintf(b, sizeof b, "%d units, %d bytes per logical frame", s->audioUnits, s->audioBytes); kvRow(a, "received", b);
         ImGui::TextDisabled("sound"); kvColumn(110 * gUi);
         draNotice(t, false);
-        if (a.engine.cdr().savingAudioStream()) {
+    }
+    // Keep Stop available if the selected service loses its audio section.
+    const bool saving = a.engine.cdr().savingAudioStream();
+    if (s->audio || saving) {
+        if (saving) {
             if (ImGui::Button("Stop saving")) a.engine.cdr().stopSaveAudioStream();
             ImGui::SameLine(); ImGui::TextDisabled("%.1f kB written", a.engine.cdr().savedAudioBytes() / 1024.0);
         } else {
@@ -408,7 +413,10 @@ void receiver(App& a) {
     for (const auto& s : t.services) {
         ImGui::PushFont(a.mono, 0); ImGui::Text("%04X", s.id); ImGui::PopFont();
         ImGui::SameLine(0, 10 * gUi);
-        ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s, %.1f kbit/s share, %s", s.audio ? "audio" : "data", s.kbps, serviceFacts(s).c_str()); ImGui::PopTextWrapPos();
+        ImGui::PushTextWrapPos(0);
+        if (s.audio && !s.streams.empty()) ImGui::TextDisabled("%s, %.1f kbit/s share, %s", cdrServiceKind(s), s.kbps, serviceFacts(s).c_str());
+        else ImGui::TextDisabled("%s, %s", cdrServiceKind(s), serviceFacts(s).c_str());
+        ImGui::PopTextWrapPos();
     }
     sectionHeader(Ic::Warning, "Not supported");
     ImGui::PushTextWrapPos(0);

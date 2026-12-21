@@ -3817,6 +3817,7 @@ void rd(const JN& j, dect2::CdrServiceInfo& v, int) {
     if ((x = j.get("text"))) rd(*x, v.text, 0);
     if ((x = j.get("subOk"))) rd(*x, v.subOk, 0);
     if ((x = j.get("subBad"))) rd(*x, v.subBad, 0);
+    if ((x = j.get("invalidSubBytes"))) rd(*x, v.invalidSubBytes, 0);
 }
 void rd(const JN& j, dect2::CdrTelemetry& v, int) {
     if (j.k != JN::Obj) return;
