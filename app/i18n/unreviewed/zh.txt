@@ -229,3 +229,6 @@ In SimTX: Bandwidth %.0f Hz, IQ port %d
 Sends at this mode's rate again instead of the number typed below.
 SimTX Bandwidth for this mode:
 Use it
+Remove this sonde
+Removes it and its track from the list and the map. The other sondes stay. If it is still being heard it comes back.
+Right-click to remove this sonde
