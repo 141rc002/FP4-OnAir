@@ -7,6 +7,7 @@
 #include "dect2/common/ring.h"
 #include "dect2/dsp/gen_util.h"
 #include "dect2/mesh/mesh_lora.h"
+#include <algorithm>
 #include <cmath>
 #include <complex>
 #include <cstdint>
@@ -26,15 +27,20 @@ inline void addGfsk(std::vector<cf32>& x, size_t start, const std::vector<uint8_
     for (int i = -half; i <= half; i++) { const double t = i / fs; h[i + half] = std::exp(-a * a * t * t * M_PI * M_PI); sum += h[i + half]; }
     for (double& v : h) v /= sum;
     const size_t n = (size_t)(bits.size() * sps) + 2 * half + 2;
-    std::vector<double> nrz(n, 0.0), freq(n, 0.0);
+    // freq[i] = sum over k of nrz[i + k] h[k + half], the NRZ (one value per bit, 0 outside) through the Gaussian filter. The NRZ is constant over a
+    // bit, so each bit adds its value times a sum of consecutive taps, read from the prefix sums C: a few terms per sample instead of 2 half + 1
+    // (the filter was most of rclink_crossfire's time). The same filter output up to the rounding of the sums.
+    std::vector<double> C(h.size() + 1, 0.0), freq(n, 0.0);
+    for (size_t k = 0; k < h.size(); k++) C[k + 1] = C[k] + h[k];
     for (size_t b = 0; b < bits.size(); b++) {
-        const size_t i0 = (size_t)(b * sps) + half, i1 = (size_t)((b + 1) * sps) + half;
-        for (size_t i = i0; i < i1 && i < n; i++) nrz[i] = bits[b] ? 1.0 : -1.0;
-    }
-    for (size_t i = half; i + half < n; i++) {
-        double s = 0;
-        for (int k = -half; k <= half; k++) s += nrz[i + k] * h[k + half];
-        freq[i] = s;
+        const long i0 = (long)((size_t)(b * sps) + half), i1 = std::min((long)((size_t)((b + 1) * sps) + half), (long)n);   // the bit's span [i0, i1)
+        if (i0 >= i1) continue;
+        const double v = bits[b] ? 1.0 : -1.0;
+        const long lo = std::max<long>(half, i0 - half), hi = std::min<long>((long)n - half, i1 + half);   // the samples whose window meets it
+        for (long i = lo; i < hi; i++) {
+            const long j0 = std::max(i0, i - half), j1 = std::min(i1, i + half + 1);   // the overlap, as window positions
+            freq[(size_t)i] += v * (C[(size_t)(j1 - i + half)] - C[(size_t)(j0 - i + half)]);
+        }
     }
     double ph = 0;
     for (size_t i = 0; i < n && start + i < x.size(); i++) {
