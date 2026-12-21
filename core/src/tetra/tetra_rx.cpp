@@ -1173,12 +1173,13 @@ struct TetraReceiver::Impl {
                 if (!ok || !part.valid) continue;
                 // one part of a long message (#973): listed as it comes ("part 2 of 3"), and the whole message once the last part is in
                 std::vector<tetra::SdsMsg> msgs;
-                if (part.partKind == 0 || part.partCount > 1) {
-                    if (part.partKind) part.text = "[" + part.source + "] " + part.text;
-                    msgs.push_back(part);
-                }
                 tetra::SdsMsg whole;
-                if (part.partKind && sdsJoin.add(part, c.addr, sec, whole)) msgs.push_back(std::move(whole));
+                const bool joined = part.partKind && sdsJoin.add(part, c.addr, sec, whole);   // (the part's own text, before the label below)
+                if (part.partKind == 0 || part.partCount > 1) {
+                    msgs.push_back(part);
+                    if (part.partKind) msgs.back().text = "[" + part.source + "] " + part.text;
+                }
+                if (joined) msgs.push_back(std::move(whole));
                 for (const tetra::SdsMsg& sm : msgs) {
                     TetraSdsRec r;
                     r.wallTime = (int64_t)time(nullptr); r.freqHz = freq; r.fromIssi = sm.callingIssi; r.toAddr = c.addr; r.kind = sm.kind; r.text = sm.text;
