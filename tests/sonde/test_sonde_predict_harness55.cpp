@@ -84,8 +84,10 @@ void descend(const sim::Flight& F, unsigned seed, const SondePredictEnv& env40, 
     }
 }
 
-// The climb: predicted every 2 km of height until the burst. timer: the sonde's cut-down timer fires at the true burst. site: the launch site's history.
-void climb(const sim::Flight& F, unsigned seed, bool timer, const SondeSite* site, const char* expectFrom, Acc& A) {
+// The climb: predicted every 2 km of height until the burst. timer: the sonde reports its cut-down timer, set killAfterS after launch (the
+// flight ends at the timer or at the balloon's own burst, whichever comes first, as with a real backstop timer). site: the launch site's history.
+void climb(const sim::Flight& F, unsigned seed, double killAfterS, const SondeSite* site, const char* expectFrom, Acc& A) {
+    const bool timer = killAfterS > 0;
     double tBurst = 0;
     for (const sim::Frame& f : F.frames) if (f.desc) { tBurst = f.t; break; }
     if (tBurst <= 0) return;
@@ -101,7 +103,7 @@ void climb(const sim::Flight& F, unsigned seed, bool timer, const SondeSite* sit
         if (next >= kSlots || f.alt < 2000.0 * next) continue;
         const int slot = next++;
         const Rates r = tr.smoothedRates(30);
-        const int kill = timer ? std::max(0, (int)std::lround(tBurst - f.t)) : -1;
+        const int kill = timer ? std::max(0, (int)std::lround(F.frames.front().t + killAfterS - f.t)) : -1;
         const BurstPrior bp = burstPrior(kill, f.t, f.alt, r.ok && r.vz > 0.5 ? r.vz : 0, site, 30000, 5.0);
         env55.burst = &bp;
         const SondePrediction a = tr.predict(baseOpts(seed), env40);
@@ -222,7 +224,12 @@ int main() {
     }
     for (int k = 0; k < kFlights; k++) {   // d
         const unsigned seed = 20300 + k;
-        climb(sim::makeFlight(seed, sim::Scenario()), seed, true, nullptr, "timer", d.A);
+        {
+            sim::Scenario sc;
+            std::mt19937 g(seed * 7u + 3u);
+            sc.killAfterS = std::uniform_real_distribution<double>(3000, 5400)(g);   // 50 to 90 minutes: often before the balloon's own burst
+            climb(sim::makeFlight(seed, sc), seed, sc.killAfterS, nullptr, "timer", d.A);
+        }
     }
     for (int k = 0; k < kFlights; k++) {   // e
         const unsigned seed = 20400 + k;
@@ -239,7 +246,7 @@ int main() {
         for (int h = 1; h <= 5; h++) { const double hb = drawB(), hk = drawK(); learn(sim::makeFlightLater(base, -21600.0 * h, 0, seed * 10 + h, hb, hk), site); }
         const double tb = drawB(), tk = drawK();
         const sim::Flight F = sim::makeFlightLater(base, 0, 0, seed * 10 + 9, tb, tk);
-        climb(F, seed, false, &site, "site", e.A);
+        climb(F, seed, 0, &site, "site", e.A);
     }
     const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 

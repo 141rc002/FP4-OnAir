@@ -24,6 +24,7 @@ struct Scenario {
     bool noChute = false;
     bool hills = true;
     double lastAglMin = 150, lastAglMax = 1200;   // the last frame heard this high above the ground
+    double killAfterS = 0;       // > 0: the cut-down timer fires this long after launch, unless the balloon has burst before
 };
 
 struct Flight {
@@ -214,7 +215,7 @@ inline Flight makeFlight(unsigned seed, const Scenario& sc) {
         ge = aG * ge + bG * gsc * N(g); gn = aG * gn + bG * gsc * N(g);
         const double ve = we + ge, vn = wn + gn;
         double vz;
-        if (!desc) { vz = ascent * (1 + 0.05 * std::sin(t / 300.0)); if (h >= burst) { desc = true; tBurst = t; } }
+        if (!desc) { vz = ascent * (1 + 0.05 * std::sin(t / 300.0)); if (h >= burst || (sc.killAfterS > 0 && t - tEnd0 >= sc.killAfterS)) { desc = true; tBurst = t; } }
         if (desc) {
             const double vt = Kt(h) * std::sqrt(F.rho(0) / F.rho(h));
             const double since = t - tBurst;
