@@ -343,7 +343,14 @@ void panelBody(App& a, bool inWindow) {
         }
     }
     // search and order
-    ImGui::SetNextItemWidth(std::max(120.f * gUi, ImGui::GetContentRegionAvail().x - 340 * gUi));
+    // #957: one button folds every group or opens them all again (the label says what a click does: all folded -> Expand all)
+    std::set<std::string> groups;
+    if (u.grouped) for (const auto& m : b.all()) if (memui::memoryListEnabled(m.group)) groups.insert(m.group);
+    const bool foldButton = groups.size() > 1;
+    const bool allFolded = foldButton && std::all_of(groups.begin(), groups.end(), [](const std::string& g) { return u.folded.count(g) > 0; });
+    const char* foldLabel = allFolded ? tr("Expand all") : tr("Collapse all");
+    const float foldW = foldButton ? ImGui::CalcTextSize(foldLabel).x + 2 * ImGui::GetStyle().FramePadding.x + ImGui::GetStyle().ItemSpacing.x : 0.f;
+    ImGui::SetNextItemWidth(std::max(120.f * gUi, ImGui::GetContentRegionAvail().x - 340 * gUi - foldW));
     ImGui::InputTextWithHint("##memq", tr("Search name, tag, mode, frequency (162.4)"), u.query, sizeof u.query);
     ImGui::SameLine(); ImGui::SetNextItemWidth(130 * gUi);
     if (ImGui::BeginCombo("##memsort", tr(kSortNames[u.sort]))) {
@@ -353,6 +360,11 @@ void panelBody(App& a, bool inWindow) {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Click a heading of the table to sort by it too"));
     ImGui::SameLine(); if (ImGui::Checkbox(tr("Groups"), &u.grouped)) savePrefsUi();
     ImGui::SameLine(); ImGui::Checkbox(tr("Stars only"), &u.starsOnly);
+    if (foldButton) {
+        ImGui::SameLine();
+        if (ImGui::Button(foldLabel)) { if (allFolded) u.folded.clear(); else u.folded.insert(groups.begin(), groups.end()); }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", allFolded ? tr("Open every group") : tr("Fold every group to its heading, to find one quickly in a long list"));
+    }
     // the table
     const float footer = ImGui::GetFrameHeightWithSpacing() * 2 + 6 * gUi;
     if (b.empty()) {
