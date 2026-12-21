@@ -378,7 +378,12 @@ void volumeControl(App& a, float w, bool record) {
     if (ImGui::IsItemHovered() && a.family == 9) ImGui::SetTooltip("%s", tr("DMR voice is played when an AMBE+2 codec plug-in is installed (DMR panel, ? button); the volume applies to it."));
     ImGui::SameLine(0, 4 * gUi);
     // hear the tuned signal itself in any mode (FT8, pagers, data): the monitor; its demodulator and outputs are in the sound pop-up's Listen tab
-    if (iconFlat(Ic::Wave, a.monOn ? tr("Stop hearing the signal") : tr("Hear the signal"), a.monOn, true)) audioMonitorToggle(a);
+    if (a.engine.remote()) {   // an OnAir server: no IQ here for the monitor to demodulate, and the server's own is always on for its listeners
+        ImGui::BeginDisabled();
+        iconFlat(Ic::Wave, "##monremote", false, true);
+        ImGui::EndDisabled();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("The OnAir server plays the signal itself. This switch is for a radio on this computer."));
+    } else if (iconFlat(Ic::Wave, a.monOn ? tr("Stop hearing the signal") : tr("Hear the signal"), a.monOn, true)) audioMonitorToggle(a);
     ImGui::SameLine(0, 4 * gUi);
     audioControlButton(a);
     if (record) { ImGui::SameLine(0, 4 * gUi); recordButton(a); }

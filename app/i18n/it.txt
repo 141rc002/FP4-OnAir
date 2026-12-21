@@ -8078,3 +8078,4 @@ Record TV	Registra TV
 Separate files	File separati
 One file with both	Un file con entrambi
 Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Salva l'immagine e l'audio ricevuti. L'immagine è MPEG-2 in un file .mkv; l'audio è WAV o FLAC come scelto accanto a Registra audio.
+The OnAir server plays the signal itself. This switch is for a radio on this computer.	Il server OnAir riproduce da sé il segnale. Questo interruttore vale per una radio collegata a questo computer.

@@ -12546,3 +12546,4 @@ Nothing moves on its own: sections open and close at once, pop-ups and panels ap
 Open every group	展开每个分组
 The modes you star or pick appear here.	你加星标或选用过的模式会显示在这里。
 The whole mode list, with search and favourites (M)	完整的模式列表，含搜索和收藏 (M)
+The OnAir server plays the signal itself. This switch is for a radio on this computer.	OnAir 服务器自行播放信号。此开关用于连接在本机上的设备。
