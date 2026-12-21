@@ -161,17 +161,19 @@ static void applyUiThemeBase(App& a) {
     // the colour map needs a tighter range than the engine's default to show the noise floor as dark
     if (a.wf.minDb == -100 && a.wf.maxDb == -32) { a.wf.minDb = -88; a.wf.maxDb = -36; }
 
-    // square corners, flat fills, 1 px lines, tight rows; blue marks the selection only
+    // square corners, flat fills, tight rows; blue marks the selection only. 5.5 "style C": no outlines on frames, buttons, panels, pop-ups
+    // or tab strips; what is a control, a panel or a pop-up shows by its fill (palette_data.h keeps those fills apart in every brightness).
+    // High contrast draws its 2 px outlines over this (applyHighContrast).
     auto fade = [](const ImVec4& v, float al) { return ImVec4(v.x, v.y, v.z, al); };
     auto mixc = [](const ImVec4& a, const ImVec4& b, float t) { return ImVec4(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, 1); };
     ImGuiStyle& s = ImGui::GetStyle();
     s.WindowRounding = s.FrameRounding = s.ChildRounding = s.PopupRounding = s.TabRounding = s.GrabRounding = s.ScrollbarRounding = 0;
     s.FramePadding = ImVec2(6 * gUi, 2 * gUi); s.ItemSpacing = ImVec2(6 * gUi, 3 * gUi); s.CellPadding = ImVec2(4 * gUi, 1 * gUi);
-    s.FrameBorderSize = 1; s.ChildBorderSize = 1; s.PopupBorderSize = 1; s.TabBarBorderSize = 1; s.TabBarOverlineSize = 2 * gUi;
+    s.FrameBorderSize = 0; s.ChildBorderSize = 0; s.PopupBorderSize = 0; s.WindowBorderSize = 0; s.TabBarBorderSize = 0; s.TabBarOverlineSize = 2 * gUi;
     s.ScrollbarSize = 11 * gUi; s.GrabMinSize = 3 * gUi;
     const ImVec4 hov = mixc(T.button, T.bright, 0.10f);
     ImVec4* c = s.Colors;
-    c[ImGuiCol_WindowBg] = T.bg; c[ImGuiCol_ChildBg] = ImVec4(0, 0, 0, 0); c[ImGuiCol_PopupBg] = T.rail; c[ImGuiCol_MenuBarBg] = T.rail;
+    c[ImGuiCol_WindowBg] = T.bg; c[ImGuiCol_ChildBg] = ImVec4(0, 0, 0, 0); c[ImGuiCol_PopupBg] = T.head; c[ImGuiCol_MenuBarBg] = T.rail;   // a pop-up: lighter than what it opens over
     c[ImGuiCol_TitleBg] = T.head; c[ImGuiCol_TitleBgActive] = T.head; c[ImGuiCol_TitleBgCollapsed] = T.head;
     c[ImGuiCol_Border] = T.ctlEdge; c[ImGuiCol_Separator] = T.edge; c[ImGuiCol_SeparatorHovered] = T.accent; c[ImGuiCol_SeparatorActive] = T.accent;
     c[ImGuiCol_Text] = T.text; c[ImGuiCol_TextDisabled] = T.dim; c[ImGuiCol_TextSelectedBg] = fade(T.accent, 0.35f);
@@ -185,7 +187,7 @@ static void applyUiThemeBase(App& a) {
     c[ImGuiCol_NavCursor] = T.accent;   // the keyboard focus ring
     c[ImGuiCol_ScrollbarBg] = T.bg; c[ImGuiCol_ScrollbarGrab] = ImVec4(T.dim.x, T.dim.y, T.dim.z, 0.55f);   // visible on the panels (the button colour was not: cut rows looked like the end)
     c[ImGuiCol_ScrollbarGrabHovered] = hov; c[ImGuiCol_ScrollbarGrabActive] = T.accent;
-    c[ImGuiCol_TableRowBgAlt] = ImVec4(0, 0, 0, 0); c[ImGuiCol_TableHeaderBg] = T.rail; c[ImGuiCol_TableBorderLight] = fade(T.edge, 0.6f); c[ImGuiCol_TableBorderStrong] = T.edge;
+    c[ImGuiCol_TableRowBgAlt] = ImVec4(0, 0, 0, 0); c[ImGuiCol_TableHeaderBg] = T.head;   // table headings and section bars (typo::collapsingHeader): set apart by their fill c[ImGuiCol_TableBorderLight] = fade(T.edge, 0.6f); c[ImGuiCol_TableBorderStrong] = T.edge;
     plt::Style& p = plt::GetStyle();
     for (int i = 0; i < 8; i++) p.AutoColors[i] = T.series[i];
     p.PlotBg = T.plotBg; p.Border = T.edge; p.Grid = ImVec4(0.72f, 0.72f, 0.72f, 0.10f); p.Text = T.dim;
