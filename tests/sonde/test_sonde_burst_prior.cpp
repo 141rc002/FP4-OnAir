@@ -154,7 +154,10 @@ int main() {
         CHECK(dc.size() > 50 && df.size() > 50, "members: %zu, %zu", dc.size(), df.size());
         CHECK(std::fabs(meanOf(dc) - nomD) < 0.05 * nomD, "(a) timer members centred on the nominal: mean %.0f m vs %.0f m", meanOf(dc), nomD);
         CHECK(sdC > 0 && sdC < 0.5 * nomD, "(b) timer spread small but not zero: %.0f m", sdC);
-        CHECK(sdF > 1.3 * sdC, "(c) no timer spreads more: %.0f m vs %.0f m", sdF, sdC);
+        // timer flights widen their members 1.4x so the landing circles are calibrated (kTimerSpreadWiden in sonde_predict.cpp);
+        // before that widening the timer burst still spreads clearly less than a free 2400 m burst
+        constexpr double kTimerSpreadWiden = 1.4;
+        CHECK(sdF > 1.3 * sdC / kTimerSpreadWiden, "(c) no timer spreads more: %.0f m vs %.0f m before the widening", sdF, sdC / kTimerSpreadWiden);
     }
     return testSummary("sonde_burst_prior");
 }
