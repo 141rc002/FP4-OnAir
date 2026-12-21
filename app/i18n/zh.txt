@@ -12501,3 +12501,5 @@ Redo what was undone	重做已撤销的操作
 Takes back the last change of frequency, mode or settings. Nothing to undo yet.	撤销上一次频率、模式或设置的更改。尚无可撤销的操作。
 Undo the last frequency, mode or settings change	撤销上一次频率、模式或设置的更改
 clear cell sending text messages	发送文字消息的明文小区
+Sound of the video file	视频文件的声音
+The video's own soundtrack. A video without sound sends silence.	视频自带的音轨。没有声音的视频发送静音。

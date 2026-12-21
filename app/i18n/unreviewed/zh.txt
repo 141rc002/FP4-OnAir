@@ -268,3 +268,5 @@ Redo what was undone
 Takes back the last change of frequency, mode or settings. Nothing to undo yet.
 Undo the last frequency, mode or settings change
 clear cell sending text messages
+Sound of the video file
+The video's own soundtrack. A video without sound sends silence.
