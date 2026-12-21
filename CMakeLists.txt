@@ -3485,6 +3485,9 @@ if(DECT2_BUILD_TESTS)
   target_link_libraries(test_bandplan PRIVATE dect2core)
   target_compile_definitions(test_bandplan PRIVATE DECT2_SOURCE_DIR="${ONAIR_ROOT}")
   add_test(NAME bandplan COMMAND test_bandplan)
+  add_executable(test_band_bars tests/app/test_band_bars.cpp)   # #969: the band plan's bars over the spectrum (app/bandplan/band_bars.h) and the band colour of plan files
+  target_link_libraries(test_band_bars PRIVATE dect2core)
+  add_test(NAME band_bars COMMAND test_band_bars)
   add_executable(test_freq_db tests/channels/test_freq_db.cpp)   # the frequency database: data validity, search and filters, import / export round trip
   target_link_libraries(test_freq_db PRIVATE dect2core)
   add_test(NAME freq_db COMMAND test_freq_db)

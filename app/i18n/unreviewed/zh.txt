@@ -236,3 +236,12 @@ Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's valida
 Adds the frequency now on to the skip list and moves on
 Frequencies and ranges in MHz the scan never stops on, separated by commas. Also used by the Scan bar of the General receiver.
 Skip this frequency
+%.4f - %.4f MHz
+A thin strip in the colours of the band plan's bars over the spectrum: each band of the active plan in its service's colour (or the colour the plan file gives it). Point at it for the band's name.
+AM broadcast
+Aviation
+Band plan bar along the top
+FM broadcast
+From the active band plan. A plan file can set the colour of each band.
+Marine
+Other

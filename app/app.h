@@ -472,6 +472,7 @@ struct App {
     bool peakHold = false;             // the max-hold line (off by default: one trace; the orange max-hold line is for those who switch it on)
     float holdDecay = 4.5f;             // dB a second the max-hold line falls (0: it stays until it is reset)
     float specAvgSec = 0.08f;           // time constant of the averaged trace in seconds (0: the raw frames)
+    bool wfBandBar = true;   // #969: the band plan's bars along the top of the waterfall
     bool specLabels = true; bool wfLabels = false; int specLabelMask = 63;   // names drawn on the spectrum and the waterfall (gfx/autolabel.cpp); the mask: which sources (band plan, frequency database, FM, DAB, DVB, memories)
     int specFft = 0;           // spectrum FFT size: 0 = automatic from the sample rate (8192..65536 bins), else 4096..1048576 (#243; 1M since 4.0)
     int traceColor = 0;        // the trace colour (cmap::kTracePresets; 0: soft white, dark grey on a light theme)
@@ -1433,7 +1434,11 @@ double clickTuneMhz(const App& a, double mhz, bool snap = true);   // plots.cpp:
 void waterfall3dPlot(App& a, ImVec2 size);       // gfx/wf3d_plot.cpp: the 3D waterfall in place of the flat one (a.wf.s3d.on)
 void waterfall3dPopup(App& a);                   // gfx/wf3d_plot.cpp: its settings (in the waterfall popup)
 float bandPlanStripHeight();         // plots.cpp: one text line plus padding; follows the font and resize
-void drawBandPlanStrip(ImDrawList* dl, float x0, float x1, float y, float h, double loMhz, double hiMhz);   // saAllocations in view
+// #969: the bands of the active plan as coloured bars (band_bars.h: the file's color, else the service's); with no plan, saAllocations
+void drawBandPlanStrip(ImDrawList* dl, float x0, float x1, float y, float h, double loMhz, double hiMhz);
+void drawBandPlanWfBar(ImDrawList* dl, float x0, float x1, float y, float h, double loMhz, double hiMhz);   // the same bars, thin, along the top of the waterfall
+namespace bandbars { struct Src; }
+const std::vector<bandbars::Src>* bandPlanBarSources();   // bandplan_ui.cpp: the active plan's bands (refreshed by bandPlanTick); nullptr: no plan
 // gfx/autolabel.cpp: the names of the stations in view, drawn on the spectrum (plotId 0) and the waterfall (1); a click on a name tunes and opens its mode
 // gfx/spec_ghost_ui.cpp: the ghost overlay. Draw: inside the spectrum plot, before the live line (the live trace as bins from loMhz to hiMhz, the
 // view and the plot width in pixels). Menu: the controls in the spectrum's menu. Tick: once a frame, takes the rolling auto-snapshot when due.
