@@ -104,9 +104,12 @@ object TablesPanel : ModePanel {
                 if (rows.isEmpty()) Label(stringResource(R.string.panel_no_match), Modifier.padding(12.dp))
                 else LazyColumn(Modifier.fillMaxSize()) {
                     itemsIndexed(rows) { _, r ->
+                        val dabId = if (ctx.standard == Std.DAB && tab.name == "Services" && tab.cell(r, "Type") == "DAB+")
+                            tab.cell(r, "Id").toIntOrNull(16) else null
                         val hit = located && picked != null && r.firstOrNull() == picked
                         Row(
                             Modifier.fillMaxWidth().background(if (hit) p.selected else p.window).ruleBelow(p.rule)
+                                .then(if (dabId != null) Modifier.clickable(role = Role.Button) { vm.dabListen(dabId) } else Modifier)
                                 .then(if (located) Modifier.clickable(role = Role.Button) { picked = if (hit) null else r.firstOrNull() } else Modifier)
                                 .then(if (oneCol) Modifier else Modifier.horizontalScroll(scroll)).padding(vertical = 5.dp),
                         ) {

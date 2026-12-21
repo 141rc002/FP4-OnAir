@@ -444,6 +444,7 @@ struct FakeSpy {
     int port = 0;
     std::thread th;
     std::atomic<bool> run{true}, dropNow{false}, canControl{true};
+    bool hfPlus = false;
     std::atomic<int> skipEvery{0}, syncEvery{0};   // #435: leave out every n-th IQ message (its sequence number is used up); a CLIENT_SYNC after every n-th
     std::atomic<uint64_t> skipped{0};               // IQ messages left out
     std::atomic<int> connections{0};
@@ -498,7 +499,7 @@ struct FakeSpy {
             connections++;
             std::vector<unsigned char> pend;
             bool streaming = false;
-            uint32_t fmt = 1, seq = 0;
+            uint32_t fmt = 1, seq = 0, gainDb = 0;
             uint64_t iqCount = 0;
             std::vector<unsigned char> syncBody;
             while (run && !dropNow) {
@@ -513,7 +514,11 @@ struct FakeSpy {
                         const uint32_t type = get(pend.data()), n = get(pend.data() + 4);
                         if (type == 0) {   // HELLO: the device and the sync
                             std::vector<unsigned char> di, cs;
-                            for (uint32_t v : {1u, 0x1234abcdu, 10000000u, 8000000u, 9u, 1u, 21u, 24000000u, 1800000000u, 12u, 0u, 0u}) put(di, v);
+                            if (hfPlus) {
+                                for (uint32_t v : {2u, 1u, 768000u, 660000u, 8u, 0u, 8u, 0u, 260000000u, 16u, 1u, 0u}) put(di, v);
+                            } else {
+                                for (uint32_t v : {1u, 0x1234abcdu, 10000000u, 8000000u, 9u, 1u, 21u, 24000000u, 1800000000u, 12u, 0u, 0u}) put(di, v);
+                            }
                             for (uint32_t v : {canControl ? 1u : 0u, 8u, 100000000u, 100000000u, 100000000u, 99000000u, 101000000u, 99000000u, 101000000u}) put(cs, v);
                             message(c, 0, seq++, di);
                             message(c, 1, seq++, cs);
@@ -523,6 +528,7 @@ struct FakeSpy {
                             { std::lock_guard<std::mutex> lk(mu); sets.push_back({id, v}); }
                             if (id == 1) streaming = v != 0;
                             if (id == 100) fmt = v;
+                            if (id == 103) gainDb = v == UINT32_MAX ? 20 : v;
                         }
                         pend.erase(pend.begin(), pend.begin() + 8 + n);
                     }
@@ -537,7 +543,7 @@ struct FakeSpy {
                     const int se = syncEvery.load(), ke = skipEvery.load();
                     if (se > 0 && iqCount % (uint64_t)se == 0 && !syncBody.empty()) message(c, 1, seq++, syncBody);   // shares the counter, not IQ
                     if (ke > 0 && iqCount % (uint64_t)ke == 0) { seq++; skipped++; }   // a server that could not send it in time: the number is gone
-                    else if (!message(c, fmt == 2 ? 101 : 100, seq++, body)) break;
+                    else if (!message(c, (fmt == 2 ? 101u : 100u) | (gainDb << 16), seq++, body)) break;
                 }
                 std::this_thread::sleep_for(std::chrono::milliseconds(2));
             }
@@ -656,21 +662,47 @@ static void testShare() {
     CHECK(!sh.status().listening);
 }
 
+static void testSpyHfPlus() {
+    FakeSpy srv;
+    srv.hfPlus = true;
+    CHECK(srv.start());
+    if (!srv.port) return;
+    const auto d = native::spyServerDevice("127.0.0.1", srv.port);
+    auto src = makeSource(d);
+    IqRing ring(1u << 18);
+    TuneSettings s;
+    s.centerHz = 95.8e6;
+    s.sampleRate = 3000;
+    s.gainDb = 21;
+    std::string err;
+    CHECK(src->start(s, ring, err));
+    CHECK(srv.waitFor(102, 8) && srv.waitFor(2, 8));
+    const auto known = native::spyServerDevice("127.0.0.1", srv.port);
+    const auto status = spyServerStatus(known);
+    CHECK(status.known && status.canControl && status.maxGainIndex == 8);
+    CHECK(known.rateRanges.size() == 8 && known.minRateHz == 3000 && known.maxRateHz == 384000);
+    CHECK(src->sampleRate() == 3000);
+    src->stop();
+    srv.stop();
+}
+
 static void testSpyServer() {
     FakeSpy srv;
     CHECK(srv.start());
     if (!srv.port) return;
     NetRadio nr; nr.type = NetRadio::SpyServer; nr.host = "127.0.0.1"; nr.port = srv.port;
     std::string err;
+    CHECK(!spyServerStatus(netRadioDevices({nr}).at(0)).known);
     CHECK(probeNetRadio(nr, 2000, err));
     const auto devs = netRadioDevices({nr});
     CHECK(devs.size() == 1);
     if (devs.empty()) { srv.stop(); return; }
     DeviceInfo d = devs[0];
+    CHECK(spyServerStatus(d).known && spyServerStatus(d).canControl);
     CHECK(d.kind == DeviceInfo::Native && d.board == "spyserver" && d.nativeArgs == "127.0.0.1:" + std::to_string(srv.port));
     CHECK(d.name == netRadioDeviceName(nr));
     // the server's decimation steps as the rates, its tuning range, its gain steps
-    CHECK(d.rateRanges.size() == 9 && d.rateRanges.front().first == 10e6 / 256 && d.rateRanges.back().first == 10e6);
+    CHECK(d.rateRanges.size() == 10 && d.rateRanges.front().first == 10e6 / 512 && d.rateRanges.back().first == 10e6);
     CHECK(d.maxRateHz == 10e6 && d.minFreqHz == 24e6 && d.maxFreqHz == 1800e6 && d.gainMaxDb == 21);
     for (int i = 0; i < 100 && srv.connections < 1; i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
@@ -688,6 +720,7 @@ static void testSpyServer() {
     CHECK(src->start(s, ring, err));
     CHECK(srv.waitFor(0, 1));             // IQ only
     CHECK(srv.waitFor(100, 1));           // 8-bit, the default
+    CHECK(srv.waitFor(103, UINT32_MAX));  // automatic digital gain
     CHECK(srv.waitFor(102, 2));           // decimation
     CHECK(srv.waitFor(101, 100000000));   // frequency
     CHECK(srv.waitFor(2, 10));            // gain index
@@ -696,7 +729,8 @@ static void testSpyServer() {
     std::vector<cf32> buf(4096);
     CHECK(readIq(ring, buf));
     bool okVals = true;
-    for (auto& v : buf) if (std::fabs(v.real() - 72 / 128.f) > 1e-5f || std::fabs(v.imag() + 78 / 128.f) > 1e-5f) okVals = false;
+    // The server used 20 dB of digital gain, so the stream must be scaled back by 10.
+    for (const auto& v : buf) if (std::abs(v - cf32(72, -78) / 1280.f) > 1e-5f) okVals = false;
     CHECK(okVals);
 
     // live changes: 16-bit, another frequency and rate
@@ -704,6 +738,7 @@ static void testSpyServer() {
     s.centerHz = 433.92e6; s.sampleRate = 10e6; s.gainDb = 30;   // a gain above the server's steps: its top one
     CHECK(src->retune(s, err));
     CHECK(srv.waitFor(100, 2));
+    CHECK(srv.waitFor(103, 0));   // do not carry the 8-bit gain into the 16-bit stream
     CHECK(srv.waitFor(101, 433920000));
     CHECK(srv.waitFor(102, 0));
     CHECK(srv.waitFor(2, 21));
@@ -757,6 +792,10 @@ static void testSpyServer() {
     CHECK(back);
     CHECK(srv.waitFor(100, 2));
     CHECK(srv.waitFor(1, 1));
+    CHECK(!srv.hasId(103));   // a fresh 16-bit connection keeps the server default
+    s.radio["format"] = "8";
+    CHECK(src->retune(s, err));
+    CHECK(srv.waitFor(103, UINT32_MAX));
     src->stop();
 
     // read only: the frequency stays within the band the server's radio receives, the gain is left alone, and the app is told
@@ -767,10 +806,13 @@ static void testSpyServer() {
     s.centerHz = 200e6; s.sampleRate = 1e6;
     err.clear();
     CHECK(ro->start(s, ring, err));
+    const auto status = spyServerStatus(d);
+    CHECK(status.known && !status.canControl && status.gainIndex == 8);
     CHECK(err.find("read only") != std::string::npos);
     CHECK(srv.waitFor(101, 200000000));   // as asked: the read-only server decides, the note says so
     CHECK(srv.waitFor(1, 1));
     CHECK(!srv.hasId(2));
+    CHECK(srv.waitFor(103, UINT32_MAX));   // per-client IQ scaling is independent of hardware gain
     s.centerHz = 99.5e6;
     err.clear();
     CHECK(ro->retune(s, err) && err.empty());
@@ -902,6 +944,7 @@ int main() {
     testRtlTcpOther();
     testRtlTcpRates();
     testSpyServer();
+    testSpyHfPlus();
     testSpyServerBytes();
     testShare();
     if (fails) { fprintf(stderr, "%d failure(s)\n", fails); return 1; }
