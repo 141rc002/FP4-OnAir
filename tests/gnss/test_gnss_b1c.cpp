@@ -217,7 +217,7 @@ int main() {
     const Case cases[] = {
         // a frame starts every 1800 symbols (18 s): startEpoch puts the first whole frame 1800 - startEpoch symbols into the stream; the run ends once
         // every satellite has its ephemeris
-        {"B1C alone, strong to weak", 4e6, 800.0, 40, false, {{19, 45, -400, 1100}, {20, 38, 400, 1000}, {21, 34, 100, 1050}, {22, 31, -300, 400}}, 31},
+        {"B1C alone, strong to weak", 4e6, 800.0, 46, false, {{19, 45, -400, 1100}, {20, 38, 400, 1000}, {21, 34, 100, 1050}, {22, 31, -300, 1700}}, 31},
         {"B1C next to GPS L1", 4e6, -700.0, 32, true, {{19, 42, 350, 1300}}, 42},
     };
     if (getenv("GNSS_CASE")) { CaseOut out; runCase(cases[atoi(getenv("GNSS_CASE"))], out); fputs(out.text.c_str(), stdout); return out.fails ? 1 : 0; }

@@ -198,8 +198,9 @@ void GnssTracker::epoch(const GnssBand& band, int N, double startIdx) {
         qd = cd[3] * nrm;
         // The 10 ms period lets the Costas loop also hold 50 Hz off (half a cycle per period, taken for sign changes), where the data symbols
         // alternate and no frame decodes. The prompt of the two halves of the period tells them apart: their phases differ by a quarter cycle there
-        // (the sign says which way), by nothing on the true frequency. Summed over 300 periods after the lock; checked in the phase loop below.
-        if (locked_ && locked_epochs_ >= 100 && locked_epochs_ < 400) {
+        // (the sign says which way), by nothing on the true frequency. Summed over 100 periods from 0.2 s after the lock (a frame lost to a late move
+        // costs 18 s); checked in the phase loop below.
+        if (locked_ && locked_epochs_ >= 20 && locked_epochs_ < 120) {
             const int h = N / 2;
             float c1[6], c2[6];
             correlate(band.at(pos_), h, theta_, fcar_ / fs, rp, rp, rp, c1);
@@ -269,7 +270,7 @@ void GnssTracker::epoch(const GnssBand& band, int N, double startIdx) {
                 flSum_ = flDiff_ = 0;
             }
         }
-        if (spec.msg == GnssMsgB1c && locked_epochs_ == 400) {
+        if (spec.msg == GnssMsgB1c && locked_epochs_ == 120) {
             if (std::fabs(b1cCross_) > b1cDot_) {
                 const double half = 0.5 / Tn;
                 pllF0_ = fcar_ + (b1cCross_ > 0 ? half : -half);
