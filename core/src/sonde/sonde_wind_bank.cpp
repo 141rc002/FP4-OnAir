@@ -45,6 +45,7 @@ void WindBank::put(const std::string& serial, const LayerWinds& asc, const Layer
         en.layers.push_back(a);
         en.newest = std::max(en.newest, a.tMid);
     }
+    std::stable_sort(en.layers.begin(), en.layers.end(), [](const Layer& x, const Layer& y) { return x.hM < y.hM; });
     e_[serial] = en;
     trim();
 }
@@ -62,7 +63,10 @@ bool WindBank::at(double hM, double unixT, double lat, double lon, const std::st
     double sw = 0, se = 0, sn = 0;
     for (const auto& kv : e_) {
         if (kv.first == exceptSerial) continue;
-        for (const Layer& l : kv.second.layers) {
+        const std::vector<Layer>& ls = kv.second.layers;   // sorted by height: only the band is visited
+        auto it = std::lower_bound(ls.begin(), ls.end(), hM - kBandM - 1e-6, [](const Layer& l, double v) { return l.hM < v; });
+        for (; it != ls.end() && it->hM <= hM + kBandM + 1e-6; ++it) {
+            const Layer& l = *it;
             if (std::fabs(l.hM - hM) > kBandM) continue;
             const double ageS = std::fabs(unixT - l.tMid);
             if (ageS > kMaxAgeS) continue;
@@ -113,6 +117,7 @@ bool WindBank::load(const std::string& text) {
             en.layers.push_back(l);
             en.newest = std::max(en.newest, l.tMid);
         }
+        std::stable_sort(en.layers.begin(), en.layers.end(), [](const Layer& x, const Layer& y) { return x.hM < y.hM; });
         m[serial] = en;
     }
     e_.swap(m);

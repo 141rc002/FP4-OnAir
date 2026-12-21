@@ -7,6 +7,7 @@
 #include "dect2/sonde/sonde_predict.h"
 #include "dect2/sonde/sonde_wind_bank.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <random>
@@ -144,6 +145,45 @@ int main() {
         CHECK(b.at(5100, T, 10, -179.99, "", 0, 2.0, ve, vn, sg) && sg < 1.1, "across 180: sigma %.3f", sg);
     }
 
+    // ---- speed and agreement with a plain scan: 50 serials x 200 layers
+    {
+        std::mt19937 g(99);
+        std::uniform_real_distribution<double> U(0, 1);
+        struct L { double h, ve, vn, sg, t, la, lo; };
+        std::vector<L> all; WindBank big;
+        for (int k = 0; k < 50; k++) {
+            LayerWinds w; w.layerM = 200; w.firstLayer = 0;
+            for (int i = 0; i < 200; i++) {
+                WindLayer l; l.ok = true; l.ve = 20 * U(g) - 10; l.vn = 20 * U(g) - 10; l.sigma = 0.3 + U(g); l.tMid = T + 3600 * 20 * U(g) - 36000;
+                l.latMid = lat + 0.5 * U(g); l.lonMid = lon + 0.5 * U(g); l.n = 10;
+                w.layers.push_back(l);
+                all.push_back({(i + 0.5) * 200, l.ve, l.vn, l.sigma, l.tMid, l.latMid, l.lonMid});
+            }
+            big.put("B" + std::to_string(k), w, LayerWinds());
+        }
+        CHECK(big.serials() == 50, "50 serials");
+        int agree = 0, tried = 0;
+        for (int q = 0; q < 30; q++) {
+            const double h = 40000 * U(g), la = lat + 0.5 * U(g), lo = lon + 0.5 * U(g);
+            double sw = 0, se = 0, sn = 0;
+            for (const L& l : all) {
+                if (std::fabs(l.h - h) > 150 || std::fabs(T - l.t) > WindBank::kMaxAgeS) continue;
+                const double dkm = std::hypot((lo - l.lo) * kD * kR * std::cos(0.5 * (la + l.la) * kD), (la - l.la) * kD * kR) / 1000.0;
+                const double s2 = l.sg * l.sg + std::pow(1.0 * std::fabs(T - l.t) / 3600.0, 2) + std::pow(2.0 * dkm / 100.0, 2);
+                sw += 1 / s2; se += l.ve / s2; sn += l.vn / s2;
+            }
+            const bool got = big.at(h, T, la, lo, "", 1.0, 2.0, ve, vn, sg);
+            tried++;
+            if (got == (sw > 0) && (!got || (std::fabs(ve - se / sw) < 1e-9 && std::fabs(vn - sn / sw) < 1e-9 && std::fabs(sg - std::sqrt(1 / sw)) < 1e-9))) agree++;
+        }
+        CHECK(agree == tried, "plain scan agrees on %d of %d queries", agree, tried);
+        const auto t0 = std::chrono::steady_clock::now();
+        double acc = 0;
+        for (int q = 0; q < 100000; q++) if (big.at(40000 * U(g), T, lat + 0.2, lon + 0.2, "B3", 1.0, 2.0, ve, vn, sg)) acc += ve;
+        const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        printf("100000 lookups in %.3f s (%.1f)\n", sec, acc);
+        CHECK(sec < 2.0, "100000 lookups took %.2f s", sec);
+    }
     // ---- the landing with and without another sonde's winds
     {
         const Flight F = descentOnly(7);
