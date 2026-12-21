@@ -23,8 +23,8 @@ namespace sondepred {
 // GET <serverBase>/api/v1/?profile=standard_profile&launch_latitude=..&launch_longitude=.. (0..360) &launch_datetime=RFC3339 (UTC)
 // &launch_altitude=..&ascent_rate=..&burst_altitude=..&descent_rate=.. . A trailing '/' of serverBase is dropped. A sonde already
 // descending asks with burstM = altM + 1 (the caller's job). The caller rounds the position it sends; the user's own position is never used.
-// false for an empty base, a scheme other than http:// or https://, and the hosts api.v2.sondehub.org, predict.cusf.co.uk and any subdomain of
-// sondehub.org: the public prediction service must not be used (owner rule). tawhiriUrl returns "" for such a base, and for a non-finite
+// false for an empty base, a scheme other than http:// or https://, and the public prediction service's hosts: the public service must
+// not be used (owner rule); only a server the user runs. tawhiriUrl returns "" for such a base, and for a non-finite
 // latitude, longitude, altitude or time.
 bool tawhiriBaseAllowed(const std::string& base);
 std::string tawhiriUrl(const std::string& serverBase, double lat, double lon, double altM, double unixT, double ascentMs, double burstM, double descentMs);
