@@ -36,6 +36,23 @@ bool parseSpectrum(const unsigned char* p, size_t n, SpecFrame& out) {
     return bins > 0;
 }
 
+bool parseLevel(const std::string& json, float& rmsDbfs, float& peak, float& clipFraction) {
+    auto num = [&](const char* key, float& v) {
+        const size_t p = json.find(key);
+        if (p == std::string::npos) return false;
+        const char* s = json.c_str() + p + std::strlen(key);
+        char* e = nullptr;
+        const double x = std::strtod(s, &e);
+        if (e == s || !std::isfinite(x)) return false;   // null: the server has no level yet
+        v = (float)x;
+        return true;
+    };
+    float r = 0, pk = 0, cl = 0;
+    if (!num("\"rmsDbfs\":", r) || !num("\"peak\":", pk) || !num("\"clipFraction\":", cl)) return false;
+    rmsDbfs = r; peak = pk; clipFraction = cl;
+    return true;
+}
+
 bool parseStatus(const std::string& json, Status& out) {
     std::map<std::string, JsonVal> j;
     if (!parseFlatJson(json, j)) return false;
@@ -383,6 +400,12 @@ void OnAirClient::cmdLoop() {
             if (http(host_, port_, token_, "GET", "/api/v1/status", "", kCmdMs, code, body, err) && code == 200 && onairc::parseStatus(body, st)) {
                 std::lock_guard<std::mutex> lk(stMu_);
                 status_ = st;
+            }
+            // the level at the server's ADC: the spectrum frames of the stream carry none, the JSON spectrum does (its fewest bins are asked for)
+            float rms = 0, peak = 0, clip = 0;
+            if (http(host_, port_, token_, "GET", "/api/v1/spectrum?bins=16", "", kCmdMs, code, body, err) && code == 200 && onairc::parseLevel(body, rms, peak, clip)) {
+                std::lock_guard<std::mutex> lk(specMu_);
+                spec_.stats.rmsDbfs = rms; spec_.stats.peak = peak; spec_.stats.clipFraction = clip;
             }
             nextStatus = std::chrono::steady_clock::now() + std::chrono::seconds(1);
         }
