@@ -12,6 +12,7 @@
 
 using namespace ui2;
 
+float gContentOverflow = 0;   // how far the receiver body could scroll in the last frame, in pixels
 static int gRoomAsked = -10;   // the frame in which a tab last asked for height
 void tabsWantRoom() { gRoomAsked = ImGui::GetFrameCount(); }
 bool tabsWantedRoom() { return ImGui::GetFrameCount() - gRoomAsked <= 1; }
@@ -70,6 +71,10 @@ static void receiverBody(App& a, float availH) {
     if (listEmpty) {   // drawn out of sight to learn when the list has something to show
         a.tgMin[TgRight] = a.tgMax[TgRight] = ImVec2(0, 0);
         const ImVec2 p = ImGui::GetCursorScreenPos();
+        // the probe takes no room: as an item of listH under a column already as tall as the body, it made the screen scroll by
+        // its height and left an empty band at the bottom (5.4, Analog TV and every mode with an empty list)
+        ImGuiWindow* win = ImGui::GetCurrentWindow();
+        const ImVec2 keepPos = win->DC.CursorPos, keepMax = win->DC.CursorMaxPos, keepLine = win->DC.CursorPosPrevLine;
         ImGui::PushClipRect(p, p, false);
         ImGui::BeginChild("##rcvListProbe", ImVec2(colW, listH), 0, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoInputs);
         const float y0 = ImGui::GetCursorPosY();
@@ -77,6 +82,7 @@ static void receiverBody(App& a, float availH) {
         const float used = ImGui::GetCursorPosY() - y0;
         ImGui::EndChild();
         ImGui::PopClipRect();
+        win->DC.CursorPos = keepPos; win->DC.CursorMaxPos = keepMax; win->DC.CursorPosPrevLine = keepLine;
         if (used > emptyLimit) stg->SetBool(kEmpty, false);
     } else {
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
@@ -122,6 +128,7 @@ static void receiveView(App& a, float bodyH, ImVec2 disp) {
         a.tgMin[TgRight] = a.tgMax[TgRight] = a.tgMin[TgConst] = a.tgMax[TgConst] = ImVec2(0, 0);
     }
     ImGui::PopStyleVar();
+    gContentOverflow = ImGui::GetScrollMaxY();   // the --shot runs report it (main.cpp): above 0 the receiver screen scrolls
     ImGui::EndChild();
 }
 
