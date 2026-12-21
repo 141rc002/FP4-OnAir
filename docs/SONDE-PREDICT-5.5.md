@@ -77,7 +77,7 @@ The app never contacts any public prediction service.
 
 ## Accuracy
 
-These are **simulated flights**, run on GitHub (`ctest sonde_predict_harness55`, run 50788901288, Linux, all checks passed), built the same way as the 4.0
+These are **simulated flights**, run on GitHub (`ctest sonde_predict_harness55`, run 50819183334, Linux, all checks passed), built the same way as the 4.0
 flights. Median error in metres, 4.0 to 5.5, at the height above the ground where the prediction was made; the number of flights
 evaluated is in brackets. The groups are the ones where 5.5 has something new to use.
 
@@ -94,23 +94,25 @@ Climbing sondes, error of the landing point predicted at that height of the clim
 | Burst timer (set 50 to 90 min after launch) | 29045 to 13622 | 32972 to 13292 | 18165 to 9082 | 14798 to 13413 (2 flights) |
 | Site history of 5 flights | 17950 to 8485 | 19540 to 11156 | 18585 to 7250 | 10783 to 7225 |
 
-How often the true landing was inside the circles (r50 / r95):
+How often the true landing was inside the circles (r50 / r95) and inside the drawn 50 % / 95 % areas:
 
-| Group | r50 / r95 |
-|---|---|
-| Three models | 78 % / 99 % |
-| Front in the lowest km | 51 % / 93 % |
-| Wind bank | 51 % / 96 % |
-| Burst timer, climbing | 29 % / 80 % |
-| Site history, climbing | 47 % / 88 % |
+| Group | r50 / r95 | 50 % / 95 % area |
+|---|---|---|
+| Three models | 78 % / 99 % | 74 % / 97 % |
+| Front in the lowest km | 51 % / 93 % | 48 % / 89 % |
+| Wind bank | 51 % / 96 % | 56 % / 96 % |
+| Burst timer, climbing | 55 % / 96 % | 47 % / 90 % |
+| Site history, climbing | 47 % / 88 % | 40 % / 77 % |
 
-The 50 % and 95 % areas are checked in the same run: the 95 % area holds at least 75 % of the true landings in every group.
+The test fails if the burst timer group leaves 42 to 58 % inside r50, 89 to 99 % inside r95, 40 to 60 % inside the 50 % area or
+more than 85 % inside the 95 % area. On macOS the random draws differ; there the timer group gave 53 % / 95 % and 50 % / 91 %.
 
 What the numbers say:
 
 - Errors fall most with the models in the first group and with the wind bank, and while the sonde still climbs.
-- With a burst timer the error is about half of 4.0's, but the circles are too small: only 29 % of landings fall inside r50. Treat
-  the circles of a climbing sonde as a rough guide.
+- With a burst timer the error is about half of 4.0's. The spread of a timer flight is widened (1.4 times, then r50 1.25 times and
+  r95 0.95 times) so its circles hold about as many landings as they say; the predicted point itself is not moved.
+- With a site history the 95 % area is still on the small side (77 to 88 %).
 - In the front group, 1 km and below the result is about the same or a little worse than 4.0 (a few tens of metres, on 9 to 13
   flights).
 - These flights are made up by a simulator, not real flights. The wind, the models' errors and the sonde's noise are invented, so they
