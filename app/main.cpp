@@ -5,6 +5,8 @@
 // the per-frame steps and the shutdown are small functions above it. The window and fonts are in main_window.cpp,
 // start-up and the developer flags in main_start.cpp, the main layout in ui/draw_ui.cpp and ui/main_tabs.cpp.
 #ifdef __linux__
+#include "ui/text_overlap.h"
+#include "ui/kit/anim.h"
 #include <unistd.h>
 #endif
 #include "dect2/common/exit_stop.h"
@@ -117,6 +119,7 @@ static PaceInfo paceFrame(GLFWwindow* window, App& app, const DevOpts& o, double
     ps.picture = ps.running && (app.rx.standard == 9 || app.rx.standard == 102) && analogHasPicture(app);
     ps.liveWaterfall = ps.running && !app.wf.paused;   // a shown window with a live waterfall keeps 30 frames a second, focused or not (#246)
     ps.fastWaterfall = app.wf.fast();
+    ps.animating = anim::busy();   // a section slides or a window fades: smooth frames until it settles
     ps.batterySaver = app.powerLowMode != 0;                                // View > Power > Low power mode (one setting for both)
     ps.onBattery = ps.batterySaver && dect2::power::lowPower();             // manual on, or automatic with the battery or serious heat
     ::power::setReceiving(ps.running);   // no App Nap while a receiver runs
@@ -307,6 +310,7 @@ extern float gContentOverflow;   // ui/ui2.cpp
 static void shotReport(App& app) {
     tx::shotReport();
     fprintf(stderr, "screen: the receiver body scrolls by %.0f px\n", gContentOverflow);   // tools/ui_shots.sh lists the shots where it is above 0
+    textOverlapReport(stderr);   // 5.5: text drawn over text in this frame (ui/text_overlap.cpp); tools/ui_shots.sh counts the lines
     { for (int i = 0; i < 20; i++) savePrefs(app);   // the cost of the save that every tuning event used to cost on the UI thread, 20 runs
       const tunestat::Stats& ts = tuneStats(); fprintf(stderr, "tune: settings save mean %.2f ms max %.2f ms (n=%u); retunes %u mean %.2f ms max %.2f ms; saves deferred by the debounce %u\n", ts.saveMsMean(), ts.saveMsMax, ts.saves, ts.retunes, ts.retuneMsMean(), ts.retuneMsMax, ts.savesDeferred);
       const tunework::Stats tw = tunework::stats(); fprintf(stderr, "tune thread: posted %llu, radio calls %llu, coalesced %llu, UI post max %.3f ms, driver call mean %.2f ms max %.2f ms\n", (unsigned long long)tw.posted, (unsigned long long)tw.done, (unsigned long long)tw.coalesced, tw.postMsMax, tw.callMsMean, tw.callMsMax); }
@@ -438,6 +442,8 @@ static void frame(void* p) {
         }
         applyDisplayScale(window, app, baseStyle);
         ImGui::NewFrame();
+        anim::setStill(o.shotPath != nullptr || uidrive::active());   // the pictures of --shot and the click-through never move (ui/kit/anim.h)
+        anim::frameBegin();
         textSizeKeys(app);
         if (static bool up = false; !up && ImGui::GetFrameCount() > 120 && glfwGetTime() > 5) { up = true;
 #ifndef __EMSCRIPTEN__
@@ -461,6 +467,7 @@ static void frame(void* p) {
         ImGui::Render();
         a11y::treeFrame(window);   // #667: the screen reader tree of this frame (ui/a11y_tree.h)
         uidrive::frameEnd(app, window);
+        anim::afterRender(ImGui::GetDrawData());   // fades of windows and pop-ups, on the colours before Light / High contrast turns them
         if (app.highContrast) lightenDrawData(ImGui::GetDrawData(), false, true);   // High contrast wins over Light
         else if (app.lightUi) lightenDrawData(ImGui::GetDrawData());
         if (uidrive::active()) uidrive::shrinkPicture(ImGui::GetDrawData());
