@@ -106,9 +106,12 @@ fun SpectrumWaterfall(vm: ReceiverViewModel, centreTuning: Boolean, modifier: Mo
     val version = vm.specVersion.collectAsStateWithLifecycle()
     val st = vm.state.collectAsStateWithLifecycle()
     val settings = vm.viewSettings.collectAsStateWithLifecycle()
+    val ui = vm.ui.collectAsStateWithLifecycle()
+    // #993: with "Tap tunes in steps" a tap lands on the step of the - and + buttons (its automatic value from the mode's channel)
+    val tapStep = if (ui.value.tapSteps) ui.value.stepHz.takeIf { it > 0 } ?: autoStepHz(st.value.channelHz()) else 0.0
     SpectrumWaterfallContent(
         frame = frame, version = version, state = st, settings = settings, waterfall = vm.waterfall, centreTuning = centreTuning,
-        onTune = vm::tune, modifier = modifier,
+        onTune = vm::tune, modifier = modifier, tapStepHz = tapStep,
     )
 }
 
@@ -116,7 +119,7 @@ fun SpectrumWaterfall(vm: ReceiverViewModel, centreTuning: Boolean, modifier: Mo
 @Composable
 fun SpectrumWaterfallContent(
     frame: State<SpectrumFrame>, version: State<Long>, state: State<ReceiverState>, settings: State<Settings>, waterfall: Waterfall,
-    centreTuning: Boolean, onTune: (Double) -> Unit, modifier: Modifier = Modifier,
+    centreTuning: Boolean, onTune: (Double) -> Unit, modifier: Modifier = Modifier, tapStepHz: Double = 0.0,
 ) {
     val p = LocalPalette.current
     val measurer = rememberTextMeasurer(cacheSize = 64)   // about 20 labels are on screen: the default of 8 laid all of them out again on every draw
@@ -127,6 +130,7 @@ fun SpectrumWaterfallContent(
     var anchor by rememberSaveable { mutableDoubleStateOf(Double.NaN) }
     val centre by rememberUpdatedState(centreTuning)
     val tune by rememberUpdatedState(onTune)
+    val tapStep by rememberUpdatedState(tapStepHz)
     fun anchorHz(): Double = if (centre || anchor.isNaN()) state.value.freqMhz * 1e6 else anchor
     val label = remember(p) { TextStyle(color = p.plotText, fontSize = 11.sp, fontFamily = Mono) }
     val trace = remember { Trace() }
@@ -176,7 +180,7 @@ fun SpectrumWaterfallContent(
                     if (fr.spanHz > 0) {
                         if (!centre && anchor.isNaN()) anchor = anchorHz()        // the view stays where it is; the marker moves
                         val (lo, hi) = viewWindow(zoom, fr.centreHz, fr.spanHz, anchorHz())
-                        tune((fr.centreHz + (lo + o.x / size.width * (hi - lo) - 0.5) * fr.spanHz) / 1e6)
+                        tune(snapToStep(fr.centreHz + (lo + o.x / size.width * (hi - lo) - 0.5) * fr.spanHz, tapStep) / 1e6)
                     }
                 }
             },
