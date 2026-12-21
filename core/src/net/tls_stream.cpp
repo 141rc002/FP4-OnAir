@@ -50,6 +50,7 @@ public:
     ~SockBase() override { if (s_ != kBadSock) sockClose(s_); }
     void setReceiveTimeout(int ms) override { sockRecvTimeout(s_, ms); }
     void shutdown() override { if (s_ != kBadSock) sockShutdown(s_); }
+    bool waitReadable(int ms) override { return sockWaitReadable(s_, ms); }
 protected:
     sock_t s_;
 };
@@ -68,6 +69,7 @@ public:
     OsslStream(sock_t s, tls::Ctx* c, tls::Conn* k) : SockBase(s), ctx_(c), conn_(k) {}
     ~OsslStream() override { if (conn_) tls::close(conn_); if (ctx_) tls::freeCtx(ctx_); }
     long read(void* d, size_t n) override { return tls::read(conn_, d, n); }
+    bool waitReadable(int ms) override { return tls::pending(conn_) || SockBase::waitReadable(ms); }
     bool writeAll(const void* d, size_t n) override {
         const char* p = (const char*)d;
         while (n > 0) { const long k = tls::write(conn_, p, n); if (k <= 0) return false; p += k; n -= (size_t)k; }
@@ -99,6 +101,11 @@ class AppleStream : public SockBase {
 public:
     AppleStream(sock_t s, SSLContextRef c) : SockBase(s), c_(c) {}
     ~AppleStream() override { if (c_) { SSLClose(c_); CFRelease(c_); } }
+    bool waitReadable(int ms) override {
+        size_t buffered = 0;
+        if (SSLGetBufferedReadSize(c_, &buffered) == noErr && buffered > 0) return true;
+        return SockBase::waitReadable(ms);
+    }
     long read(void* d, size_t n) override {
         size_t got = 0;
         const OSStatus st = SSLRead(c_, d, n, &got);
@@ -172,6 +179,7 @@ public:
         err = "the TLS handshake did not finish";
         return false;
     }
+    bool waitReadable(int ms) override { return !plain_.empty() || SockBase::waitReadable(ms); }
     long read(void* d, size_t n) override {
         while (plain_.empty()) {
             if (closed_) return 0;

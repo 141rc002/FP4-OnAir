@@ -16,25 +16,29 @@
 #include <vector>
 
 namespace dect2 {
+class TlsStream;
 namespace sondepred {
 
 class TawhiriClient {
 public:
     ~TawhiriClient();
     double minGapS = 120;
-    // Starts a request when none is running and `serial` was not asked within minGapS (nowS: any steady clock, seconds). false when nothing started.
+    // Starts a request when none is running and `serial` was not asked of this `base` within minGapS (nowS: any steady clock, seconds): a new
+    // server is asked at once, and the answers of an old one are never used for the new one. false when nothing started.
     bool request(const std::string& serial, const std::string& base, double lat, double lon, double altM, double unixT, double ascentMs, double burstM,
                  double descentMs, double nowS);
-    // The newest winds for `serial` (source "your Tawhiri server") and the number of answers so far (changes with every new answer).
-    bool get(const std::string& serial, ForecastWinds& w, unsigned& stamp) const;
+    // The newest winds of `base` for `serial` (source "your Tawhiri server") and the number of answers so far (changes with every new answer).
+    bool get(const std::string& serial, const std::string& base, ForecastWinds& w, unsigned& stamp) const;
     std::string status() const;
+    // The program is closing: a request in flight is cancelled and the thread is joined (at most about 2 s, then left to end alone).
+    void stop();
 private:
     mutable std::mutex mu_;
     std::map<std::string, ForecastWinds> done_;
     std::map<std::string, double> asked_;
     std::string status_;
     unsigned count_ = 0;
-    std::atomic<bool> busy_{false};
+    std::atomic<bool> busy_{false}, cancel_{false};
     std::thread th_;
 };
 
@@ -43,12 +47,16 @@ public:
     PredictionFeedRunner();
     ~PredictionFeedRunner();
     // On: the thread connects (after the backoff) and listens; off: the connection is closed and the thread idles.
+    // The connection is made only while a sonde is being received (heard() within 15 s) and dropped after kNoSondeS without one.
     void enable(bool on);
     // The sonde `serial` is being received now.
     void heard(const std::string& serial);
-    // The predictions received so far, the newest per serial (a copy).
-    std::vector<PredictionFeed::Prediction> snapshot() const;
+    // The predictions received within the last maxAgeS, the newest per serial and only for sondes still subscribed (a copy).
+    std::vector<PredictionFeed::Prediction> snapshot(double maxAgeS = 1800) const;
     std::string status() const;
+    // The program is closing: the socket is shut down, the thread told to end and joined (at most about 2 s, then left to end alone).
+    void stop();
+    static constexpr double kNoSondeS = 600;    // no sonde heard for this long: the connection is dropped
     static constexpr double kSilenceS = 90;     // nothing read for this long: the connection is dropped
     static constexpr double kHandshakeS = 15;   // the upgrade and CONNACK must be done within this
 private:
@@ -58,6 +66,9 @@ private:
     std::map<std::string, double> heardAt_;
     std::map<std::string, PredictionFeed::Prediction> latest_;
     std::string status_;
+    std::mutex liveMu_;
+    TlsStream* live_ = nullptr;   // the open stream, so that stop() can shut it down from another thread
+    std::atomic<bool> cancel_{false}, finished_{false};
     std::thread th_;
 };
 

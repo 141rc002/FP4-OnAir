@@ -18,6 +18,10 @@ public:
     virtual long read(void* d, size_t n) = 0;              // bytes (> 0), or <= 0: closed, failed or nothing within the receive timeout
     virtual bool writeAll(const void* d, size_t n) = 0;
     virtual void setReceiveTimeout(int ms) = 0;
+    // true when read() would return without waiting (decrypted bytes buffered, or the socket has bytes, EOF or an error); false after ms with
+    // nothing. For a caller that must wake up regularly without a receive timeout: on Secure Transport a timeout inside SSLRead aborts the
+    // context, so such a read must only be started when this said true. The base answers true (read() decides), as before.
+    virtual bool waitReadable(int ms) { (void)ms; return true; }
     virtual void shutdown() = 0;                           // any thread: a waiting read returns
     bool readAll(void* d, size_t n);                       // exactly n bytes or false
 };
