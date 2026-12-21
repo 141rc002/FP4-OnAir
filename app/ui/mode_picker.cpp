@@ -550,7 +550,8 @@ void modePicker(App& a) {
                     float dx = p.x + pad + nameW;
                     if (detected[mi]) { dl->AddCircleFilled(ImVec2(dx + 4 * gUi, p.y + rowH24 * 0.5f), 3.5f * gUi, kit::u32(k.ok)); dx += 13 * gUi; }
                     dl->AddText(ImVec2(dx, ty), kit::u32(k.textDim), trimTo(what, p1.x - 24 * gUi - dx).c_str());
-                    if (it.fav || hov) drawStar(dl, starC, sr, it.fav, kit::u32(onStar ? k.text : k.textDim));
+                    // #970: a favourite's star is yellow (it looked like the empty one); the empty star under the pointer stays grey
+                    if (it.fav || hov) drawStar(dl, starC, sr, it.fav, it.fav ? IM_COL32(240, 200, 70, 255) : kit::u32(onStar ? k.text : k.textDim));
                     const bool showCard = (hov ? S.hoverFlat == flatI : kfocus) && ImGui::GetTime() - S.hoverT > 0.6;
                     if (showCard && !onStar) card(a, m, fit, conf[mi], detected[mi]);
                 }

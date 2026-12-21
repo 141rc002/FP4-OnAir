@@ -1692,15 +1692,28 @@ void drawBandPlanStrip(ImDrawList* dl, float x0, float x1, float y, float h, dou
     auto X = [&](double mhz) { return (float)(x0 + (mhz - loMhz) / (hiMhz - loMhz) * (x1 - x0)); };
     const float lh = ImGui::GetTextLineHeight();
     const float ty = y + std::max(0.f, (h - lh) * 0.5f);
+    // the names drawn so far: a band inside another (Marine in VHF mobile) puts its name after them, or none when it no longer fits
+    std::vector<std::pair<float, float>> names;
+    auto name = [&](const char* nm, float a, float b, ImU32 col) {
+        const ImVec2 ts = ImGui::CalcTextSize(nm);
+        if (ts.y > h + 0.5f) return;
+        float tx = a + 2;
+        for (bool moved = true; moved;) {
+            moved = false;
+            for (const auto& [l, r] : names)
+                if (tx < r && tx + ts.x > l) { tx = r + 6 * gUi; moved = true; }
+        }
+        if (tx + ts.x + 2 > b) return;
+        dl->AddText(ImVec2(tx, ty), col, nm);
+        names.push_back({tx, tx + ts.x});
+    };
     const std::vector<bandbars::Src>* src = bandPlanBarSources();
     if (src) {   // the active band plan: every band, in its colour, the narrow ones over the wide ones
         for (const bandbars::Bar& bar : bandbars::inView(*src, loMhz, hiMhz)) {
             const float a = X(bar.loMhz), b = X(bar.hiMhz);
             dl->AddRectFilled(ImVec2(a, y + 1), ImVec2(std::max(a + 1.f, b), y + h - 1), barColour(bar.rgb, 170));
             if (b - a >= 3) dl->AddLine(ImVec2(a + 0.5f, y + 1), ImVec2(a + 0.5f, y + h - 1), barColour(bar.rgb, 255));   // the start edge, so neighbours of one colour stay apart
-            const char* nm = (*src)[(size_t)bar.src].name.c_str();
-            const ImVec2 ts = ImGui::CalcTextSize(nm);
-            if (ts.x + 4 < b - a && ts.y <= h + 0.5f) dl->AddText(ImVec2(a + 2, ty), IM_COL32(236, 238, 240, 240), nm);
+            name((*src)[(size_t)bar.src].name.c_str(), a, b, IM_COL32(236, 238, 240, 240));
         }
     } else {     // no plan (None): the built-in European allocations as before
         int nb = 0;
@@ -1710,8 +1723,7 @@ void drawBandPlanStrip(ImDrawList* dl, float x0, float x1, float y, float h, dou
             const float a = std::max(x0, X(bd[i].loMhz)), b = std::min(x1, X(bd[i].hiMhz));
             const ImU32 fill = pal::remap((i % 2) ? IM_COL32(70, 110, 160, 150) : IM_COL32(150, 110, 60, 150));
             dl->AddRectFilled(ImVec2(a, y + 1), ImVec2(std::max(a + 1.f, b), y + h - 1), fill);
-            const ImVec2 ts = ImGui::CalcTextSize(bd[i].name);
-            if (ts.x + 4 < b - a && ts.y <= h + 0.5f) dl->AddText(ImVec2(a + 2, ty), IM_COL32(220, 222, 224, 230), bd[i].name);
+            name(bd[i].name, a, b, IM_COL32(220, 222, 224, 230));
         }
     }
     dl->PopClipRect();

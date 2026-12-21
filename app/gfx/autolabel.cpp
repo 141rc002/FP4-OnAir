@@ -236,8 +236,8 @@ std::string autoLabelTuned(const App& a, double loMhz, double hiMhz, double cent
         if (l.allocation || l.text.empty()) continue;
         const double d = std::fabs(l.mhz - centreMhz);
         // an 8 MHz TV channel at 12.1 MHz showed a fax station 300 kHz away as its name: the name must be where the receiver is tuned
-        const double near = std::max(l.bwMhz * 0.5, std::min(0.005, (hiMhz - loMhz) * 0.05));
-        if (d <= near && d < best) { best = d; gTunedText = l.text; gTunedMhz = l.mhz; }
+        const double nearMhz = std::max(l.bwMhz * 0.5, std::min(0.005, (hiMhz - loMhz) * 0.05));
+        if (d <= nearMhz && d < best) { best = d; gTunedText = l.text; gTunedMhz = l.mhz; }
     }
     return gTunedText;
 }

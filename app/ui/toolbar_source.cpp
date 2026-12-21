@@ -4,6 +4,7 @@
 // The source side of the top bar: starting the receiver, the sample-rate control, the DVB bandwidth,
 // the ADC-bits table and the options of the selected source (test signal, IQ file, sound card, Hamlib rig).
 // Split from toolbar.cpp; shared declarations are in app.h and toolbar_internal.h.
+#include "kit/anim.h"
 #include "kit/kit.h"
 #include "../app.h"
 #include "../state/tune_worker.h"
@@ -646,7 +647,7 @@ static void audioSourceOptions(App& a, bool running) {
         if (kit::dialsOn()) { kit::DialSpec d; d.warnAt = 0.7f; d.errorAt = 0.95f; kit::dial("##srclevel", lv, ImVec2(70 * gUi, 0), d); }
         else {
         ImGui::PushStyleColor(ImGuiCol_PlotHistogram, lv > 0.95f ? ImVec4(0.9f, 0.25f, 0.2f, 1) : ImVec4(0.3f, 0.7f, 0.4f, 1));
-        ImGui::ProgressBar(std::min(1.f, lv), ImVec2(70 * gUi, 0), "");
+        ImGui::ProgressBar(anim::glide(ImGui::GetID("##srclevelbar"), std::min(1.f, lv)), ImVec2(70 * gUi, 0), "");   // glides (kit/anim.h)
         ImGui::PopStyleColor();
         }
         ImGui::SameLine();

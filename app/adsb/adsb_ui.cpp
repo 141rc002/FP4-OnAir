@@ -195,12 +195,17 @@ void tab(App& a) {
     const float dw = std::min(250.f * gUi, W * 0.26f);
     // the readout beside the map and radar; beside the table only once an aircraft is picked (its ACARS messages are in it)
     const bool picked = S.sel != 0xFFFFFFFFu;
-    // a narrow panel gives the whole width to the map or radar until an aircraft is picked: a readout squeezed to a third of it helps nobody
-    const bool pane = (S.viewMode == 0 || S.viewMode == 1 || S.viewMode == 2) && picked;   // the readout appears with the first pick, until then the map has the width
+    // #970: on the map and the radar the readout is a panel over their right side, as in full screen, and only while an aircraft is picked:
+    // the map keeps the whole area. Beside the table it is a pane of its own.
+    const bool pane = S.viewMode == 1 && picked;
+    const bool over = (S.viewMode == 0 || S.viewMode == 2) && picked;
     ImGui::BeginChild("##adsb_l", ImVec2(pane ? W - dw - 8 * gUi : W, H));
-    if (S.viewMode == 0) mapView(a, ImGui::GetContentRegionAvail());
+    if (S.viewMode == 0 || S.viewMode == 2) {
+        const ImVec2 m0 = ImGui::GetCursorScreenPos(), ms = ImGui::GetContentRegionAvail();
+        if (S.viewMode == 0) mapView(a, ms); else radar(a, ms);
+        if (over) kit::overlayPanel("##adsb_det", m0, ImVec2(m0.x + ms.x, m0.y + ms.y), std::max(dw, 260.f * gUi), [&] { detail(a); });
+    }
     else if (S.viewMode == 1) aircraftTable(a, false);
-    else if (S.viewMode == 2) radar(a, ImGui::GetContentRegionAvail());
     else if (S.viewMode == 3) rangeView(S.range, ImGui::GetContentRegionAvail(), au::distOut(S.units, 1.0 / 1.852), au::distUnit(S.units), "adsb", receiverLocationSet());
     else if (S.viewMode == 5) kit::sessionItems(11, 3, "adsb");
     else if (S.viewMode == 6) atmosView(a);

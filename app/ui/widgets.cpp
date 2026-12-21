@@ -377,7 +377,6 @@ void gaugePill(float width, float frac, ImU32 fill, const char* text) {
     dl->AddRectFilled(p, ImVec2(p.x + width, p.y + h), ImGui::GetColorU32(ImGuiCol_FrameBg));
     frac = std::min(1.f, std::max(0.f, frac));
     if (frac > 0.02f) dl->AddRectFilled(p, ImVec2(p.x + std::max(1.f, width * frac), p.y + h), pal::remap(fill));
-    dl->AddRect(p, ImVec2(p.x + width, p.y + h), ImGui::GetColorU32(ImGuiCol_Border));
     const ImVec2 ts = ImGui::CalcTextSize(text);
     dl->AddText(ImVec2(p.x + (width - ts.x) * 0.5f, p.y + (h - ts.y) * 0.5f), IM_COL32(240, 244, 248, 255), text);
     ImGui::Dummy(ImVec2(width, h));
@@ -485,7 +484,6 @@ void qualityBar(App& a, float width) {
     const ImVec4 lo(0.95f, 0.55f, 0.15f, 1), hi(0.25f, 0.85f, 0.35f, 1);
     const ImVec4 col = pal::accent(0.7f);
     if (pct > 0) dl->AddRectFilled(p, ImVec2(p.x + width * t, p.y + h), ImGui::ColorConvertFloat4ToU32(col));
-    dl->AddRect(p, ImVec2(p.x + width, p.y + h), ImGui::GetColorU32(ImGuiCol_Border));
     char txt[96];
     if (!run || !q.valid) snprintf(txt, sizeof txt, tr("signal quality: %s"), run ? tr("no lock") : "-");
     else snprintf(txt, sizeof txt, tr("signal quality %.0f%%  %s"), q.percent, q.label.c_str());

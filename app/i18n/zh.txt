@@ -10760,7 +10760,6 @@ Hide my location	隐藏我的位置
 Hide network addresses	隐藏网络地址
 Hide the modes that are used only in other countries than the one in the setup (for example DTMB or DVB-T2 when you are in North America). Show hidden lists them again.	隐藏仅在设置中所选国家以外地区使用的模式（例如在北美时的 DTMB 或 DVB-T2）。显示隐藏项会重新列出它们。
 How many worker threads the decoders use, 0 to 64. -1 lets OnAir SDR choose from the number of CPU cores. A lower number leaves cores free for other programs; takes effect at the next start. The DECT2_THREADS environment variable still wins.	解码器使用的工作线程数，0 到 64。-1 表示由 OnAir SDR 根据 CPU 核心数自动选择。数值较小可为其他程序留出核心；下次启动时生效。环境变量 DECT2_THREADS 仍然优先。
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	闪烁的指示（发射灯、测向仪、引导导览）改为常亮。
 IoT mesh, headers only	物联网网状网，仅头部
 IoT uplink, hopping	物联网上行，跳频
 IQ stream: %.6f MHz, %.6g Msps, %d-bit, %.1f Mbit/s	IQ 流：%.6f MHz，%.6g Msps，%d 位，%.1f Mbit/s
@@ -12503,3 +12502,12 @@ Undo the last frequency, mode or settings change	撤销上一次频率、模式�
 clear cell sending text messages	发送文字消息的明文小区
 Sound of the video file	视频文件的声音
 The video's own soundtrack. A video without sound sends silence.	视频自带的音轨。没有声音的视频发送静音。
++%d more	另有 %d 条
+All modes...	全部模式...
+Collapse all	全部折叠
+Expand all	全部展开
+Fold every group to its heading, to find one quickly in a long list	把每个分组折叠到标题，在长列表中更快找到
+Nothing moves on its own: sections open and close at once, pop-ups and panels appear without a fade, meters jump to their value, and indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady.	界面不会自行移动：分区立即展开和收起，弹出窗口和面板直接出现而不淡入，仪表直接跳到数值，闪烁的指示（发射灯、测向、引导教程）保持静止。
+Open every group	展开每个分组
+The modes you star or pick appear here.	你加星标或选用过的模式会显示在这里。
+The whole mode list, with search and favourites (M)	完整的模式列表，含搜索和收藏 (M)

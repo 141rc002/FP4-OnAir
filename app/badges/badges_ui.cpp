@@ -3,6 +3,7 @@
 
 // The Badges window and toast (see badges_ui.h). Network work runs on one background thread at a time; this file draws and starts tasks.
 // The sign-in is the plugin marketplace's GitHub device flow (core/src/pstore/market.cpp): signing in or out here does it for both.
+#include "../ui/kit/kit.h"
 #include "badges_ui.h"
 #include "../app.h"
 #include "../platform/platform.h"
@@ -219,17 +220,14 @@ void drawToast(App& a) {
         if (toasts().pop(w)) { S.toast = w; S.toastUntil = t + 6.0; }
         else return;
     }
-    const ImGuiViewport* vp = ImGui::GetMainViewport();
-    const float pad = 16.f * ImGui::GetFontSize() / 13.f;
-    ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - pad, vp->WorkPos.y + vp->WorkSize.y - pad), ImGuiCond_Always, ImVec2(1, 1));
-    ImGui::SetNextWindowBgAlpha(0.95f);
-    if (ImGui::Begin("##badgetoast", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoSavedSettings)) {
-        medal(S.toast.tier, ImGui::GetFrameHeight() * 1.4f);
+    // a row of the notice strip above the status line (kit::noticeSlot): it covered the bottom right of the screen
+    if (ImGui::Begin("##badgetoast", nullptr, kit::noticeSlot("##badgetoast"))) {
+        medal(S.toast.tier, ImGui::GetFrameHeight());
         ImGui::SameLine();
-        ImGui::BeginGroup();
+        ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(tr("Badge earned"));
+        ImGui::SameLine();
         ImGui::TextColored(pal::okGreen(), "%s", S.toast.name.c_str());
-        ImGui::EndGroup();
         ImGui::SameLine();
         if (ImGui::SmallButton(tr("View##badgetoast"))) { S.open = true; S.toastUntil = 0; fetchMe(a); }
         ImGui::SameLine();

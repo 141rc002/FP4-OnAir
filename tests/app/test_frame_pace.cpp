@@ -76,6 +76,17 @@ int main() {
         f.onBattery = false; f.liveWaterfall = false;
         CHECK(near(pace::interval(f), 1.0 / 30), "paused: the usual 30 fps");
     }
+    {   // 5.5: a sliding section or a fading window draws smooth frames while it moves, and only then
+        pace::State m;
+        m.animating = true;
+        CHECK(near(pace::interval(m), 1.0 / 60), "a movement, idle otherwise: 60 fps");
+        m.onBattery = true;
+        CHECK(near(pace::interval(m), 1.0 / 30), "a movement on battery with the saver: 30 fps");
+        m.onBattery = false; m.animating = false;
+        CHECK(near(pace::interval(m), 0.1), "the movement settled: back to the idle 10 fps");
+        m.shot = true; m.animating = true;
+        CHECK(near(pace::interval(m), 0.0), "--shot stays unpaced");
+    }
     std::printf(failures ? "frame pace: %d failure(s)\n" : "frame pace: ok\n", failures);
     return failures ? 1 : 0;
 }

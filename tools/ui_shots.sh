@@ -154,10 +154,20 @@ shoot() {   # name, args string
   # the receiver screen must fit the window: a body that can scroll moves under the mouse wheel and leaves an empty band
   local sc; sc=$(sed -n 's/^screen: the receiver body scrolls by \([0-9]*\) px$/\1/p' "$OUT/shots/$name.log" | tail -1)
   [ -n "$sc" ] && [ "$sc" -gt 0 ] && echo "$TAG $name: the screen scrolls by $sc px" | tee -a "$OUT/missing.txt"
+  # text drawn over other text (the app's own check after the picture: "overlap: <A> | <B> at x,y", app/ui/text_overlap.cpp)
+  local ov; ov=$(grep -c '^overlap: .* | .* at ' "$OUT/shots/$name.log" 2>/dev/null); ov=${ov:-0}
+  echo "$name $ov" >> "$OUT/overlaps.txt"
+  if [ "$ov" -gt 0 ]; then
+    echo "$TAG $name: $ov pairs of overlapping text" | tee -a "$OUT/missing.txt"
+    grep '^overlap: .* | .* at ' "$OUT/shots/$name.log" | head -8 | sed 's/^/    /'
+  fi
   rm -rf "$home"
 }
 
+: > "$OUT/overlaps.txt"
 for s in "${SHOTS[@]}"; do shoot "${s%%|*}" "${s#*|}"; done
+# the summary: shots with overlapping text and the pairs in all (every shot's own count is in overlaps.txt)
+awk -v tag="$TAG" '{ n++; if ($2 > 0) { bad++; pairs += $2 } } END { printf "%s overlap check: %d of %d shots have overlapping text, %d pairs\n", tag, bad, n, pairs }' "$OUT/overlaps.txt" | tee -a "$OUT/missing.txt"
 
 # contact sheets: 12 shots each (4 x 3), labelled with the shot name and the size / scale
 cd "$OUT/shots" || exit 1
