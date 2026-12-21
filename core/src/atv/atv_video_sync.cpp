@@ -192,7 +192,11 @@ void AtvVideo::Impl::weakBlock(int g, int pre, int post, int len) {
     int bi = 0;
     for (int d = -g; d <= g; d++) {
         const int e = org + d;
-        const double v = mean(e + s0, e + s1) - 0.5 * (mean(e + b0, e + b1) + (f0 > f1 ? mean(e - f0, e - f1) : mean(e + b0, e + b1)));
+        // An early candidate can put its front porch in the bright end of the previous line.
+        // Score the weaker of the two steps so one low porch cannot pull the loop off the sync pulse.
+        const double back = mean(e + b0, e + b1);
+        const double front = f0 > f1 ? mean(e - f0, e - f1) : back;
+        const double v = mean(e + s0, e + s1) - std::max(front, back);
         sc[(size_t)(d + g)] = v;
         if (v > best) { best = v; bi = d + g; }
     }
