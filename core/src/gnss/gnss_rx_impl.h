@@ -76,7 +76,7 @@ constexpr double kB1cFsOut = 3.2768e6;
 constexpr int kB1cN = 32768;
 constexpr int kB1cHalfChips = 2 * kB1cLen;
 constexpr int kB1cBand = 16;                // after GPS (0), B1I (1) and the GLONASS channels (2 .. 15)
-constexpr int kB1cBlocks = 2;               // code periods per search (20 ms; the secondary code turns the pilot over every period)
+constexpr int kB1cBlocks = 4;               // code periods per search (40 ms, added without phase: the secondary code turns the pilot over every period)
 // GLONASS L1OF: 1 ms codes of 511 chips at 0.511 Mcps, 1024 samples of each frequency channel's own band
 constexpr double kGloFsOut = 1.024e6;
 constexpr int kGloN = 1024;

@@ -319,13 +319,17 @@ void GnssReceiver::Impl::runB1cAcq(double seconds, double signalNow) {
         }
         if (signalNow < b1cIdleUntil) return;
         if (updateCodeRate()) b1cAcq.setCodeRateError(codeRateFrac);
-        if (lean) b1cAcq.setPlan(gpsAcq.windowCenterHz(), std::min(gpsAcq.windowHalfHz(), 20000.0), 2 * kB1cBlocks);
+        // lean: the GPS window, up to the search range (a 10 ms period makes a wide window costly; a larger radio error waits for the GPS fix)
+        if (lean) b1cAcq.setPlan(gpsAcq.windowCenterHz(), std::min(gpsAcq.windowHalfHz(), dopHalf.load() + 500.0), 2 * kB1cBlocks);
         else b1cAcq.setPlan(cfoEst, kSatDopplerHz, b1cLong ? 4 * kB1cBlocks : kB1cBlocks);
-        rateNow /= 3.0;                     // a share next to GPS, as Galileo gets
+        if (!(lean && nB == 0)) rateNow /= 3.0;   // a share next to GPS, as Galileo gets; the whole budget while nothing at all is tracked
     } else {
         planOwn(b1cAcq, b1cPlan, GnssBeidou, kGpsL1Hz, "BeiDou B1C");
-        // the plan's integration is counted in 1 ms periods: a 10 ms period needs far fewer
-        b1cAcq.setPlan(b1cAcq.windowCenterHz(), b1cAcq.windowHalfHz(), b1cPlan.stage >= 3 || b1cPlan.longRound ? 4 * kB1cBlocks : kB1cBlocks);
+        // The plan's integration is counted in 1 ms periods: a 10 ms period needs far fewer. With satellites tracked every other round integrates four
+        // times as long (160 ms), for the weak ones (about 31 dB-Hz), and the window around them stays inside the search range the user set.
+        const bool lng = b1cPlan.stage >= 3 || b1cPlan.longRound || (nB > 0 && r % 2 == 1);
+        const double half = nLocked > 0 ? std::min(b1cAcq.windowHalfHz(), dopHalf.load() + 500.0) : b1cAcq.windowHalfHz();
+        b1cAcq.setPlan(b1cAcq.windowCenterHz(), half, lng ? 4 * kB1cBlocks : kB1cBlocks);
         if (updateCodeRate(GnssBeidou, 2 * kB1cChipRate)) b1cAcq.setCodeRateError(codeRateFrac);
         if (nLocked == 0) rateNow *= 2.0;
     }

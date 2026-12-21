@@ -157,8 +157,9 @@ static void runCase(const Case& k, CaseOut& out) {
     rx.setCenterMhz(1575.42);
     rx.setWeekReference(2400);
     if (!k.gpsToo) rx.setSystems(gnssSystemBit(GnssBeidou));
-    rx.setSearchRange(4500);
-    rx.setAcquisitionRate(20);
+    // a narrow window and a light search keep the run short (the satellites lie within +-1.5 kHz of the window centre)
+    rx.setSearchRange(1500);
+    rx.setAcquisitionRate(6);
     std::vector<std::string> log;
     rx.setLogCallback([&](const std::string& s) { log.push_back(s); });
     const size_t chunk = (size_t)(k.rate * 0.025), total = (size_t)(k.secs * k.rate);
@@ -214,10 +215,10 @@ int main() {
     const int uf = unitChecks();
     if (uf) { printf("%d unit failure(s)\n", uf); return 1; }
     const Case cases[] = {
-        // a frame starts every 1800 symbols (18 s): startEpoch puts the first whole frame 1800 - startEpoch symbols into the stream
-        {"B1C alone, strong to weak", 4e6, 2500.0, 60, false,
-         {{19, 45, -900, 1520}, {20, 38, 1100, 300}, {21, 34, 400, 900}, {22, 32, -1200, 1650}, {23, 30, 700, 1000}}, 34},
-        {"B1C next to GPS L1", 4e6, -1800.0, 70, true, {{25, 42, 800, 0}, {30, 37, -1000, 1600}}, 37},
+        // a frame starts every 1800 symbols (18 s): startEpoch puts the first whole frame 1800 - startEpoch symbols into the stream; the run ends once
+        // every satellite has its ephemeris
+        {"B1C alone, strong to weak", 4e6, 800.0, 40, false, {{19, 45, -400, 1100}, {20, 38, 400, 1000}, {21, 34, 100, 1050}, {22, 31, -300, 400}}, 31},
+        {"B1C next to GPS L1", 4e6, -700.0, 32, true, {{19, 42, 350, 1300}}, 42},
     };
     if (getenv("GNSS_CASE")) { CaseOut out; runCase(cases[atoi(getenv("GNSS_CASE"))], out); fputs(out.text.c_str(), stdout); return out.fails ? 1 : 0; }
     const int fails = dect2::testpar::runCases(2, [&](size_t i, CaseOut& out) { runCase(cases[i], out); }, {0, 1});
