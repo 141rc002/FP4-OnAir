@@ -5,6 +5,7 @@
 // Advanced block (tx_params.cpp). The frequency is in the top bar, like the receiver's. Nothing here limits a value: a frequency or level outside the radio's
 // range is sent to the driver as typed, with a note. While a transmission runs only the frequency and the level can be changed, and "Apply" retunes the radio.
 #include "tx_state.h"
+#include "dect2/tx/tx_netsink.h"
 #include "../ui/typography.h"
 #include "../ui/icons.h"
 #include <algorithm>
@@ -194,6 +195,22 @@ void destinationPanel(TxUi& s, const TxModeSpec& mode, bool running) {
         }
         if (s.netSimtx) {   // SimTX runs at what its Bandwidth field says, so any number can be typed here
             const double shown = txListenerRate(s.simtxRateHz, bbMin);
+            const double need = txListenerRate(0, bbMin);   // what this mode wants in SimTX's Bandwidth: shown at all times, no 0 to type first
+            {
+                char nb[32]; snprintf(nb, sizeof nb, "%.0f", need);
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(tr("SimTX Bandwidth for this mode:"));
+                ImGui::SameLine();
+                { const typo::Scoped f(typo::fonts().semibold); ImGui::Text("%s Hz", nb); }
+                ImGui::SameLine();
+                if (ImGui::SmallButton(tr("Copy##simtxbw"))) ImGui::SetClipboardText(nb);
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Copies the number, to paste into SimTX's Bandwidth field."));
+                if (s.simtxRateHz > 0 && std::fabs(s.simtxRateHz - need) > 0.5) {
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton(tr("Use it##simtxbw"))) { s.simtxRateHz = 0; pr.setD("tx.simtxRateHz", 0); }
+                    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Sends at this mode's rate again instead of the number typed below."));
+                }
+            }
             static double typed = 0;
             static bool typing = false;
             if (!typing) typed = shown;

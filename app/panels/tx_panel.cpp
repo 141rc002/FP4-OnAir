@@ -6,6 +6,7 @@
 // window) stacks them in one scrolling column. Sending is two deliberate steps: ARM, then TRANSMIT (a test or an IQ file needs no arming); a big STOP is always
 // there, and Space or Esc stop (and disarm) when no text box has the keyboard. Space never starts anything. Nothing starts by itself.
 #include "tx_state.h"
+#include "dect2/tx/tx_netsink.h"
 #include "../ui/typography.h"
 #include "../ui/ui2_internal.h"
 #include "../ui/icons.h"
@@ -290,6 +291,10 @@ void drawStatusHeader(App& a, TxUi& s, const DeviceInfo* radio, int conflict, co
         ImGui::SameLine();
     }
     ImGui::TextDisabled("%s", tr("Space or Esc = STOP"));
+    if (s.destKind == 2 && s.netSimtx && mode) {   // what to type into SimTX, beside the button that sends to it
+        const double bw = txListenerRate(s.simtxRateHz, txMinRateHz(*mode, TxRequest{}, true));
+        ImGui::TextDisabled(tr("In SimTX: Bandwidth %.0f Hz, IQ port %d"), bw, s.simtxPort);
+    }
     ImGui::Spacing();
 }
 
