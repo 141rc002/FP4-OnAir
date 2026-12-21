@@ -42,6 +42,9 @@ bool sondePredict40On();
 void sondePredict40Draw(ImDrawList* dl, const dect2::SondePrediction& p);
 void sondePredict40Advanced();
 void sondePredict40Popup();
+void sondePredict40Extras(App& a, ImDrawList* dl, const dect2::SondeInfo& s, bool selected);
+void sondePredict40PreLaunch(ImDrawList* dl);
+void sondePredict40CalibLine();
 
 namespace {
 
@@ -194,6 +197,7 @@ void mapView(App& a, ImVec2 size) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     dl->PushClipRect(p0, ImVec2(p0.x + size.x, p0.y + size.y), true);
     sondeSitesDraw(a, dl, p0, size, S.map.zoom);   // launch sites in view, their landings, my station or chase car (sonde_sites_ui.cpp)
+    sondePredict40PreLaunch(dl);   // 5.5: flights from the sites whose launch is due within 3 h, faint
     const SondeInfo* sel = on ? selected(t) : nullptr;
     const SondeInfo* hit = nullptr;
     float hitD = 18.f * gUi;
@@ -235,6 +239,7 @@ void mapView(App& a, ImVec2 size) {
                 dl->AddLine(ImVec2(e.x - r, e.y + r), ImVec2(e.x + r, e.y - r), IM_COL32(255, 80, 70, 255), 2.f * gUi);
             }
         }
+        if (sondePredict40On()) sondePredict40Extras(a, dl, s, isSel);   // 5.5: lost-signal marker, hearing help
         char b[48]; snprintf(b, sizeof b, "%s  %.1f km", s.serial.c_str(), s.altM / 1000.0);
         adsbmap::mapLabel(dl, ImVec2(q.x + 9 * gUi, q.y - 8 * gUi), IM_COL32(235, 238, 240, s.active ? 255 : 150), b);
         const float d = std::hypot(q.x - click.x, q.y - click.y);
@@ -381,6 +386,7 @@ void detailCard(const App& a) {
                 snprintf(b, sizeof b, "%.0f m%s", p->groundM, p->groundFromTerrain ? " (terrain)" : " (no terrain: fixed)");
                 kv("ground there", b);
                 ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", p->text.c_str()); ImGui::PopTextWrapPos();
+                sondePredict40CalibLine();
             }
             if (receiverLocationSet()) {
                 double mla, mlo, km, br;

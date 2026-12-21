@@ -12461,3 +12461,17 @@ Record TV	录制电视
 Separate files	分开的文件
 One file with both	合成一个文件
 Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	保存接收到的图像和声音。图像为 .mkv 文件中的 MPEG-2；声音为 WAV 或 FLAC，按录音旁的选择。
+shaded	阴影
+circles	圆圈
+both	两者
+landing area	落点区域
+hearing help	收听帮助
+before launch	放飞前
+forget shared winds	清除共享风场
+your median error from 5 km: %.0f m (%d flights)	从5公里高度起的中位误差：%.0f 米（%d 次飞行）
+set your position for hearing help	请设置您的位置以获得收听帮助
+you should hear it down to about %.0f m above ground	您大约能收听到离地 %.0f 米
+best spot to listen: %.1f km from you	最佳收听点：距您 %.1f 公里
+lands in %d:%02d	将在 %d:%02d 后着陆
+landed about %02d:%02d (%d min ago)	约 %02d:%02d 着陆（%d 分钟前）
+next launch %02d:%02d UTC	下次放飞 %02d:%02d UTC
