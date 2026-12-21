@@ -480,6 +480,8 @@ void specLookBand(const App& a, double x0, double x1, double centre, bool spectr
 
 void specLookSet(App& a, int look, bool save);
 
+static float gSpecTitleW = 0, gSpecCornerW = 0;   // the spectrum's axis title (from its left edge) and its row of corner buttons (from its right edge), last frame
+
 // The channel band behind the trace (spectrum: a light fill and its edges) or on top of the picture (waterfall: the edges only)
 // The "Simple" tuner look: the VFO marker (vfo_marker.h), drawn by the ImGui draw list inside the plot
 static void tunerDraw(const App& a, bool spectrum) {
@@ -513,6 +515,7 @@ static void tunerDraw(const App& a, bool spectrum) {
         name = autoLabelTuned(a, boxCentre(a, cw) - cw.mhz / 2, boxCentre(a, cw) + cw.mhz / 2, a.freqMhz);
         width = widthText(cw.mhz);
         I.name = name.c_str(); I.width = width.c_str();
+        I.textL = I.pmin.x + gSpecTitleW; I.textR = I.pmin.x + I.psize.x - gSpecCornerW;   // last frame's: the title and the buttons are drawn after
     }
     vmark::draw(ImGui::GetWindowDrawList(), I, anim[plotId]);
 }
@@ -2202,6 +2205,8 @@ static void spectrumPlot(App& a, ImVec2 size, int extraFlags) {
         const float alW = autoLabelsButton(a, plotMin, plotSize, gBwBtnW + gWideBtnW + gSpecBtnW + idW);
         const float gaW = generalAutoButton(a, plotMin, plotSize, gBwBtnW + gWideBtnW + gSpecBtnW + idW + alW);
         tuneStyleButtons(a, plotMin, plotSize, gBwBtnW + gWideBtnW + gSpecBtnW + idW + alW + gaW);
+        gSpecTitleW = ImGui::CalcTextSize(kYLabel).x + 16 * gUi;
+        gSpecCornerW = gBwBtnW + gWideBtnW + gSpecBtnW + idW + alW + gaW + 4 * gUi;
     }
     dragRetune(a);
     // right-click: what is this signal?

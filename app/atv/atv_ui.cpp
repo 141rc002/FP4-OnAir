@@ -861,12 +861,14 @@ void decoder(App& a, bool&) {
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Automatic: NICAM-728 digital sound or A2 two-carrier sound (stereo, two languages) when the channel has it, else the FM or AM sound.");
     {   // FM sound noise gate: off by default, it also mutes speech at weak signals; the click suppressor always runs
+        // beside the Sound list only when they fit: on the same line they ran past the panel's edge (5.4, "Weak FM sound" out of sight)
+        auto boxW = [](const char* t) { return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(t).x; };
         bool g = S.sndGate;
-        ImGui::SameLine(0, 5 * gUi);
+        sameLineIf(boxW(tr("Sound noise gate")), 8 * gUi);
         if (ImGui::Checkbox(tr("Sound noise gate"), &g)) { S.sndGate = g; plat::prefs().setI("atvSndGate", g ? 1 : 0); }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Mutes the FM sound between words, where only noise is left. Off keeps all sound. At weak signals it can also mute speech."));
         bool p = S.sndPll;
-        ImGui::SameLine(0, 5 * gUi);
+        sameLineIf(boxW(tr("Weak FM sound")), 8 * gUi);
         if (ImGui::Checkbox(tr("Weak FM sound"), &p)) { S.sndPll = p; plat::prefs().setI("atvSndPll", p ? 1 : 0); }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Demodulates the FM sound with a phase-locked loop instead of the discriminator, which can keep the sound at weaker signals. Off keeps the classic demodulator."));
     }
