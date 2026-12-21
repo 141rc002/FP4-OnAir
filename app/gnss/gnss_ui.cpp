@@ -937,7 +937,7 @@ void tuner(App& a, bool& retune) {
     const int cur = gnssTuneOf(a.freqMhz);
     struct TuneItem { const char* label; const char* tip; };
     static const TuneItem kItems[] = {
-        {"L1 / E1  1575.42 MHz", "GPS L1 C/A, Galileo E1, QZSS and SBAS, all at once on the same band."},
+        {"L1 / E1  1575.42 MHz", N_("GPS L1 C/A, Galileo E1, BeiDou B1C, QZSS and SBAS, all at once on the same band.")},
         {"BeiDou B1I  1561.098 MHz", "BeiDou B1I: the MEO and IGSO satellites (D1 message) and the GEO satellites (D2), 4 Msps.\n14 MHz below L1: a tune of its own."},
         {"GLONASS L1  1602 MHz", "GLONASS L1OF: fourteen frequency channels, 1602 MHz + k x 0.5625 MHz (k = -7 .. +6), 10 Msps for all of them.\n"
                                  "A radio held to fewer (a PlutoSDR on USB, 4 Msps) gets the middle channels, about k = -2 .. +2."},
@@ -964,13 +964,13 @@ void tuner(App& a, bool& retune) {
             if (off) ImGui::BeginDisabled();
             if (ImGui::Selectable(kItems[k].label, cur == k) && cur != k) pick(k);
             if (off) ImGui::EndDisabled();
-            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s%s%s", kItems[k].tip, off ? "\n\n" : "", off ? allWhy : "");
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s%s%s", tr(kItems[k].tip), off ? "\n\n" : "", off ? allWhy : "");
         }
         ImGui::EndCombo();
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("GPS, Galileo, QZSS and SBAS on 1575.42 MHz, BeiDou B1I on 1561.098 MHz, GLONASS on 1602 MHz. Galileo needs 4 Msps or more and starts once GPS has a fix.\n"
-                                                  "An active antenna is needed: switch on the antenna power of the radio (HackRF: the antenna port power)\n"
-                                                  "and give the antenna a view of the sky. Indoors there is usually nothing to receive.");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("GPS, Galileo, BeiDou B1C, QZSS and SBAS on 1575.42 MHz, BeiDou B1I on 1561.098 MHz, GLONASS on 1602 MHz. Galileo and BeiDou B1C need 4 Msps or more.\n"
+                                                           "An active antenna is needed: switch on the antenna power of the radio (HackRF: the antenna port power)\n"
+                                                           "and give the antenna a view of the sky. Indoors there is usually nothing to receive."));
 }
 
 // the system filter: one satellite system wanted (GnssReceiver::setSystems). Galileo is not offered alone: its search needs a GPS lock in the same band.
@@ -995,7 +995,7 @@ void decoder(App& a, bool&) {
         for (int i = 0; i < kNumSysChoices; i++) if (ImGui::Selectable(kSysChoices[i].name, i == sysFilter())) { sysFilter() = i; plat::prefs().setI("gnssSysFilter", i); pushSysFilter(a); }
         ImGui::EndCombo();
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Track one satellite system only, or every system the tune covers. GLONASS and BeiDou need their own tune (Band above).");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Track one satellite system only, or every system the tune covers. BeiDou B1C shares the L1 band; GLONASS and BeiDou B1I need their own tune (Band above)."));
     ImGui::TextDisabled("MASK"); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(std::min(90 * gUi, ImGui::GetContentRegionAvail().x));   // no wider than the side panel
     float m = (float)S.elMask;
