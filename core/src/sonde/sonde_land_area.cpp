@@ -163,7 +163,8 @@ std::vector<LandArea> landingAreas(const std::vector<std::pair<double, double>>&
                 const double ex = (x[a] - x[k]) / hx, ey = (y[a] - y[k]) / hy;
                 d += std::exp(-0.5 * (ex * ex + ey * ey));
             }
-            dens.push_back(d);
+            dens.push_back(d - 1.0);   // without the member's own kernel (exp(0) = 1): a new landing has no such bonus, so the outlines
+                                       // drawn from densities that include it come out too tight
         }
         std::sort(dens.begin(), dens.end());
     }
