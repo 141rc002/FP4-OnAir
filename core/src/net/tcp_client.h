@@ -13,6 +13,7 @@
 #else
 #include <fcntl.h>
 #include <netdb.h>
+#include <poll.h>
 #include <sys/select.h>
 #include <sys/time.h>
 #endif
@@ -69,6 +70,19 @@ inline bool sockRecvAll(sock_t s, void* d, size_t n) {
         p += k; n -= (size_t)k;
     }
     return true;
+}
+
+// true when a read would not block (data, end of stream or error) within ms; false on timeout. No receive timeout is involved.
+inline bool sockWaitReadable(sock_t s, int ms) {
+#ifdef _WIN32
+    WSAPOLLFD p{};
+    p.fd = s; p.events = POLLRDNORM;
+    return WSAPoll(&p, 1, ms) != 0;
+#else
+    struct pollfd p{};
+    p.fd = s; p.events = POLLIN;
+    return ::poll(&p, 1, ms) != 0;
+#endif
 }
 
 // A connection to host:port within timeoutMs (name lookup included only as far as the system's resolver allows), or kBadSock with err set

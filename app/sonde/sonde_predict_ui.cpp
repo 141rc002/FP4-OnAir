@@ -12,6 +12,8 @@
 #include "ui/theme.h"
 #include "dect2/prop/prop_terrain.h"
 #include "dect2/sonde/sonde_predict.h"
+#include "dect2/sonde/sonde_extpred_net.h"
+#include "dect2/sonde/sonde_wx_models.h"
 #include "dect2/sonde/sonde_tel.h"
 #include "dect2/sonde/sonde_wind_bank.h"
 #include "dect2/sonde/sonde_calib.h"
@@ -36,6 +38,7 @@
 #include <set>
 #include <thread>
 #include "dect2/common/thread_name.h"
+#include "dect2/common/exit_stop.h"
 
 const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool selected);
 bool sondePredict40On();
@@ -60,6 +63,8 @@ struct Opts {
     float approachS = 60, windChange = 1.0f, corrLen = 600;
     int areaMode = 2;            // 5.5: landing area 0 shaded, 1 circles, 2 both
     bool hear = true, pre = true;   // 5.5: hearing help, before-launch flights
+    std::string tawhiri;         // 5.5: the user's own Tawhiri server (empty = off)
+    bool feed = false;           // 5.5: the network prediction feed (off by default)
 };
 Opts& O() {
     static Opts o;
@@ -70,6 +75,7 @@ Opts& O() {
         o.ascent = p.getB("sondePredAscent", true); o.fit = p.getB("sondePredFit", true); o.kalman = p.getB("sondePredKalman", true);
         o.drawMembers = p.getB("sondePredDots", true);
         o.areaMode = std::max(0, std::min(2, (int)p.getI("sondePredArea", 2))); o.hear = p.getB("sondePredHear", true); o.pre = p.getB("sondePredPre", true);
+        o.tawhiri = p.getS("sondePredTawhiri", ""); o.feed = p.getB("sondePredFeed", false);
         // 5.4: "sondePredWind" (0 Open-Meteo, 1 none); the older "sondePredSource" had the SondeHub prediction as 1 and none as 2
         o.source = p.getI("sondePredWind", -1) >= 0 ? std::min(1, (int)p.getI("sondePredWind", 0)) : (p.getI("sondePredSource", 0) == 2 ? 1 : 0);
         o.burstKm = (float)std::max(15.0, std::min(40.0, p.getD("sondePredBurstKm", 30.0)));
@@ -86,6 +92,7 @@ void save() {
     p.setB("sondePred40", o.on); p.setB("sondePredNet", o.net); p.setB("sondePredTerrain", o.terrain); p.setB("sondePredAscent", o.ascent);
     p.setB("sondePredFit", o.fit); p.setB("sondePredKalman", o.kalman); p.setB("sondePredDots", o.drawMembers); p.setI("sondePredWind", o.source);
     p.setI("sondePredArea", o.areaMode); p.setB("sondePredHear", o.hear); p.setB("sondePredPre", o.pre);
+    p.setS("sondePredTawhiri", o.tawhiri); p.setB("sondePredFeed", o.feed);
     p.setD("sondePredBurstKm", o.burstKm); p.setD("sondePredDescent", o.descent);
     p.setI("sondePredMembers", o.members); p.setD("sondePredApproachS", o.approachS); p.setD("sondePredWindChange", o.windChange); p.setD("sondePredCorrLen", o.corrLen);
 }
@@ -157,6 +164,55 @@ void wantTerrain(double lat, double lon) {
 dect2::SondeWindFetcher& fetcher() {
     static dect2::SondeWindFetcher* f = [] { auto* x = new dect2::SondeWindFetcher(); x->cacheDir = plat::dataDir() + "/sonde-wind"; return x; }();
     return *f;
+}
+
+// 5.5: the optional sources, made on first use and never destroyed; their threads end through the exit stop below, before anything goes away.
+dect2::sondepred::TawhiriClient* gTawhiriP = nullptr;
+dect2::sondepred::PredictionFeedRunner* gFeedP = nullptr;
+dect2::sondepred::TawhiriClient& tawhiri() { if (!gTawhiriP) gTawhiriP = new dect2::sondepred::TawhiriClient(); return *gTawhiriP; }
+dect2::sondepred::PredictionFeedRunner& feedRunner() { if (!gFeedP) gFeedP = new dect2::sondepred::PredictionFeedRunner(); return *gFeedP; }
+void stopSources() { if (gFeedP) gFeedP->stop(); if (gTawhiriP) gTawhiriP->stop(); }
+const dect2::exitstop::AtExit gSourcesStop(stopSources);
+// both need the predictor on, the download switch, and a wind source other than "none"
+bool tawhiriOn() { return O().on && O().source != 1 && !O().tawhiri.empty() && dect2::sondepred::tawhiriBaseAllowed(O().tawhiri) && netAllowed(); }
+bool feedOn() { return O().on && O().source != 1 && O().feed && netAllowed(); }
+// A sonde that has just burst is not descending() yet (150 m below its top): it is falling when the last 20 s show a fall faster than 3 m/s,
+// or its track has a top more than 100 m above the last fix.
+bool fallingNow(const std::vector<dect2::sondepred::Fix>& f) {
+    if (f.size() < 3) return false;
+    const dect2::sondepred::Fix& L = f.back();
+    double top = L.alt;
+    for (const auto& x : f) top = std::max(top, x.alt);
+    if (top - L.alt > 100) return true;
+    size_t a = f.size() - 1;
+    while (a > 0 && L.t - f[a - 1].t <= 20) a--;
+    const double dt = L.t - f[a].t;
+    return dt >= 3 && (L.alt - f[a].alt) / dt < -3.0;
+}
+// the clients' status lines in the user's language: the fixed sentences are looked up whole, a detail from the network or the system stays as it came
+std::string sourceStatus(const std::string& s) {
+    if (s.empty()) return s;
+    const size_t c = s.find(": ");
+    if (c == std::string::npos) return s;
+    const std::string head = s.substr(0, c), d = s.substr(c + 2);
+    std::string h = head == "your Tawhiri server" ? tr("your Tawhiri server") : head == "network prediction feed" ? tr("network prediction feed") : head;
+    const char* t = nullptr;
+    if (d == "this build has no HTTPS support") t = tr("this build has no HTTPS support");
+    else if (d == "no answer") t = tr("no answer");
+    else if (d == "path received") t = tr("path received");
+    else if (d == "the path has no winds") t = tr("the path has no winds");
+    else if (d == "connecting") t = tr("connecting");
+    else if (d == "connected") t = tr("connected");
+    else if (d == "connection lost") t = tr("connection lost");
+    else if (d == "could not connect") t = tr("could not connect");
+    else if (d == "connection closed") t = tr("connection closed");
+    else if (d == "nothing received for 90 s") t = tr("nothing received for 90 s");
+    else if (d == "no answer from the server") t = tr("no answer from the server");
+    else if (d == "this build has no TLS") t = tr("this build has no TLS");
+    else if (d == "no address from the discovery service") t = tr("no address from the discovery service");
+    else if (d == "waiting for a sonde") t = tr("waiting for a sonde");
+    else if (d == "no sonde received for 10 minutes") t = tr("no sonde received for 10 minutes");
+    return h + ": " + (t ? std::string(t) : d);
 }
 
 // 5.5: one wind bank and one calibration for the app, kept in the wind cache folder. The files are read and written on worker threads: the UI
@@ -247,8 +303,10 @@ struct Entry {
     std::vector<std::pair<double, double>> fcPts;   // the forecast points asked for this flight (kept so the cache key stays)
     double fcT = 0;
     bool altEll = false;
-    dect2::sondepred::ForecastWinds fc;
+    dect2::sondepred::ForecastWinds fc, fcX;   // fcX: fc with the Tawhiri server's path as one more model
     bool fcOk = false;
+    unsigned twStamp = 0; double twFcT = -1e9;   // the Tawhiri answer fcX was built from; when fcX was built from fc
+    double fdStamp = -1;                         // the network prediction fcX was built from (its receive time)
 };
 std::map<std::string, Entry>& E() { static std::map<std::string, Entry>* m = new std::map<std::string, Entry>(); return *m; }
 
@@ -295,6 +353,35 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
         if (!e.fcOk) { fetcher().request(e.fcPts, e.fcT, now); e.fcOk = fetcher().get(e.fcPts, e.fcT, e.fc); }
         if (e.fcOk) env.forecast = &e.fc;
     }
+    // 5.5: the user's own Tawhiri server (asked at most every 120 s) and the network's prediction of this sonde: each path is one more wind
+    // model next to the forecast models, for the selected sonde
+    if (selected && (tawhiriOn() || feedOn())) {
+        dect2::sondepred::ForecastWinds tw; unsigned stamp = 0;
+        bool haveTw = false;
+        if (tawhiriOn()) {
+            const bool desc = e.tr.descending() || fallingNow(e.tr.fixes());
+            const double alt = s.altM, vUp = s.hasVel && s.vSpeed > 0.5 ? s.vSpeed : 5.0;
+            const double q = 4.0;   // 0.25 degrees: the sonde's position is rounded before it is sent
+            tawhiri().request(s.serial, o.tawhiri, std::round(s.lat * q) / q, std::round(s.lon * q) / q, alt, tNow, vUp,
+                              desc ? alt + 1.0 : std::max(o.burstKm * 1000.0, alt + 1000.0), o.descent, now);
+            haveTw = tawhiri().get(s.serial, o.tawhiri, tw, stamp);
+        }
+        std::vector<dect2::sondepred::PathPoint> fpath; double fStamp = -1;
+        if (feedOn()) for (auto& fp : feedRunner().snapshot()) if (fp.serial == s.serial && fp.path.size() >= 2) { fpath = std::move(fp.path); fStamp = fp.receivedS; break; }
+        if (haveTw || fStamp >= 0) {
+            const double fcT0 = e.fcOk ? e.fc.fetchedUnix : 0;
+            if ((haveTw ? stamp : 0u) != e.twStamp || fStamp != e.fdStamp || e.twFcT != fcT0 || e.fcX.empty()) {
+                std::vector<dect2::sondepred::ForecastWinds> models; dect2::sondepred::ForecastWinds ng;
+                const bool parts = e.fcOk && fetcher().getParts(e.fcPts, e.fcT, models, ng);
+                if (!parts) { models.clear(); ng = dect2::sondepred::ForecastWinds(); if (e.fcOk) models.push_back(e.fc); }   // from NOAA: no parts
+                if (haveTw) models.push_back(tw);
+                if (fStamp >= 0) models.push_back(dect2::sondepred::windsFromPath(fpath, "network prediction"));
+                e.fcX = dect2::sondepred::combineModels(models, ng.empty() ? nullptr : &ng);
+                e.twStamp = haveTw ? stamp : 0u; e.fdStamp = fStamp; e.twFcT = fcT0;
+            }
+            if (!e.fcX.empty()) env.forecast = &e.fcX;
+        }
+    }
     // burst height and fall rate priors: the settings, then the launch site's earlier sondes, then the burst timer
     dect2::sondepred::BurstPrior bprior;
     {
@@ -333,6 +420,13 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
 // selection, so this is not driven by sondePredict40(). It follows when each sonde last moved and scores the flight once it has been still for
 // 60 s, close to the ground (or silent that long after coming down low: the last heard position is the landing).
 void sondePredict40Tick(const std::vector<dect2::SondeInfo>& sondes) {
+    static bool feedStarted = false;   // the runner is made only once the switch has been on
+    if (feedOn()) feedStarted = true;
+    if (feedStarted) {
+        const bool on = feedOn();
+        feedRunner().enable(on);
+        if (on) for (const dect2::SondeInfo& s : sondes) if (!s.serial.empty() && s.lastHeardS < 10) feedRunner().heard(s.serial);
+    }
     if (E().empty()) return;
     Shared* sh = SH();
     if (!sh) return;
@@ -441,6 +535,25 @@ void sondePredict40Network() {
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", tr("On by default. The landing prediction may fetch:\n- elevation tiles (1 x 1 degree SRTM, s3.amazonaws.com/elevation-tiles-prod, 10 to 25 MB each, kept in the terrain folder),\n- pressure-level winds of the GFS model for up to three points near the flight (api.open-meteo.com; it receives those points, rounded to 0.25 degrees, and the hour), at most every 2 minutes, kept in the sonde-wind folder.\nNothing else is sent. Offline mode (Settings) turns all of it off."));
     if (o.net && plat::prefs().getB("offlineMode", false)) ImGui::TextDisabled("%s", tr("Offline mode is on: nothing is downloaded."));
+    // 5.5, optional extra sources (both off by default, both need the download switch above)
+    {
+        // typed into a buffer of its own and applied on Enter or when the field loses focus: a half-typed address must not go live
+        static char buf[256];
+        static bool typing = false;
+        if (!typing) std::snprintf(buf, sizeof buf, "%s", o.tawhiri.c_str());
+        ImGui::SetNextItemWidth(std::min(260 * gUi, ImGui::GetContentRegionAvail().x));
+        ImGui::InputText(tr("Your own Tawhiri server##sondeptw"), buf, sizeof buf);
+        typing = ImGui::IsItemActive();
+        if (ImGui::IsItemDeactivatedAfterEdit()) { o.tawhiri = buf; save(); }
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Optional. The address of a Tawhiri prediction server you run yourself, e.g. http://192.168.1.10:8000. Empty: off.\nFor the selected sonde, at most every 2 minutes, it receives the sonde's position (rounded to 0.25 degrees), height and time, and its path is used as one more wind model. The public prediction service is never used."));
+        if (!o.tawhiri.empty() && !dect2::sondepred::tawhiriBaseAllowed(o.tawhiri)) ImGui::TextColored(pal::warnAmber(), "%s", tr("this server cannot be used; enter a server you run"));
+        else if (tawhiriOn()) { const std::string st = sourceStatus(tawhiri().status()); if (!st.empty()) ImGui::TextDisabled("%s", st.c_str()); }
+        if (ImGui::Checkbox(tr("Network prediction feed##sondepfeed"), &o.feed)) save();
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", tr("Off by default. Listens to the radiosonde network's own landing predictions of the sondes you are receiving, over one MQTT-over-WebSockets connection (api.v2.sondehub.org gives the address). It sends the serial numbers of the sondes you are receiving now (up to 8) and nothing else. The prediction is drawn as a separate thin line."));
+        if (feedOn()) { const std::string st = sourceStatus(feedRunner().status()); if (!st.empty()) ImGui::TextDisabled("%s", st.c_str()); }
+    }
 }
 
 void sondePredict40Advanced() {
@@ -586,6 +699,21 @@ void hearingHelp(App&, ImDrawList* dl, const dect2::SondeInfo& s, Entry& e) {
 // 5.5, per sonde on the map: the lost-signal marker (the sonde was falling above ground and has not been heard for 20 s) and, for the
 // selected sonde, the hearing help. The search runs on a background thread; this only draws its answer.
 void sondePredict40Extras(App& a, ImDrawList* dl, const dect2::SondeInfo& s, bool selected) {
+    if (selected && feedOn()) {   // the network's prediction: a thin separate line and its landing, labelled
+        for (const auto& fp : feedRunner().snapshot()) {
+            if (fp.serial != s.serial || fp.path.size() < 2) continue;
+            const ImU32 col = palCol(pal::accent(), 0.8f);
+            ImVec2 prev = adsbmap::project(fp.path.front().lat, fp.path.front().lon);
+            for (size_t i = 1; i < fp.path.size(); i++) { const ImVec2 q = adsbmap::project(fp.path[i].lat, fp.path[i].lon); dl->AddLine(prev, q, col, 1.f * gUi); prev = q; }
+            const dect2::sondepred::PathPoint& L = fp.path.back();
+            const ImVec2 e = adsbmap::project(L.lat, L.lon);
+            const float rr = 5 * gUi;
+            dl->AddLine(ImVec2(e.x - rr, e.y), ImVec2(e.x + rr, e.y), col, 1.8f * gUi);
+            dl->AddLine(ImVec2(e.x, e.y - rr), ImVec2(e.x, e.y + rr), col, 1.8f * gUi);
+            adsbmap::mapLabel(dl, ImVec2(e.x + 9 * gUi, e.y - 14 * gUi), col, tr("network prediction"));
+            break;
+        }
+    }
     auto it = E().find(s.serial);
     if (it == E().end()) return;
     Entry& e = it->second;

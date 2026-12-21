@@ -8,7 +8,7 @@
 //  1. the wind the sonde itself measured on the way up: the ascent track cut into layers (200 m), each layer's wind the least squares
 //     slope of position against time, GPS glitches thrown out first. Its error grows with the time since it was measured (1 m/s per hour
 //     by default) and with the distance from where it was measured.
-//  2. a public wind forecast (Open-Meteo GFS pressure-level winds, or the SondeHub / Tawhiri prediction turned into a wind profile) for
+//  2. a public wind forecast (Open-Meteo GFS pressure-level winds; the public prediction API is never called, an optional Tawhiri server the user runs or the radiosonde network's prediction feed may add one more path, see sonde_extpred.h) for
 //     the layers the ascent did not measure (above the highest point heard, or all of them when the ascent was missed). Opt-in, cached.
 //  3. the descent measured so far: the parachute's sea-level descent rate K = v * sqrt(rho / rho0) is fitted to the measured vertical speed
 //     in an atmosphere built from the sonde's own temperatures (ISA where it sent none), refitted on every call, recent points weighted
@@ -76,7 +76,7 @@ struct ForecastWinds {
     struct Level { double zM = 0, ve = 0, vn = 0; double sig = 0; };   // sig: 1-sigma m/s, 0 = unknown (forecastSigmaMs is used)
     struct Column { double lat = 0, lon = 0; std::vector<double> times; std::vector<std::vector<Level>> levels; };   // levels[time], by height
     std::vector<Column> cols;
-    std::string source;            // "Open-Meteo GFS", "Tawhiri"
+    std::string source;            // "Open-Meteo GFS", "Tawhiri" (the default label), "your Tawhiri server", "network prediction"
     double fetchedUnix = 0;
     bool empty() const { return cols.empty(); }
     // inverse-distance weighting over the columns, linear in time (held at the ends) and height (held at the ends)
@@ -92,7 +92,7 @@ std::string openMeteoUrl(const std::vector<std::pair<double, double>>& latLon, d
 bool parseOpenMeteo(const std::string& json, ForecastWinds& out, std::string& err);
 // The points to ask for: the sonde, the first-guess landing and the midpoint, rounded to 0.25 degrees (the GFS grid; also the cache key).
 std::vector<std::pair<double, double>> forecastPoints(double lat, double lon, double landLat, double landLon);
-// A predicted trajectory (Tawhiri): the wind of each step is its displacement over its time, at the step's mean height and place.
+// A predicted trajectory (from the user's own Tawhiri server or the network's prediction feed; never the public prediction API): the wind of each step is its displacement over its time, at the step's mean height and place.
 struct PathPoint { double lat = 0, lon = 0, altM = 0, unixT = 0; };
 ForecastWinds windsFromPath(const std::vector<PathPoint>& path, const std::string& source = "Tawhiri");
 
@@ -245,6 +245,9 @@ public:
     // true when a fetch started or the answer was already here (memory or file)
     bool request(const std::vector<std::pair<double, double>>& pts, double unixT, double nowSteady);
     bool get(const std::vector<std::pair<double, double>>& pts, double unixT, sondepred::ForecastWinds& out) const;
+    // The models behind get() (for adding one more model with sondepred::combineModels); false when the answer came from NOAA or is not here.
+    bool getParts(const std::vector<std::pair<double, double>>& pts, double unixT, std::vector<sondepred::ForecastWinds>& models,
+                  sondepred::ForecastWinds& nearGround) const;
     bool busy() const;
     std::string status() const;        // the last error or "forecast from ..." line
     std::string lastUrl() const;
