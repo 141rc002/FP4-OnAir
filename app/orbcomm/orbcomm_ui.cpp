@@ -5,6 +5,7 @@
 // last heard, Doppler, position), the packet log by type, and per downlink the differential constellation and the eye.
 #include "app.h"
 #include "ui/kit/mode_frame.h"
+#include "ui/kit/kit.h"
 #include "ui/kit/session_list.h"
 #include "ui/ui_common.h"
 #include "../adsb/adsb_map.h"
@@ -318,24 +319,7 @@ void panels(App& a) {
     ImGui::SameLine(0, gap);
     ImGui::BeginGroup();
     captionFit(colW, "Packets by type");
-    {
-        const ImVec2 p = ImGui::GetCursorScreenPos();
-        ImGui::InvisibleButton("##orbtypes", ImVec2(colW, plotH));
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        const int nb = oc::kTypeSlots;
-        uint64_t mx = 1;
-        for (int i = 0; i < nb; i++) mx = std::max(mx, t.typeCount[i]);
-        const float bw = colW / nb, base = p.y + plotH - 14 * gUi;
-        for (int i = 0; i < nb; i++) {
-            const float h = (plotH - 18 * gUi) * (float)t.typeCount[i] / (float)mx;
-            dl->AddRectFilled(ImVec2(p.x + i * bw + 2, base - h), ImVec2(p.x + (i + 1) * bw - 2, base), ImGui::ColorConvertFloat4ToU32(pal::accent(i == oc::TFill ? 0.35f : 0.8f)));
-            const char* lb = oc::typeLabel(i);
-            char sh[4] = {lb[0], lb[1], lb[2], 0};
-            while (sh[0] && ImGui::CalcTextSize(sh).x > bw - 2) sh[strlen(sh) - 1] = 0;
-            const ImVec2 ts = ImGui::CalcTextSize(sh);
-            if (sh[0]) dl->AddText(ImVec2(p.x + i * bw + (bw - ts.x) * 0.5f, base + 1 * gUi), IM_COL32(150, 154, 158, 255), sh);
-        }
-    }
+    kit::countRows("##orbtypes", ImVec2(colW, plotH), t.typeCount, oc::kTypeSlots, oc::typeLabel, oc::TFill);
     ImGui::EndGroup();
 }
 

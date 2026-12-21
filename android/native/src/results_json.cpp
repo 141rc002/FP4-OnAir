@@ -904,9 +904,18 @@ void tvCards(Out& o, const RxTelemetry& rx) {
 namespace {
 template <class T> std::string cell(const T& v) {
     if constexpr (std::is_same_v<T, std::string>) return v.size() > 400 ? v.substr(0, 400) : v;
-    else if constexpr (std::is_floating_point_v<T>) return std::isfinite(v) ? fmt("%.6g", (double)v) : std::string();
+    else if constexpr (std::is_floating_point_v<T>) {   // never 9.22142e+08: large values in full, small ones with six digits (#998)
+        if (!std::isfinite(v)) return std::string();
+        return std::fabs((double)v) >= 1e6 ? fmt("%.0f", (double)v) : fmt("%.6g", (double)v);
+    }
     else if constexpr (std::is_arithmetic_v<T>) return std::to_string(v);
     else return std::string();
+}
+// a frequency with its unit: "922.142 MHz", "12.50 kHz", "350 Hz"; empty for 0 (#998)
+std::string hzText(double v) {
+    if (!std::isfinite(v) || v == 0) return std::string();
+    const double a = std::fabs(v);
+    return a >= 1e6 ? fmt("%.3f MHz", v / 1e6) : a >= 1e3 ? fmt("%.2f kHz", v / 1e3) : fmt("%.0f Hz", v);
 }
 // a card only when the field says something (not empty, not zero)
 template <class T> void cardIf(Out& o, const char* k, const T& v) {

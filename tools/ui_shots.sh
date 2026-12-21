@@ -123,8 +123,11 @@ SHOTS=(
   "x-light-ft8|--light --pick FT8"
   "x-light-modes|--light --pick ACARS"
   "x-specdemo|--specdemo --pick FM"
+  "m-atv|--pick Analog TV"
+  "m-iridium|--pick Iridium --autostart --shotdelay 10"
+  "m-iridium-analysis|--pick Iridium --tab Analysis --autostart --shotdelay 10"
 )
-[ "$SET" = quick ] && SHOTS=("${SHOTS[@]:0:17}" "${SHOTS[@]:27:3}" "d-settings|--settings" "x-light-dvb|--light --pick DVB" "m-fm|--pick FM")
+[ "$SET" = quick ] && SHOTS=("${SHOTS[@]:0:17}" "${SHOTS[@]:27:3}" "d-settings|--settings" "x-light-dvb|--light --pick DVB" "m-fm|--pick FM" "m-atv|--pick Analog TV" "m-iridium|--pick Iridium --autostart --shotdelay 10" "m-iridium-analysis|--pick Iridium --tab Analysis --autostart --shotdelay 10")
 
 shoot() {   # name, args string
   local name=$1 args=$2 home png
@@ -148,6 +151,9 @@ shoot() {   # name, args string
     timeout 90 "$BIN" --hidden --mute --no-first-run --shotdelay 6 --shot "$png" "${argv[@]}" > "$OUT/shots/$name.log" 2>&1
   local rc=$?
   [ -f "$png" ] || echo "$TAG $name: no frame (exit $rc)" | tee -a "$OUT/missing.txt"
+  # the receiver screen must fit the window: a body that can scroll moves under the mouse wheel and leaves an empty band
+  local sc; sc=$(sed -n 's/^screen: the receiver body scrolls by \([0-9]*\) px$/\1/p' "$OUT/shots/$name.log" | tail -1)
+  [ -n "$sc" ] && [ "$sc" -gt 0 ] && echo "$TAG $name: the screen scrolls by $sc px" | tee -a "$OUT/missing.txt"
   rm -rf "$home"
 }
 

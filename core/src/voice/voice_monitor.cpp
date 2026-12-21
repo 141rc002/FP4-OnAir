@@ -19,6 +19,7 @@
 #include <cstring>
 #include <filesystem>
 #include <sstream>
+#include "dect2/common/u8file.h"
 
 namespace dect2 {
 namespace voice {
@@ -196,7 +197,7 @@ std::string defaultRecordDir() {
     std::lock_guard<std::mutex> lk(gDirMu);
     if (!gDefaultDir.empty()) return gDefaultDir;
     std::error_code ec;
-    return (fs::temp_directory_path(ec) / "onair-voice").string();
+    return dect2::u8str(fs::temp_directory_path(ec) / "onair-voice");   // UTF-8: a TEMP under a non-English user name (#1006)
 }
 
 Monitor::Monitor(std::string mode) : mode_(std::move(mode)) {}
@@ -485,7 +486,7 @@ void Monitor::openRecLocked(Live& l, int channels, int rate) {
     l.rec = std::make_unique<Rec>();
     Rec& r = *l.rec;
     r.rate = rate;
-    const fs::path base = set_.recordDir.empty() ? fs::path(defaultRecordDir()) / mode_ : fs::path(set_.recordDir);
+    const fs::path base = set_.recordDir.empty() ? dect2::u8file(defaultRecordDir()) / mode_ : dect2::u8file(set_.recordDir);
     struct tm g; gmTime((time_t)l.e.wallStart, &g);
     char day[16], hms[16];
     snprintf(day, sizeof day, "%04d-%02d-%02d", g.tm_year + 1900, g.tm_mon + 1, g.tm_mday);
