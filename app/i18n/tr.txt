@@ -7464,7 +7464,6 @@ Add a target...	Hedef ekle...
 more frames like it	buna benzer daha fazla çerçeve
 SondeHub (tracker.sondehub.org)	SondeHub (tracker.sondehub.org)
 off by default, see note	varsayılan olarak kapalı, nota bakın
-SondeHub upload is switched off until SondeHub has validated OnAir SDR's decoders (see issue #526)	SondeHub yüklemesi, SondeHub OnAir SDR'ın kod çözücülerini doğrulayana kadar kapalıdır (#526 sorununa bakın)
 The SondeHub database and map. Not APRS-IS: OnAir SDR sends the frames over HTTPS in SondeHub's own format, every 15 s.	SondeHub veritabanı ve haritası. APRS-IS değildir: OnAir SDR çerçeveleri HTTPS üzerinden SondeHub'ın kendi biçiminde, her 15 sn'de bir gönderir.
 last upload:	son yükleme:
 Uploader callsign	Yükleyici çağrı işareti
@@ -7479,7 +7478,6 @@ Last telemetry upload (PUT /sondes/telemetry, gzip-compressed):	Son telemetri y�
 SondeHub's last answer:	SondeHub'ın son yanıtı:
 Advanced##sondehubadv	Gelişmiş##sondehubadv
 upload every (s)##sondehub	yükleme aralığı (sn)##sondehub
-SondeHub's own uploader uses 15 s. While a DFM or Meisei sonde is heard the wait is 1.5 times longer (at most 30 s) so SondeHub's checks get enough points.	SondeHub'ın kendi yükleyicisi 15 sn kullanır. DFM veya Meisei sonde duyulduğunda bekleme 1,5 kat daha uzundur (en çok 30 sn), böylece SondeHub'ın denetimleri yeterli nokta alır.
 Contact e-mail (optional, only the SondeHub admins see it)	İletişim e-postası (isteğe bağlı, yalnızca SondeHub yöneticileri görür)
 Server##sondehubsrv	Sunucu##sondehubsrv
 last line:	son satır:

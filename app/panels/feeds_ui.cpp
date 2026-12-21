@@ -11,6 +11,7 @@
 #include "dect2/net/netradio.h"
 #include "dect2/net/felinet.h"
 #include "../ui/typography.h"
+#include "../state/recdir.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cfloat>
@@ -165,9 +166,13 @@ void felinetApply(const dect2::FeedConfig& c) {
     f.ssid = c.felinetSsid; f.stationId = c.felinetId;
     dect2::felinet::configure(f);
 }
+// the validation log of the SondeHub upload: sondehub-validation.jsonl in the recordings folder while "Keep a validation log" is on
+static void applySondeHubLog(const dect2::SondeHubConfig& h) {
+    dect2::sondehub::setLogPath(h.keepLog ? ::recordingsDir() + "/sondehub-validation.jsonl" : std::string());
+}
 void sondeHubRow(dect2::FeedConfig& c, bool& changed) {
     dect2::SondeHubConfig& h = c.sondeHub;
-    if (!dect2::sondehub::allowed()) {   // 4.2: switched off until SondeHub has validated the decoders (issue #526); code kept, developers use ONAIR_SONDEHUB=1
+    if (!dect2::sondehub::allowed()) {   // ONAIR_SONDEHUB=0 (tests)
         h.enabled = false;
         ImGui::BeginDisabled();
         bool no = false;
@@ -175,7 +180,7 @@ void sondeHubRow(dect2::FeedConfig& c, bool& changed) {
         ImGui::EndDisabled();
         chip(kOff, tr("off by default, see note"));
         ImGui::Indent();
-        ImGui::TextDisabled("%s", tr("SondeHub upload is switched off until SondeHub has validated OnAir SDR's decoders (see issue #526)"));
+        ImGui::TextDisabled("%s", tr(dect2::sondehub::kOffNote));
         ImGui::Unindent();
         return;
     }
@@ -219,12 +224,15 @@ void sondeHubRow(dect2::FeedConfig& c, bool& changed) {
         }
         if (ImGui::TreeNode(trw("Advanced##sondehubadv"))) {
             ImGui::SetNextItemWidth(120 * gUi);
-            changed |= ImGui::SliderInt(tr("upload every (s)##sondehub"), &h.uploadS, 10, 60);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("SondeHub's own uploader uses 15 s. While a DFM or Meisei sonde is heard the wait is 1.5 times longer (at most 30 s) so SondeHub's checks get enough points."));
+            changed |= ImGui::SliderInt(tr("upload every (s)##sondehub"), &h.uploadS, 15, 60);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("SondeHub asks for an upload every 15 s or longer. While a DFM or Meisei sonde is heard the wait is at least 30 s, so SondeHub's checks get enough points."));
+            if (ImGui::Checkbox(tr("Keep a validation log##sondehublog"), &h.keepLog)) { changed = true; applySondeHubLog(h); }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Writes every frame sent to SondeHub, exactly as sent (one JSON per line), to sondehub-validation.jsonl in the recordings folder. SondeHub checks such logs of whole flights, per sonde type, before OnAir's uploads appear on the tracker."));
             changed |= textField(N_("Contact e-mail (optional, only the SondeHub admins see it)"), h.email, 0, 180);
             changed |= textField(N_("Server##sondehubsrv"), h.server, 0, 220);
             ImGui::TreePop();
         }
+        ImGui::TextDisabled("%s", tr("Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's validation database, not yet to the tracker map (issue #526)."));
         ImGui::TextDisabled("%s", tr("Privacy: SondeHub publishes your uploader callsign and, with the box ticked, your station position on tracker.sondehub.org; "
                                      "the sonde data become part of its open database (CC BY-SA). Only frames with a GPS fix and the sonde's own time are sent; iMet-1/4 are not."));
     });
@@ -601,9 +609,10 @@ void loadFeedPrefs(App& a) {
         dect2::SondeHubConfig& h = c.sondeHub;
         h.enabled = d.getB("sondeHubOn", false); h.call = d.getS("sondeHubCall", ""); h.antenna = d.getS("sondeHubAnt", ""); h.email = d.getS("sondeHubMail", "");
         h.sharePos = d.getB("sondeHubPos", true); h.mobile = d.getB("sondeHubMobile", false);
-        h.uploadS = std::max(10, std::min(60, (int)d.getI("sondeHubEvery", 15))); h.server = d.getS("sondeHubServer", h.server);
+        h.uploadS = std::max(15, std::min(60, (int)d.getI("sondeHubEvery", 15))); h.server = d.getS("sondeHubServer", h.server);
+        h.keepLog = d.getB("sondeHubLog", false);
+        applySondeHubLog(h);
         if (h.server.empty()) h.server = dect2::SondeHubConfig().server;
-        if (!dect2::sondehub::allowed()) h.enabled = false;   // a saved "on" does not upload after the 4.2 update (issue #526)
     }
     c.felinetOn = d.getB("felinetOn", false); c.felinetSsid = (int)d.getI("felinetSsid", 0); c.felinetId = d.getS("felinetId", "");
     if (c.felinetId.size() != 32) c.felinetId = dect2::felinet::makeStationId();   // once; saved with the next preferences save
@@ -671,7 +680,7 @@ void saveFeedPrefs(const App& a) {
     {
         const dect2::SondeHubConfig& h = c.sondeHub;
         d.setB("sondeHubOn", h.enabled); d.setS("sondeHubCall", h.call); d.setS("sondeHubAnt", h.antenna); d.setS("sondeHubMail", h.email);
-        d.setB("sondeHubPos", h.sharePos); d.setB("sondeHubMobile", h.mobile); d.setI("sondeHubEvery", h.uploadS); d.setS("sondeHubServer", h.server);
+        d.setB("sondeHubPos", h.sharePos); d.setB("sondeHubMobile", h.mobile); d.setI("sondeHubEvery", h.uploadS); d.setB("sondeHubLog", h.keepLog); d.setS("sondeHubServer", h.server);
     }
     d.setB("felinetOn", c.felinetOn); d.setI("felinetSsid", c.felinetSsid); d.setS("felinetId", c.felinetId);
     d.setB("shareOn", a.share.on); d.setI("sharePort", a.share.port); d.setI("shareLan", a.share.lan ? 1 : 0); d.setI("shareControl", a.share.allowControl ? 1 : 0); d.setS("shareToken", a.share.token); d.setI("shareNoToken", a.share.lanNoToken ? 1 : 0);
