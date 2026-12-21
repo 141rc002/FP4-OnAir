@@ -34,7 +34,7 @@ inline std::vector<uint8_t> section(int num, const std::vector<uint8_t>& body) {
 // What the default message leaves plain, to cover more of the decoder: E (binary scale, 0 or negative), a group-width reference, group lengths
 // from lenRef + stored * increment, the latitude of the first point (negative: sign bit) and the scanning mode byte (0x40: +i +j; 0xC0: -i +j;
 // 0x00: +i -j).
-struct Opt { int E = 0; bool widthRef = false; bool varLen = false; double lat1 = 50; int scan = 0x40; };
+struct Opt { int E = 0; bool widthRef = false; bool varLen = false; double lat1 = 50; int scan = 0x40; double lon1 = 10; };
 
 // tmpl 0, 2, 3 are real; any other number writes a 5.0 body under that template number. order 1 or 2 for tmpl 3.
 inline std::vector<uint8_t> encode(const std::vector<double>& v, int nx, int ny, int tmpl, int order = 1, const Opt& o = Opt()) {
@@ -121,8 +121,9 @@ inline std::vector<uint8_t> encode(const std::vector<double>& v, int nx, int ny,
     s3.push_back(6); s3.push_back(0); be(s3, 0, 4); s3.push_back(0); be(s3, 0, 4); s3.push_back(0); be(s3, 0, 4);       // earth shape and radii
     be(s3, (uint64_t)nx, 4); be(s3, (uint64_t)ny, 4); be(s3, 0, 4); be(s3, 0xffffffffu, 4);
     const int64_t la1 = std::llround(o.lat1 * 1e6);
-    sm(s3, la1, 4); sm(s3, 10000000, 4); s3.push_back(0x30);
-    sm(s3, la1 + (int64_t)(ny - 1) * 1000000, 4); sm(s3, 10000000 + (int64_t)(nx - 1) * 1000000, 4);
+    const int64_t lo1 = std::llround(o.lon1 * 1e6);
+    sm(s3, la1, 4); be(s3, (uint64_t)lo1, 4); s3.push_back(0x30);
+    sm(s3, la1 + (int64_t)(ny - 1) * 1000000, 4); be(s3, (uint64_t)(lo1 + (int64_t)(nx - 1) * 1000000), 4);
     be(s3, 1000000, 4); be(s3, 1000000, 4); s3.push_back((uint8_t)o.scan);
     std::vector<uint8_t> s4; be(s4, 0, 2); be(s4, 0, 2);   // no coordinate values, template 4.0
     s4.push_back(2); s4.push_back(2); s4.push_back(2); s4.push_back(0); s4.push_back(0); be(s4, 0, 2); s4.push_back(0);   // UGRD, process, background, analysis, cutoffs

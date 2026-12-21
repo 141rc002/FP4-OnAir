@@ -19,6 +19,9 @@ namespace dect2 {
 class TlsStream;
 namespace sondepred {
 
+// LIFETIME (both classes below): the object must outlive its thread. stop() joins for about 2 s and then DETACHES a thread that is still
+// running, and that thread still uses the object's members. So create one on the heap (or as a program-long static), call stop() when the
+// program closes, and never destroy it afterwards: the app leaks them on purpose.
 class TawhiriClient {
 public:
     ~TawhiriClient();

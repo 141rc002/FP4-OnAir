@@ -152,8 +152,11 @@ void SondeSites::parse(const std::string& text) {
             for (auto& s : sites_) if (s.id == id) s.landings.push_back({(float)std::atof(f[2].c_str()), (float)std::atof(f[3].c_str())});
         } else if (f.size() >= 3 && (f[0] == "B" || f[0] == "F" || f[0] == "C")) {
             const int id = std::atoi(f[1].c_str());
-            const float v = (float)std::atof(f[2].c_str());
-            for (auto& s : sites_) if (s.id == id) (f[0] == "B" ? s.burstsM : f[0] == "F" ? s.fallK : s.climbMs).push_back(v);
+            const double dv = std::atof(f[2].c_str());   // atof reads "nan" and "inf": only plausible values go in, the last 80 stay
+            const bool B = f[0] == "B", F = f[0] == "F";
+            const double lo = B ? 3000 : F ? 1 : 1, hi = B ? 45000 : F ? 15 : 12;
+            if (!std::isfinite(dv) || dv < lo || dv > hi) continue;
+            for (auto& s : sites_) if (s.id == id) keepLast(B ? s.burstsM : F ? s.fallK : s.climbMs, (float)dv);
         }
     }
     dirty_ = false;

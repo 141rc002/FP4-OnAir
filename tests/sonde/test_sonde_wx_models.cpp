@@ -135,6 +135,16 @@ int main() {
         // nulls at some levels only: 180 m is null for GFS and ECMWF in the sample, so the best match is the only source of it
         std::vector<ForecastWinds> pm2; ForecastWinds ng2;
         CHECK(parseOpenMeteoMulti(nullModel(sample, "_best_match"), pm2, ng2, err) && pm2.size() == 3 && ng2.empty(), "best match nulled: no near-ground, models kept");
+        {   // an impossible elevation drops that point (190 m at the first one becomes 1e9)
+            std::string bad = sample;
+            const size_t at = bad.find("\"elevation\":190.0");
+            CHECK(at != std::string::npos, "sample has the 190 m elevation");
+            if (at != std::string::npos) {
+                bad.replace(at, 17, "\"elevation\":1e9");
+                std::vector<ForecastWinds> pm3; ForecastWinds ng3;
+                CHECK(parseOpenMeteoMulti(bad, pm3, ng3, err) && pm3.size() == 3 && pm3[0].cols.size() == 1 && ng3.cols.size() == 1, "an elevation of 1e9 m drops the point (%zu columns)", pm3.empty() ? 0 : pm3[0].cols.size());
+            }
+        }
         CHECK(!parseOpenMeteoMulti("<html>busy</html>", pm, ng, err) && err.find("not JSON") != std::string::npos, "HTML: '%s'", err.c_str());
         CHECK(!parseOpenMeteoMulti("{\"error\":true,\"reason\":\"Too many requests\"}", pm, ng, err) && err.find("Too many") != std::string::npos, "error object: '%s'", err.c_str());
     }

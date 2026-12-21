@@ -56,8 +56,11 @@ int main() {
         // sorted 5.0 5.2 5.5 5.8 6.0: IQR/1.349 = 0.6/1.349 = 0.4448 > sd = sqrt(0.68/4) = 0.4123; x 1.5515 = 0.6901; / 5.5 = 0.1255
         CHECK(std::fabs(p.K - 5.5) < 1e-6 && std::fabs(p.kSigRel - 0.1255) < 0.003, "site K %.3f sigma %.3f", p.K, p.kSigRel);
         CHECK(std::fabs(p.climbMs - 5.0) < 1e-6 && p.from == "settings", "site climb %.2f", p.climbMs);
-        // the timer with the site's climb rate
-        p = burstPrior(1000, 0, 2000, 9.0, &k, 30000, 5.0);
+        // the timer uses the measured climb rate (7 m/s), not the site median (5 m/s): 2000 + 1000 s x 7
+        p = burstPrior(1000, 0, 2000, 7.0, &k, 30000, 5.0);
+        CHECK(std::fabs(p.burstM - 9000) < 1 && p.from == "timer", "timer with the measured climb: %.0f", p.burstM);
+        // no measured climb yet: the site median
+        p = burstPrior(1000, 0, 2000, 0.0, &k, 30000, 5.0);
         CHECK(std::fabs(p.burstM - 7000) < 1 && p.from == "timer", "timer with the site's climb: %.0f", p.burstM);
     }
     {   // the site's history from tracks
