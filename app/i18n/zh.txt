@@ -11940,6 +11940,11 @@ The mechanical or narrow-bandwidth system: each has its own line count. Custom l
 OnAir SDR connects to SimTX (transmission source GNU Radio IQ) and sends it the IQ, as a GNU Radio TCP sink would. A GNU Radio TCP source in server mode takes it too.	OnAir SDR 连接到 SimTX（发射信号源 GNU Radio IQ）并向其发送 IQ，作用与 GNU Radio 的 TCP sink 相同。服务器模式的 GNU Radio TCP source 也可以接收。
 127.0.0.1: SimTX on this computer.	127.0.0.1：本机上的 SimTX。
 In SimTX: source GNU Radio IQ, IQ port %d, bandwidth %.0f Hz. Start it there first. SimTX sets the frequency.	在 SimTX 中：信号源选 GNU Radio IQ，IQ 端口 %d，带宽 %.0f Hz。请先在那里启动。频率由 SimTX 设置。
+In SimTX: Bandwidth %.0f Hz, IQ port %d	在 SimTX 中将带宽设为 %.0f Hz，IQ 端口设为 %d
+SimTX Bandwidth for this mode:	此模式的 SimTX 带宽
+Copies the number, to paste into SimTX's Bandwidth field.	复制此数值，以便粘贴到 SimTX 的 Bandwidth（带宽）栏。
+Use it	使用此值
+Sends at this mode's rate again instead of the number typed below.	恢复按此模式的采样率发送，忽略下方输入的数值。
 Sending to SimTX	正在发送到 SimTX
 SEND TO SIMTX	发送到 SimTX
 Sends the signal into SimTX, which transmits it on its own frequency.	将信号送入 SimTX，由它在自己的频率上发射。
