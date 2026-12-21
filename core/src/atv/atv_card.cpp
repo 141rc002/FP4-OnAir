@@ -207,16 +207,20 @@ void AtvCard::buildStatic() {
         clockY0_ = Y(0.928); clockY1_ = Y(0.966);
         // overscan and centring: black and white blocks along the edges, an arrow into each corner
         {
-            const int tb = Y(0.03), sb = X(0.025);
+            // The blocks are light and dark grey, not white and black, and the side blocks stand a little in
+            // from the line ends: full-contrast steps that change every few lines at the very start and end
+            // of each line upset the receiver's line timing and colour burst, and the top and bottom rows its
+            // carrier search, so the card would test the card instead of the receiver.
+            const int tb = Y(0.03), sb = X(0.025), si = X(0.03);
             const Yuv cw = fromRgb(0.9f, 0.9f, 0.9f), ck = fromRgb(0.05f, 0.05f, 0.05f);
+            const Yuv bw = fromRgb(0.7f, 0.7f, 0.7f), bk = fromRgb(0.3f, 0.3f, 0.3f);
             for (int i = 0; i < 24; i++) {
-                const Yuv col = (i & 1) ? cw : ck;
-                c.rect(X(i / 24.0), 0, X((i + 1) / 24.0), tb, col);
-                c.rect(X(i / 24.0), H - tb, X((i + 1) / 24.0), H, (i & 1) ? ck : cw);
+                c.rect(X(i / 24.0), 0, X((i + 1) / 24.0), tb, (i & 1) ? bw : bk);
+                c.rect(X(i / 24.0), H - tb, X((i + 1) / 24.0), H, (i & 1) ? bk : bw);
             }
             for (int j = 0; j < 18; j++) {
-                c.rect(0, Y(j / 18.0), sb, Y((j + 1) / 18.0), (j & 1) ? cw : ck);
-                c.rect(W - sb, Y(j / 18.0), W, Y((j + 1) / 18.0), (j & 1) ? ck : cw);
+                c.rect(si, Y(j / 18.0), si + sb, Y((j + 1) / 18.0), (j & 1) ? bw : bk);
+                c.rect(W - si - sb, Y(j / 18.0), W - si, Y((j + 1) / 18.0), (j & 1) ? bk : bw);
             }
             const int aw = X(0.05), ah = Y(0.065);
             for (int k = 0; k < 4; k++) {
