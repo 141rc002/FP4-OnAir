@@ -498,7 +498,7 @@ void conversationsTab(vm::Monitor& m) {
     static const int64_t sinces[] = {0, 3600, 6 * 3600, 24 * 3600};
     static const char* sinceNames[] = {N_("all session"), N_("last hour"), N_("last 6 hours"), N_("last 24 hours")};
     ImGui::SetNextItemWidth(200 * gUi);
-    ImGui::InputTextWithHint("##cvsearch", "search: talkgroup, ID, callsign, name, state", u.search, sizeof u.search);
+    ImGui::InputTextWithHint("##cvsearch", tr("search: talkgroup, ID, callsign, name, state"), u.search, sizeof u.search);
     ImGui::SameLine(); ImGui::SetNextItemWidth(90 * gUi);
     if (ImGui::BeginCombo("##cvgap", tr(gapNames[u.gapIdx]))) {
         for (int i = 0; i < 5; ++i) if (ImGui::Selectable(tr(gapNames[i]), u.gapIdx == i)) u.gapIdx = i;
@@ -568,11 +568,11 @@ void conversationsTab(vm::Monitor& m) {
         ImGui::TableNextColumn(); ImGui::Text("%zu", v.calls.size());
         ImGui::TableNextColumn(); ImGui::Text("%.0f", v.talkSeconds);
         ImGui::TableNextColumn();
-        { std::string t; for (size_t i = 0; i < v.talkers.size() && i < 3; ++i) t += (i ? ", " : "") + v.talkers[i].who; if (v.talkers.size() > 3) t += " +" + std::to_string(v.talkers.size() - 3); ImGui::TextUnformatted(t.c_str()); }
+        { std::string t; for (size_t i = 0; i < v.talkers.size() && i < 3; ++i) t += (i ? ", " : "") + v.talkers[i].who; if (v.talkers.size() > 3) t += " +" + std::to_string(v.talkers.size() - 3); ImGui::TextUnformatted(tr(t.c_str())); }
         ImGui::TableNextColumn();
         if (v.avgError >= 0) ImGui::TextColored(v.avgError < 0.02f ? pal::okGreen() : v.avgError < 0.08f ? pal::warnAmber() : pal::badRed(), "%s %.1f %%", vm::signalLabel(v.avgError), v.avgError * 100.f);
         else ImGui::TextDisabled("-");
-        ImGui::TableNextColumn(); if (v.withAudio) ImGui::Text("%zu clip%s", v.withAudio, v.withAudio == 1 ? "" : "s"); else ImGui::TextDisabled("-");
+        ImGui::TableNextColumn(); if (v.withAudio) ImGui::Text(tr("%zu clip%s"), v.withAudio, v.withAudio == 1 ? "" : "s"); else ImGui::TextDisabled("-");
         if (openNode) {
             for (size_t i = 0; i < v.calls.size(); ++i) {
                 const auto& c = v.calls[v.calls.size() - 1 - i];   // newest call first inside a thread
@@ -600,10 +600,10 @@ void conversationsTab(vm::Monitor& m) {
 }
 
 bool listBox(const char* label, const char* id, char* buf, size_t n, const char* tip, float h) {
-    ImGui::TextUnformatted(label);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip);
+    ImGui::TextUnformatted(tr(label));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(tip));
     const bool ch = ImGui::InputTextMultiline(id, buf, n, ImVec2(-1, h));
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(tip));
     return ch;
 }
 

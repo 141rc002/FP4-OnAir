@@ -353,7 +353,7 @@ void advancedPopup(App& a, bool running) {
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Measured from the signal itself, never the wanted channel: the DC spike and the IQ mirror image are skipped in the modes they would harm, and a spur inside the channel is cut only when it stays at the same place of the baseband after a retune (a real signal moves with the tuner)."));
         const int lines = a.engine.spurNotchLines();
-        if (a.engine.spurNotch() && lines > 0) { char b[96]; snprintf(b, sizeof b, tr("%d spur(s) cut"), lines); ImGui::SameLine(); ImGui::TextDisabled("%s", b); }
+        if (a.engine.spurNotch() && lines > 0) { char b[96]; snprintf(b, sizeof b, tr("%d spur(s) cut"), lines); ImGui::SameLine(); ImGui::TextDisabled("%s", tr(b)); }
     }
     ImGui::Spacing();
     notchPanel(a);
@@ -639,7 +639,7 @@ bool manualStageControls(App& a, bool vertical) {
             if (st.steps.size() > 40) tip += " ...";
             tip += "\n";
             tip += tr("Set by hand it replaces what the overall gain gives this stage. Touching it turns Auto gain off.");
-            ImGui::SetTooltip("%s", tip.c_str());
+            ImGui::SetTooltip("%s", tr(tip.c_str()));
         }
         ImGui::PopID();
     }

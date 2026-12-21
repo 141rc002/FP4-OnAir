@@ -400,7 +400,7 @@ void memoryWindow(App& a) {
     if (gDevShow == 1) { gDevShow = 0; a.memoryOpen = true; storeCurrent(a); }
     if (gDevShow == 2) {
         ImGui::SetNextWindowPos(ImVec2(500 * gUi, 90 * gUi), ImGuiCond_Once);
-        if (ImGui::Begin("Quick list (dev)")) quickItems(a);
+        if (ImGui::Begin(trw("Quick list (dev)"))) quickItems(a);
         ImGui::End();
     }
     ImGuiIO& io = ImGui::GetIO();

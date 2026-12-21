@@ -103,10 +103,10 @@ App* create(int id) {
 }
 
 void drawWarning(App& first) {
-    if (gWarnAsk) { ImGui::OpenPopup("Add receiver##rxwarn"); gWarnAsk = false; }
+    if (gWarnAsk) { ImGui::OpenPopup(trw("Add receiver##rxwarn")); gWarnAsk = false; }
     ImVec2 c = ImGui::GetMainViewport()->GetCenter();
     ImGui::SetNextWindowPos(c, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    if (!ImGui::BeginPopupModal("Add receiver##rxwarn", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+    if (!ImGui::BeginPopupModal(trw("Add receiver##rxwarn"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
     static bool dontShow = false;
     ImGui::PushTextWrapPos(430 * gUi);
     ImGui::TextUnformatted(tr("Running several radios at the same time needs a lot of processing power. Performance may limit what is possible: with too many or too fast receivers samples are dropped and decoding gets worse."));

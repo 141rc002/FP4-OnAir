@@ -71,7 +71,7 @@ void richText(const std::string& text, float maxX) {
         }
         newLine = false;
         if (dect2::cw::isCallsign(w)) ImGui::TextColored(kCallCol, "%s", w.c_str());
-        else ImGui::TextUnformatted(w.c_str());
+        else ImGui::TextUnformatted(tr(w.c_str()));
         x += ww;
         first = false;
         i = e;
@@ -280,13 +280,13 @@ void list(App& a) {
 void receiver(App& a) {
     if (!live(a)) { ImGui::TextDisabled("%s", a.engine.running() ? tr("starting") : tr("stopped")); return; }
     const dect2::Mt63Telemetry& t = a.rx.mt63;
-    auto kv = [&](const char* k, const char* fmt, auto... v) { ImGui::TextDisabled("%s", k); kvColumn(130 * gUi); ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::Text(fmt, v...); ImGui::PopTextWrapPos(); ImGui::PopFont(); };
+    auto kv = [&](const char* k, const char* fmt, auto... v) { ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi); ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::Text(tr(fmt), v...); ImGui::PopTextWrapPos(); ImGui::PopFont(); };
     kv(tr("state"), "%s", dect2::mt63Summary(t).c_str());
     if (t.bandwidth) {
         kv(tr("bandwidth"), "%d Hz", t.bandwidth);
         kv(tr("interleave"), "%s", t.interleave ? tr(t.interleave == 2 ? "Long" : "Short") : "-");
         kv(tr("centre"), "%.1f Hz (%.3f kHz), AFC %+.1f Hz", t.centreHz, absKhz(a, t.centreHz), t.cfoHz);
-        kv(tr("codeword quality"), "%.1f (short %.1f, long %.1f)", t.quality, t.qualityShort, t.qualityLong);
+        kv(tr("codeword quality"), N_("%.1f (short %.1f, long %.1f)"), t.quality, t.qualityShort, t.qualityLong);
     }
     kv(tr("characters"), "%llu, %llu %s", (unsigned long long)t.blocksOk, (unsigned long long)t.blocksBad, tr("unclear"));
     kv(tr("input"), "%.3f Msps, %.1f dBFS", t.inputRate / 1e6, t.levelDb);

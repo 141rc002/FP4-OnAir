@@ -397,12 +397,12 @@ bool calibrateDialog(App& a, const DeviceInfo& d) {
                            : c.method == 2 ? tr("Time stations and long/medium-wave broadcast carriers are exact. The radio must reach the frequency (direct sampling or an upconverter below 24 MHz).")
                            : nullptr;
     if (methodShort) {
-        ImGui::TextDisabled("%s", methodShort);
+        ImGui::TextDisabled("%s", tr(methodShort));
         ImGui::SameLine();
         if (ImGui::SmallButton("?##calmethod")) ImGui::OpenPopup("calmethodhelp");
         if (ImGui::BeginPopup("calmethodhelp")) {
             ImGui::PushTextWrapPos(ImGui::GetFontSize() * 28);
-            ImGui::TextUnformatted(methodLong);
+            ImGui::TextUnformatted(tr(methodLong));
             ImGui::PopTextWrapPos();
             ImGui::EndPopup();
         }
@@ -458,9 +458,9 @@ bool calibrateDialog(App& a, const DeviceInfo& d) {
     case selfcal::Wizard::Idle: ImGui::TextUnformatted(tr("Ready.")); break;
     case selfcal::Wizard::Searching: ImGui::TextUnformatted(tr("Looking for a reference signal.")); break;
     case selfcal::Wizard::Integrating:
-        snprintf(b, sizeof b, tr("Measuring: %+.2f ppm, uncertainty %.2f ppm."), c.wiz.result().ppm, c.wiz.result().sigmaPpm); ImGui::TextUnformatted(b); break;
+        snprintf(b, sizeof b, tr("Measuring: %+.2f ppm, uncertainty %.2f ppm."), c.wiz.result().ppm, c.wiz.result().sigmaPpm); ImGui::TextUnformatted(tr(b)); break;
     case selfcal::Wizard::Done:
-        snprintf(b, sizeof b, tr("Done: %+.2f ppm (95%% interval +-%.2f ppm)."), c.wiz.result().ppm, 1.96 * c.wiz.result().sigmaPpm); ImGui::TextUnformatted(b); break;
+        snprintf(b, sizeof b, tr("Done: %+.2f ppm (95%% interval +-%.2f ppm)."), c.wiz.result().ppm, 1.96 * c.wiz.result().sigmaPpm); ImGui::TextUnformatted(tr(b)); break;
     case selfcal::Wizard::Failed: ImGui::TextUnformatted(tr("No usable reference signal was found.")); break;
     }
     if (c.haveQuick) ImGui::TextColored(c.quickRes.verdict == selfcal::QuickVerdict::Good ? ImVec4(0.5f, 1, 0.5f, 1) : ImVec4(1, 0.7f, 0.3f, 1), "%s", c.quickRes.text.c_str());
@@ -490,7 +490,7 @@ bool calibrateDialog(App& a, const DeviceInfo& d) {
         for (const auto& n : san.notes) { ImGui::PushTextWrapPos(450 * gUi); ImGui::TextColored(ImVec4(1, 0.7f, 0.3f, 1), "%s", n.c_str()); ImGui::PopTextWrapPos(); }
         if (c.avg.count() > 1) {
             snprintf(b, sizeof b, tr("%d measurements this session: %+.2f ppm, 95%% interval +-%.2f ppm."), c.avg.count(), c.avg.mean(), c.avg.ci95());
-            ImGui::TextDisabled("%s", b);
+            ImGui::TextDisabled("%s", tr(b));
         }
         ImGui::BeginDisabled(!san.accepted || !hasPpm);
         snprintf(b, sizeof b, tr("Apply %+.2f ppm to this radio"), np);
@@ -506,7 +506,7 @@ bool calibrateDialog(App& a, const DeviceInfo& d) {
     {
         auto it = a.tune.radio.find("ppm");
         snprintf(b, sizeof b, tr("Current setting: %.2f ppm"), it != a.tune.radio.end() ? atof(it->second.c_str()) : 0.0);
-        ImGui::TextDisabled("%s", b);
+        ImGui::TextDisabled("%s", tr(b));
     }
     {
         CarrierCal& k = carrierCal();
@@ -537,7 +537,7 @@ bool calibrateDialog(App& a, const DeviceInfo& d) {
         ImGui::TextUnformatted(tr("History of this radio (ppm)"));
         calHistoryPlot(h);
         double dr = 0;
-        if (c.store.drift(serial, 3600, dr)) { snprintf(b, sizeof b, tr("Drift: %+.3f ppm per minute"), dr); ImGui::TextDisabled("%s", b); }
+        if (c.store.drift(serial, 3600, dr)) { snprintf(b, sizeof b, tr("Drift: %+.3f ppm per minute"), dr); ImGui::TextDisabled("%s", tr(b)); }
     }
     if (ImGui::Button(tr("Close"))) keep = false;
     if (!keep) { calStop(a); c.tracking = false; carrierStop(); ImGui::CloseCurrentPopup(); }
@@ -607,7 +607,7 @@ static void icomFirmwareUi(App& a) {
         ImGui::PopTextWrapPos();
         ImGui::EndPopup();
     }
-    if (!note.empty()) ImGui::TextWrapped("%s", note.c_str());
+    if (!note.empty()) ImGui::TextWrapped("%s", tr(note.c_str()));
 }
 
 void radioSettingsUi(App& a, bool vertical) {

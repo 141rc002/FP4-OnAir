@@ -178,16 +178,16 @@ void recordUi(App& a, int part = 0) {
         ImGui::PushStyleColor(ImGuiCol_Text, pal::badRed());
         if (ImGui::SmallButton(b)) a.engine.stopRecording();
         ImGui::PopStyleColor();
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Stops the recording");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Stops the recording"));
         if (rs.segment > 1) {   // one file is capped at 4 GiB: the recording carries on in the next numbered file
             flowNext(4 * gUi);
-            ImGui::TextDisabled("continued in file %d", rs.segment);
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("A file holds at most 4 GiB, so the recording carries on in a new numbered file. Now writing %s", rs.currentPath.c_str());
+            ImGui::TextDisabled(tr("continued in file %d"), rs.segment);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("A file holds at most 4 GiB, so the recording carries on in a new numbered file. Now writing %s"), rs.currentPath.c_str());
         }
         if (rs.droppedSamples) {
             flowNext(4 * gUi);
-            ImGui::TextColored(pal::warnAmber(), "· dropped");
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("The disk was too slow: some samples are missing from the recording. Record to a faster drive or use the 8-bit format.");
+            ImGui::TextColored(pal::warnAmber(), tr("· dropped"));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("The disk was too slow: some samples are missing from the recording. Record to a faster drive or use the 8-bit format."));
         }
     } else {
         const bool can = a.engine.running() && !isFile;
@@ -208,13 +208,13 @@ void recordUi(App& a, int part = 0) {
         ImGui::EndCombo();
     }
     ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("8-bit: 2 bytes per sample, small. Float: 8 bytes per sample, exact. X-Midas BLUE: float samples in a .tmp file with the rate and centre frequency in its header (for X-Midas, SigPlot and other BLUE tools).");
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip(tr("8-bit: 2 bytes per sample, small. Float: 8 bytes per sample, exact. X-Midas BLUE: float samples in a .tmp file with the rate and centre frequency in its header (for X-Midas, SigPlot and other BLUE tools)."));
     }   // part != 2
     if (part != 1) {
     ImGui::BeginDisabled(rs.active);
     if (ImGui::Checkbox("SigMF", &a.recSigmf)) { plat::prefs().setB("recSigmf", a.recSigmf); a.engine.setRecordSigmf(a.recSigmf); }
     ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Writes a .sigmf-meta file (sample rate, data type, centre frequency, time) next to the recording, and the same data under a .sigmf-data name, so the recording opens in IQEngine (iqengine.org) and other SigMF tools.");
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip(tr("Writes a .sigmf-meta file (sample rate, data type, centre frequency, time) next to the recording, and the same data under a .sigmf-data name, so the recording opens in IQEngine (iqengine.org) and other SigMF tools."));
     }   // part != 1
     if (part != 2 && !a.recDonePath.empty() && !rs.active) {
         flowNext(6 * gUi);
@@ -362,7 +362,7 @@ void audioMonitorUi(App& a) {
         if (ImGui::Checkbox(tr("Network audio stream"), &a.monNet)) save();
         if (a.monNet) {
             ImGui::SetNextItemWidth(100 * gUi);
-            if (ImGui::InputInt("Port##monport", &a.monPort, 0, 0)) { a.monPort = std::max(1024, std::min(65535, a.monPort)); save(); }
+            if (ImGui::InputInt(tr("Port##monport"), &a.monPort, 0, 0)) { a.monPort = std::max(1024, std::min(65535, a.monPort)); save(); }
             if (ImGui::Checkbox(tr("WAV header"), &a.monWav)) save();
             if (ImGui::Checkbox(tr("Allow other computers"), &a.monBindAll)) save();
             ImGui::TextDisabled(a.monBindAll ? "0.0.0.0:%d" : "127.0.0.1:%d", a.monPort);
@@ -763,7 +763,7 @@ void radioMessagesUi(App& a, bool vertical) {
         ImGui::PushID((int)i);
         if (m.kind <= 1) {   // errors can be dismissed; the range and the hints go away by themselves
             if (ImGui::SmallButton("x")) { if (m.kind == 0) a.hackrfErrHidden = true; else a.startErr.clear(); }
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Dismiss");
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Dismiss"));
             ImGui::SameLine();
         }
         ImGui::PushStyleColor(ImGuiCol_Text, col);

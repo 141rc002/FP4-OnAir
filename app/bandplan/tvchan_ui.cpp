@@ -149,7 +149,7 @@ bool tvChannelCombo(App& a) {
         char t[400];
         if (cur) std::snprintf(t, sizeof t, tr("Channel %s of %s: %.3f MHz, %g MHz wide.%s"), cur->label.c_str(), plan->name.c_str(), cur->centreHz / 1e6, cur->bwHz / 1e6, cur->legacy ? tr(" Reallocated or analog-only today.") : "");
         else std::snprintf(t, sizeof t, tr("Channels of %s. The frequency in the box is not on one of them. Change the region in the list."), plan->name.c_str());
-        ImGui::SetTooltip("%s", t);
+        ImGui::SetTooltip("%s", tr(t));
     }
     ImGui::SameLine(0, 2 * gUi);
     if (ImGui::ArrowButton("##next", ImGuiDir_Right)) stepBy(+1);

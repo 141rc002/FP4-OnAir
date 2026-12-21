@@ -368,7 +368,7 @@ void dropdown(App& a, double viewLoHz, double viewHiHz) {
     ImGui::BeginDisabled(!ok && !run);
     if (ImGui::Button(run ? tr("Stop") : tr("Start"))) { if (run) stop(); else if (ok) ::start(a, std::vector<FreqRange>{r}, S.target, S.bwKhz); }
     ImGui::EndDisabled();
-    for (const huntvm::Row& f : S.book.rows()) ImGui::Text("%s  %.4f MHz  %.0f s ago", f.proven ? f.mode.c_str() : (f.guess.empty() ? "unknown" : f.guess.c_str()), f.freqHz / 1e6, glfwGetTime() - f.lastSec);
+    for (const huntvm::Row& f : S.book.rows()) ImGui::Text(tr("%s  %.4f MHz  %.0f s ago"), f.proven ? f.mode.c_str() : (f.guess.empty() ? "unknown" : f.guess.c_str()), f.freqHz / 1e6, glfwGetTime() - f.lastSec);
     if (!S.note.empty()) { ImGui::SameLine(); ImGui::TextUnformatted(S.note.c_str()); }
     ImGui::EndPopup();
 }

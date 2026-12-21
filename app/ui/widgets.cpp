@@ -332,8 +332,8 @@ void pathText(const std::string& path) {
         }
         s = "..." + s.substr(i);
     }
-    ImGui::TextDisabled("%s", s.c_str());
-    if (s != path && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", path.c_str());
+    ImGui::TextDisabled("%s", tr(s.c_str()));
+    if (s != path && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(path.c_str()));
 }
 
 std::string fitCaption(const std::string& s, float w) {
@@ -345,10 +345,10 @@ std::string fitCaption(const std::string& s, float w) {
 
 void captionFit(float w, const char* fmt, ...) {
     char b[256];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
     const std::string c = fitCaption(b, w);
-    ImGui::TextDisabled("%s", c.c_str());
-    if (c != b && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", b);
+    ImGui::TextDisabled("%s", tr(c.c_str()));
+    if (c != b && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(b));
 }
 
 void kvColumn(float col) {
@@ -564,7 +564,7 @@ void lossTooltip(const SampleLoss& l) {
         case OverflowCause::Starting: why = tr("The last one: while the receiver was starting or retuning (it builds its tables on the first blocks). Once is normal."); break;
         default: break;
         }
-        ImGui::TextDisabled("%s", why);
+        ImGui::TextDisabled("%s", tr(why));
         ImGui::Spacing();
         ImGui::Text(tr("Receiver load: %.0f%% of real time"), l.loadPct);
         ImGui::TextDisabled("%s", tr("Processing time of a block versus its duration, on the sample thread. Near 100% the receiver is just keeping up. High load and lost samples are separate: load can be high with every sample kept, and samples can be lost while load is low."));
@@ -607,6 +607,6 @@ bool listenControls(App& a, bool& on, const char* prefKey, const char* id, const
     snprintf(lbl, sizeof lbl, "%s##%s", tr("Listen"), id);
     const bool changed = ImGui::Checkbox(lbl, &on);
     if (changed) plat::prefs().setB(prefKey, on);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(tip));
     return changed;
 }

@@ -99,7 +99,7 @@ uint64_t editDialogs() {
     ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (ImGui::BeginPopupModal(trw("Edit memory"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         const float w = 330 * gUi;
-        auto label = [&](const char* t) { ImGui::AlignTextToFramePadding(); ImGui::TextDisabled("%s", t); ImGui::SameLine(140 * gUi); ImGui::SetNextItemWidth(w); };
+        auto label = [&](const char* t) { ImGui::AlignTextToFramePadding(); ImGui::TextDisabled("%s", tr(t)); ImGui::SameLine(140 * gUi); ImGui::SetNextItemWidth(w); };
         label(tr("Name")); ImGui::InputText("##mname", e.name, sizeof e.name);
         label(tr("Frequency (MHz)")); ImGui::InputDouble("##mfreq", &e.mhz, 0, 0, "%.6f");
         label(tr("Mode"));
@@ -125,7 +125,7 @@ uint64_t editDialogs() {
         if (e.m.hasGain) {
             ImGui::SameLine(); ImGui::SetNextItemWidth(70 * gUi); ImGui::InputInt("LNA##mlna", &e.m.lna, 0, 0);
             ImGui::SameLine(); ImGui::SetNextItemWidth(70 * gUi); ImGui::InputInt("VGA##mvga", &e.m.vga, 0, 0);
-            ImGui::SameLine(); ImGui::Checkbox("Amp##mamp", &e.m.amp);
+            ImGui::SameLine(); ImGui::Checkbox(tr("Amp##mamp"), &e.m.amp);
             ImGui::SameLine(); ImGui::SetNextItemWidth(70 * gUi); ImGui::InputDouble("dB##mgain", &e.m.gainDb, 0, 0, "%.1f");
         }
         // the mode's raw settings (fmChanKhz=0 ...) are for the few who edit them: folded until opened
