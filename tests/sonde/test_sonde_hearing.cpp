@@ -54,6 +54,10 @@ int main() {
     HearResult a = lowestHeard(flat, kRxLat, kRxLon, 2, path, kFreq);
     CHECK(a.ok && a.lowestAglM < 150, "flat: ok %d lowest %.0f", a.ok, a.lowestAglM);
 
+    // negative check: free-space loss alone at 10 km is about 104.6 dB, so a 100 dB budget hears nothing below 3 km
+    HearResult none = lowestHeard(flat, kRxLat, kRxLon, 2, path, kFreq, 100);
+    CHECK(none.ok && none.lowestAglM >= 3000 && !none.toGround, "100 dB budget: nothing heard (lowest %.0f)", none.lowestAglM);
+
     HearResult b = lowestHeard(ridge, kRxLat, kRxLon, 2, path, kFreq);
     CHECK(b.ok && b.lowestAglM > 300 && b.lowestAglM > 2 * a.lowestAglM, "ridge: ok %d lowest %.0f (flat %.0f)", b.ok, b.lowestAglM, a.lowestAglM);
 
