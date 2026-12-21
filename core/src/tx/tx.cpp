@@ -1065,7 +1065,7 @@ std::unique_ptr<TxGenerator> makeTxGenerator(const TxModeSpec& m, const TxReques
         auto src = isdbt::singleLayerSource(1, namedTs(fileTs, isdbt::layerBitrate(p, 1) * 0.9));
         auto gen = std::make_shared<isdbt::Generator>(p, src, 1);
         const double nativeIsdb = isdbt::sampleRateFor(p.bwMhz);
-        g = std::make_unique<FrameGen>(nativeIsdb, [gen](std::vector<cf32>& f) { gen->nextFrame(f); }, 0.22f);
+        g = std::make_unique<FrameGen>(nativeIsdb, [gen](std::vector<cf32>& f) { gen->nextSymbol(f); }, 0.22f);   // a symbol at a time: no call codes a whole frame
         native = nativeIsdb;
         if (rr > 0 && std::fabs(rr - native) > 0.5) {
             auto rg = std::make_unique<ResampledGen>(std::move(g), rr);
