@@ -18,6 +18,7 @@
 #include "gallery.h"
 #include "../adsb/adsb_map.h"
 #include "passes_split_logic.h"
+#include "passes_pick_logic.h"
 #include "dect2/geo/passes.h"
 #include "dect2/geo/doppler_fit.h"
 #include "dect2/lorasat/lorasat_presets.h"
@@ -194,8 +195,10 @@ struct State {
     int focusNorad = 0;                 // the satellite picked in the satellite list (shown on the map even when not chosen)
     struct MapTrack { int norad = 0; double at = -1e18; dect2::SatMapPoint pt; };
     std::vector<MapTrack> mapCache;     // the orbits on the map, worked out every two seconds
-    bool track = false, autoStart = false, autoRecord = false;   // Advanced: follow one satellite by hand
-    int followNorad = 0;
+    std::vector<int> follow;                                 // Advanced: the satellites followed by hand (NORAD numbers, #983: more than one)
+    bool autoStart = false, autoRecord = false;              // their switches
+    bool onlyTicked = false;                                 // #983: the pass list shows only the satellites ticked in the satellite list
+    bool recordArmed = true;                                 // #983: armed passes and those taken by themselves save the IQ recording
     bool autoTle = true;                                     // download the TLEs by itself, at most once a day
     float notifyMin = 5;                                     // minutes before AOS of the next planned pass: banner and log line
     double notifiedAos = 0;                                  // the pass the log line was written for
@@ -410,6 +413,8 @@ void loadState() {
     }
     S.mapView.zoom = 2;   // (centred on the receiver when first shown)
     S.schedTakeOver = p.getB("passSchedTakeOver", false);
+    S.onlyTicked = p.getB("passOnlyTicked", false);
+    S.recordArmed = p.getB("passRecordArmed", true);
     S.userTx = dect2::cubesat::txFromText(p.getS("csmUserTx", ""));
     if (std::string q = p.getS("passQueue", ""); !q.empty()) {   // armed passes survive a restart (those already over are dropped by refreshQueue)
         std::stringstream ss(q);
@@ -598,6 +603,7 @@ void refreshVisible(App& a, double now) {
         if (r.p.los < now) continue;
         const Sat& s = S.sats[r.sat];
         if (!dect2::passVisible(s.tags, s.retired, s.links, r.p, f)) continue;
+        if (!passpick::listedSat(S.onlyTicked, S.mapSats, s.norad)) continue;
         if (!q.empty()) {
             std::string n = s.name;
             std::transform(n.begin(), n.end(), n.begin(), [](unsigned char c) { return (char)std::tolower(c); });
@@ -647,8 +653,8 @@ void rebuildPlan(App& a, double now) {
         const Sat& s = S.sats[r.sat];
         if (S.run.active() && s.norad == S.run.job().norad && dect2::samePass(r.p, S.run.job().pass)) continue;   // the pass under way is kept to its end
         const bool armed = armedIdx(s.norad, r.p) >= 0;
-        const bool followed = S.track && S.followNorad == s.norad;
-        const bool automatic = S.sched && dect2::passVisible(s.tags, s.retired, s.links, r.p, f);
+        const bool followed = passpick::contains(S.follow, s.norad);
+        const bool automatic = S.sched && dect2::passVisible(s.tags, s.retired, s.links, r.p, f) && passpick::listedSat(S.onlyTicked, S.mapSats, s.norad);   // #983: the list as shown
         if (armed || followed || automatic) ps.push_back({r.sat, dect2::queuePriority(S.prio[s.group], armed), r.p});
     }
     std::vector<dect2::BusyWindow> busy;
@@ -781,7 +787,7 @@ bool jobFromSlot(const dect2::SchedSlot& sl, dect2::RunJob& j) {
     j.radioFollowsDoppler = l->radioFollowsDoppler; j.retuneTolHz = l->retuneTolHz;
     const bool byHand = ai < 0 && !S.sched;   // only followed (Advanced): its own switches
     j.startReceiver = byHand ? S.autoStart : true;
-    j.record = byHand ? S.autoRecord : true;
+    j.record = passpick::recordIq(byHand, S.autoRecord, S.recordArmed);
     j.takeOver = ai >= 0 || (S.sched && S.schedTakeOver);
     return true;
 }
@@ -1364,6 +1370,7 @@ void satList(App& a, double now, float h) {
             if (ImGui::Checkbox("##onmap", &on)) {
                 if (on) S.mapSats.push_back(s.norad); else S.mapSats.erase(std::remove(S.mapSats.begin(), S.mapSats.end(), s.norad), S.mapSats.end());
                 saveMapSats();
+                if (S.onlyTicked) { S.visDirty = true; S.planDirty = true; }   // #983: the pass list follows the ticks
             }
             ImGui::PopStyleVar();
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("On the map with its last and next orbit and its footprint"));
@@ -1558,11 +1565,14 @@ void passPanel(App& a, const Row* r, double now, float w, float h) {
             if (const char* st = planStatus(*r, &why)) ImGui::TextColored(strstr(st, "skipped") ? pal::badRed() : strcmp(st, "trimmed") == 0 ? pal::warnAmber() : pal::okGreen(), "%s%s%s", tr(st), why.empty() ? "" : ": ", why.c_str());
         } else {
             ImGui::PushStyleColor(ImGuiCol_Button, pal::accent(0.55f));
-            if (ImGui::Button(tr(on ? "Track and record this pass now" : "Track and record this pass"), ImVec2(infoW, 0))) armRow(*r);
+            const char* lab = S.recordArmed ? (on ? N_("Track and record this pass now") : N_("Track and record this pass")) : (on ? N_("Track this pass now") : N_("Track this pass"));
+            if (ImGui::Button(tr(lab), ImVec2(infoW, 0))) armRow(*r);
             ImGui::PopStyleColor();
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("At AOS the receiver tunes, sets the mode, follows the Doppler shift, records and decodes, then saves. A receiver in another mode is switched for the pass and put back afterwards."));
         }
     }
+    if (ImGui::Checkbox(tr("Save the IQ recording"), &S.recordArmed)) { plat::prefs().setB("passRecordArmed", S.recordArmed); S.planDirty = true; }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("For armed passes and those taken by themselves. Off: the pass is still tuned, followed and decoded, but no IQ file is written (a satellite OnAir does not decode then leaves nothing)."));
     if (rotatorPassDrive()) ImGui::TextDisabled("%s", tr("The antenna mount follows the pass."));
     ImGui::PopTextWrapPos();
     ImGui::EndGroup();
@@ -1583,6 +1593,9 @@ void filterBar(App& a) {
     ImGui::SameLine();
     if (ImGui::Checkbox(tr("Only what my setup can hear"), &S.onlyHearable)) { pr.setB("passOnlyHearable", S.onlyHearable); ch = true; }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Hides passes whose frequency is outside the selected radio or antenna. Nothing is blocked: untick it to arm anything."));
+    sameLineIf(ImGui::CalcTextSize(tr("Only the ticked satellites")).x + ImGui::GetFrameHeight() + 8 * gUi);
+    if (ImGui::Checkbox(tr("Only the ticked satellites"), &S.onlyTicked)) { pr.setB("passOnlyTicked", S.onlyTicked); ch = true; S.planDirty = true; }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Lists only the passes of the satellites ticked in the satellite list (the ones on the map). \"Take every listed pass by itself\" then takes only these. With none ticked, all are listed."));
     static const struct { const char* name; unsigned mask; } kAnt[] = {
         {N_("Any antenna"), dect2::BandAny}, {N_("VHF (137-146 MHz)"), dect2::BandVhf}, {N_("UHF (400-470 MHz)"), dect2::BandUhf},
         {N_("VHF + UHF"), dect2::BandVhf | dect2::BandUhf}, {N_("L-band dish (1.4-1.8 GHz)"), dect2::BandL},
@@ -1689,13 +1702,28 @@ void advancedPage(App& a) {
     dopplerSection(a);
     if (typo::collapsingHeader(trw("Follow and schedule"), ImGuiTreeNodeFlags_DefaultOpen)) {
         const Row* sel = selectedRow();
-        if (S.track) ImGui::TextDisabled(tr("following #%d"), S.followNorad);
-        ImGui::BeginDisabled(!sel && !S.track);
-        bool t = S.track;
-        if (ImGui::Checkbox(sel && !S.track ? (std::string(tr("Follow")) + " " + S.sats[sel->sat].name).c_str() : tr("Follow the satellite"), &t)) { S.track = t; S.followNorad = t && sel ? S.sats[sel->sat].norad : S.followNorad; S.planDirty = true; }
+        const bool following = !S.follow.empty();
+        if (following) {   // #983: by name, and more than one; a click on a name stops following it
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextDisabled("%s", tr("Following:"));
+            int drop = 0;
+            for (int n : S.follow) {
+                const Sat* fs = satByNorad(n);
+                const std::string nm = fs ? fs->name : "#" + std::to_string(n);
+                ImGui::SameLine();
+                ImGui::PushID(n);
+                if (ImGui::SmallButton((nm + "  x").c_str())) drop = n;
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Stop following this satellite"));
+                ImGui::PopID();
+            }
+            if (drop) { passpick::toggle(S.follow, drop); S.planDirty = true; }
+        }
+        ImGui::BeginDisabled(!sel);
+        bool t = sel && passpick::contains(S.follow, S.sats[sel->sat].norad);
+        if (ImGui::Checkbox(sel ? (std::string(tr("Follow")) + " " + S.sats[sel->sat].name + "##follow").c_str() : tr("Follow the satellite"), &t)) { passpick::toggle(S.follow, S.sats[sel->sat].norad); S.planDirty = true; }
         ImGui::EndDisabled();
-        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead."));
-        ImGui::BeginDisabled(!S.track);
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tr("Every pass of the chosen satellite, as long as this is ticked. Choose another pass to follow more satellites. To receive one pass, arm it instead."));
+        ImGui::BeginDisabled(!following);
         ImGui::SameLine(); if (ImGui::Checkbox(tr("Auto start at AOS, stop at LOS"), &S.autoStart)) S.planDirty = true;
         ImGui::SameLine(); if (ImGui::Checkbox(tr("Auto record IQ"), &S.autoRecord)) S.planDirty = true;
         ImGui::EndDisabled();
@@ -1910,10 +1938,10 @@ bool passesRunActive() { return S.run.active(); }
 void passesWindow(App& a) {
     loadState();
     const bool cardShown = nowSec() - S.cardAt < 3;
-    if (!S.sats.empty() && (S.track || S.sched || a.passesOpen || !S.queue.empty() || S.armFamily >= 0 || S.run.active() || cardShown)) compute();
+    if (!S.sats.empty() && (!S.follow.empty() || S.sched || a.passesOpen || !S.queue.empty() || S.armFamily >= 0 || S.run.active() || cardShown)) compute();
     if (S.armFamily >= 0 && !S.rows.empty()) { a.engine.log(armNextOfFamily(S.armFamily)); S.armFamily = -1; }
     pollDownload();
-    autoUpdateTle(a.passesOpen || S.track || S.sched || !S.queue.empty() || cardShown);
+    autoUpdateTle(a.passesOpen || !S.follow.empty() || S.sched || !S.queue.empty() || cardShown);
     trackTick(a);
     dopplerCollect(a);
     aosBanner(a);
