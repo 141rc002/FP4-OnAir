@@ -160,6 +160,8 @@ jobs:
     name: warm linux (merge)
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v7   # first: it empties the folder. Only the trim script (the merge failed without it, 12-20 to 12-21)
+        with: { sparse-checkout: tools/ci_cache_trim.py, sparse-checkout-cone-mode: false }
       - name: Restore the last warm cache
         uses: actions/cache/restore@v6
         with:
@@ -195,6 +197,8 @@ jobs:
     name: warm macos (merge)
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v7   # first: it empties the folder. Only the trim script (the merge failed without it, 12-20 to 12-21)
+        with: { sparse-checkout: tools/ci_cache_trim.py, sparse-checkout-cone-mode: false }
       - name: Restore the last warm cache
         uses: actions/cache/restore@v6
         with:
@@ -273,6 +277,8 @@ jobs:
     runs-on: windows-2022   # saved on Windows, so Windows jobs restore it as before (no cross-OS cache archive)
     defaults: { run: { shell: bash } }
     steps:
+      - uses: actions/checkout@v7   # first: it empties the folder. Only the trim script (the merge failed without it, 12-20 to 12-21)
+        with: { sparse-checkout: tools/ci_cache_trim.py, sparse-checkout-cone-mode: false }
       - name: Restore the last warm cache
         uses: actions/cache/restore@v6
         with:
