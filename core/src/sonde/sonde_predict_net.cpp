@@ -123,6 +123,8 @@ std::vector<std::pair<double, double>> forecastPoints(double lat, double lon, do
 struct SondeWindFetcher::Impl {
     mutable std::mutex mu;
     std::map<std::string, sondepred::ForecastWinds> done;
+    struct Parts { std::vector<sondepred::ForecastWinds> models; sondepred::ForecastWinds nearGround; };
+    std::map<std::string, Parts> parts;   // the models behind done[key] when it came from Open-Meteo (none for NOAA)
     std::string status, lastUrl;
     double lastAsk = -1e9;
     std::atomic<bool> busy{false};
@@ -147,10 +149,13 @@ std::filesystem::path u8p(const std::string& s) { return std::filesystem::path(r
 
 namespace {
 // a saved Open-Meteo answer (several models) into one forecast
-bool combineOpenMeteo(const std::string& body, sondepred::ForecastWinds& w, std::string& err) {
+bool combineOpenMeteo(const std::string& body, sondepred::ForecastWinds& w, std::string& err,
+                      std::vector<sondepred::ForecastWinds>* modelsOut = nullptr, sondepred::ForecastWinds* nearOut = nullptr) {
     std::vector<sondepred::ForecastWinds> pm; sondepred::ForecastWinds ng;
     if (!sondepred::parseOpenMeteoMulti(body, pm, ng, err)) return false;
     w = sondepred::combineModels(pm, ng.empty() ? nullptr : &ng);
+    if (modelsOut) *modelsOut = pm;
+    if (nearOut) *nearOut = ng;
     return !w.empty();
 }
 bool noaaFromBytes(const std::string& body, const std::vector<std::pair<double, double>>& pts, sondepred::ForecastWinds& w, std::string& err) {
@@ -175,10 +180,12 @@ bool SondeWindFetcher::request(const std::vector<std::pair<double, double>>& pts
             std::ifstream in(u8p(cacheDir + "/" + key + (noaa ? "_noaa.grib2" : "_multi.json")), std::ios::binary);
             if (!in) continue;
             std::stringstream ss; ss << in.rdbuf();
-            sondepred::ForecastWinds w; std::string err;
-            if (noaa ? noaaFromBytes(ss.str(), pts, w, err) : combineOpenMeteo(ss.str(), w, err)) {
+            sondepred::ForecastWinds w, ngc; std::string err;
+            std::vector<sondepred::ForecastWinds> pmc;
+            if (noaa ? noaaFromBytes(ss.str(), pts, w, err) : combineOpenMeteo(ss.str(), w, err, &pmc, &ngc)) {
                 std::lock_guard<std::mutex> l(d_->mu);
-                d_->done[key] = w; d_->status = sourceLine(w, noaa != 0) + " (cached)";
+                d_->done[key] = w;
+                if (!noaa) d_->parts[key] = {pmc, ngc}; d_->status = sourceLine(w, noaa != 0) + " (cached)";
                 return true;
             }
         }
@@ -200,7 +207,9 @@ bool SondeWindFetcher::request(const std::vector<std::pair<double, double>>& pts
         o.connectTimeoutMs = 15000; o.readTimeoutMs = 30000;
         iptv::HttpResult hr;
         std::string body, msg, omErr;
-        sondepred::ForecastWinds w;
+        sondepred::ForecastWinds w, ngf;
+        std::vector<sondepred::ForecastWinds> pmf;
+        bool omOk = false;
         bool ok = false;
         auto put = [&](const std::string& name, const std::string& data) {
             if (dir.empty()) return;
@@ -215,7 +224,7 @@ bool SondeWindFetcher::request(const std::vector<std::pair<double, double>>& pts
             if (!iptv::httpRequestAll(u, o, body, hr, 8u << 20)) omErr = hr.error.empty() ? "no answer from Open-Meteo" : hr.error;
             else {
                 std::string err;
-                ok = combineOpenMeteo(body, w, err);
+                ok = combineOpenMeteo(body, w, err, &pmf, &ngf); omOk = ok;
                 if (!ok) omErr = (hr.status != 200 ? "HTTP " + std::to_string(hr.status) + ": " : std::string()) + err;
             }
             if (ok) { msg = sourceLine(w, false); put("_multi.json", body); }
@@ -242,7 +251,11 @@ bool SondeWindFetcher::request(const std::vector<std::pair<double, double>>& pts
         w.fetchedUnix = systemNowSec();
         {
             std::lock_guard<std::mutex> l(d_->mu);
-            if (ok) { d_->done[key] = w; if (d_->done.size() > 32) d_->done.erase(d_->done.begin()); }
+            if (ok) {
+                d_->done[key] = w;
+                if (omOk) d_->parts[key] = {pmf, ngf}; else d_->parts.erase(key);
+                if (d_->done.size() > 32) { d_->parts.erase(d_->done.begin()->first); d_->done.erase(d_->done.begin()); }
+            }
             d_->status = msg;
         }
         d_->busy = false;
@@ -255,6 +268,14 @@ bool SondeWindFetcher::get(const std::vector<std::pair<double, double>>& pts, do
     auto it = d_->done.find(cacheKey(pts, unixT));
     if (it == d_->done.end()) return false;
     out = it->second;
+    return true;
+}
+bool SondeWindFetcher::getParts(const std::vector<std::pair<double, double>>& pts, double unixT, std::vector<sondepred::ForecastWinds>& models,
+                                sondepred::ForecastWinds& nearGround) const {
+    std::lock_guard<std::mutex> l(d_->mu);
+    auto it = d_->parts.find(cacheKey(pts, unixT));
+    if (it == d_->parts.end()) return false;
+    models = it->second.models; nearGround = it->second.nearGround;
     return true;
 }
 bool SondeWindFetcher::busy() const { return d_->busy.load(); }
