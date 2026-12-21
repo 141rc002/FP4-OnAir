@@ -34,7 +34,7 @@ std::unordered_map<ImGuiID, Section> gSection;
 struct Pending { ImGuiID id; float startY, x, e; int clipDepth; };
 std::unordered_map<ImGuiWindow*, std::vector<Pending>> gPending;   // the sections still sliding in each window, innermost last
 
-struct Fade { double t0 = 0; int last = -1000; std::vector<ImDrawList*> keep; };
+struct Fade { double t0 = 0; int last = -1000; std::vector<ImDrawList*> keep; ImTextureData* tex = nullptr; };   // tex: the font texture the copies were drawn from
 std::unordered_map<ImGuiID, Fade> gFade;
 struct Ghost { std::vector<ImDrawList*> lists; std::vector<std::vector<ImU32>> cols; double t0 = 0; ImTextureData* tex = nullptr; };
 std::vector<Ghost> gGhosts;
@@ -177,7 +177,7 @@ void afterRender(ImDrawData* dd) {
             Ghost gh;
             gh.lists = std::move(fd.keep);
             for (ImDrawList* l : gh.lists) { std::vector<ImU32> c((size_t)l->VtxBuffer.Size); for (int i = 0; i < l->VtxBuffer.Size; i++) c[(size_t)i] = l->VtxBuffer[i].col; gh.cols.push_back(std::move(c)); }
-            gh.t0 = now; gh.tex = font;
+            gh.t0 = now; gh.tex = fd.tex;   // the copies point at the texture of their frame: a grown atlas (a new one) drops the ghost
             gGhosts.push_back(std::move(gh));
         }
         if (fd.last != f) freeLists(fd.keep);
@@ -193,6 +193,7 @@ void afterRender(ImDrawData* dd) {
     for (ImGuiWindow* p : popups) {
         Fade& fd = gFade[p->ID];
         freeLists(fd.keep);
+        fd.tex = font;
         for (ImGuiWindow* w : g.Windows)
             if (w->LastFrameActive == f && !w->Hidden && fadeOwner(w) == p && w->DrawList->VtxBuffer.Size > 0) fd.keep.push_back(copyList(w->DrawList, font));
     }
@@ -209,6 +210,14 @@ void afterRender(ImDrawData* dd) {
         gBusyNow = true;
         i++;
     }
+}
+
+void shutdown() {
+    for (Ghost& gh : gGhosts) freeLists(gh.lists);
+    gGhosts.clear();
+    for (auto& [id, fd] : gFade) freeLists(fd.keep);
+    gFade.clear();
+    gPending.clear();
 }
 
 }   // namespace anim

@@ -130,15 +130,15 @@ void hintWindow(App&) {
     if (!ImGui::Begin("##swrenderhint", nullptr, kit::noticeSlot("##swrenderhint"))) { ImGui::End(); return; }
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(tr("Performance"));
+    ImGui::SameLine();   // the choices first: a narrow window or large text cuts only the end of the sentence after them
+    if (ImGui::SmallButton(tr("Use low-power drawing"))) setLowPowerChoice(On);
+    ImGui::SameLine();
+    if (ImGui::SmallButton(tr("Keep full drawing"))) setLowPowerChoice(Off);
     ImGui::SameLine();
     ImGui::TextDisabled(tr("OpenGL runs in software here (%s): the processor draws every frame, beside the receiver."), gRenderer.c_str());
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s\n%s", tr("Low-power drawing lowers the frame rate and simplifies the aircraft map (no trails, labels only for the selected aircraft). "
                                        "Installing the graphics driver for your GPU is the real fix."), tr("View > Low-power drawing changes it later."));
-    ImGui::SameLine();
-    if (ImGui::SmallButton(tr("Use low-power drawing"))) setLowPowerChoice(On);
-    ImGui::SameLine();
-    if (ImGui::SmallButton(tr("Keep full drawing"))) setLowPowerChoice(Off);
     ImGui::End();
 }
 

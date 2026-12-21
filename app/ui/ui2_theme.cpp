@@ -187,7 +187,7 @@ static void applyUiThemeBase(App& a) {
     c[ImGuiCol_NavCursor] = T.accent;   // the keyboard focus ring
     c[ImGuiCol_ScrollbarBg] = T.bg; c[ImGuiCol_ScrollbarGrab] = ImVec4(T.dim.x, T.dim.y, T.dim.z, 0.55f);   // visible on the panels (the button colour was not: cut rows looked like the end)
     c[ImGuiCol_ScrollbarGrabHovered] = hov; c[ImGuiCol_ScrollbarGrabActive] = T.accent;
-    c[ImGuiCol_TableRowBgAlt] = ImVec4(0, 0, 0, 0); c[ImGuiCol_TableHeaderBg] = T.head;   // table headings and section bars (typo::collapsingHeader): set apart by their fill c[ImGuiCol_TableBorderLight] = fade(T.edge, 0.6f); c[ImGuiCol_TableBorderStrong] = T.edge;
+    c[ImGuiCol_TableRowBgAlt] = ImVec4(0, 0, 0, 0); c[ImGuiCol_TableHeaderBg] = T.head; c[ImGuiCol_TableBorderLight] = fade(T.edge, 0.6f); c[ImGuiCol_TableBorderStrong] = T.edge;   // table headings and section bars (typo::collapsingHeader): set apart by their fill
     plt::Style& p = plt::GetStyle();
     for (int i = 0; i < 8; i++) p.AutoColors[i] = T.series[i];
     p.PlotBg = T.plotBg; p.Border = T.edge; p.Grid = ImVec4(0.72f, 0.72f, 0.72f, 0.10f); p.Text = T.dim;

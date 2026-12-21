@@ -4,9 +4,9 @@
 // OnAir: the program entry. main() sets up the window, the graphics back end and the App, then runs the frame loop;
 // the per-frame steps and the shutdown are small functions above it. The window and fonts are in main_window.cpp,
 // start-up and the developer flags in main_start.cpp, the main layout in ui/draw_ui.cpp and ui/main_tabs.cpp.
-#ifdef __linux__
 #include "ui/text_overlap.h"
 #include "ui/kit/anim.h"
+#ifdef __linux__
 #include <unistd.h>
 #endif
 #include "dect2/common/exit_stop.h"
@@ -356,6 +356,7 @@ static void shutdownApp(App& app, gfx::Backend* gfxBackend, GLFWwindow* window) 
     // The screen reader adapter goes after the ImGui back end: on Windows both hook the window's message
     // handler, AccessKit first (before the window is shown), so they come off in the opposite order (#803).
     a11y::treeShutdown();
+    anim::shutdown();
     ImGui::DestroyContext();
     glfwDestroyWindow(window);
     glfwTerminate();

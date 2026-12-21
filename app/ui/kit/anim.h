@@ -26,6 +26,7 @@ bool sectionOpen(ImGuiID id, bool open);
 
 bool busy();                     // something moved in the last frame
 void frameBegin();               // main, after ImGui::NewFrame()
+void shutdown();                   // main, before ImGui::DestroyContext(): the kept copies of pop-ups belong to the context
 void afterRender(ImDrawData* dd);   // main, after ImGui::Render() and before the colours are turned (Light, High contrast)
 
 }   // namespace anim

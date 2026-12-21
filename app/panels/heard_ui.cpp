@@ -103,10 +103,11 @@ void rareBanner() {
     if (ImGui::Begin("##rarecatch", nullptr, fl)) {
         ImGui::AlignTextToFramePadding();
         ImGui::TextColored(ImVec4(1, .8f, .3f, 1), "%s", tr("Rare catch"));
-        // the newest catch on the line; the others wait behind it (the count says how many, its tooltip lists them)
+        // the newest catch on the line; the others wait behind it (the count says how many, its tooltip lists them). Dismiss comes first:
+        // a long catch is cut at its end, never the button.
         const int cur = (int)S.alerts.size() - 1;
         ImGui::SameLine();
-        ImGui::TextUnformatted(S.alerts[(size_t)cur].text.c_str());
+        if (ImGui::SmallButton(tr("Dismiss"))) { S.alerts.erase(S.alerts.begin() + cur); seen = S.alerts.size(); ImGui::End(); ImGui::PopStyleVar(); return; }
         if (cur > 0) {
             ImGui::SameLine();
             ImGui::TextDisabled(tr("+%d more"), cur);
@@ -117,7 +118,7 @@ void rareBanner() {
             }
         }
         ImGui::SameLine();
-        if (ImGui::SmallButton(tr("Dismiss"))) { S.alerts.erase(S.alerts.begin() + cur); seen = S.alerts.size(); }
+        ImGui::TextUnformatted(S.alerts[(size_t)cur].text.c_str());
     }
     ImGui::End();
     ImGui::PopStyleVar();

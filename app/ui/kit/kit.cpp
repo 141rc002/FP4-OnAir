@@ -308,7 +308,7 @@ void dial(const char* id, float frac, ImVec2 size, const DialSpec& sp) {
 void meter(float frac, float width, float warnAt, float errorAt) {
     const Tokens& k = tokens();
     frac = std::min(1.f, std::max(0.f, frac));
-    if (!dialsOn()) { const ImVec2 q = ImGui::GetCursorScreenPos(); char id[40]; snprintf(id, sizeof id, "##kmg%d_%d", (int)q.x, (int)q.y); frac = anim::glide(ImGui::GetID(id), frac); }   // the bar glides (the dial has its own needle)
+    if (!dialsOn()) { const ImVec2 q = ImGui::GetCursorPos(); char id[40]; snprintf(id, sizeof id, "##kmg%d_%d", (int)q.x, (int)q.y); frac = anim::glide(ImGui::GetID(id), frac); }   // the bar glides (the dial has its own needle)
     if (dialsOn()) { DialSpec d; d.warnAt = warnAt; d.errorAt = errorAt; { const ImVec2 q = ImGui::GetCursorScreenPos(); char id[40]; snprintf(id, sizeof id, "##km%d_%d", (int)q.x, (int)q.y); dial(id, frac, ImVec2(width, 0), d); } return; }
     const float h = px(k.s8);
     const ImVec2 p = ImGui::GetCursorScreenPos();

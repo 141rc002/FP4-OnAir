@@ -183,7 +183,7 @@ static void sideModesBody(App& a) {
         if (!m) continue;
         shown++;
         ImGui::PushID(m->name);
-        if (ImGui::Selectable(m->name, modeSelected(a, *m))) selectMode(a, m->family, m->subId);
+        if (ImGui::Selectable(tr(m->name), modeSelected(a, *m))) selectMode(a, m->family, m->subId);
         if (ImGui::IsItemHovered() && m->blurb) ImGui::SetTooltip("%s%s", favs.count(n) ? tr("Favourite. ") : "", tr(m->blurb));
         ImGui::PopID();
     }
