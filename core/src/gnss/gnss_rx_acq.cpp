@@ -306,9 +306,11 @@ void GnssReceiver::Impl::runB1cAcq(double seconds, double signalNow) {
     for (auto& t : trackers) if (t->band == kB1cBand) { nB++; nLocked += t->carrierLocked(); }
     const uint32_t r = b1cAcq.rounds();
     double rateNow = (double)acqRate.load() / 8.0;     // a unit here is an FFT of 32768 points, about eight GPS ones
+    b1cFeed = nB > 0;                       // the front end runs for the channels, and below for a search about to work
     if (gpsActive) {
         const bool measured = fix.valid && cfoValid;
-        const bool lean = !measured && !gpsLocked();
+        // lean: no GPS satellite at all after two whole GPS rounds (B1C searches the GPS window on its own); while GPS is still searching B1C waits
+        const bool lean = !measured && !gpsLocked() && gpsAcq.rounds() >= 2;
         if (!measured && !lean) return;     // GPS is being pulled in: wait for its fix
         if (r != b1cRoundSeen) {
             b1cRoundSeen = r;
@@ -333,6 +335,7 @@ void GnssReceiver::Impl::runB1cAcq(double seconds, double signalNow) {
         if (updateCodeRate(GnssBeidou, 2 * kB1cChipRate)) b1cAcq.setCodeRateError(codeRateFrac);
         if (nLocked == 0) rateNow *= 2.0;
     }
+    b1cFeed = true;
     b1cCredit = std::min(b1cCredit + seconds * 1000.0 * rateNow, 120.0);   // at most ~50 ms of FFTs in one feed()
     if (b1cCredit < 8) return;
     std::vector<GnssAcqHit> hits;

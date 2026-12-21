@@ -196,6 +196,7 @@ struct GnssReceiver::Impl {
     uint32_t b1cRoundSeen = 0;
     int b1cRoundHits = 0, b1cEmptyRounds = 0;
     double b1cIdleUntil = 0;
+    bool b1cFeed = true;            // the B1C front end runs: a channel or the search needs it (between searches its samples are skipped)
     bool b1cLong = false;
     // GLONASS: a band per frequency channel k = -7..6 (index k + 7), cut from the input or from a wide band around them all
     bool gloActive = false;
@@ -508,7 +509,7 @@ struct GnssReceiver::Impl {
         const double c0 = cpuNow();
         if (gpsActive) gpsBand.process(blk.data(), m);
         if (bdsActive) bdsBand.process(blk.data(), m);
-        if (b1cActive) b1cBand.process(blk.data(), m);
+        if (b1cActive) { if (b1cFeed) b1cBand.process(blk.data(), m); else b1cBand.skip(m); }
         if (gloActive) {
             if (gloUseWide) {
                 gloWide.process(blk.data(), m);

@@ -6,9 +6,12 @@
 // tracked and their B-CNAV1 ephemeris decoded with a radio frequency error and noise, from strong to weak, and next to GPS on the same band.
 // Simulated data only.
 #include "dect2/gnss/gnss_b1c.h"
+#include "dect2/gnss/gnss_front.h"
 #include "dect2/gnss/gnss_rx.h"
 #include "dect2/gnss/gnss_tel.h"
 #include "dect2/engine/test_parallel.h"
+#include "../common/cpu_time.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -114,6 +117,26 @@ static int unitChecks() {
     }
     printf("LDPC(200,100) subframe 2 decoded of 30: Es/N0 +1 dB %d, 0 dB %d, -1 dB %d, -2 dB %d\n", good[0], good[1], good[2], good[3]);
     if (good[0] < 29 || good[1] < 27) fail("LDPC decoding through noise");
+    // the B1C front end skips its input while nothing uses it: the samples made after a skip are the ones it would have made without it
+    // (the same numbering and carrier phase), once the excision overlap (one hop of 1024) has filled again
+    {
+        std::vector<cf32> x(400000);
+        std::mt19937 rg(7);
+        std::normal_distribution<float> nz(0.f, 1.f);
+        for (size_t i = 0; i < x.size(); i++) x[i] = cf32(nz(rg), nz(rg));   // noise only: no bin is excised, so the frame alignment does not matter
+        GnssBand a, b;
+        a.init(4e6, 12345.0, 3.2768e6, 1 << 20);
+        b.init(4e6, 12345.0, 3.2768e6, 1 << 20);
+        a.process(x.data(), 150000); a.process(x.data() + 150000, 250000);
+        b.process(x.data(), 50000); b.skip(100000); b.process(x.data() + 150000, 250000);
+        const int64_t from = b.base() + 1024, to = std::min(a.end(), b.end());
+        double worst = 0;
+        // the output resumes at the first sample whose filter lies after the skip (150000 input samples = 122880 outputs at 3.2768 / 4)
+        if (std::llabs(a.end() - b.end()) >= 1024 || b.base() < 122880 || b.base() > 122880 + 16 || to - from < 100000) fail("band skip: output numbering");
+        else for (int64_t i = from; i < to; i++) worst = std::max(worst, (double)std::abs(*a.at(i) - *b.at(i)));
+        printf("band skip: resumes at %lld, %lld samples compared, largest difference %.2g\n", (long long)b.base(), (long long)(to - from), worst);
+        if (worst > 1e-3) fail("band skip: samples after the skip differ");
+    }
     return fails;
 }
 
@@ -167,9 +190,12 @@ static void runCase(const Case& k, CaseOut& out) {
     GnssTelemetry t;
     uint64_t seq = 0;
     std::vector<double> firstLock(k.sats.size(), -1), firstEph(k.sats.size(), -1);
+    double cpu = 0;                 // the receiver's CPU time (feed() only)
     for (size_t done = 0; done < total; done += chunk) {
         sim.generate(buf.data(), chunk);
+        const double c0 = threadCpuSecs();
         rx.feed(buf.data(), chunk);
+        cpu += threadCpuSecs() - c0;
         GnssTelemetry n;
         if (!rx.telemetry(n, seq)) continue;
         seq = n.seq; t = n;
@@ -184,7 +210,8 @@ static void runCase(const Case& k, CaseOut& out) {
     CHECK((t.decodeMask & gnssSystemBit(GnssBeidou)) != 0, "BeiDou B1C is not decoded on 1575.42 MHz");
     if (k.gpsToo) CHECK(t.activeMask == gnssSystemBit(GnssGps), "next to GPS the L1 band is GPS's (active mask %u)", t.activeMask);
     else CHECK((t.activeMask & gnssSystemBit(GnssBeidou)) != 0, "the B1C band is not active on its own");
-    out.print("%s: %.0f s of signal, %.1f Msps, radio error %+.0f Hz\n", k.name, t.signalSecs, k.rate / 1e6, k.offsetHz);
+    out.print("%s: %.0f s of signal, %.1f Msps, radio error %+.0f Hz, receiver CPU %.1f s (%.3f x real time)\n", k.name, t.signalSecs, k.rate / 1e6, k.offsetHz,
+              cpu, cpu / std::max(t.signalSecs, 1e-9));
     double lowest = 1e9;
     for (size_t i = 0; i < k.sats.size(); i++) {
         const SatCase& sc = k.sats[i];
