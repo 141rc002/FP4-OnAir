@@ -166,6 +166,23 @@ struct HrptGenerator::Impl {
             const int64_t k0 = (int64_t)std::floor(t);
             while (symN <= k0 + kSpan + 1) nextSymbol();
             float re = 0, im = 0;
+            if (k0 >= 2 * kSpan + 64 && k0 - kSpan >= symN - 64) {
+                // past the start t - k = (t - k0) - j exactly (both sides are well above the tap span), so the table index of every tap is
+                // the first one's plus a whole number of table steps and the fraction is the same: one floor and conversion per sample, not
+                // one per tap. The same values as h() below, bit for bit
+                const double u0 = (t - (double)k0) * kTabRes;
+                const int i0 = (int)u0;
+                const float f = (float)(u0 - (double)i0), g = 1 - f;
+                const int last = (int)tab.size() - 1;
+                const float* tp = tab.data();
+                for (int j = -kSpan; j <= kSpan + 1; j++) {
+                    const int i = i0 + (kSpan - j) * kTabRes;   // u = (t - k + kSpan) * kTabRes with k = k0 + j
+                    const float hh = (i < 0 || (i == 0 && f == 0) || i >= last) ? 0.f : tp[i] * g + tp[i + 1] * f;
+                    const size_t s = (size_t)((k0 + j) & 63);
+                    re += I[s] * hh;
+                    im += Q[s] * hh;
+                }
+            } else
             for (int64_t k = k0 - kSpan; k <= k0 + kSpan + 1; k++) {
                 if (k < 0 || k < symN - 64) continue;
                 const float hh = h(t - (double)k);
