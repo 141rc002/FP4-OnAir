@@ -7,6 +7,7 @@
 #include "transcribe/transcribe_app.h"
 #include "../panels/photo_links_ui.h"
 #include "adsb_internal.h"
+#include "rotorcraft.h"
 #include "dect2/watchlist/plane_alert.h"
 #include "adsb_acars.h"
 #include "dect2/aero/aero_adsc.h"
@@ -346,6 +347,7 @@ void detail(App& a) {
             const std::string n = (set >= 0 && set <= 3 && ca >= 0 && ca <= 7) ? dect2::adsb::categoryName(4 - set, ca) : "";
             ty += (ty.empty() ? "" : ", ") + ac->category + (n.empty() ? "" : "  " + n);
         }
+        if (e && rotor::rotorcraftByType(ac->category, e->type)) ty += std::string("  ") + tr("(helicopter by its type: no category received)");   // #958: why the map draws a helicopter
         kv("type", ty.empty() ? "-" : ty);   // database type, and the ADS-B emitter category (the signal does not send a type designator such as B738)
         kv("operator", e && !e->operatorName.empty() ? e->operatorName : "-");
     }
