@@ -46,8 +46,8 @@ void sondePredict40Popup();
 void sondePredict40Extras(App& a, ImDrawList* dl, const dect2::SondeInfo& s, bool selected);
 void sondePredict40PreLaunch(ImDrawList* dl);
 void sondePredict40CalibLine();
+void sondePredict40Tick(const std::vector<dect2::SondeInfo>& sondes);
 const std::vector<dect2::SondeSite>& sondeSitesAll();   // sonde_sites_ui.cpp
-bool sondeStationMark(App& a, dect2::SondeMapStation& st);   // sonde_chase_ui.cpp
 
 namespace {
 
@@ -159,29 +159,81 @@ dect2::SondeWindFetcher& fetcher() {
     return *f;
 }
 
-// 5.5: one wind bank and one calibration for the app, kept in the wind cache folder
+// 5.5: one wind bank and one calibration for the app, kept in the wind cache folder. The files are read and written on worker threads: the UI
+// thread only hands over copies of the data. SH() is null until the load has finished (the predictor and the calibration wait for it).
 fs::path cacheFile(const char* name) { return P(plat::dataDir() + "/sonde-wind") / name; }
 struct Shared {
-    bool loaded = false;
-    dect2::sondepred::WindBank bank;
-    dect2::SondeCalib calib;
+    bool started = false;
+    std::atomic<bool> ready{false}, loaded{false};
+    std::mutex mu;                                    // the load's answer, until the UI thread takes it
+    std::shared_ptr<dect2::sondepred::WindBank> lb;
+    std::shared_ptr<dect2::SondeCalib> lc;
+    dect2::StaticThread th;
+    dect2::sondepred::WindBank bank;                  // UI thread only
+    dect2::SondeCalib calib;                          // UI thread only
     double bankSavedAt = 0; bool bankDirty = false;
 };
-Shared& SH() {
-    static Shared* s = new Shared();
-    if (!s->loaded) {
-        s->loaded = true;
-        auto slurp = [](const char* n) { std::ifstream f(cacheFile(n), std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); };
-        s->bank.load(slurp("sonde_wind_bank.txt"));
-        s->calib.load(slurp("sonde_calib.txt"));
+Shared* SH() {
+    static Shared* s = new Shared();   // never destroyed: the thread may run at exit
+    if (s->ready.load()) return s;
+    if (!s->started) {
+        s->started = true;
+        s->th = std::thread([s] {
+            dect2::setThreadName("sonde-cache-load");
+            auto slurp = [](const char* n) { std::ifstream f(cacheFile(n), std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); };
+            auto b = std::make_shared<dect2::sondepred::WindBank>();
+            auto c = std::make_shared<dect2::SondeCalib>();
+            b->load(slurp("sonde_wind_bank.txt"));
+            c->load(slurp("sonde_calib.txt"));
+            { std::lock_guard<std::mutex> l(s->mu); s->lb = b; s->lc = c; }
+            s->loaded = true;
+        });
     }
-    return *s;
+    if (!s->loaded.load()) return nullptr;
+    { std::lock_guard<std::mutex> l(s->mu); s->bank = std::move(*s->lb); s->calib = std::move(*s->lc); s->lb.reset(); s->lc.reset(); }
+    s->ready = true;
+    return s;
 }
 void writeCache(const char* name, const std::string& text) {
     std::error_code ec;
     fs::create_directories(P(plat::dataDir() + "/sonde-wind"), ec);
     dect2::SaveStream o(cacheFile(name), std::ios::binary | std::ios::trunc);
     o << text;
+}
+// The newest copy of each file waits here; one worker formats and writes whatever is waiting (the UI thread never formats or writes).
+struct Writer {
+    std::mutex mu;
+    std::shared_ptr<dect2::sondepred::WindBank> bankJob;
+    std::shared_ptr<dect2::SondeCalib> calibJob;
+    bool running = false;
+    dect2::StaticThread th;
+};
+Writer& W() { static Writer* w = new Writer(); return *w; }
+void persist(std::shared_ptr<dect2::sondepred::WindBank> bank, std::shared_ptr<dect2::SondeCalib> calib) {
+    Writer& w = W();
+    {
+        std::lock_guard<std::mutex> l(w.mu);
+        if (bank) w.bankJob = std::move(bank);
+        if (calib) w.calibJob = std::move(calib);
+        if (w.running) return;
+        w.running = true;
+    }
+    if (w.th.joinable()) w.th.join();   // the previous worker has cleared `running`, it is leaving
+    w.th = std::thread([] {
+        dect2::setThreadName("sonde-cache-save");
+        Writer& w = W();
+        for (;;) {
+            std::shared_ptr<dect2::sondepred::WindBank> b;
+            std::shared_ptr<dect2::SondeCalib> c;
+            {
+                std::lock_guard<std::mutex> l(w.mu);
+                b = std::move(w.bankJob); c = std::move(w.calibJob);
+                if (!b && !c) { w.running = false; return; }
+            }
+            if (b) writeCache("sonde_wind_bank.txt", b->save());
+            if (c) writeCache("sonde_calib.txt", c->save());
+        }
+    });
 }
 
 struct Entry {
@@ -218,19 +270,12 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
     if (e.tr.size() == 0 && s.trackIncluded && !s.track.empty() && (s.track.front().unixT != 0) == s.hasTime) e.tr.seed(s.track);
     if (tNow > e.lastUnix) { e.tr.addFix(tNow, s.lat, s.lon, s.altM, s.hasTemp ? s.tempC : -999); e.lastUnix = tNow; }
     const double now = ImGui::GetTime();
-    Shared& sh = SH();
+    Shared* shp = SH();
+    if (!shp) return nullptr;   // the saved winds and calibration are still loading (a few milliseconds)
+    Shared& sh = *shp;
     // calibration counts a sonde seen descending (after its burst) only: an ascending one near the ground would score against the launch point
+    // (the landing itself is scored by sondePredict40Tick, which sees every sonde every frame, also after it stopped falling)
     if (e.tr.descending()) e.seenDesc = true;
-    if (std::fabs(s.altM - e.lastMoveAlt) > 5 || distKm(e.lastMoveLat, e.lastMoveLon, s.lat, s.lon) > 0.005 || e.lastMoveT == 0) {
-        e.lastMoveT = tNow; e.lastMoveLat = s.lat; e.lastMoveLon = s.lon; e.lastMoveAlt = s.altM;
-    }
-    if (e.seenDesc && !e.calibDone && e.pred.valid) {
-        const double geoid = e.altEll ? dect2::sondepred::geoidUndulationM(s.lat, s.lon) : 0;
-        const double agl = s.altM - geoid - e.pred.groundM;
-        double vz = s.hasVel ? s.vSpeed : 0;
-        if (!s.hasVel) { const dect2::sondepred::Rates r = e.tr.smoothedRates(10); if (r.ok) vz = r.vz; }
-        if (sh.calib.landed(s.serial, s.lat, s.lon, agl, vz, tNow - e.lastMoveT)) { e.calibDone = true; writeCache("sonde_calib.txt", sh.calib.save()); }
-    }
     const bool fresh = e.tr.size() != e.predFixes;   // a new frame since the last prediction
     if (!fresh || now - e.predAt < (selected ? 1.0 : 3.0)) return e.pred.valid ? &e.pred : nullptr;
     // the environment
@@ -279,9 +324,39 @@ const dect2::SondePrediction* sondePredict40(const dect2::SondeInfo& s, bool sel
             const double geoid = po.altEllipsoid ? dect2::sondepred::geoidUndulationM(s.lat, s.lon) : 0;
             sh.calib.note(s.serial, s.altM - geoid - e.pred.groundM, e.pred);
         }
-        if (sh.bankDirty && now - sh.bankSavedAt > 60) { sh.bankSavedAt = now; sh.bankDirty = false; writeCache("sonde_wind_bank.txt", sh.bank.save()); }
+        if (sh.bankDirty && now - sh.bankSavedAt > 60) { sh.bankSavedAt = now; sh.bankDirty = false; persist(std::make_shared<dect2::sondepred::WindBank>(sh.bank), nullptr); }
     }
     return e.pred.valid ? &e.pred : nullptr;
+}
+
+// 5.5 calibration, every frame over every sonde that has a tracker: a landed sonde is no longer falling (vSpeed about 0) and may be nobody's
+// selection, so this is not driven by sondePredict40(). It follows when each sonde last moved and scores the flight once it has been still for
+// 60 s, close to the ground (or silent that long after coming down low: the last heard position is the landing).
+void sondePredict40Tick(const std::vector<dect2::SondeInfo>& sondes) {
+    if (E().empty()) return;
+    Shared* sh = SH();
+    if (!sh) return;
+    const double wall = (double)time(nullptr);
+    for (const dect2::SondeInfo& s : sondes) {
+        if (!s.hasPos || s.serial.empty()) continue;
+        auto it = E().find(s.serial);
+        if (it == E().end()) continue;
+        Entry& e = it->second;
+        const double frameT = s.hasTime ? s.unixTime : wall - s.lastHeardS;   // when the newest frame was sent
+        if (e.lastMoveT == 0 || std::fabs(s.altM - e.lastMoveAlt) > 5 || distKm(e.lastMoveLat, e.lastMoveLon, s.lat, s.lon) > 0.005) {
+            e.lastMoveT = frameT; e.lastMoveLat = s.lat; e.lastMoveLon = s.lon; e.lastMoveAlt = s.altM;
+        }
+        if (!e.seenDesc || e.calibDone || !e.pred.valid) continue;
+        const double geoid = e.altEll ? dect2::sondepred::geoidUndulationM(s.lat, s.lon) : 0;
+        const double agl = s.altM - geoid - e.pred.groundM;
+        double vz = s.hasVel ? s.vSpeed : 0;
+        if (!s.hasVel) { const dect2::sondepred::Rates r = e.tr.smoothedRates(10); if (r.ok) vz = r.vz; }
+        const double stillS = agl < 500 ? (frameT + s.lastHeardS) - e.lastMoveT : 0;
+        if (sh->calib.landed(s.serial, s.lat, s.lon, agl, vz, stillS)) {
+            e.calibDone = true;
+            persist(nullptr, std::make_shared<dect2::SondeCalib>(sh->calib));
+        }
+    }
 }
 
 // The climb / fall rate of a sonde averaged over the "landing average" window (least squares over the full-rate fixes), for the online
@@ -433,12 +508,16 @@ void sondePredict40Popup() {
     if (ImGui::SliderFloat(tr("descent at sea level (m/s)##sondepd"), &o.descent, 2, 12, "%.1f")) save();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("How fast the parachute falls near the ground, assumed before the burst. Metres per second. Typical 5 (RS41 about 5, DFM about 6)."));
     ImGui::TextDisabled("%s", tr("Used while the sonde climbs; once it falls, the measured fall rate is used."));
-    if (ImGui::Button(tr("forget shared winds##sondepforget"))) { SH().bank.forget(); writeCache("sonde_wind_bank.txt", SH().bank.save()); }
+    if (ImGui::Button(tr("forget shared winds##sondepforget"))) {
+        if (Shared* sh = SH()) { sh->bank.forget(); sh->bankDirty = false; persist(std::make_shared<dect2::sondepred::WindBank>(sh->bank), nullptr); }
+    }
     sondePredict40Network();
 }
 
 void sondePredict40CalibLine() {
-    const dect2::SondeCalib::BandStat st = SH().calib.stat(1);   // band 1 is 5 km above ground
+    Shared* sh = SH();
+    if (!sh) return;
+    const dect2::SondeCalib::BandStat st = sh->calib.stat(1);   // band 1 is 5 km above ground
     if (st.n >= 5) ImGui::TextDisabled(tr("your median error from 5 km: %.0f m (%d flights)"), st.medianErrM, st.n);
 }
 
@@ -460,20 +539,21 @@ double aglOf(const Entry& e, const dect2::SondeInfo& s) {
     return s.altM - geoid - e.pred.groundM;
 }
 
-void hearingHelp(App& a, ImDrawList* dl, const dect2::SondeInfo& s, Entry& e) {
+void hearingHelp(App&, ImDrawList* dl, const dect2::SondeInfo& s, Entry& e) {
     Hear& h = H();
     const double now = ImGui::GetTime();
     if (!h.busy.load() && h.th.joinable()) h.th.join();
-    if (h.busy.load() && h.runSerial != s.serial) h.cancel = true;   // another sonde was chosen: stop the old search
-    dect2::SondeMapStation me;
-    const bool haveMe = sondeStationMark(a, me) && me.set;
+    if (h.busy.load()) h.cancel = h.runSerial != s.serial;   // another sonde was chosen: stop the old search (and let it run on when the choice came back)
+    // my position: the chase GPS while it has a fix, else the location set in Decode > Map (not tied to the "show my station" switch)
+    double meLat = 0, meLon = 0, meAlt = 0;
+    const bool haveMe = sondeChasePosition(meLat, meLon, meAlt) || (receiverLocationSet() && (receiverLocation(meLat, meLon), true));
     std::shared_ptr<const dect2::prop::Terrain> terr;
     { std::lock_guard<std::mutex> l(T().mu); terr = T().t; }
     if (!e.pred.valid || e.pred.pathFull.empty()) return;
     if (haveMe && terr && !terr->empty() && !h.busy.load() && (now - h.startedAt > 30 || h.forSerial != s.serial)) {
         h.cancel = false; h.busy = true; h.startedAt = now; h.runSerial = s.serial;
         const std::vector<dect2::sondepred::PathPoint> path = e.pred.pathFull;
-        const double la = me.lat, lo = me.lon, mhz = s.freqHz > 0 ? s.freqHz / 1e6 : 403.0;
+        const double la = meLat, lo = meLon, mhz = s.freqHz > 0 ? s.freqHz / 1e6 : 403.0;
         const std::string serial = s.serial;
         h.th = std::thread([terr, path, la, lo, mhz, serial] {
             Hear& hh = H();
@@ -520,8 +600,13 @@ void sondePredict40Extras(App& a, ImDrawList* dl, const dect2::SondeInfo& s, boo
             char b[96];
             if (!est.landed) { const int sl = (int)std::max(0.0, est.secondsToLanding); std::snprintf(b, sizeof b, tr("lands in %d:%02d"), sl / 60, sl % 60); }
             else {
-                const time_t t = (time_t)e.pred.pathFull.back().unixT; const struct tm lt = *localtime(&t);
-                std::snprintf(b, sizeof b, tr("landed about %02d:%02d (%d min ago)"), lt.tm_hour, lt.tm_min, (int)std::max(0.0, -est.secondsToLanding / 60));
+                const time_t t = (time_t)e.pred.pathFull.back().unixT; struct tm lt;   // UTC, like the launch times
+#ifdef _WIN32
+                gmtime_s(&lt, &t);
+#else
+                gmtime_r(&t, &lt);
+#endif
+                std::snprintf(b, sizeof b, tr("landed about %02d:%02d UTC (%d min ago)"), lt.tm_hour, lt.tm_min, (int)std::max(0.0, -est.secondsToLanding / 60));
             }
             adsbmap::mapLabel(dl, ImVec2(q.x + 10 * gUi, q.y + 4 * gUi), col, b);
         }
@@ -536,7 +621,10 @@ struct PreState {
     dect2::StaticThread th;
     std::atomic<bool> busy{false};
     std::map<int, PreRes> res;                    // by site id, written by the worker
-    std::map<int, double> asked;                  // UI thread: when each site was last started (ImGui time)
+    std::map<int, double> retryAt;                // UI thread: the earliest ImGui time each site may start (or ask for its forecast) again
+    std::map<int, double> waitSince;              // UI thread: when a site began waiting for its forecast
+    struct Launch { double at = -1e9; dect2::LaunchPrediction lp; };
+    std::map<int, Launch> launch;                 // UI thread: predictNextLaunch per site, refreshed once a minute
     std::map<int, std::vector<std::pair<double, double>>> pts;
     std::map<int, dect2::sondepred::ForecastWinds> fc;
     std::map<int, bool> fcOk;
@@ -545,7 +633,8 @@ PreState& PS() { static PreState* p = new PreState(); return *p; }
 }  // namespace
 
 // 5.5, before launch: for each known site whose launch clock says a launch within 3 hours, the flight from the site is predicted once per
-// 10 minutes (background thread) and drawn faint with the launch time.
+// 10 minutes (background thread) and drawn faint with the launch time. Every site has its own retry time, so a site that waits for its
+// forecast or fails never holds up the others; the terrain tile of the site is asked for, and a flight waits until it is there.
 void sondePredict40PreLaunch(ImDrawList* dl) {
     const Opts& o = O();
     if (!o.pre || !o.on) return;
@@ -553,11 +642,12 @@ void sondePredict40PreLaunch(ImDrawList* dl) {
     const double now = ImGui::GetTime();
     const int64_t wall = (int64_t)std::time(nullptr);
     if (!ps.busy.load() && ps.th.joinable()) ps.th.join();
-    std::shared_ptr<const dect2::prop::Terrain> terr;
-    { std::lock_guard<std::mutex> l(T().mu); terr = T().t; }
+    Shared* sh = SH();
     bool started = false;
     for (const dect2::SondeSite& site : sondeSitesAll()) {
-        const dect2::LaunchPrediction lp = dect2::predictNextLaunch(site.launchTimes, wall);
+        PreState::Launch& lc = ps.launch[site.id];
+        if (now - lc.at > 60) { lc.at = now; lc.lp = dect2::predictNextLaunch(site.launchTimes, wall); }
+        const dect2::LaunchPrediction& lp = lc.lp;
         if (!lp.valid || lp.nextUtc - wall > 3 * 3600) continue;
         const ImVec2 sp = adsbmap::project(site.lat, site.lon);
         {   // drawn faint: the flight, its landing, the launch time
@@ -577,9 +667,17 @@ void sondePredict40PreLaunch(ImDrawList* dl) {
         char b[64];
         std::snprintf(b, sizeof b, tr("next launch %02d:%02d UTC"), sod / 3600, sod / 60 % 60);
         adsbmap::mapLabel(dl, ImVec2(sp.x + 9 * gUi, sp.y + 6 * gUi), palCol(pal::accent(), 0.7f), b);
-        if (started || ps.busy.load() || now - (ps.asked.count(site.id) ? ps.asked[site.id] : -1e9) < 600) continue;
-        // one site per frame: the wind forecast for the launch hour (the same fetch path and switch as the live prediction)
-        const dect2::sondepred::WindBank& bank = SH().bank;
+        if (started || ps.busy.load() || !sh || now < ps.retryAt[site.id]) continue;
+        // the ground at the site: its terrain tile (asked for here, the live sonde's tile is not enough); the flight waits until it is loaded
+        std::shared_ptr<const dect2::prop::Terrain> terr;
+        double h0 = 0;
+        if (o.terrain) {
+            wantTerrain(site.lat, site.lon);
+            { std::lock_guard<std::mutex> l(T().mu); terr = T().t; }
+            if (!terr || terr->empty() || !terr->heightAt(site.lat, site.lon, h0)) continue;
+        }
+        // the wind forecast for the launch hour (the same fetch path and switch as the live prediction)
+        const dect2::sondepred::WindBank& bank = sh->bank;
         bool fcOk = ps.fcOk[site.id];
         if (o.source == 0 && netAllowed() && !fcOk) {
             double mla = site.lat, mlo = site.lon;
@@ -587,11 +685,17 @@ void sondePredict40PreLaunch(ImDrawList* dl) {
             ps.pts[site.id] = dect2::sondepred::forecastPoints(site.lat, site.lon, mla, mlo);
             fetcher().request(ps.pts[site.id], (double)lp.nextUtc, now);
             fcOk = ps.fcOk[site.id] = fetcher().get(ps.pts[site.id], (double)lp.nextUtc, ps.fc[site.id]);
-            if (!fcOk) { started = true; continue; }   // not here yet; the next frame asks again (one site asks at a time)
+            if (!fcOk) {   // not here yet: this site asks again soon (a failure: in 10 minutes) and the next site gets its turn
+                if (!ps.waitSince.count(site.id)) ps.waitSince[site.id] = now;
+                if (now - ps.waitSince[site.id] > 300) { ps.waitSince.erase(site.id); ps.retryAt[site.id] = now + 600; }
+                else ps.retryAt[site.id] = now + (fetcher().busy() ? 15 : 130);   // 130 s: past the fetcher's minimum gap
+                continue;
+            }
+            ps.waitSince.erase(site.id);
         }
-        if (!fcOk && bank.serials() == 0) continue;   // neither a forecast nor shared winds: the predictor would answer invalid
+        if (!fcOk && bank.serials() == 0) { ps.retryAt[site.id] = now + 60; continue; }   // neither a forecast nor shared winds: the predictor would answer invalid
         started = true;
-        ps.asked[site.id] = now; ps.fcOk[site.id] = false;
+        ps.retryAt[site.id] = now + 600; ps.fcOk[site.id] = false;
         ps.busy = true;
         if (ps.th.joinable()) ps.th.join();
         const dect2::SondeSite sc = site;
@@ -600,16 +704,12 @@ void sondePredict40PreLaunch(ImDrawList* dl) {
         const double burstKm = o.burstKm, descent = o.descent;
         const int members = std::min(o.members, 100);
         const bool useFc = fcOk;
-        ps.th = std::thread([sc, fcc, bankCopy, terr, burstKm, descent, members, useFc, launch = lp.nextUtc] {
+        ps.th = std::thread([sc, fcc, bankCopy, terr, h0, burstKm, descent, members, useFc, launch = lp.nextUtc] {
             PreState& p = PS();
             dect2::SondePredictEnv env;
             if (useFc) env.forecast = &fcc;
             env.bank = &bankCopy;
-            double h0 = 0;
-            if (terr && !terr->empty()) {
-                env.ground = [terr](double la, double lo, double& h) { return terr->heightAt(la, lo, h); };
-                if (!terr->heightAt(sc.lat, sc.lon, h0)) h0 = 0;   // the terrain's datum, which is the one env.ground returns
-            }
+            if (terr && !terr->empty()) env.ground = [terr](double la, double lo, double& h) { return terr->heightAt(la, lo, h); };   // h0: that terrain's datum
             const dect2::sondepred::BurstPrior prior = dect2::sondepred::burstPrior(-1, (double)launch, h0, 0, &sc, burstKm * 1000.0, descent);
             dect2::SondePredictOpts po;
             po.members = members; po.useTerrain = terr && !terr->empty(); po.burstM = burstKm * 1000.0; po.defaultSeaLevelDescentMs = descent;

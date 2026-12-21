@@ -45,6 +45,7 @@ void sondePredict40Popup();
 void sondePredict40Extras(App& a, ImDrawList* dl, const dect2::SondeInfo& s, bool selected);
 void sondePredict40PreLaunch(ImDrawList* dl);
 void sondePredict40CalibLine();
+void sondePredict40Tick(const std::vector<dect2::SondeInfo>& sondes);
 
 namespace {
 
@@ -148,6 +149,7 @@ bool descending(const SondeInfo& s) { return s.hasVel && s.vSpeed < -1.0 && s.ma
 
 void tick(App& a) {
     sondeSitesTick(a, live(a));
+    if (sondePredict40On() && live(a) && a.engine.running()) sondePredict40Tick(a.rx.sonde.sondes);   // 5.5: scores landed sondes for the calibration
     loadState();
     pushTypeFilter(a);
     if (a.engine.running()) {
