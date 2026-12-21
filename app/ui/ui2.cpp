@@ -63,7 +63,7 @@ static void receiverBody(App& a, float availH) {
     float listH = std::floor(std::max(150.f * gUi, std::min(colH * 0.45f, colH - 220.f * gUi)));
     if (tabsWantedRoom()) listH = std::floor(std::max(110.f * gUi, colH * 0.22f));   // the TV player: the picture gets the height, the list a strip
     if (a.splitBottom > 0) listH = clampPx(a.splitBottom * gUi, 110 * gUi, colH - gap - 200 * gUi);
-    const float tabsH = std::max(60.f * gUi, listEmpty ? colH : colH - listH - gap);
+    const float tabsH = std::max(60.f * gUi, listEmpty ? colH : colH - listH - 2 * gap);   // the spacing under the tabs and the divider
     beginPane("##right2", ImVec2(0, tabsH));
     decoderColumn(a);
     endPane();
@@ -83,6 +83,7 @@ static void receiverBody(App& a, float availH) {
         ImGui::EndChild();
         ImGui::PopClipRect();
         win->DC.CursorPos = keepPos; win->DC.CursorMaxPos = keepMax; win->DC.CursorPosPrevLine = keepLine;
+        GImGui->LastItemData.Rect = ImRect(keepMax, keepMax);   // EndGroup also takes the last item's rectangle: the probe's would count again
         if (used > emptyLimit) stg->SetBool(kEmpty, false);
     } else {
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));

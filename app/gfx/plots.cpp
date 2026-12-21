@@ -2204,9 +2204,9 @@ static void spectrumPlot(App& a, ImVec2 size, int extraFlags) {
         const float idW = identifyButton(a, plotMin, plotSize, gBwBtnW + gWideBtnW + gSpecBtnW);
         const float alW = autoLabelsButton(a, plotMin, plotSize, gBwBtnW + gWideBtnW + gSpecBtnW + idW);
         const float gaW = generalAutoButton(a, plotMin, plotSize, gBwBtnW + gWideBtnW + gSpecBtnW + idW + alW);
-        tuneStyleButtons(a, plotMin, plotSize, gBwBtnW + gWideBtnW + gSpecBtnW + idW + alW + gaW);
+        const float tsW = tuneStyleButtons(a, plotMin, plotSize, gBwBtnW + gWideBtnW + gSpecBtnW + idW + alW + gaW);
         gSpecTitleW = ImGui::CalcTextSize(kYLabel).x + 16 * gUi;
-        gSpecCornerW = gBwBtnW + gWideBtnW + gSpecBtnW + idW + alW + gaW + 4 * gUi;
+        gSpecCornerW = gBwBtnW + gWideBtnW + gSpecBtnW + idW + alW + gaW + tsW + 4 * gUi;
     }
     dragRetune(a);
     // right-click: what is this signal?
