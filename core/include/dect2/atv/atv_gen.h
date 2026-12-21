@@ -103,6 +103,9 @@ public:
     // The composite video before modulation, at kInternalRate, as it is made (tests); the tap sees every sample once
     static constexpr double kInternalRate = 12e6;
     void setCompositeTap(std::function<void(const float*, size_t)> tap);
+    // Whole lines of composite video, at least n samples, to the tap only: no carrier, filter or resampling (the FPV transmitter makes its
+    // own FM carrier). Not to be mixed with generate() on the same generator.
+    void renderComposite(size_t n);
     const AtvCard& card() const;
     // the instant (seconds) of the next output sample, and the frame that was being sent then
     double timeSec() const;

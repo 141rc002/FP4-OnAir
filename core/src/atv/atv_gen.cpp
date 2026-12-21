@@ -86,6 +86,8 @@ struct AtvGenerator::Impl {
     double kFi = kFi0;               // internal rate: 12 Msps, 24 Msps for system E
     std::unique_ptr<AtvCard> card;
     std::function<void(const float*, size_t)> tap;
+    bool compositeOnly = false;      // renderComposite(): lines go to the tap only
+    size_t compositeDone = 0;
 
     // line timing in exact integers: a line lasts hNum / hDen internal samples
     int64_t hNum = 768, hDen = 1;
@@ -669,6 +671,7 @@ struct AtvGenerator::Impl {
         if (F.secam && type[0] == 1) secamChroma(line, li, fld, k, nStart, count, u0, dtUs);
         vbiData(line, frame, count, u0, dtUs);
         if (tap) tap(lineV.data(), (size_t)count);
+        if (compositeOnly) { compositeDone += (size_t)count; return; }   // renderComposite(): the caller wants the video only, not the carrier
         // composite -> carrier amplitude
         const float m = (float)((100.0 - F.whitePct) / 100.0), sL = (float)F.syncLevel, comp = (float)cfg.syncCompression;
         const float hum = (float)(cfg.humPct / 100.0), wh = (float)(2 * kPi * cfg.humHz);
@@ -944,6 +947,13 @@ const AtvFormat& AtvGenerator::format() const { return p_->fmt; }
 const AtvGenConfig& AtvGenerator::config() const { return p_->cfg; }
 void AtvGenerator::generate(cf32* out, size_t n) { if (p_->ok) p_->generate(out, n); else std::fill(out, out + n, cf32(0, 0)); }
 void AtvGenerator::generate(size_t n, std::vector<cf32>& out) { const size_t o = out.size(); out.resize(o + n); generate(out.data() + o, n); }
+void AtvGenerator::renderComposite(size_t n) {
+    if (!p_->ok) return;
+    p_->compositeOnly = true;
+    p_->compositeDone = 0;
+    while (p_->compositeDone < n) p_->renderLine();
+    p_->compositeOnly = false;
+}
 void AtvGenerator::setCompositeTap(std::function<void(const float*, size_t)> tap) { p_->tap = std::move(tap); }
 const AtvCard& AtvGenerator::card() const { return *p_->card; }
 double AtvGenerator::timeSec() const { return p_->cfg.startSec + p_->pos / p_->kFi; }

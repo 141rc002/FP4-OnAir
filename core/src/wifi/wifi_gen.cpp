@@ -148,13 +148,23 @@ struct WifiGenerator::Impl {
         const double off = cfg.cfoHz + fr.cfoHz + fr.offHz;
         const double amp = cfg.amp * fr.ampScale;
         const double dph = 2 * kPi * off / cfg.rate;
+        // the carrier as a phasor turned by a fixed step (renormalised every 4096 samples), not remainder, cos and sin per sample: those were
+        // most of Remote ID's time at 40 Msps, and a whole beacon made at once was a block three times its own duration
+        double lr = std::cos(ph), li = std::sin(ph);
+        const double sr = std::cos(dph), si = std::sin(dph);
+        q.reserve(q.size() + ns);
         for (size_t i = 0; i < ns; i++) {
             const size_t k = (size_t)(i * chipsPerSample);
             const double v = k < nChips ? sym[k / 11] * wifi::kBarker[k % 11] : 0;
-            ph = std::remainder(ph + dph, 2 * kPi);
-            q.push_back(cf32((float)(amp * v * std::cos(ph)), (float)(amp * v * std::sin(ph))));
+            const double nr = lr * sr - li * si;
+            li = lr * si + li * sr;
+            lr = nr;
+            if ((i & 4095) == 4095) { const double g = 1.0 / std::sqrt(lr * lr + li * li); lr *= g; li *= g; }
+            const double av = amp * v;
+            q.push_back(cf32((float)(av * lr), (float)(av * li)));
             nGen++;
         }
+        ph = std::atan2(li, lr);
         silence(fr.gapSec);
         if (++idx >= cfg.frames.size()) { idx = 0; if (!cfg.loop) done = true; }
     }
