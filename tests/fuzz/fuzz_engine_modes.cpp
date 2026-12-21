@@ -374,6 +374,28 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
         const auto t1 = Clock::now() + std::chrono::milliseconds(ms);
         while (Clock::now() < t1) { gBeat = nowMs(); if (e.latestRx(rx, seq)) { seq = rx.seq; (void)modeSummary(rx); } std::this_thread::sleep_for(std::chrono::milliseconds(5)); }
     };
+    // a mode switch has taken hold when the mode switched to has been fed signal (50 ms of it, the analysis thread's count) and then a
+    // report published after that was polled (the GUI's poll path, as runFor); `capMs`, the fixed wait this replaced, bounds a slow mode
+    auto sigNow = [&] { double rxs = 0, sig = 0; sscanf(e.loadProfile().c_str(), "analysis thread: receiver %lf s for %lf s of signal", &rxs, &sig); return sig; };
+    auto settle = [&](int capMs) {
+        RxTelemetry rx;
+        const auto t1 = Clock::now() + std::chrono::milliseconds(capMs);
+        double sig0 = sigNow();
+        bool fed = false;
+        uint64_t seqFed = 0, seqSeen = 0;
+        bool seen = false;
+        while (Clock::now() < t1) {
+            gBeat = nowMs();
+            const bool got = e.latestRx(rx, 0);
+            if (got && (!seen || rx.seq != seqSeen)) { seen = true; seqSeen = rx.seq; (void)modeSummary(rx); }
+            if (!fed) {
+                const double sg = sigNow();
+                if (sg < sig0) sig0 = sg;   // a restart counts from 0 again
+                if (sg - sig0 >= 0.05) { fed = true; seqFed = got ? rx.seq : ~0ull; }
+            } else if (got && rx.seq != seqFed) return;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    };
     STAGE("retune");
     if (!e.start(dev, t, fo)) return 3;
     runFor(150);
@@ -387,10 +409,10 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
         fflush(stdout);
         e.setStandard(p.stdMode);
         if (p.sub) applySubMode(e, p.sub);
-        runFor(80);
+        settle(80);
         e.setStandard(en.stdMode);
         if (en.sub) applySubMode(e, en.sub);
-        runFor(40);
+        settle(40);
     }
     e.stop();
     const double tSwitch = secsSince(tc2);
