@@ -43,6 +43,13 @@ inline bool mayWrite(const std::filesystem::path& p) {
     const auto rel = full.lexically_relative(base);
     return !ec && !rel.empty() && *rel.begin() != "..";
 }
+// A path as text is turned into a filesystem path only when incognito is on: on Windows the C++ library reads text in the C locale and
+// throws "Illegal byte sequence" (abort) on any letter outside ASCII, so a TEMP folder under a Chinese user name stopped OnAir at start (#1006).
+inline bool mayWrite(const std::string& p) {
+    if (!active()) return true;
+    try { return mayWrite(std::filesystem::path(std::u8string(p.begin(), p.end()))); } catch (...) { return false; }
+}
+inline bool mayWrite(const char* p) { return mayWrite(std::string(p ? p : "")); }
 // SQLite writes by itself: a database outside the throwaway folder is kept in memory instead
 inline std::string sqlitePath(const std::string& utf8) {
     return mayWrite(std::filesystem::path(std::u8string(utf8.begin(), utf8.end()))) ? utf8 : std::string(":memory:");
