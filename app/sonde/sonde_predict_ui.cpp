@@ -178,7 +178,7 @@ Shared* SH() {
     if (s->ready.load()) return s;
     if (!s->started) {
         s->started = true;
-        s->th = std::thread([s] {
+        s->th = std::thread([] {   // s is a static: used directly, not captured
             dect2::setThreadName("sonde-cache-load");
             auto slurp = [](const char* n) { std::ifstream f(cacheFile(n), std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); };
             auto b = std::make_shared<dect2::sondepred::WindBank>();
