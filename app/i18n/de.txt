@@ -5285,7 +5285,6 @@ Rich Presence: tell Discord which mode you listen to. Off until you turn it on.	
 Show the frequency in Discord	Frequenz in Discord anzeigen
 Include the tuned frequency in the Discord status.	Die eingestellte Frequenz im Discord-Status angeben.
 Speak the interface (screen reader)	Oberfläche vorlesen (Bildschirmleser)
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Blinkende Anzeigen (die Sendelampe, die Peilung, die Führung) bleiben stattdessen ruhig.
 Dark (default), light, or black/white/yellow high contrast.	Dunkel (Standard), hell oder Hochkontrast in Schwarz, Weiß und Gelb.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Pegel-, Verstärkungs- und S-Meter-Balken: Balken (Standard) oder Analoganzeigen, kleine Drehspulinstrumente mit Zeiger, Spitzenmarke und farbigen Zonen.
 Bars|Analogue dials	Balken|Analoganzeigen
@@ -8091,7 +8090,6 @@ Key / id line (optional)	Schlüssel-/ID-Zeile (optional)
 more frames like it	weitere Rahmen dieser Art
 SondeHub (tracker.sondehub.org)	SondeHub (tracker.sondehub.org)
 off by default, see note	standardmäßig aus, siehe Hinweis
-SondeHub upload is switched off until SondeHub has validated OnAir SDR's decoders (see issue #526)	Der SondeHub-Upload ist ausgeschaltet, bis SondeHub die Decoder von OnAir SDR geprüft hat (siehe Issue #526)
 The SondeHub database and map. Not APRS-IS: OnAir SDR sends the frames over HTTPS in SondeHub's own format, every 15 s.	Die Datenbank und Karte von SondeHub. Nicht APRS-IS: OnAir SDR sendet die Rahmen über HTTPS im eigenen Format von SondeHub, alle 15 s.
 %s, %llu frames uploaded, %llu station uploads, %llu dropped, %llu retries	%s, %llu Rahmen hochgeladen, %llu Stationsuploads, %llu verworfen, %llu Wiederholungen
 %llu frames kept back (last: %s)	%llu Rahmen zurückgehalten (letzter: %s)
@@ -8101,7 +8099,6 @@ The uploader callsign needs 3 to 64 characters.	Das Rufzeichen des Uploaders bra
 Station record (PUT /listeners):	Stationsdatensatz (PUT /listeners):
 Last telemetry upload (PUT /sondes/telemetry, gzip-compressed):	Letzter Telemetrie-Upload (PUT /sondes/telemetry, gzip-komprimiert):
 SondeHub's last answer:	Letzte Antwort von SondeHub:
-SondeHub's own uploader uses 15 s. While a DFM or Meisei sonde is heard the wait is 1.5 times longer (at most 30 s) so SondeHub's checks get enough points.	Der eigene Uploader von SondeHub nutzt 15 s. Solange eine DFM- oder Meisei-Sonde empfangen wird, ist die Wartezeit 1,5-mal länger (höchstens 30 s), damit SondeHubs Prüfungen genug Punkte erhalten.
 Contact e-mail (optional, only the SondeHub admins see it)	Kontakt-E-Mail (optional, nur die SondeHub-Admins sehen sie)
 Everything that sends what you receive to a website or service. Each one is off until you tick it. Your callsign and location are in My station.	Alles, was Empfangenes an eine Website oder einen Dienst sendet. Jeder ist aus, bis Sie ihn ankreuzen. Ihr Rufzeichen und Standort stehen unter Meine Station.
 APRS-IS	APRS-IS

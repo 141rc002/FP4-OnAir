@@ -15,7 +15,6 @@
 #include "dect2/atv/atv_emph.h"
 #include "dect2/atv/atv_sound2.h"
 #include "atv_dsp.h"
-#include "dect2/common/threadpool.h"
 #include "dect2/source/synth_media.h"
 #include "dect2/dsp/dsp_compat.h"
 #include <algorithm>
@@ -729,8 +728,22 @@ struct AtvGenerator::Impl {
         if (cfg.fmVideo) { fmModulate(n); return; }
         tR.resize(n); tI.resize(n);
         const float* x = &a[(size_t)(firNext - m - aBase)];
-        desamp(x, 1, hR.data(), tR.data(), (int)n, kVsbTaps);        // the correlation of the amplitude with the real and the imaginary taps (Accelerate on the Mac)
-        desamp(x, 1, hI.data(), tI.data(), (int)n, kVsbTaps);
+        // the correlation of the amplitude with the real and the imaginary taps, folded: hR is even and hI odd about the centre tap (designVsb
+        // makes it exact), so each pair of taps costs one multiply. Tap-outer loops over the whole run vectorise along the samples.
+        {
+            const float* hr = hR.data();
+            const float* hi = hI.data();
+            float* oR = tR.data();
+            float* oI = tI.data();
+            const float hc = hr[m];
+            for (size_t j = 0; j < n; j++) { oR[j] = hc * x[j + (size_t)m]; oI[j] = 0.f; }
+            for (int k = 0; k < m; k++) {
+                const float cr = hr[k], ci = hi[k];
+                const float* xa = x + k;
+                const float* xb = x + (kVsbTaps - 1 - k);
+                for (size_t j = 0; j < n; j++) { oR[j] += cr * (xa[j] + xb[j]); oI[j] += ci * (xa[j] - xb[j]); }
+            }
+        }
         const size_t o = xr.size();
         xr.resize(o + n); xi.resize(o + n);
         const double fc = atvVisionOffsetHz(fmt) + cfg.cfoHz;
@@ -890,7 +903,7 @@ struct AtvGenerator::Impl {
             const int64_t need = (int64_t)std::floor(pos + (double)b * step) + kKernTaps;
             while (xvBase + (int64_t)xr.size() < need) produce();
             // the positions are walked in order (pos accumulates exactly as before, whatever the chunking); the dot products of
-            // the interpolation kernel then run in parts on the shared pool: every output sample is independent, the result is the same for any N
+            // the interpolation kernel follow (every output sample is independent)
             if (kAt.size() < b) { kAt.resize(b); kPh.resize(b); }
             for (size_t j = 0; j < b; j++) {
                 const int64_t i0 = (int64_t)std::floor(pos);
@@ -912,10 +925,7 @@ struct AtvGenerator::Impl {
                     out[done + j] = cf32((re[0] + re[1]) + (re[2] + re[3]), (im[0] + im[1]) + (im[2] + im[3]));
                 }
             };
-            if (b >= 1024 && threadingEnabled()) {
-                const size_t parts = std::min<size_t>(4, (size_t)ThreadPool::shared().workers() + 1);
-                ThreadPool::shared().parallelFor(parts, [&](size_t q) { resample(b * q / parts, b * (q + 1) / parts); });
-            } else resample(0, b);
+            resample(0, b);   // on the calling thread: the work per block is too small for the pool's hand-over to pay for itself in CPU
             sound(out + done, b, outCount);
             if (a2tx) a2tx->add(out + done, b, atvSoundOffsetHz(fmt) + cfg.cfoHz);
             if (nictx) nictx->add(out + done, b, atvVisionOffsetHz(fmt) + (fmt.sys == kAtvI ? nicam::kCarrierSpacingIMhz : nicam::kCarrierSpacingMhz) * 1e6 + cfg.cfoHz);

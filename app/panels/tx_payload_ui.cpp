@@ -537,14 +537,19 @@ void atvPicture(TxUi& s) {
     const char* vsrc[] = {tr("Test card / bars / ramp"), tr("Video file"), tr("Camera / capture card")};
     ImGui::SetNextItemWidth(240 * gUi);
     if (ImGui::BeginCombo(tr("Picture source"), vsrc[std::max(0, std::min(2, s.videoSrc))])) {
-        for (int i = 0; i < 3; i++) if (ImGui::Selectable(vsrc[i], s.videoSrc == i)) s.videoSrc = i;
+        for (int i = 0; i < 3; i++) if (ImGui::Selectable(vsrc[i], s.videoSrc == i)) {
+            // a video file: its own sound on the sound carrier (the tone stayed before, and the file box is shared, so another sound file replaced the video)
+            if (i == 1 && s.videoSrc != 1 && s.audioSrc != 0) { s.audioSrc = 1; s.synth.modeOpt[3] = 0; }
+            else if (i != 1 && s.videoSrc == 1 && s.audioSrc == 1) { s.audioSrc = 2; s.synth.modeOpt[3] = 0; }   // the video's sound has no video now
+            s.videoSrc = i;
+        }
         ImGui::EndCombo();
     }
     if (s.videoSrc == 1) {
         ImGui::SetNextItemWidth(220 * gUi);
         ImGui::InputText(tr("Video file"), s.file, sizeof s.file);
         ImGui::SameLine();
-        if (ImGui::Button(tr("Browse…##atvvid"))) { const std::string p = openFileDialog(); if (!p.empty()) snprintf(s.file, sizeof s.file, "%s", p.c_str()); }
+        if (ImGui::Button(tr("Browse…##atvvid"))) { const std::string p = openFileDialog(); if (!p.empty()) { snprintf(s.file, sizeof s.file, "%s", p.c_str()); if (s.audioSrc != 0) { s.audioSrc = 1; s.synth.modeOpt[3] = 0; } } }
         int gid = 0;
         const bool wasGen = dect2::vgen::parseGeneratorSpec(s.file, gid);
         generatorPick(s);
@@ -569,7 +574,8 @@ void atvPicture(TxUi& s) {
 void atvSound(TxUi& s, bool running) {
     int gid = 0;
     const bool gen = s.videoSrc == 1 && dect2::vgen::parseGeneratorSpec(s.file, gid);   // the picture of a video generator: the file is its sound (#545)
-    const char* sndn[] = {"1 kHz tone (with gaps)", "melody", "sound carrier only", "no sound carrier", "microphone", gen ? tr("Sound of the video generator") : "WAV / MP3 file",
+    const bool vidFile = s.videoSrc == 1 && !gen;   // the picture is a video file: its own sound is the file choice (one file box for both)
+    const char* sndn[] = {"1 kHz tone (with gaps)", "melody", "sound carrier only", "no sound carrier", "microphone", gen ? tr("Sound of the video generator") : vidFile ? tr("Sound of the video file") : "WAV / MP3 file",
                           tr("Sync beep (with the test card's flash)")};
     const int snd = s.audioSrc == 0 ? 4 : s.audioSrc == 1 ? 5 : s.synth.modeOpt[3] == 5 ? 6 : std::max(0, std::min(3, s.synth.modeOpt[3]));
     ImGui::SetNextItemWidth(220 * gUi);
@@ -582,6 +588,7 @@ void atvSound(TxUi& s, bool running) {
     }
     if (snd == 6) ImGui::TextDisabled("%s", tr("A short beep at each whole second, when the white square beside the circle flashes: watch and listen to see whether sound and picture are in step."));
     if (gen && s.audioSrc == 1) ImGui::TextDisabled("%s", tr("The sound the video generator encodes (its Sound setting), live."));
+    else if (vidFile && s.audioSrc == 1) ImGui::TextDisabled("%s", tr("The video's own soundtrack. A video without sound sends silence."));
     else if (s.audioSrc == 0 || s.audioSrc == 1) audioSourceRow(s, running);
 }
 

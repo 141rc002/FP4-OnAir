@@ -118,7 +118,8 @@ bool bandFromJson(const Value& o, Band& b, std::string& err, const std::string& 
     if (!strField(o, "name", b.name, err, ctx) || !strField(o, "service", b.service, err, ctx) || !numField(o, "start_hz", b.startHz, err, ctx) ||
         !numField(o, "end_hz", b.endHz, err, ctx) || !numField(o, "step_hz", b.stepHz, err, ctx) || !numField(o, "bandwidth_hz", b.bandwidthHz, err, ctx) ||
         !numField(o, "first_channel", first, err, ctx) || !numField(o, "first_centre_hz", b.firstCentreHz, err, ctx) || !strList(o, "modes", b.modes, err, ctx) ||
-        !strField(o, "note", b.note, err, ctx) || !strField(o, "source", b.source, err, ctx))
+        !strField(o, "note", b.note, err, ctx) || !strField(o, "source", b.source, err, ctx) || !strField(o, "color", b.colour, err, ctx) ||
+        !strField(o, "colour", b.colour, err, ctx))
         return false;
     if (std::fabs(first) > 1e9 || first != std::floor(first)) { err = ctx + ": \"first_channel\" must be a whole number"; return false; }
     b.firstChannel = (int)first;
@@ -328,6 +329,12 @@ bool validate(Plan& p, std::string& err) {
         if (b.name.size() > 120) { err = ctx + ": the name is longer than 120 characters"; return false; }
         b.service = lower(trim(b.service));
         if (b.service.empty()) b.service = "other";
+        b.colour = trim(b.colour);
+        if (!b.colour.empty()) {   // #969: kept as "#rrggbb"
+            unsigned rgb = 0;
+            if (!parseColour(b.colour, rgb)) { err = ctx + ": color \"" + b.colour + "\" must read #rrggbb (for example #3a7bd5)"; return false; }
+            char cb[16]; std::snprintf(cb, sizeof cb, "#%06x", rgb & 0xffffffu); b.colour = cb;
+        }
         if (std::find_if(std::begin(kServices), std::end(kServices), [&](const char* s) { return b.service == s; }) == std::end(kServices)) {
             err = ctx + ": unknown service \"" + b.service + "\" (use " + [] { std::string s; for (const char* x : kServices) { if (!s.empty()) s += ", "; s += x; } return s; }() + ")";
             return false;
@@ -413,7 +420,8 @@ bool parseCsv(const std::string& text, Plan& out, std::string& err) {
         {"step_hz", {"step", 1}}, {"step_khz", {"step", 1e3}}, {"step_mhz", {"step", 1e6}}, {"step", {"step", 1}}, {"raster_hz", {"step", 1}}, {"raster_khz", {"step", 1e3}},
         {"bandwidth_hz", {"bw", 1}}, {"bandwidth_khz", {"bw", 1e3}}, {"bandwidth_mhz", {"bw", 1e6}}, {"bw_hz", {"bw", 1}}, {"bw_khz", {"bw", 1e3}}, {"bw_mhz", {"bw", 1e6}},
         {"first_channel", {"first", 1}}, {"first_centre_hz", {"centre", 1}}, {"first_centre_khz", {"centre", 1e3}}, {"first_centre_mhz", {"centre", 1e6}},
-        {"first_center_hz", {"centre", 1}}, {"first_center_mhz", {"centre", 1e6}}, {"modes", {"modes", 1}}, {"note", {"note", 1}}, {"source", {"bsource", 1}}, {"channels", {"channels", 1}}};
+        {"first_center_hz", {"centre", 1}}, {"first_center_mhz", {"centre", 1e6}}, {"modes", {"modes", 1}}, {"note", {"note", 1}}, {"source", {"bsource", 1}}, {"channels", {"channels", 1}},
+        {"color", {"colour", 1}}, {"colour", {"colour", 1}}};
     std::map<std::string, std::pair<size_t, double>> col;
     const CsvRow& hdr = rows[0];
     for (size_t i = 0; i < hdr.cells.size(); i++) {
@@ -447,6 +455,7 @@ bool parseCsv(const std::string& text, Plan& out, std::string& err) {
         b.modes = split(cell("modes"), ';');
         b.note = cell("note");
         b.source = cell("bsource");
+        b.colour = cell("colour");
         for (const std::string& c : split(cell("channels"), ';')) {   // label=centre_hz;label=centre_hz
             const size_t eq = c.find('=');
             NamedChannel n;
@@ -485,6 +494,7 @@ std::string toJson(const Plan& p) {
         }
         if (!b.note.empty()) o += ", \"note\": " + mj::quote(b.note);
         if (!b.source.empty()) o += ", \"source\": " + mj::quote(b.source);
+        if (!b.colour.empty()) o += ", \"color\": " + mj::quote(b.colour);
         o += i + 1 < p.bands.size() ? "},\n" : "}\n";
     }
     return o + "  ]\n}\n";
@@ -496,14 +506,28 @@ std::string toCsv(const Plan& p) {
     if (!p.note.empty()) o += "# note: " + p.note + "\n";
     if (!p.verified) o += "# verified: no\n";
     for (char& c : o) if (c == '\r') c = ' ';
-    o += "band,service,start_hz,end_hz,step_hz,bandwidth_hz,first_channel,first_centre_hz,modes,channels,note,source\n";
+    o += "band,service,start_hz,end_hz,step_hz,bandwidth_hz,first_channel,first_centre_hz,modes,channels,note,source,color\n";
     for (const Band& b : p.bands) {
         std::string ch;
         for (size_t k = 0; k < b.channels.size(); k++) ch += (k ? ";" : "") + b.channels[k].label + "=" + num(b.channels[k].centreHz);
         o += csvCell(b.name) + "," + b.service + "," + num(b.startHz) + "," + num(b.endHz) + "," + (b.stepHz > 0 ? num(b.stepHz) : "") + "," + (b.bandwidthHz > 0 ? num(b.bandwidthHz) : "") + "," +
-             (b.firstChannel >= 0 ? std::to_string(b.firstChannel) : "") + "," + (b.firstCentreHz > 0 ? num(b.firstCentreHz) : "") + "," + csvCell(join(b.modes, ";")) + "," + csvCell(ch) + "," + csvCell(b.note) + "," + csvCell(b.source) + "\n";
+             (b.firstChannel >= 0 ? std::to_string(b.firstChannel) : "") + "," + (b.firstCentreHz > 0 ? num(b.firstCentreHz) : "") + "," + csvCell(join(b.modes, ";")) + "," + csvCell(ch) + "," + csvCell(b.note) + "," + csvCell(b.source) + "," + b.colour + "\n";
     }
     return o;
+}
+
+bool parseColour(const std::string& s, unsigned& rgb) {
+    std::string t = trim(s);
+    if (!t.empty() && t[0] == '#') t.erase(0, 1);
+    if (t.size() != 6) return false;
+    unsigned v = 0;
+    for (char c : t) {
+        const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+        if (d < 0) return false;
+        v = v * 16 + (unsigned)d;
+    }
+    rgb = v;
+    return true;
 }
 
 std::string slug(const std::string& name) {

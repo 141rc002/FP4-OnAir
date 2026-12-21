@@ -37,7 +37,6 @@ public:
 private:
     unsigned state_ = 0;
     std::vector<cf32> data_;      // scratch: the frame's symbols without the bursts
-    std::vector<uint8_t> ser_;    // scratch: a group's punctured code bits
 };
 // the header bits of frame `f` (0..7) of a super-frame: W1, 64 TMCC bits (energy dispersed), W2 or W3
 void headerBits(const uint8_t* tmcc512, int f, uint8_t* out96);

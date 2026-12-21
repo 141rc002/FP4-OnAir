@@ -10,6 +10,7 @@
     <string name="panel_nothing">尚未解码到任何内容</string>
     <string name="panel_no_match">没有匹配搜索的内容</string>
     <string name="panel_count">%1$d / %2$d</string>
+    <string name="panel_tap_details">点按一行查看其全部详情。</string>
     <string name="panel_emergency">紧急应答码</string>
     <string name="panel_tv">观看</string>
     <string name="panel_cdr">声音</string>

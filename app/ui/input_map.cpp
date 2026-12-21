@@ -150,6 +150,7 @@ bool held(Action a) {
 }
 
 void scopeActive(Scope s) { if ((int)s < (int)Scope::Count) gScopeFrame[(int)s] = ImGui::GetFrameCount(); }
+bool scopeShown(Scope s) { return (int)s < (int)Scope::Count && gScopeFrame[(int)s] >= ImGui::GetFrameCount() - 1; }
 
 std::string shortcut(Action a) { return actionText(settings(), (int)a, kMac); }
 std::string tip(const char* translated, Action a) { return tipWithKeys(translated, settings(), (int)a, kMac); }

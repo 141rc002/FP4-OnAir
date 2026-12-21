@@ -4,6 +4,7 @@
 
 // The main window's small widgets: bordered panes, the big frequency digits, the run button, section headings, the level bars, the volume
 // and the splitters. The shared declarations are in ui2_internal.h.
+#include "kit/anim.h"
 #include <functional>
 #include "panel_layout.h"
 #include "freq_digits.h"
@@ -34,8 +35,11 @@ constexpr int kPaneHold = 60;   // frames
 
 void beginPane(const char* id, ImVec2 size, bool autoH) {
     ImGui::PushStyleColor(ImGuiCol_Border, kEdge);
+    // 5.5 flat look: a pane is a block of the panel grey, no outline (it is set apart by its fill); one that already has a fill keeps it
+    const ImVec4 fill = ImGui::GetStyleColorVec4(ImGuiCol_ChildBg);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, fill.w > 0.f ? fill : T.rail);
     ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0);
-    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 1);
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(7 * gUi, 4 * gUi));
     const ImGuiID key = ImGui::GetID(id);
     const float held = autoH ? ImGui::GetStateStorage()->GetFloat(key, 0.f) : 0.f;
@@ -66,7 +70,7 @@ void endPane() {
         } else st->SetInt(ageKey, 0);
     }
     ImGui::PopStyleVar(3);
-    ImGui::PopStyleColor();
+    ImGui::PopStyleColor(2);
 }
 
 // A flat button with a 1 px outline; returns true when clicked.
@@ -315,7 +319,7 @@ bool runButton(bool running, float size, const char* tip, bool rxWord) {
     const ImVec2 p0 = ImGui::GetItemRectMin(), p1 = ImGui::GetItemRectMax();
     ImDrawList* dl = ImGui::GetWindowDrawList();
     dl->AddRectFilled(p0, p1, ImGui::GetColorU32(ImGui::IsItemActive() ? ImGuiCol_ButtonActive : hov ? ImGuiCol_ButtonHovered : ImGuiCol_Button));
-    dl->AddRect(p0, p1, ImGui::IsItemFocused() && ImGui::GetIO().NavVisible ? u32(T.accent) : ImGui::GetColorU32(ImGuiCol_Border));
+    if (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible) dl->AddRect(p0, p1, u32(T.accent));   // flat: an outline only for the keyboard focus
     const float g = std::floor(5 * gUi), cy = std::floor((p0.y + p1.y) * 0.5f), x = p0.x + std::floor((w - 2 * g - 7 * gUi - ImGui::CalcTextSize(word).x) * 0.5f);
     if (running) dl->AddRectFilled(ImVec2(x, cy - g), ImVec2(x + 2 * g, cy + g), u32(T.text));
     else dl->AddTriangleFilled(ImVec2(x, cy - g), ImVec2(x, cy + g), ImVec2(x + 1.8f * g, cy), u32(pal::okGreen()));
@@ -344,7 +348,9 @@ void signalMeters(App& a, float x, float y, float w, float h) {
     if (haveSnr) snprintf(v[0], sizeof v[0], "%.1f dB", snr); else snprintf(v[0], sizeof v[0], "-");
     if (run) snprintf(v[1], sizeof v[1], "%.1f dBFS", adc); else snprintf(v[1], sizeof v[1], "-");
     const char* const lab[2] = {"SNR", "ADC"};
-    const float part[2] = {haveSnr ? std::clamp(snr / 60.f, 0.f, 1.f) : 0.f, run ? std::clamp((adc + 80.f) / 80.f, 0.f, 1.f) : 0.f};
+    // the bars glide to a new reading (kit/anim.h); the numbers beside them stay exact
+    const float part[2] = {anim::glide(ImGui::GetID("##snrbar"), haveSnr ? std::clamp(snr / 60.f, 0.f, 1.f) : 0.f),
+                           anim::glide(ImGui::GetID("##adcbar"), run ? std::clamp((adc + 80.f) / 80.f, 0.f, 1.f) : 0.f)};
     for (int i = 0; i < 2; i++) {
         const float ry = y + i * row, ty = ry + std::floor((row - fs) * 0.5f), by = ry + std::floor((row - barH) * 0.5f);
         dl->AddText(ImVec2(x, ty), u32(T.dim), lab[i]);

@@ -66,6 +66,8 @@ data class UiPrefs(
     val onlyCapable: Boolean = false,
     /** The desktop's tuning toggle: true = a tap centres the radio on the touched frequency, false = normal (the view stays). */
     val centreTuning: Boolean = false,
+    /** A tap on the spectrum tunes to the nearest step of the frequency buttons (#993); dragging stays free. */
+    val tapSteps: Boolean = false,
     /** Landscape / tablet: share of the width the spectrum gets (the divider is draggable). */
     val landscapeSplit: Float = 0.58f,
     /** Step of the frequency buttons in Hz; 0 = from the mode's channel. */
@@ -104,6 +106,7 @@ class UiPrefsStore(ctx: Context, private val scope: CoroutineScope) {
         val hideUnused = booleanPreferencesKey("hideUnused")
         val onlyCapable = booleanPreferencesKey("onlyCapable")
         val centre = booleanPreferencesKey("centreTuning")
+        val tapSteps = booleanPreferencesKey("tapSteps")
         val landSplit = floatPreferencesKey("landscapeSplit")
         val step = doublePreferencesKey("stepHz")
         val onboarding = booleanPreferencesKey("onboardingDone")
@@ -135,6 +138,7 @@ class UiPrefsStore(ctx: Context, private val scope: CoroutineScope) {
         hideUnused = p[K.hideUnused] ?: false,
         onlyCapable = p[K.onlyCapable] ?: false,
         centreTuning = p[K.centre] ?: false,
+        tapSteps = p[K.tapSteps] ?: false,
         landscapeSplit = (p[K.landSplit] ?: 0.58f).coerceIn(0.3f, 0.8f),
         stepHz = p[K.step] ?: 0.0,
         onboardingDone = p[K.onboarding] ?: false,
@@ -162,6 +166,7 @@ class UiPrefsStore(ctx: Context, private val scope: CoroutineScope) {
                     e[K.hideUnused] = v.hideUnused
                     e[K.onlyCapable] = v.onlyCapable
                     e[K.centre] = v.centreTuning
+                    e[K.tapSteps] = v.tapSteps
                     e[K.landSplit] = v.landscapeSplit
                     e[K.step] = v.stepHz
                     e[K.onboarding] = v.onboardingDone

@@ -224,3 +224,49 @@ Record TV
 Separate files
 One file with both
 Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.
+Copies the number, to paste into SimTX's Bandwidth field.
+In SimTX: Bandwidth %.0f Hz, IQ port %d
+Sends at this mode's rate again instead of the number typed below.
+SimTX Bandwidth for this mode:
+Use it
+SondeHub asks for an upload every 15 s or longer. While a DFM or Meisei sonde is heard the wait is at least 30 s, so SondeHub's checks get enough points.
+Keep a validation log##sondehublog
+Writes every frame sent to SondeHub, exactly as sent (one JSON per line), to sondehub-validation.jsonl in the recordings folder. SondeHub checks such logs of whole flights, per sonde type, before OnAir's uploads appear on the tracker.
+Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's validation database, not yet to the tracker map (issue #526).
+Remove this sonde
+Removes it and its track from the list and the map. The other sondes stay. If it is still being heard it comes back.
+Right-click to remove this sonde
+(helicopter by its type: no category received)
+Every pass of the chosen satellite, as long as this is ticked. Choose another pass to follow more satellites. To receive one pass, arm it instead.
+Following:
+For armed passes and those taken by themselves. Off: the pass is still tuned, followed and decoded, but no IQ file is written (a satellite OnAir does not decode then leaves nothing).
+Lists only the passes of the satellites ticked in the satellite list (the ones on the map). "Take every listed pass by itself" then takes only these. With none ticked, all are listed.
+Only the ticked satellites
+Save the IQ recording
+Stop following this satellite
+Track this pass
+Track this pass now
+another list has this name
+Adds the frequency now on to the skip list and moves on
+Frequencies and ranges in MHz the scan never stops on, separated by commas. Also used by the Scan bar of the General receiver.
+Skip this frequency
+%.4f - %.4f MHz
+A thin strip in the colours of the band plan's bars over the spectrum: each band of the active plan in its service's colour (or the colour the plan file gives it). Point at it for the band's name.
+AM broadcast
+Aviation
+Band plan bar along the top
+FM broadcast
+From the active band plan. A plan file can set the colour of each band.
+Marine
+Other
+Changes: 
+Forward to
+Nothing to redo.
+Nothing to undo yet: changes of frequency, mode and settings are kept here.
+Puts back what Undo took back. Nothing to redo.
+Redo what was undone
+Takes back the last change of frequency, mode or settings. Nothing to undo yet.
+Undo the last frequency, mode or settings change
+clear cell sending text messages
+Sound of the video file
+The video's own soundtrack. A video without sound sends silence.

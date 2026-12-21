@@ -17,6 +17,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include "ui/kit/kit.h"
 
 namespace voiceclips {
 namespace vc = dect2::voice;
@@ -147,13 +148,13 @@ void panel(App& a, const char* mode, const char* id, const std::string& folder, 
         bool ch = false;
         int k = S.policy.keepLast, days = S.policy.maxAgeDays, mb = S.policy.maxMB, mins = S.policy.minSec;
         ImGui::SetNextItemWidth(110 * gUi);
-        if (ImGui::InputInt(tr("Keep the last N clips (0 = keep all)"), &k)) { S.policy.keepLast = k; ch = true; }
+        if (kit::inputIntDone(tr("Keep the last N clips (0 = keep all)"), &k)) { S.policy.keepLast = k; ch = true; }
         ImGui::SetNextItemWidth(110 * gUi);
-        if (ImGui::InputInt(tr("Delete clips older than N days (0 = never)"), &days)) { S.policy.maxAgeDays = days; ch = true; }
+        if (kit::inputIntDone(tr("Delete clips older than N days (0 = never)"), &days)) { S.policy.maxAgeDays = days; ch = true; }
         ImGui::SetNextItemWidth(110 * gUi);
-        if (ImGui::InputInt(tr("Total size cap in MB (0 = none)"), &mb)) { S.policy.maxMB = mb; ch = true; }
+        if (kit::inputIntDone(tr("Total size cap in MB (0 = none)"), &mb)) { S.policy.maxMB = mb; ch = true; }
         ImGui::SetNextItemWidth(110 * gUi);
-        if (ImGui::InputInt(tr("Delete clips shorter than N seconds (0 = keep all)"), &mins)) { S.policy.minSec = mins; ch = true; }
+        if (kit::inputIntDone(tr("Delete clips shorter than N seconds (0 = keep all)"), &mins)) { S.policy.minSec = mins; ch = true; }
         ImGui::TextDisabled("%s", tr("Applies to every voice mode. Starred clips are exempt from all the limits."));
         if (ch) { S.policy = vc::ClipPolicy::clamped(S.policy); h.setPolicy(S.policy); savePrefs(h); }
     }

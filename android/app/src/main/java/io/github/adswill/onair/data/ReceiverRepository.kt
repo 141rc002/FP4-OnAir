@@ -26,6 +26,7 @@ import io.github.adswill.onair.model.StartConfig
 import io.github.adswill.onair.model.Telemetry
 import io.github.adswill.onair.model.Tuning
 import io.github.adswill.onair.service.ReceiverService
+import io.github.adswill.onair.settings.Converter
 import io.github.adswill.onair.settings.Settings
 import io.github.adswill.onair.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -46,7 +47,8 @@ import java.io.File
 enum class Phase { IDLE, STARTING, RUNNING, STOPPING }
 
 /** A recording picked with the system picker; the engine reads it through [path] = /proc/self/fd/N while the fd is open. */
-data class PickedFile(val name: String, val path: String)
+/** A picked recording; [wav]: what its header says when it is a WAV (#940). */
+data class PickedFile(val name: String, val path: String, val wav: io.github.adswill.onair.model.WavInfo? = null)
 
 /** The receiver's state: one immutable value, the single source of truth for the UI, the service and the notification. */
 data class ReceiverState(
@@ -289,11 +291,13 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
         }
         val (host, port) = endpoint(s)
         radios.activeUsbKey = if (s.source == SourceKind.USB) host else ""
+        val shift = shiftHz(s)
+        engine.shiftHz = shift
         val cfg = StartConfig(
-            s.source, host, port, st.file?.path ?: "", s.fileFormat, s.fileRateHz, st.freqMhz * 1e6, s.requestedRate, s.requestedGain, s.agc, s.biasTee,
+            s.source, host, port, st.file?.path ?: "", s.fileFormat, s.fileRateHz, Converter.radioHz(st.freqMhz * 1e6, shift), s.requestedRate, s.requestedGain, s.agc, s.biasTee,
             s.radioFor(s.source),
         )
-        AppLog.i("engine", "start ${s.source} ${"%.6f".format(st.freqMhz)} MHz, mode ${st.modeIndex}")
+        AppLog.i("engine", "start ${s.source} ${"%.6f".format(st.freqMhz)} MHz${if (shift != 0.0) " (converter ${"%+.6f".format(shift / 1e6)} MHz)" else ""}, mode ${st.modeIndex}")
         val err = try { engine.call("start") { it.dtmbWidth(s.dtmbBwMhz); it.start(cfg) } } catch (e: Throwable) { "Start failed: ${e.message ?: e.javaClass.simpleName}" }
         val running = err.isEmpty() && try { engine.call("running") { it.running() } } catch (_: Throwable) { false }
         if (running) {
@@ -356,7 +360,7 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
         if (!engine.ready) return
         pendingTune.set(null)   // a tuning step of the old mode
         val t = try { engine.call("setMode") { it.setMode(m.family, m.subId) } } catch (_: Throwable) { return }
-        val f = t.clamp(_settings.value.freqFor(idx, t.defMhz))
+        val f = Converter.limit(_settings.value.freqFor(idx, t.defMhz), shiftHz()) { t.clamp(it) }
         engine.clearTelemetry()
         _state.update { it.copy(tuning = t, freqMhz = f) }
         applyGeneral(_settings.value)
@@ -400,12 +404,33 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
 
     fun tune(mhz: Double) {
         val st = _state.value
-        val v = st.tuning?.clamp(mhz) ?: mhz
+        val v = Converter.limit(mhz, if (st.active) engine.shiftHz else shiftHz()) { st.tuning?.clamp(it) ?: it }
         _state.update { it.copy(freqMhz = v) }
         val idx = st.modeIndex
         updateSettings { it.copy(freqMhz = it.freqMhz + (idx to v)) }
         // a drag gives many frequencies a second: only the newest is sent, so the radio never works off a queue of old ones
-        if (engine.ready && pendingTune.getAndSet(v) == null) engine.post("retune") { core -> pendingTune.getAndSet(null)?.let { if (core.running()) core.retune(it * 1e6) } }
+        if (engine.ready && pendingTune.getAndSet(v) == null) engine.post("retune") { core -> pendingTune.getAndSet(null)?.let { if (core.running()) core.retune(Converter.radioHz(it * 1e6, engine.shiftHz)) } }
+    }
+
+    /** The key the radio in use keeps its converter shift under (#992); "" for files, the test signal and the sound input. */
+    fun converterKey(s: Settings = _settings.value): String = Converter.key(s.source, when (s.source) {
+        SourceKind.USB -> radios.usbFor(s)?.let { RadioRepository.prefOf(it) } ?: ""
+        SourceKind.NETWORK -> radios.networkFor(s)?.spec ?: ""
+        SourceKind.RTL_TCP -> "${s.rtlHost}:${s.rtlPort}"
+        SourceKind.SPYSERVER -> "${s.spyHost}:${s.spyPort}"
+        else -> ""
+    })
+
+    /** The converter shift of the radio in use, Hz (radio frequency = shown + shift). */
+    fun shiftHz(s: Settings = _settings.value): Double = converterKey(s).let { if (it.isEmpty()) 0.0 else s.converters[it] ?: 0.0 }
+
+    /** A new converter shift for the radio in use: the shown frequency stays, the radio moves. */
+    fun setConverterShift(hz: Double) {
+        val key = converterKey()
+        if (key.isEmpty()) return
+        updateSettings { it.copy(converters = if (hz == 0.0) it.converters - key else it.converters + (key to hz)) }
+        if (_state.value.active) engine.shiftHz = hz
+        tune(_state.value.freqMhz)
     }
 
     fun setGain(db: Double, agc: Boolean) {
@@ -590,12 +615,16 @@ class ReceiverRepository(private val ctx: Context, private val store: SettingsSt
             val pfd = cr.openFileDescriptor(uri, "r") ?: return
             val old = fileFd
             fileFd = pfd
-            _state.update { it.copy(file = PickedFile(name, "/proc/self/fd/${pfd.fd}")) }
+            // a WAV carries its own format, rate and often its centre frequency (#940): read the header the engine will read
+            val head = try { cr.openInputStream(uri)?.use { s -> io.github.adswill.onair.model.WavHeader.head(s) } } catch (_: Exception) { null }
+            val wav = head?.let { io.github.adswill.onair.model.WavHeader.read(it, name) }
+            _state.update { it.copy(file = PickedFile(name, "/proc/self/fd/${pfd.fd}", wav)) }
             if (old != null) { if (_state.value.active) stop(); scope.launch { ops.withLock { old.close() } } }   // after any running engine let go of it
-            val fmt = FileFormat.guess(name)
-            val rate = FileFormat.rateFromName(name)
+            val fmt = wav?.format ?: FileFormat.guess(name)
+            val rate = wav?.rateHz?.takeIf { it > 0 } ?: FileFormat.rateFromName(name)
             updateSettings { it.copy(fileFormat = fmt ?: it.fileFormat, fileRateHz = rate ?: it.fileRateHz) }
-            AppLog.i("app", "file $name (${fmt ?: "format unknown"})")
+            if (wav != null && wav.centreHz > 0) tune(wav.centreHz / 1e6)
+            AppLog.i("app", "file $name (${if (wav != null) "WAV ${wav.channels} ch ${wav.bits} bit " else ""}${fmt ?: "format unknown"})")
         } catch (e: Exception) {
             AppLog.e("app", "file open failed", e)
             _state.update { it.copy(error = ctx.getString(R.string.file_open_failed)) }

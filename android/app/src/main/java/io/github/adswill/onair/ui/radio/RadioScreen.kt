@@ -33,6 +33,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,6 +75,7 @@ import io.github.adswill.onair.model.RadioSetting
 import io.github.adswill.onair.model.SourceKind
 import io.github.adswill.onair.model.Telemetry
 import io.github.adswill.onair.ruleBelow
+import io.github.adswill.onair.settings.Converter
 import io.github.adswill.onair.settings.Settings
 import io.github.adswill.onair.ui.NetworkRadio
 import io.github.adswill.onair.ui.ReceiverViewModel
@@ -176,17 +178,48 @@ private fun SourceSection(vm: ReceiverViewModel, pickFile: () -> Unit, onAdd: ()
                     PanelButton(stringResource(R.string.choose_file)) { pickFile() }
                 }
                 val fmts = listOf(R.string.format_cs8, R.string.format_cu8, R.string.format_cf32, R.string.format_ci16, R.string.format_cu16)
-                Dropdown(fmts.map { stringResource(it) }, s.fileFormat.code, { vm.setFileFormat(it) }, label = stringResource(R.string.file_format))
-                var rateStr by remember(s.fileRateHz) { mutableStateOf(String.format(Locale.US, "%.4f", s.fileRateHz / 1e6).trimEnd('0').trimEnd('.')) }
-                TextBox(rateStr, { rateStr = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> if (v > 0) vm.setFileRate(v * 1e6) } }, numeric = true, label = stringResource(R.string.file_rate))
+                val wav = st.file?.wav
+                fun mhz(v: Double) = String.format(Locale.US, "%.6f", v).trimEnd('0').trimEnd('.')
+                if (wav != null) {   // #940: a WAV sets its own format and rate; the engine reads them from the header
+                    val text = when {
+                        wav.channels != 2 -> stringResource(R.string.wav_channels, wav.channels)
+                        wav.format == null -> stringResource(R.string.wav_unsupported, wav.bits)
+                        else -> stringResource(R.string.wav_info, stringResource(fmts[wav.format.code]), mhz(wav.rateHz / 1e6))
+                    }
+                    Label(text, Modifier.padding(vertical = 4.dp), color = p.text)
+                    if (wav.centreHz > 0) Label(stringResource(R.string.wav_centre, mhz(wav.centreHz / 1e6)), size = TypeScale.CAPTION)
+                } else {
+                    Dropdown(fmts.map { stringResource(it) }, s.fileFormat.code, { vm.setFileFormat(it) }, label = stringResource(R.string.file_format))
+                    var rateStr by remember(s.fileRateHz) { mutableStateOf(String.format(Locale.US, "%.4f", s.fileRateHz / 1e6).trimEnd('0').trimEnd('.')) }
+                    TextBox(rateStr, { rateStr = it; it.replace(',', '.').toDoubleOrNull()?.let { v -> if (v > 0) vm.setFileRate(v * 1e6) } }, numeric = true, label = stringResource(R.string.file_rate))
+                }
                 Label(stringResource(R.string.file_hint), Modifier.padding(bottom = 6.dp), size = TypeScale.CAPTION)
             }
             else -> {}
         }
         if (saved != null) PanelButton(stringResource(R.string.cd_remove_radio, saved.name.ifBlank { saved.host }), modifier = Modifier.padding(vertical = 6.dp)) { vm.removeNetworkRadio(saved) }
         if (s.source != SourceKind.IQ_FILE) TunerRows(vm, s)
+        if (vm.converterKey(s).isNotEmpty()) ConverterRows(vm, s, st.freqMhz)
         if (st.running) InputLevel(vm)
     }
+}
+
+/** #992: an up- or down-converter in front of the radio in use, kept for this radio only (settings/Converter.kt). */
+@Composable
+private fun ConverterRows(vm: ReceiverViewModel, s: Settings, freqMhz: Double) {
+    val key = vm.converterKey(s)
+    val shift = vm.converterShift(s)
+    fun mhz(v: Double) = String.format(Locale.US, "%.6f", v).trimEnd('0').trimEnd('.')
+    var kind by remember(key) { mutableIntStateOf(Converter.kindOf(shift)) }
+    var loText by remember(key) { mutableStateOf(if (shift == 0.0) "" else mhz(kotlin.math.abs(shift) / 1e6)) }
+    fun lo(): Double = loText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 } ?: 0.0
+    val kinds = listOf(stringResource(R.string.converter_none), stringResource(R.string.converter_up), stringResource(R.string.converter_down))
+    Dropdown(kinds, kind, { k -> kind = k; vm.setConverterShift(Converter.shiftOf(k, lo())) }, label = stringResource(R.string.converter))
+    if (kind != Converter.NONE) {
+        TextBox(loText, { loText = it; vm.setConverterShift(Converter.shiftOf(kind, lo())) }, numeric = true, label = stringResource(R.string.converter_lo))
+        if (shift != 0.0) Label(stringResource(R.string.converter_radio_at, mhz(Converter.radioHz(freqMhz * 1e6, shift) / 1e6)), size = TypeScale.CAPTION)
+    }
+    Label(stringResource(R.string.converter_hint), Modifier.padding(bottom = 6.dp), size = TypeScale.CAPTION)
 }
 
 @Composable
@@ -319,6 +352,7 @@ private fun DisplaySection(vm: ReceiverViewModel) {
         ToolRow { PanelButton(stringResource(R.string.auto_range)) { vm.autoRange() } }
         CheckRow(stringResource(R.string.peak_hold), s.peakHold, { vm.setPeakHold(it) })
         CheckRow(stringResource(R.string.tuning_centre_setting), ui.centreTuning, { vm.setCentreTuning(it) }, help = stringResource(R.string.tuning_centre_help))
+        CheckRow(stringResource(R.string.tap_steps_setting), ui.tapSteps, { vm.setTapSteps(it) }, help = stringResource(R.string.tap_steps_help))
     }
 }
 

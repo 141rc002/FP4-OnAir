@@ -5807,7 +5807,6 @@ Every library OnAir SDR loads at run time and does not ship (MP3, AAC, voice cod
 Every message OnAir SDR decodes, in every mode, is appended to a file in the folder below: one file per day per mode (for example onair-Inmarsat-C-2026-10-31.jsonl). Each record has the UTC time, mode, sender / id, frequency, signal quality and the message text with all decoded fields.	OnAir SDR 解码的每条消息（任何模式）都会追加到下方文件夹中的文件：每个模式每天一个文件（例如 onair-Inmarsat-C-2026-10-31.jsonl）。每条记录包含 UTC 时间、模式、发送者/ID、频率、信号质量和含全部解码字段的消息文本。
 Every other amateur mode OnAir SDR decodes (JS8Call, SSTV, digital voice, packet, SSB / AM / FM): opens its own screen. Your log, callbook and spots stay in the Ham view.	OnAir SDR 解码的其他业余模式（JS8Call、SSTV、数字语音、分组、SSB / AM / FM）：各自打开自己的界面。你的日志、通联簿和热点通报留在「业余」视图。
 Every parameter of the selected radio. Changes apply with Listen (or Apply while listening).	所选电台的全部参数。更改在“收听”时生效（收听中点“应用”）。
-Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead.	只要勾选，就接收此卫星的每次过境。若只接收一次，请改为预备该次过境。
 Every squelch opening of every channel becomes a short WAV named with the channel, the frequency and the UTC time. How many are kept, and for how many days, is set in the list below.	每个信道每次静噪打开都生成一个以信道、频率和 UTC 时间命名的短 WAV。保留数量和天数在下面列表中设置。
 Every word must be found in the address, callsign, registration, type or operator (any case).	每个词都必须出现在地址、呼号、注册号、机型或运营人中（不分大小写）。
 Everyone who is connected (each listener has their own tuner)	所有已连接者（每个听众有自己的调谐器）
@@ -8246,7 +8245,6 @@ Some decoder changes could not be applied live. Press Apply again, or stop and s
 Something else	其他
 SondeHub (tracker.sondehub.org)	SondeHub (tracker.sondehub.org)
 SondeHub's last answer:	SondeHub 最近的应答：
-SondeHub's own uploader uses 15 s. While a DFM or Meisei sonde is heard the wait is 1.5 times longer (at most 30 s) so SondeHub's checks get enough points.	SondeHub 自带的上传器使用 15 秒。听到 DFM 或 Meisei 探空仪时，等待时间延长 1.5 倍（最多 30 秒），使 SondeHub 的检查有足够的点。
 Sound (s)	声音 (s)
 Sound card	声卡
 Sound carrier	伴音载波
@@ -9664,7 +9662,6 @@ floor +%.0f dB	底噪 +%.0f dB
 flux (Jy)	通量 (Jy)
 follow	跟随
 followed	已跟随
-following #%d	正在跟随 #%d
 for example Vilnius	例如 Vilnius
 forward	转发
 frame build	帧构建
@@ -10763,7 +10760,6 @@ Hide my location	隐藏我的位置
 Hide network addresses	隐藏网络地址
 Hide the modes that are used only in other countries than the one in the setup (for example DTMB or DVB-T2 when you are in North America). Show hidden lists them again.	隐藏仅在设置中所选国家以外地区使用的模式（例如在北美时的 DTMB 或 DVB-T2）。显示隐藏项会重新列出它们。
 How many worker threads the decoders use, 0 to 64. -1 lets OnAir SDR choose from the number of CPU cores. A lower number leaves cores free for other programs; takes effect at the next start. The DECT2_THREADS environment variable still wins.	解码器使用的工作线程数，0 到 64。-1 表示由 OnAir SDR 根据 CPU 核心数自动选择。数值较小可为其他程序留出核心；下次启动时生效。环境变量 DECT2_THREADS 仍然优先。
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	闪烁的指示（发射灯、测向仪、引导导览）改为常亮。
 IoT mesh, headers only	物联网网状网，仅头部
 IoT uplink, hopping	物联网上行，跳频
 IQ stream: %.6f MHz, %.6g Msps, %d-bit, %.1f Mbit/s	IQ 流：%.6f MHz，%.6g Msps，%d 位，%.1f Mbit/s
@@ -10870,7 +10866,6 @@ Memory (RAM)	内存（RAM）
 Own height (m)	自身高度（米）
 Recommended	推荐
 Serial / NMEA output	串口 / NMEA 输出
-SondeHub upload is switched off until SondeHub has validated OnAir SDR's decoders (see issue #526)	在 SondeHub 验证 OnAir SDR 解码器之前，SondeHub 上传已关闭（参见 issue #526）
 USB radio drivers	USB 电台驱动
 0 = default (128)	0 = 默认（128）
 A driver library is only needed for its own radio. A radio with a red cross is plugged in but cannot be opened: the line says why.	驱动库只在其对应的电台上需要。带红叉的电台已插入但无法打开：此行会说明原因。
@@ -12475,11 +12470,6 @@ best spot to listen: %.1f km from you	最佳收听点：距您 %.1f 公里
 lands in %d:%02d	将在 %d:%02d 后着陆
 landed about %02d:%02d UTC (%d min ago)	约 %02d:%02d UTC 着陆（%d 分钟前）
 next launch %02d:%02d UTC	下次放飞 %02d:%02d UTC
-Copies the number, to paste into SimTX's Bandwidth field.	复制该数字，用于粘贴到 SimTX 的带宽字段。
-In SimTX: Bandwidth %.0f Hz, IQ port %d	在 SimTX 中：带宽 %.0f Hz，IQ 端口 %d
-Sends at this mode's rate again instead of the number typed below.	重新按此模式的速率发送，而不是下面输入的数字。
-SimTX Bandwidth for this mode:	此模式的 SimTX 带宽：
-Use it	使用
 Network prediction feed	网络预测数据流
 Off by default. Listens to the radiosonde network's own landing predictions of the sondes you are receiving, over one MQTT-over-WebSockets connection (api.v2.sondehub.org gives the address). It sends the serial numbers of the sondes you are receiving now (up to 8) and nothing else. The prediction is drawn as a separate thin line.	默认关闭。通过一个 MQTT-over-WebSockets 连接（地址由 api.v2.sondehub.org 提供）接收探空仪网络对您正在接收的探空仪的着陆预测。它只发送您当前正在接收的探空仪序列号（最多 8 个），不发送其他内容。该预测以单独的细线绘制。
 Optional. The address of a Tawhiri prediction server you run yourself, e.g. http://192.168.1.10:8000. Empty: off.\nFor the selected sonde, at most every 2 minutes, it receives the sonde's position (rounded to 0.25 degrees), height and time, and its path is used as one more wind model. The public prediction service is never used.	可选。您自己运行的 Tawhiri 预测服务器地址，例如 http://192.168.1.10:8000。留空：关闭。\n对于所选探空仪，最多每 2 分钟向其发送一次探空仪的位置（取整到 0.25 度）、高度和时间，其返回的路径将作为另一个风场模型使用。从不使用公共预测服务。
@@ -12501,3 +12491,58 @@ this build has no HTTPS support	此版本不支持 HTTPS
 this build has no TLS	此版本不支持 TLS
 this server cannot be used; enter a server you run	无法使用此服务器；请输入您自己运行的服务器
 waiting for a sonde	正在等待探空仪
+Copies the number, to paste into SimTX's Bandwidth field.	复制该数值，以粘贴到 SimTX 的带宽字段中。
+In SimTX: Bandwidth %.0f Hz, IQ port %d	在 SimTX 中：带宽 %.0f Hz，IQ 端口 %d
+Sends at this mode's rate again instead of the number typed below.	改回按此模式的速率发送，而不是下面输入的数值。
+SimTX Bandwidth for this mode:	此模式的 SimTX 带宽：
+Use it	使用它
+SondeHub asks for an upload every 15 s or longer. While a DFM or Meisei sonde is heard the wait is at least 30 s, so SondeHub's checks get enough points.	SondeHub 要求上传间隔为 15 秒或更长。收到 DFM 或 Meisei 探空仪时，间隔至少为 30 秒，以便 SondeHub 的检查有足够的数据点。
+Keep a validation log##sondehublog	保存验证日志##sondehublog
+Writes every frame sent to SondeHub, exactly as sent (one JSON per line), to sondehub-validation.jsonl in the recordings folder. SondeHub checks such logs of whole flights, per sonde type, before OnAir's uploads appear on the tracker.	将发送到 SondeHub 的每一帧按原样（每行一个 JSON）写入录音文件夹中的 sondehub-validation.jsonl。在 OnAir 的上传出现在跟踪地图上之前，SondeHub 会按探空仪类型检查此类完整飞行的日志。
+Until SondeHub has checked OnAir's decoders, its uploads go to SondeHub's validation database, not yet to the tracker map (issue #526).	在 SondeHub 检查完 OnAir 的解码器之前，其上传数据进入 SondeHub 的验证数据库，暂不显示在跟踪地图上（问题 #526）。
+Remove this sonde	删除此探空仪
+Removes it and its track from the list and the map. The other sondes stay. If it is still being heard it comes back.	将其及其轨迹从列表和地图中删除。其他探空仪保留。如果仍能收到它，它会重新出现。
+Right-click to remove this sonde	右键单击可删除此探空仪
+(helicopter by its type: no category received)	（按机型判定为直升机：未收到类别）
+Every pass of the chosen satellite, as long as this is ticked. Choose another pass to follow more satellites. To receive one pass, arm it instead.	只要勾选，就接收所选卫星的每次过境。选择另一次过境可跟随更多卫星。若只接收一次，请改为预备该次过境。
+Following:	正在跟随：
+For armed passes and those taken by themselves. Off: the pass is still tuned, followed and decoded, but no IQ file is written (a satellite OnAir does not decode then leaves nothing).	用于已预备的过境和自动接收的过境。关闭时：过境仍会调谐、跟随并解码，但不写入 IQ 文件（OnAir 不解码的卫星则不会留下任何内容）。
+Lists only the passes of the satellites ticked in the satellite list (the ones on the map). "Take every listed pass by itself" then takes only these. With none ticked, all are listed.	只列出在卫星列表中勾选的卫星（即地图上的卫星）的过境。此时“自动接收列出的每次过境”也只接收这些。未勾选任何卫星时，列出全部。
+Only the ticked satellites	仅勾选的卫星
+Save the IQ recording	保存 IQ 录制
+Stop following this satellite	停止跟随此卫星
+Track this pass	跟踪此次过境
+Track this pass now	立即跟踪此次过境
+another list has this name	已有其他列表使用此名称
+Adds the frequency now on to the skip list and moves on	将当前频率加入跳过列表并继续
+Frequencies and ranges in MHz the scan never stops on, separated by commas. Also used by the Scan bar of the General receiver.	扫描永不停留的频率和范围（MHz），用逗号分隔。通用接收机的扫描栏也使用此列表。
+Skip this frequency	跳过此频率
+%.4f - %.4f MHz	%.4f - %.4f MHz
+A thin strip in the colours of the band plan's bars over the spectrum: each band of the active plan in its service's colour (or the colour the plan file gives it). Point at it for the band's name.	一条细条，颜色与频谱上方的频段规划条相同：当前频段规划的每个频段按其业务的颜色显示（或按规划文件指定的颜色）。指向它可查看频段名称。
+AM broadcast	AM 广播
+Aviation	航空
+Band plan bar along the top	顶部显示频段规划条
+FM broadcast	FM 广播
+From the active band plan. A plan file can set the colour of each band.	来自当前频段规划。规划文件可以设置每个频段的颜色。
+Marine	海事
+Other	其他
+Changes: 	变化：
+Forward to	前进到
+Nothing to redo.	没有可重做的操作。
+Nothing to undo yet: changes of frequency, mode and settings are kept here.	尚无可撤销的操作：频率、模式和设置的更改会记录在这里。
+Puts back what Undo took back. Nothing to redo.	恢复被撤销的更改。没有可重做的操作。
+Redo what was undone	重做已撤销的操作
+Takes back the last change of frequency, mode or settings. Nothing to undo yet.	撤销上一次频率、模式或设置的更改。尚无可撤销的操作。
+Undo the last frequency, mode or settings change	撤销上一次频率、模式或设置的更改
+clear cell sending text messages	发送文字消息的明文小区
+Sound of the video file	视频文件的声音
+The video's own soundtrack. A video without sound sends silence.	视频自带的音轨。没有声音的视频发送静音。
++%d more	另有 %d 条
+All modes...	全部模式...
+Collapse all	全部折叠
+Expand all	全部展开
+Fold every group to its heading, to find one quickly in a long list	把每个分组折叠到标题，在长列表中更快找到
+Nothing moves on its own: sections open and close at once, pop-ups and panels appear without a fade, meters jump to their value, and indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady.	界面不会自行移动：分区立即展开和收起，弹出窗口和面板直接出现而不淡入，仪表直接跳到数值，闪烁的指示（发射灯、测向、引导教程）保持静止。
+Open every group	展开每个分组
+The modes you star or pick appear here.	你加星标或选用过的模式会显示在这里。
+The whole mode list, with search and favourites (M)	完整的模式列表，含搜索和收藏 (M)

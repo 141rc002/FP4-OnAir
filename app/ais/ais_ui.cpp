@@ -9,6 +9,7 @@
 #include "../panels/photo_links_ui.h"
 #include "ui/kit/session_list.h"
 #include "ui/kit/mode_frame.h"
+#include "ui/kit/kit.h"
 #include "ui/kit/mode_export_ui.h"
 #include "dect2/export/mode_exports.h"
 #include "app.h"
@@ -679,17 +680,22 @@ void tab(App& a) {
     if (S.view == 9) { aisSeenView(a); return; }
     if (S.view == 10) { aisArrivalsView(a); return; }
     // the station's details beside the list or map only once one is picked: until then the list has the whole width
+    // #970: on the map the details are a panel over its right side (as the ADS-B map's), and only while a station is picked: the map keeps
+    // the whole area. Beside the table they are a pane of their own.
     const bool picked = live(a) && findVessel(a.rx.ais, S.sel) != nullptr;
+    const bool pane = picked && S.view != 0;
     const float cw = picked ? std::min(320.f * gUi, W * 0.34f) : 0.f;
-    ImGui::BeginChild("##ais_l", ImVec2(picked ? W - cw - 8 * gUi : W, H));
+    ImGui::BeginChild("##ais_l", ImVec2(pane ? W - cw - 8 * gUi : W, H));
     if (S.view == 0) {
         aisFilterBar(a);
         if (aisUiFilter().active()) { ImGui::SameLine(); ImGui::TextDisabled("%s", tr("some stations are hidden")); }
-        mapView(a, ImGui::GetContentRegionAvail());
+        const ImVec2 m0 = ImGui::GetCursorScreenPos(), ms = ImGui::GetContentRegionAvail();
+        mapView(a, ms);
+        if (picked) kit::overlayPanel("##ais_det", m0, ImVec2(m0.x + ms.x, m0.y + ms.y), std::max(cw, 280.f * gUi), [&] { detail(a); });
     }
     else vesselTable(a, false);
     ImGui::EndChild();
-    if (!picked) return;
+    if (!pane) return;
     ImGui::SameLine();
     ImGui::BeginChild("##ais_r", ImVec2(0, H));
     detail(a);

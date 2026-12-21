@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 #include "kit.h"
+#include "anim.h"
 #include <string>
 #include "../ui2_internal.h"
 #include "dial_logic.h"
@@ -72,8 +73,7 @@ bool sw(const char* label, bool* on) {
     if (hit) *on = !*on;
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float y0 = p.y + (ImGui::GetFrameHeight() - h) * 0.5f;
-    dl->AddRectFilled(ImVec2(p.x, y0), ImVec2(p.x + w, y0 + h), C(*on ? mix(k.bg2, k.accent, 0.6f) : k.bg2));
-    dl->AddRect(ImVec2(p.x, y0), ImVec2(p.x + w, y0 + h), C(k.controlBorder));
+    dl->AddRectFilled(ImVec2(p.x, y0), ImVec2(p.x + w, y0 + h), C(*on ? mix(k.bg2, k.accent, 0.6f) : k.bg2));   // flat: the fill alone
     const float kx = *on ? p.x + w - h + 2 : p.x + 2;
     dl->AddRectFilled(ImVec2(kx, y0 + 2), ImVec2(kx + h - 4, y0 + h - 2), C(*on ? k.bg0 : k.textDim));
     ImGui::SameLine(0, px(k.s6));
@@ -148,8 +148,7 @@ bool panelHeader(const char* title, bool* open, const char* rightText) {
         }
         if (!t.empty()) dl->AddText(ImVec2(x1 - ImGui::CalcTextSize(t.c_str()).x, ty), C(k.textDim), t.c_str());
     }
-    dl->AddLine(ImVec2(h0.x, h0.y + hh - 1), ImVec2(h0.x + w.x, h0.y + hh - 1), C(k.border), 1.f);
-    return hit;
+    return hit;   // flat (5.5): the bar's fill sets it apart, no rule under it
 }
 void countRows(const char* id, ImVec2 size, const uint64_t* counts, int n, const char* (*label)(int), int dimType, bool live) {
     const ImVec2 p = ImGui::GetCursorScreenPos();
@@ -309,6 +308,7 @@ void dial(const char* id, float frac, ImVec2 size, const DialSpec& sp) {
 void meter(float frac, float width, float warnAt, float errorAt) {
     const Tokens& k = tokens();
     frac = std::min(1.f, std::max(0.f, frac));
+    if (!dialsOn()) { const ImVec2 q = ImGui::GetCursorPos(); char id[40]; snprintf(id, sizeof id, "##kmg%d_%d", (int)q.x, (int)q.y); frac = anim::glide(ImGui::GetID(id), frac); }   // the bar glides (the dial has its own needle)
     if (dialsOn()) { DialSpec d; d.warnAt = warnAt; d.errorAt = errorAt; { const ImVec2 q = ImGui::GetCursorScreenPos(); char id[40]; snprintf(id, sizeof id, "##km%d_%d", (int)q.x, (int)q.y); dial(id, frac, ImVec2(width, 0), d); } return; }
     const float h = px(k.s8);
     const ImVec2 p = ImGui::GetCursorScreenPos();
@@ -317,7 +317,20 @@ void meter(float frac, float width, float warnAt, float errorAt) {
     dl->AddRectFilled(p, ImVec2(p.x + width, p.y + h), C(k.bg2));
     const ImVec4& col = frac >= errorAt ? k.error : frac >= warnAt ? k.warn : k.ok;
     dl->AddRectFilled(p, ImVec2(p.x + width * frac, p.y + h), C(col));
-    dl->AddRect(p, ImVec2(p.x + width, p.y + h), C(k.controlBorder));
+}
+void overlayPanel(const char* id, ImVec2 mn, ImVec2 mx, float width, void (*body)(void*), void* user) {
+    const float pad = px(8), top = mn.y + ImGui::GetFrameHeight() + px(16);   // under the map's buttons (tiles, grid, Full screen)
+    width = std::min(width, std::max(px(120), (mx.x - mn.x) * 0.6f));
+    const float h = mx.y - top - pad;
+    if (h < px(40)) return;
+    ImGui::SetCursorScreenPos(ImVec2(mx.x - width - pad, top));
+    ImVec4 bg = ImGui::GetStyleColorVec4(ImGuiCol_PopupBg);
+    bg.w = 0.92f;
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, bg);
+    ImGui::BeginChild(id, ImVec2(width, h), ImGuiChildFlags_AlwaysUseWindowPadding);
+    body(user);
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
 }
 void labelValue(const char* label, const char* fmt, ...) {
     ImGui::TextDisabled("%s", label);

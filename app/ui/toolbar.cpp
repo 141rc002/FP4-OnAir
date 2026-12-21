@@ -535,18 +535,21 @@ double settingsRetuneCentreHz(const App& a) {
 
 void spectrumTune(App& a, double absMhz) {
     if (!a.second.drawing && !isGeneralFamily(a.family) && fileVfoActive(a)) { fileSetVfo(a, absMhz); return; }   // a recording: the tune box moves, the spectrum stays
+    // normal tuning (default): a click inside the captured band only moves the marker; the target button (centreTuning) centres the radio on the click
+    const bool file = !a.devices.empty() && a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && (a.devices[a.devIdx].kind == DeviceInfo::File || a.devices[a.devIdx].isAudio());
+    const double fs = (a.engine.sampleRate() > 0 ? a.engine.sampleRate() : a.tune.sampleRate) / 1e6;
+    const bool markerOnly = a.engine.running() && !file && !a.second.drawing && !isGeneralFamily(a.family) &&
+                            !tunedrag::clickPlan(a.centreTuning, false, absMhz, a.engine.captureCentreHz() / 1e6, fs, 0.001, dect2::kMaxTuneMhz).retune;
     if (a.tuningMode == 1) {
         if (a.fmMode) { a.freqMhz = std::round(std::max(0.0, dialMhzFromAbs(a, absMhz)) * 10.0) / 10.0; tuneDecode(a, absMhz); }
         else tuneDecode(a, absMhz);
-    } else if (a.fmMode) fmTune(a, absMhz);
-    else {
-        // normal tuning (default): a click inside the captured band only moves the marker; the target button centres the radio on the click
-        const bool file = !a.devices.empty() && a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && (a.devices[a.devIdx].kind == DeviceInfo::File || a.devices[a.devIdx].isAudio());
-        const double fs = (a.engine.sampleRate() > 0 ? a.engine.sampleRate() : a.tune.sampleRate) / 1e6;
-        if (a.engine.running() && !file && !a.second.drawing && !isGeneralFamily(a.family) &&
-            !tunedrag::clickPlan(a.centreTuning, false, absMhz, a.engine.captureCentreHz() / 1e6, fs, 0.001, dect2::kMaxTuneMhz).retune) tuneDecode(a, absMhz);
-        else tuneFreq(a, dialMhzFromAbs(a, absMhz));
-    }
+    } else if (a.fmMode) {
+        // #970: FM followed the target button's style whatever its state (the radio and the spectrum re-centred on every station clicked);
+        // with the button off a station inside the band moves the marker only, as in every other mode
+        if (markerOnly) { a.freqMhz = std::round(std::max(0.0, dialMhzFromAbs(a, absMhz)) * 10.0) / 10.0; tuneDecode(a, absMhz); }
+        else fmTune(a, absMhz);
+    } else if (markerOnly) tuneDecode(a, absMhz);
+    else tuneFreq(a, dialMhzFromAbs(a, absMhz));
 }
 
 void tuneFreq(App& a, double mhz) {

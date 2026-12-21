@@ -8,6 +8,7 @@
 #include "map/pos_predict.h"
 #include "adsb_acars.h"
 #include "trail_draw.h"
+#include "rotorcraft.h"
 #include "ui/kit/kit.h"
 #include "gfx/render_caps.h"
 
@@ -275,7 +276,7 @@ static void drawAircraft(ImDrawList* dl, const AdsbTelemetry& t, ImVec2 p0, ImVe
                 const float h = hd * (float)M_PI / 180.f, s = std::sin(h), c = std::cos(h);
                 auto rot = [&](float x, float y) { return ImVec2(q.x + (x * c - y * s) * r, q.y + (x * s + y * c) * r); };
                 dl->AddTriangleFilled(rot(0, -1), rot(0.7f, 0.8f), rot(-0.7f, 0.8f), fill);
-            } else if (ac.category == "A7") drawHeli(dl, q, hd, r, fill, sel);   // rotorcraft (#958)
+            } else if (rotor::isRotorcraft(ac.category, ac.category.empty() && !(ac.icao >> 24) ? dbTypeOf(ac.icao) : std::string())) drawHeli(dl, q, hd, r, fill, sel);   // rotorcraft (#958): category A7, or with none the database type
             else drawPlane(dl, q, hd, r, fill, sel);
         }
         if (est && !lite) { pospred::drawPredictionMarks(dl, pe, q, fill, gPred.ellipses); pospred::hoverTooltip(pe, q); }
@@ -472,9 +473,9 @@ bool adsbFullMap(App& a, ImVec2 disp) {
     ImGui::Dummy(ImVec2(0, 0));   // the view leaves the cursor at the bottom edge: an item there so ImGui does not take it as growing the window
     ImGui::End();
     if (S.sel != 0xFFFFFFFFu) {   // the selected aircraft's readout (same as the side pane), as a panel on the right (#235)
-        const float w = std::min(disp.x * 0.45f, 330.f * gUi);
-        ImGui::SetNextWindowPos(ImVec2(disp.x - w - 8 * gUi, 8 * gUi));
-        ImGui::SetNextWindowSize(ImVec2(w, disp.y - 16 * gUi));
+        const float w = std::min(disp.x * 0.45f, 330.f * gUi), top = ImGui::GetFrameHeight() + 16 * gUi;   // under the map's buttons (Exit full screen), as kit::overlayPanel
+        ImGui::SetNextWindowPos(ImVec2(disp.x - w - 8 * gUi, top));
+        ImGui::SetNextWindowSize(ImVec2(w, disp.y - top - 8 * gUi));
         ImGui::SetNextWindowBgAlpha(0.88f);
         ImGui::Begin("##adsbfulldet", nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar);
         detail(a);

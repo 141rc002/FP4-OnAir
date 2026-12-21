@@ -7,6 +7,7 @@
 // channel", output device, latency, which receiver plays, a level meter with a clip light and the audio spectrum + waterfall strip (click it to put
 // the notch there). The volume and the mute are beside its button and nowhere else.
 // The settings of a mode are saved in the preferences as one string, "acl.<family>"; the decoders always get the untouched sound.
+#include "../ui/kit/anim.h"
 #include "../ui/kit/kit.h"
 #include "../app.h"
 #include "state/presets_app.h"
@@ -213,7 +214,7 @@ void meter(float w) {
     const float lw = w - 34 * gUi;
     dl->AddRectFilled(p, ImVec2(p.x + lw, p.y + h), IM_COL32(30, 34, 40, 255), 2 * gUi);
     auto fx = [&](float db) { return p.x + lw * std::min(1.f, std::max(0.f, (db + 60.f) / 60.f)); };
-    dl->AddRectFilled(p, ImVec2(fx(rms), p.y + h), IM_COL32(90, 170, 120, 255), 2 * gUi);
+    dl->AddRectFilled(p, ImVec2(fx(anim::glide(ImGui::GetID("##acrms"), rms, 0.045f, 0.05f)), p.y + h), IM_COL32(90, 170, 120, 255), 2 * gUi);   // the level glides (ui/kit/anim.h)
     dl->AddLine(ImVec2(fx(pk), p.y), ImVec2(fx(pk), p.y + h), IM_COL32(255, 255, 255, 230), 2.f);
     const bool clipping = now - S.clipSeenAt < 2.0;
     dl->AddRectFilled(ImVec2(p.x + lw + 4 * gUi, p.y), ImVec2(p.x + w, p.y + h), clipping ? IM_COL32(220, 50, 40, 255) : IM_COL32(60, 40, 40, 255), 2 * gUi);

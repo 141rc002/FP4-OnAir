@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include "ui/kit/kit.h"
 
 namespace {
 namespace mdb = dect2::msgdb;
@@ -290,9 +291,9 @@ void windowPanel(App& a) {
     if (typo::collapsingHeader(trw("Storage"))) {
         bool sc = false;
         sc |= ImGui::Checkbox(tr("Record decoded messages"), &S.record);
-        ImGui::SetNextItemWidth(120 * gUi); sc |= ImGui::InputInt(tr("Most rows (thousands, 0 = no limit)"), &S.maxRowsK, 0, 0);
-        ImGui::SetNextItemWidth(120 * gUi); sc |= ImGui::InputInt(tr("Size cap in MB (0 = none)"), &S.maxMB, 0, 0);
-        ImGui::SetNextItemWidth(120 * gUi); sc |= ImGui::InputInt(tr("Keep days (0 = forever)"), &S.keepDays, 0, 0);
+        ImGui::SetNextItemWidth(120 * gUi); sc |= kit::inputIntDone(tr("Most rows (thousands, 0 = no limit)"), &S.maxRowsK, 0, 2000000000, 0, 0);
+        ImGui::SetNextItemWidth(120 * gUi); sc |= kit::inputIntDone(tr("Size cap in MB (0 = none)"), &S.maxMB, 0, 2000000000, 0, 0);
+        ImGui::SetNextItemWidth(120 * gUi); sc |= kit::inputIntDone(tr("Keep days (0 = forever)"), &S.keepDays, 0, 2000000000, 0, 0);
         if (sc) {
             S.maxRowsK = std::max(0, S.maxRowsK); S.maxMB = std::max(0, S.maxMB); S.keepDays = std::max(0, S.keepDays);
             applySettings();

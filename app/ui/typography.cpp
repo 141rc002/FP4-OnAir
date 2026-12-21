@@ -3,6 +3,7 @@
 #include "typography.h"
 #include "cjk_fonts.h"
 #include "imgui_internal.h"
+#include "kit/anim.h"
 #include "dect2/common/inflate.h"
 #include <vector>
 
@@ -80,9 +81,10 @@ bool collapsingHeader(const char* label, ImGuiTreeNodeFlags flags) {
     ImGui::PushStyleColor(ImGuiCol_Header, bg);
     ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImGui::GetStyleColorVec4(ImGuiCol_FrameBgHovered));
     ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImGui::GetStyleColorVec4(ImGuiCol_FrameBgHovered));
+    anim::sectionGap();   // a section above still sliding ends here: this header follows its height (kit/anim.h)
     const bool open = ImGui::CollapsingHeader(label, flags);
     ImGui::PopStyleColor(3);
-    return open;
+    return anim::sectionOpen(ImGui::GetItemID(), open);   // true while the body slides shut too
 }
 
 void separatorText(const char* label) {

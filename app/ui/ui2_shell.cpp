@@ -13,6 +13,8 @@
 #include "input_map.h"
 #include "dect2/dsp/baseband_filter.h"
 #include "ui2_internal.h"
+#include "mode_picker_logic.h"
+#include "mode_visibility.h"
 #include "menu_groups.h"
 #include "panel_layout.h"
 #include "typography.h"
@@ -167,6 +169,29 @@ void sideLogBody(App& a) {
     ImGui::EndChild();
 }
 
+// #987: the modes in use, one click away where the eyes already are: the starred modes of the mode list, then the recent ones; the whole
+// list stays a click away (the button, or M)
+static void sideModesBody(App& a) {
+    const std::set<std::string> favs = modevis::parseList(a.modeFavs);
+    std::vector<std::string> names(favs.begin(), favs.end());
+    for (const std::string& r : modepick::recentParse(a.modeRecent)) if (std::find(names.begin(), names.end(), r) == names.end()) names.push_back(r);
+    int shown = 0;
+    for (const std::string& n : names) {
+        if (shown >= 8) break;
+        const ModeDef* m = nullptr;
+        for (int i = 0; i < kNumModes && !m; i++) if (n == kModes[i].name) m = &kModes[i];
+        if (!m) continue;
+        shown++;
+        ImGui::PushID(m->name);
+        if (ImGui::Selectable(tr(m->name), modeSelected(a, *m))) selectMode(a, m->family, m->subId);
+        if (ImGui::IsItemHovered() && m->blurb) ImGui::SetTooltip("%s%s%s", favs.count(n) ? tr("Favourite") : "", favs.count(n) ? ". " : "", tr(m->blurb));
+        ImGui::PopID();
+    }
+    if (!shown) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s", tr("The modes you star or pick appear here.")); ImGui::PopTextWrapPos(); }
+    if (ImGui::SmallButton(tr("All modes..."))) modePickerOpen(a);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The whole mode list, with search and favourites (M)"));
+}
+
 void sidebar(App& a) {
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8 * gUi, 4 * gUi));
     const ModeDef* cur = &kModes[0];
@@ -185,6 +210,7 @@ void sidebar(App& a) {
         ImGui::Unindent(pad);
         ImGui::Dummy(ImVec2(0, 3 * gUi));
     };
+    if (section(N_("Modes"))) rows([&] { sideModesBody(a); });
     if (section(N_("Source"))) rows([&] {
         toolbarParts(a, TbSource | TbRate | TbGain, true);
         if (sourceOptionsOpen(a)) sourceOptions(a);
@@ -642,6 +668,8 @@ static void fullMenus(App& a) {
     if (ImGui::BeginMenu(tr("File"))) {
         if (ImGui::MenuItem(tr(running ? "Stop receiver" : "Start receiver"), "Space")) { if (running) a.engine.stop(); else startReceiver(a); }
         ImGui::Separator();
+        undoMenuItems(a);   // #1000
+        ImGui::Separator();
         workspaceMenu(a);
         ImGui::Separator();
         incognitoMenuItem();
@@ -711,6 +739,7 @@ float menuBar(App& a) {
     if (ImGui::BeginMainMenuBar()) {
         menuH = ImGui::GetWindowHeight();
         fullMenus(a);
+        undoBarButtons(a);   // #1000: the two arrows after the menus
         static float switchW = 0;   // as wide as it was last frame (SimTX and a running transmitter add to it)
         const float right = ImGui::GetWindowWidth() - switchW;
         menuBarRight(a, right);

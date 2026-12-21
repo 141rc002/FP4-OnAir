@@ -4584,7 +4584,6 @@ Last telemetry upload (PUT /sondes/telemetry, gzip-compressed):
 SondeHub's last answer:
 Advanced##sondehubadv
 upload every (s)##sondehub
-SondeHub's own uploader uses 15 s. While a DFM or Meisei sonde is heard the wait is 1.5 times longer (at most 30 s) so SondeHub's checks get enough points.
 Contact e-mail (optional, only the SondeHub admins see it)
 Server##sondehubsrv
 last line:

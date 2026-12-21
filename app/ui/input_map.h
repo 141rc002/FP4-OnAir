@@ -47,6 +47,8 @@ enum class Action : uint8_t {
     KnobUp, KnobDown, KnobStepNext, KnobStepPrev,
     // 5.4: volume (#928), the listening filter (#930), the transmit button (#929)
     VolUp, VolDown, FilterWider, FilterNarrower, TxPtt,
+    // 5.5 (#1000): undo / redo of the frequency, mode and settings
+    Undo, Redo,
     Count
 };
 constexpr int kActions = (int)Action::Count;
@@ -167,6 +169,9 @@ inline const Def* defs() {
         {Action::FilterWider, "filterwide", N_("Listening filter wider (General receiver)"), N_("Receiver"), key(ImGuiKey_RightBracket), S::Global, Binding(), F_Repeat},
         {Action::FilterNarrower, "filternarrow", N_("Listening filter narrower (General receiver)"), N_("Receiver"), key(ImGuiKey_LeftBracket), S::Global, Binding(), F_Repeat},
         {Action::TxPtt, "txptt", N_("Transmit: the main button (hold for push to talk)"), N_("Transmit"), Binding()},
+        // 5.5 (#1000): Ctrl+Z, Ctrl+Shift+Z (and Ctrl+Y); Cmd on macOS. Not while typing: a text field keeps its own undo.
+        {Action::Undo, "undo", N_("Undo the last frequency, mode or settings change"), N_("Receiver"), key(ImGuiKey_Z, M_Ctrl), S::Global, Binding(), F_Cmd},
+        {Action::Redo, "redo", N_("Redo what was undone"), N_("Receiver"), key(ImGuiKey_Z, M_Ctrl | M_Shift), S::Global, key(ImGuiKey_Y, M_Ctrl), F_Cmd},
     };
     static_assert(sizeof d / sizeof *d == (size_t)Action::Count, "one Def per Action, in the enum's order");
     return d;
@@ -635,6 +640,7 @@ void editor();                                // the editor itself (the Controls
 bool pressed(Action a, bool repeat = false);
 bool held(Action a);                          // one of the action's keys (or mouse buttons) is down now; not while typing or recording a key
 void scopeActive(Scope s);                    // a panel scope's screen is shown this frame (its keys win over global ones)
+bool scopeShown(Scope s);                     // that screen was shown this frame or the last one
 std::string shortcut(Action a);               // the user's keys for a menu or tooltip ("Ctrl+,"; Cmd on a Mac); "" when unbound
 std::string tip(const char* translated, Action a);   // a translated help text with the action's default keys replaced by the user's
 std::string exportPath();                     // the default export file in the data folder

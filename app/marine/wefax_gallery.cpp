@@ -20,6 +20,7 @@
 #include <map>
 #include <memory>
 #include <sstream>
+#include "ui/kit/kit.h"
 
 namespace fs = std::filesystem;
 using namespace dect2;
@@ -353,7 +354,7 @@ void settingsBlock() {
     ImGui::TextDisabled("Disk budget (MB, 0 = no limit)"); ImGui::SameLine();
     int mb = (int)budgetMb();
     ImGui::SetNextItemWidth(90 * gUi);
-    if (ImGui::InputInt("##wfgmb", &mb, 0, 0)) plat::prefs().setI("wefaxBudgetMb", std::max(0, mb));
+    if (kit::inputIntDone("##wfgmb", &mb, 0, 2000000000, 0, 0)) plat::prefs().setI("wefaxBudgetMb", std::max(0, mb));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("When the saved charts exceed this, the oldest are deleted first. Starred charts are never deleted.");
 }
 

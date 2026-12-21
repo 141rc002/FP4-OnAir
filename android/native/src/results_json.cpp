@@ -952,6 +952,62 @@ void atsc3Cards(Out& o, const RxTelemetry& rx, const dect2::Atsc3Telemetry* a3) 
     if (a3->alpCompressedIp > 0)
         o.card("Compressed IP (ROHC)", std::to_string(a3->alpCompressedIp) + " packets (unsupported)");
 }
+
+// GSM-R (#999): BSIC as NCC-BCC as on the desktop, MCC and MNC, the cell identity; the whole System Information of a cell (its carriers from SI1,
+// the neighbour lists of SI2 / 2bis / 2ter) in the hidden "Details" column, which the app shows when the row is tapped
+std::string arfcnList(const std::vector<int>& v) {
+    std::string s;
+    for (int a : v) { if (!s.empty()) s += ", "; s += std::to_string(a); }
+    return s;
+}
+std::string gsmrDetails(const GsmrCell& c) {
+    std::string d;
+    auto line = [&](const std::string& x) { if (!d.empty()) d += '\n'; d += x; };
+    if (c.bsic >= 0) line(fmt("BSIC %d-%d (NCC %d, BCC %d; as one number %d)", c.ncc, c.bcc, c.ncc, c.bcc, c.bsic));
+    if (c.hasLai) line(fmt(c.mncDigits == 3 ? "MCC %d, MNC %03d" : "MCC %d, MNC %02d", c.mcc, c.mnc) + (c.op.empty() ? "" : " (" + c.op + ")") + fmt(", LAC %u", c.lac));
+    if (c.hasSi3) line(fmt("Cell ID %u", c.cellId));
+    if (c.fn >= 0) line(fmt("Frame number %d: the cell's TDMA frame counter, read from its sync burst (0 to 2715647, one frame is 4.615 ms)", c.fn));
+    line("SI 1, cell carriers (ARFCN): " + (c.hasSi1 ? (c.cellAlloc.empty() ? std::string("none listed") : arfcnList(c.cellAlloc)) : std::string("not received yet")));
+    line("SI 2, neighbour cells (ARFCN): " + (c.hasSi2 ? (c.neigh.empty() ? std::string("none listed") : arfcnList(c.neigh)) : std::string("not received yet")));
+    if (!c.neighBis.empty()) line("SI 2bis, more neighbours (ARFCN): " + arfcnList(c.neighBis));
+    if (c.hasExtNeigh) line("SI 2ter, extended neighbours (ARFCN): " + (c.neighExt.empty() ? std::string("none listed") : arfcnList(c.neighExt)));
+    line(std::string("SI 3: ") + (c.hasSi3 ? fmt("received; minimum access level %d dBm, reselect hysteresis %d dB%s", c.rxLevAccessMin, c.reselHystDb, c.cellBar ? ", cell barred" : "")
+                                          : "not received yet"));
+    if (c.levelDb > -199) line(fmt("Level %.1f dBFS, SNR %.1f dB", c.levelDb, c.snrDb));
+    return d;
+}
+void gsmrResults(Out& o, const GsmrTelemetry& t) {
+    cardIf(o, "Cfo", hzText(t.cfoHz));
+    cardIf(o, "Snr dB", t.snrDb);
+    if (t.levelDb > -199) o.card("Level dB", fmt("%.1f", t.levelDb));
+    cardIf(o, "Blocks OK", t.blocksOk);
+    cardIf(o, "Blocks Bad", t.blocksBad);
+    cardIf(o, "Center", hzText(t.centerHz));
+    {
+        Table tb({"Freq", "ARFCN", "BSIC", "MCC", "MNC", "Op", "LAC", "Cell ID", "Level dB", "Details"});
+        int n = 0;
+        for (auto it = t.cells.begin(); it != t.cells.end() && n < 80; ++it, ++n) {
+            const GsmrCell& e = *it;
+            const std::string mnc = e.hasLai && e.mnc >= 0 ? fmt(e.mncDigits == 3 ? "%03d" : "%02d", e.mnc) : std::string();
+            tb.row({hzText(e.freqHz), e.arfcn >= 0 ? std::to_string(e.arfcn) : std::string(), e.bsic >= 0 ? fmt("%d-%d", e.ncc, e.bcc) : std::string(),
+                    e.hasLai && e.mcc >= 0 ? std::to_string(e.mcc) : std::string(), mnc, e.op, e.hasLai ? std::to_string(e.lac) : std::string(),
+                    e.hasSi3 ? std::to_string(e.cellId) : std::string(), e.levelDb > -199 ? fmt("%.1f", e.levelDb) : std::string(), gsmrDetails(e)});
+        }
+        if (n) addTable(o, "Cells", tb);
+    }
+    {
+        Table tb({"Freq", "Level dB"});
+        int n = 0;
+        for (auto it = t.carriers.begin(); it != t.carriers.end() && n < 80; ++it, ++n) tb.row({hzText(it->freqHz), fmt("%.1f", it->levelDb)});
+        if (n) addTable(o, "Carriers", tb);
+    }
+    {
+        Table tb({"Time UTC", "Text"});
+        int n = 0;
+        for (auto it = t.events.begin(); it != t.events.end() && n < 80; ++it, ++n) tb.row({it->wallTime > 0 ? hhmmss(it->wallTime) : std::string(), it->text});
+        if (n) addTable(o, "Events", tb);
+    }
+}
 } // namespace
 
 std::string resultsJson(const RxTelemetry& rx, bool running, const dect2::DabEnsemble* dabEns, const dect2::SampleLoss* loss, int cdrListen, const dect2::Atsc3Telemetry* atsc3) {
@@ -993,6 +1049,7 @@ std::string resultsJson(const RxTelemetry& rx, bool running, const dect2::DabEns
     case 37: psk(o, rx.psk); break;
     case 35: cw(o, rx.cw); break;
     case 38: js8(o, rx.js8); break;
+    case 40: gsmrResults(o, rx.gsmr); break;
     default: genericResults(o, rx); break;
     }
     // #435: a network radio that does not deliver every sample (SpyServer over Wi-Fi at 10 Msps) breaks the wideband modes without an error of

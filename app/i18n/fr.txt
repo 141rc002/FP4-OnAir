@@ -3711,7 +3711,6 @@ Show the frequency in Discord	Afficher la fréquence dans Discord
 Include the tuned frequency in the Discord status.	Ajoute la fréquence réglée au statut Discord.
 Speak the interface (screen reader)	Lire l'interface (lecteur d'écran)
 Reduce motion	Réduire les animations
-Indicators that pulse (the transmit lamp, the direction finder, the guided tour) stay steady instead.	Les indicateurs qui clignotent (le voyant d'émission, le radiogoniomètre, la visite guidée) restent fixes.
 Light or high contrast	Clair ou contraste élevé
 Dark (default), light, or black/white/yellow high contrast.	Sombre (par défaut), clair, ou contraste élevé noir/blanc/jaune.
 Level, gain and S-meter bars: Bars (default) or Analogue dials, small moving-coil meters with a needle, a peak marker and coloured zones.	Barres de niveau, de gain et de S-mètre : Barres (par défaut) ou Cadrans analogiques, petits galvanomètres avec aiguille, repère de crête et zones colorées.
@@ -7273,7 +7272,6 @@ Add a target...	Ajouter une cible...
 more frames like it	d'autres trames de ce type
 SondeHub (tracker.sondehub.org)	SondeHub (tracker.sondehub.org)
 off by default, see note	désactivé par défaut, voir la note
-SondeHub upload is switched off until SondeHub has validated OnAir SDR's decoders (see issue #526)	L'envoi vers SondeHub reste désactivé tant que SondeHub n'a pas validé les décodeurs d'OnAir SDR (voir le ticket n° 526)
 The SondeHub database and map. Not APRS-IS: OnAir SDR sends the frames over HTTPS in SondeHub's own format, every 15 s.	La base de données et la carte de SondeHub. Ce n'est pas APRS-IS : OnAir SDR envoie les trames en HTTPS dans le format propre à SondeHub, toutes les 15 s.
 %s, %llu frames uploaded, %llu station uploads, %llu dropped, %llu retries	%s, %llu trames envoyées, %llu envois de stations, %llu perdus, %llu nouvelles tentatives
 %llu frames kept back (last: %s)	%llu trames retenues (dernière : %s)
@@ -7292,7 +7290,6 @@ SondeHub's last answer:	Dernière réponse de SondeHub :
 (none yet)	(aucune pour l'instant)
 Advanced##sondehubadv	Avancé##sondehubadv
 upload every (s)##sondehub	envoi toutes les (s)##sondehub
-SondeHub's own uploader uses 15 s. While a DFM or Meisei sonde is heard the wait is 1.5 times longer (at most 30 s) so SondeHub's checks get enough points.	L'envoyeur officiel de SondeHub utilise 15 s. Pendant qu'une radiosonde DFM ou Meisei est reçue, l'attente est 1,5 fois plus longue (30 s au maximum) pour que SondeHub ait assez de points.
 Contact e-mail (optional, only the SondeHub admins see it)	E-mail de contact (facultatif, vu seulement par les administrateurs de SondeHub)
 Server##sondehubsrv	Serveur##sondehubsrv
 %s, %llu packets forwarded, %llu beacons, %llu dropped, %llu reconnects	%s, %llu paquets transmis, %llu balises, %llu perdus, %llu reconnexions
@@ -7693,9 +7690,7 @@ Starts	Débuts
 conflict with %s	conflit avec %s
 Track and record this pass: at AOS the receiver tunes, sets the mode, follows the Doppler shift and records	Suivre et enregistrer ce passage : à l'AOS le récepteur se cale, règle le mode, suit le décalage Doppler et enregistre
 Follow and schedule	Suivre et programmer
-following #%d	suit #%d
 Follow the satellite	Suivre le satellite
-Every pass of this satellite, as long as this is ticked. To receive one pass, arm it instead.	Chaque passage de ce satellite, tant que cette case est cochée. Pour recevoir un seul passage, armez-le plutôt.
 Point the antenna mount	Pointer la monture d'antenne
 Drives the rotator or telescope mount set up in Analyse > Antenna rotator: waits at the rise point, follows the satellite, parks at LOS	Pilote le rotor ou la monture de télescope configuré dans Affichage > Rotor d'antenne : attend au point de lever, suit le satellite, se gare au LOS
 horizon %.0f deg	horizon %.0f°

@@ -104,9 +104,17 @@ bool identify(const SondeInfo& s, Ident& id, std::string* why) {
     return true;
 }
 
-const char* const kOffNote = "SondeHub upload is switched off until SondeHub has validated OnAir SDR's decoders (see issue #526)";
-bool allowed() { const char* e = std::getenv("ONAIR_SONDEHUB"); return e && std::string(e) == "1"; }
-std::string logPath() { const char* e = std::getenv("ONAIR_SONDEHUB_LOG"); return allowed() && e ? std::string(e) : std::string(); }
+const char* const kOffNote = "SondeHub upload is switched off (ONAIR_SONDEHUB=0)";
+bool allowed() { const char* e = std::getenv("ONAIR_SONDEHUB"); return !(e && std::string(e) == "0"); }
+namespace { std::mutex gLogMu; std::string gLogPath; }
+void setLogPath(const std::string& path) { std::lock_guard<std::mutex> lk(gLogMu); gLogPath = path; }
+std::string logPath() {
+    if (!allowed()) return std::string();
+    const char* e = std::getenv("ONAIR_SONDEHUB_LOG");
+    if (e && *e) return std::string(e);
+    std::lock_guard<std::mutex> lk(gLogMu);
+    return gLogPath;
+}
 
 std::string isoTime(double t) {
     const double f = std::floor(t);
@@ -175,6 +183,7 @@ std::string telemetryJson(const SondeHubConfig& c, const SondeHubStation& st, co
     // the sonde's own time as sent (SondeHub wiki: "use whatever time is provided by the sonde as-is"): an RS41 sends GPS time without leap
     // seconds, so s.sondeAheadS (GPS - UTC) is added back to our UTC value; sondes that send UTC or their own leap seconds have 0
     o += ",\"datetime\":\"" + isoTime(s.unixTime + s.sondeAheadS) + "\"";
+    o += std::string(",\"ref_datetime\":\"") + (s.sondeAheadS != 0 ? "GPS" : "UTC") + "\"";   // what that time is (RS41 0x7C frames: GPS)
     o += ",\"lat\":" + num(s.lat, 6) + ",\"lon\":" + num(s.lon, 6) + ",\"alt\":" + num(s.altM, 1);
     if (s.hasTemp && finite(s.tempC) && s.tempC > -273) o += ",\"temp\":" + num(s.tempC, 1);
     if (s.hasHumidity && finite(s.humidity) && s.humidity >= 0) o += ",\"humidity\":" + num(s.humidity, 1);
@@ -299,7 +308,7 @@ bool Batch::add(const std::string& serial, long long frame, const std::string& j
 }
 double Batch::intervalS(int uploadS) const {
     const double base = std::max(1, uploadS);
-    return slow_ ? std::max(base, std::min(30.0, std::floor(base * 1.5))) : base;
+    return slow_ ? std::max(base, 30.0) : base;   // SondeHub: DFM (and C50) every 30 s, for the z-check
 }
 bool Batch::due(double t, int uploadS) const { return !q_.empty() && since_ >= 0 && t - since_ >= intervalS(uploadS); }
 std::vector<std::string> Batch::take(double t) {
@@ -368,7 +377,7 @@ struct SondeHub::Impl {
         return 0;   // gave up: err says why
     }
 
-    // developers (ONAIR_SONDEHUB_LOG): what was sent and the HTTP status code and body that came back, as "# ..." lines in the log
+    // the validation log: what was sent and the HTTP status code and body that came back, as "# ..." lines in the log
     static void logAnswer(const std::string& what, int code, const std::string& ans, const std::string& err) {
         const std::string lp = sondehub::logPath();
         if (lp.empty()) return;
@@ -435,7 +444,7 @@ struct SondeHub::Impl {
                 if (!c.enabled) continue;
                 if (!sondehub::validUploader(c.call)) { stat.state = "needs a callsign (Uploader callsign)"; continue; }
                 const double now = steadyNowSec();
-                const int up = t.uploadS > 0 ? (int)t.uploadS : std::max(10, std::min(60, c.uploadS));
+                const int up = t.uploadS > 0 ? (int)t.uploadS : std::max(15, std::min(60, c.uploadS));
                 if (batch.due(now, up)) { objs = batch.take(now); sondes = sondesInBatch.size(); sondesInBatch.clear(); }
                 const bool mobile = c.mobile && c.sharePos;
                 const std::string pos = sondehub::listenerJson(c, s);
@@ -458,7 +467,7 @@ SondeHub::SondeHub() : impl_(new Impl) {}
 
 void SondeHub::configure(const SondeHubConfig& in) {
     SondeHubConfig c = in;
-    if (!sondehub::allowed()) c.enabled = false;   // 4.2: saved settings that had it on do not upload (issue #526)
+    if (!sondehub::allowed()) c.enabled = false;   // ONAIR_SONDEHUB=0
     Impl& I = *impl_;
     {
         std::lock_guard<std::mutex> lk(I.mu);
@@ -495,7 +504,7 @@ void SondeHub::frame(const SondeInfo& s, double wallUtc) {
     if (js.empty()) { I.stat.skipped++; I.stat.skipWhy = (s.serial.empty() ? std::string(sondeKindName(s.kind)) : s.serial) + ": " + why; return; }
     if (I.batch.add(id.serial, id.frame, js, id.slow, steadyNowSec())) {
         I.sondesInBatch.insert(id.type + ":" + id.serial);
-        const std::string lp = sondehub::logPath();   // developers: every submitted object, one JSON per line
+        const std::string lp = sondehub::logPath();   // the validation log: every submitted object, one JSON per line
         if (!lp.empty()) { if (FILE* f = dect2::saveFopen(lp.c_str(), "ab")) { fputs(js.c_str(), f); fputc('\n', f); fclose(f); } }
     }
     else if (I.batch.size() >= sondehub::Batch::kMax) I.stat.dropped++;

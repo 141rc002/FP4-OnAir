@@ -301,6 +301,7 @@ void sondeTable(App& a, bool compact) {
     if (!compact) { ImGui::TableSetupColumn("Sats"); ImGui::TableSetupColumn("SNR dB"); ImGui::TableSetupColumn("Frames"); }
     ImGui::TableSetupColumn("Heard");
     ImGui::TableHeadersRow();
+    std::string removeSerial;   // removed after the loop: the list must not change while it is drawn
     if (on) {
         const SondeInfo* sel = selected(t);
         for (const auto& s : t.sondes) {
@@ -309,6 +310,14 @@ void sondeTable(App& a, bool compact) {
             ImGui::PushStyleColor(ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4(typeColour(s.kind)));
             if (ImGui::Selectable((s.type + "##" + s.serial).c_str(), &s == sel, ImGuiSelectableFlags_SpanAllColumns)) { S.sel = s.serial; S.mapFollow = true; }
             ImGui::PopStyleColor();
+            // right-click: forget this one sonde and its track (an old flight), the others stay. It comes back if it is still heard
+            if (ImGui::BeginPopupContextItem(("##sdrow" + s.serial).c_str())) {
+                ImGui::TextDisabled("%s %s", s.type.c_str(), s.serial.c_str());
+                if (ImGui::MenuItem(tr("Remove this sonde"))) { removeSerial = s.serial; }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Removes it and its track from the list and the map. The other sondes stay. If it is still being heard it comes back."));
+                ImGui::EndPopup();
+            }
+            if (ImGui::IsItemHovered() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId)) ImGui::SetTooltip("%s", tr("Right-click to remove this sonde"));
             ImGui::TableNextColumn(); ImGui::TextUnformatted(s.serial.c_str());
             ImGui::TableNextColumn(); if (s.hasPos) ImGui::Text("%.0f", s.altM); else ImGui::TextUnformatted("-");
             if (!compact) {
@@ -328,6 +337,7 @@ void sondeTable(App& a, bool compact) {
         }
     }
     ImGui::EndTable();
+    if (!removeSerial.empty()) { a.engine.sonde().removeSonde(removeSerial); if (S.sel == removeSerial) S.sel.clear(); }
 }
 
 // when balloons usually go up: the rule of thumb and the optional start
@@ -477,6 +487,8 @@ void carrierStrip(const App& a, ImVec2 size) {
 
 // ---------------------------------------------------------------- the hooks
 
+void list(App& a);   // below: the list of sondes, also under the card in full screen
+
 void tab(App& a) {
     kit::modeHeader({13, "Radiosondes", live(a) ? 1 : a.engine.running() ? 2 : 0, -1000.f, a.freqMhz * 1e6});
     kit::modeNav("sondev", S.viewMode, {{tr("Live"), 0}, {tr("Tracks"), 2}, {tr("Table"), 1, true}, {tr("Sounding"), 3, true}, {tr("Sites"), 4, true}});
@@ -491,7 +503,15 @@ void tab(App& a) {
     ImGui::EndChild();
     ImGui::SameLine();
     ImGui::BeginChild("##sonde_r", ImVec2(0, H));
-    detailCard(a);
+    if (adsbmap::fullActive()) {   // full screen: the list of sondes under the card, so another sonde can be picked without leaving it
+        ImGui::BeginChild("##sonde_rcard", ImVec2(0, std::floor(H * 0.55f)));
+        detailCard(a);
+        ImGui::EndChild();
+        ImGui::Separator();
+        list(a);
+    } else {
+        detailCard(a);
+    }
     ImGui::EndChild();
 }
 
