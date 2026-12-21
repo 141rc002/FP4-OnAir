@@ -20,7 +20,7 @@ struct HearResult {
 // Receiver at ground + rxAglM; path points below 3 km above their ground are tried from the lowest up; a point is heard when its
 // total path loss is within maxLossDb.
 HearResult lowestHeard(const prop::Terrain& t, double rxLat, double rxLon, double rxAglM, const std::vector<PathPoint>& path,
-                       double freqMHz, double maxLossDb = 145);
+                       double freqMHz, double maxLossDb = 135);
 
 struct SpotResult {
     bool ok = false;          // false: cancelled, no terrain, or no spot hears the descent below 3 km
@@ -29,6 +29,6 @@ struct SpotResult {
 // The best place for a receiver 2 m above ground, on a square grid of stepM within radiusKm of the path's last point: the lowest
 // lowestAglM, ties within 10 m going to the spot nearer (rxLat, rxLon). cancel() returning true stops early with ok = false. maxLossDb as above.
 SpotResult bestSpot(const prop::Terrain& t, const std::vector<PathPoint>& path, double rxLat, double rxLon, double freqMHz,
-                    double radiusKm = 10, double stepM = 300, const std::function<bool()>& cancel = {}, double maxLossDb = 145);
+                    double radiusKm = 10, double stepM = 300, const std::function<bool()>& cancel = {}, double maxLossDb = 135);
 
 } // namespace dect2::sondepred

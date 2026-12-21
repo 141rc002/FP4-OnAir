@@ -4,13 +4,15 @@
 // Radiosonde hearing help (dect2/sonde/sonde_hearing.h) on a synthetic 0.1 x 0.1 degree tile: flat ground, a descent 10 km away is
 // heard low, a ridge across the line hides it, the best spot finds the far side of the ridge, cancel and missing terrain give ok false.
 //
-// Thresholds from the physics (403 MHz, budget 145 dB). Free-space loss over 10 km is 32.45 + 52.1 + 20 = 104.6 dB, so the
-// diffraction loss may be up to ~40 dB. Flat ground, 2 m receiver: the radio horizon of a 2 m antenna is ~5.8 km, so even a
-// point on the ground 10 km away loses only a few dB to a few tens of dB: heard at or near the ground, far under the 150 m bound.
-// Knife edge at 5 km (half way): nu = H * sqrt(2 (d1 + d2) / (lambda d1 d2)) = 0.0328 * H, J(nu) = 6.9 + 20 log(sqrt((nu-0.1)^2+1) + nu-0.1).
-// A 400 m ridge costs only J(13) = 35 dB at the ground, which fits the budget, so the wall here is 3000 m above the ground:
-// H = 3000 m gives nu = 98, J = 53 dB, 157 dB in all, and H falls only by half the point's height, so nothing below 3 km is heard
-// (lowestAglM 3000). With a budget 10 dB kinder only 50 dB is left for diffraction and J = 53 dB still hides the ground.
+// Thresholds from the physics (403 MHz, budget 135 dB: +18 dBm out, about -119 dBm needed). Free-space loss over 10 km is
+// 32.45 + 52.1 + 20 = 104.6 dB, so up to ~30 dB of diffraction is allowed. Flat ground, 2 m receiver: the radio horizon of a 2 m
+// antenna is ~5.8 km, so a point on the ground 10 km away is just past the horizon and loses a few to ~15 dB: it fits, and a point
+// 150 m up is in clear line of sight (~0 dB), so the < 150 m bound holds with 30 dB to spare.
+// Knife edge half way (5 km): nu = H * sqrt(2 (d1 + d2) / (lambda d1 d2)) = 0.0328 * H, J(nu) = 6.9 + 20 log(sqrt((nu-0.1)^2+1) + nu-0.1),
+// with H the ridge top above the line from the receiver to the point, H = ridge - h/2 (h the point's height; ridge 2 m rx). A 400 m
+// ridge would be heard from h ~ 345 m, only 45 m over the bound: 1 dB of slack moves it under 300, too thin. The test ridge is
+// 600 m high: J must be <= ~30 dB, nu <= ~7.5, H <= ~230 m, so h >= ~740 m; with the budget 2 dB stricter or kinder that is
+// 835 m or 620 m, always over 300 m and over twice the flat result.
 #include "dect2/sonde/sonde_hearing.h"
 #include <cmath>
 #include <cstdio>
@@ -46,7 +48,7 @@ std::vector<PathPoint> fall() {
 }
 
 int main() {
-    const prop::Terrain flat = makeTile(0), ridge = makeTile(3000);
+    const prop::Terrain flat = makeTile(0), ridge = makeTile(600);
     const auto path = fall();
 
     HearResult a = lowestHeard(flat, kRxLat, kRxLon, 2, path, kFreq);
