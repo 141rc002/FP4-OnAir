@@ -13,6 +13,7 @@
 // ridge would be heard from h ~ 345 m, only 45 m over the bound: 1 dB of slack moves it under 300, too thin. The test ridge is
 // 600 m high: J must be <= ~30 dB, nu <= ~7.5, H <= ~230 m, so h >= ~740 m; with the budget 2 dB stricter or kinder that is
 // 835 m or 620 m, always over 300 m and over twice the flat result.
+#include "dect2/prop/prop.h"
 #include "dect2/sonde/sonde_hearing.h"
 #include <cmath>
 #include <cstdio>
