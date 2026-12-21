@@ -773,8 +773,13 @@ SondePrediction SondeLandTracker::predict(const SondePredictOpts& o, const Sonde
             dE.push_back(eastM(L.lon, P.lon, P.lat)); dN.push_back(northM(L.lat, P.lat)); dT.push_back(L.t - Ln.t);
             P.members.push_back({L.lat, L.lon});
         }
-        if (o.spreadScale) {   // the members' offsets from the nominal point, scaled by the height above ground now
-            const double sc = o.spreadScale(agl);
+        // A climbing sonde whose burst timer sets the burst: the members' spread is too narrow on its own (simulated timer flights had 29 %
+        // inside r50 and 80 % inside r95), so their offsets from the nominal point are widened to put about half the landings inside r50.
+        // Only the circles and areas change: the nominal landing point is not moved.
+        constexpr double kTimerSpreadWiden = 1.4;
+        const bool timerBurst = P.climbing && env.burst && env.burst->from == "timer" && burstCap < 1e17;
+        if (o.spreadScale || timerBurst) {   // the members' offsets from the nominal point, scaled by the height above ground now
+            const double sc = (o.spreadScale ? o.spreadScale(agl) : 1.0) * (timerBurst ? kTimerSpreadWiden : 1.0);
             if (std::isfinite(sc) && sc >= 0)
                 for (size_t i = 0; i < dE.size(); i++) {
                     dE[i] *= sc; dN[i] *= sc;
