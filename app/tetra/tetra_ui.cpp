@@ -768,18 +768,19 @@ void summary(const App& a, std::string& l1, std::string& l2) {
     if (live(a)) l2 = dect2::tetraSummary(a.rx.tetra);
 }
 
-// The test signal: one cell, two cells, or (3.4) a wide capture with many carriers at different levels and tuning errors; the capture's width comes from
+// The test signal: one cell, two cells, a clear cell sending text messages (5.5), or (3.4) a wide capture with many carriers at different levels and tuning errors; the capture's width comes from
 // Advanced > Custom bandwidth / sample rate (a 10 MHz bandwidth carries a dozen carriers across 7 MHz)
 void synthOptions(App& a, bool& changed) {
     dect2::SynthConfig& sc = a.tune.synth;
     ImGui::TextDisabled("%s", "TETRA test signal");
     flowNext(10 * gUi);
-    static const char* scenes[] = {N_("one cell (wide capture from 4 Msps)"), N_("two cells"), N_("wide capture"), N_("TEDS cell and QAM carrier")};
-    int sc0 = std::max(0, std::min(3, sc.modeOpt[0]));
+    static const char* scenes[] = {N_("one cell (wide capture from 4 Msps)"), N_("two cells"), N_("wide capture"), N_("TEDS cell and QAM carrier"),
+                                   N_("clear cell sending text messages")};
+    int sc0 = std::max(0, std::min(4, sc.modeOpt[0]));
     if (sc0 == 0 && a.tune.sampleRate >= 4e6) sc0 = 2;
     ImGui::SetNextItemWidth(120 * gUi);
     if (ImGui::BeginCombo("##tetrascene", tr(scenes[sc0]))) {
-        for (int i = 0; i < 4; i++) if (ImGui::Selectable(tr(scenes[i]), i == sc0)) { sc.modeOpt[0] = i; changed = true; }
+        for (int i = 0; i < 5; i++) if (ImGui::Selectable(tr(scenes[i]), i == sc0)) { sc.modeOpt[0] = i; changed = true; }
         ImGui::EndCombo();
     }
     if (sc0 == 2) {
