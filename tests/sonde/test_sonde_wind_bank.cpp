@@ -153,7 +153,7 @@ int main() {
         CHECK(d.at(5100, T, lat, lon, "", 0, 0, ve, vn, sg) && std::fabs(ve - 4) < 1e-9, "the good layer is unaffected");
         // a nan in the middle of a saved bank must not let that layer dominate
         WindBank e;
-        std::string t2 = "ONAIR-WINDBANK 1\nS G 1\n5100.0 4.0 1.0 1.0 1700000000.0 47.0 8.0\nS X 1\n5100.0 nan nan 0.0 1700000000.0 47.0 8.0\n";
+        std::string t2 = "ONAIR-WINDBANK 1\nS G 1\n5100.0 4.0 1.0 1.0 1750000000.0 47.0 8.0\nS X 1\n5100.0 nan nan 0.0 1750000000.0 47.0 8.0\n";   // at T: inside the 12 h window
         CHECK(e.load(t2) && e.serials() == 1 && e.at(5100, T, lat, lon, "", 0, 0, ve, vn, sg) && std::fabs(ve - 4) < 1e-9, "a nan layer does not dominate");
     }
     // ---- layers with no time are not stored (a replayed sonde with no clock); the layers with one are
