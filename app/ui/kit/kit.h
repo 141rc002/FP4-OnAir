@@ -5,6 +5,7 @@
 // no literal colours or sizes in panels (theme_tokens.h); one component per job so a fix lands everywhere.
 #pragma once
 #include <algorithm>
+#include <cstdint>
 #include <initializer_list>
 #include <cmath>
 #include "theme_tokens.h"
@@ -35,6 +36,9 @@ bool combo(const char* label, int* cur, const char* const* items, int n, float w
 // a tool-window header: title, fold arrow, optional right-side actions drawn between beginHeaderRight() and endHeaderRight()
 bool panelHeader(const char* title, bool* open, const char* rightText = nullptr);   // returns true when the arrow / bar was clicked
 void sectionHeader(const char* title);                   // a small heading with a 1 px rule; no gap above the first one
+// counts by type as rows, the most common first: the whole name, a bar of a fixed thickness, the number. For "frames by type" and the like:
+// upright bars stretched to the panel's height and cut their names to one letter on a narrow panel. dimType: a type drawn paler (-1: none)
+void countRows(const char* id, ImVec2 size, const uint64_t* counts, int n, const char* (*label)(int), int dimType = -1, bool live = true);
 bool collapsingSection(const char* title, bool openByDefault = true);
 
 // a row that wraps: items go on one line while they fit, then continue on the next. Nothing is ever clipped.

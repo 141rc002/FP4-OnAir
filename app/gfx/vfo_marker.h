@@ -38,6 +38,7 @@ struct In {
     const char* label = nullptr; // the tab's text, shown on hover or drag (nullptr: none)
     const char* name = nullptr;  // the spectrum's header bar: the channel's name at its left (nullptr or "": the width alone)
     const char* width = nullptr; // and its width at the right (nullptr: no header bar, the cap and the hover tab as before)
+    float textL = 0, textR = 0;  // the header bar's text stays between these x (the axis title at the left, the corner buttons at the right; 0: no limit)
     ImVec4 accent = ImVec4(0.45f, 0.72f, 0.82f, 1);   // the theme's accent
     ImVec4 tabBg = ImVec4(0.075f, 0.078f, 0.083f, 1), tabText = ImVec4(0.82f, 0.84f, 0.85f, 1);
     float sc = 1.f;              // interface scale (gUi)
@@ -128,10 +129,12 @@ inline void draw(ImDrawList* dl, const In& I, Anim& A) {
             dl->AddRectFilled(ImVec2(bx0, y0), ImVec2(bx1, y0 + bhh), col(mix(acc, shade, 0.45f), (0.92f + 0.08f * hb) * A.band));
             const ImVec2 ws = f->CalcTextSizeA(fs, 1e9f, 0.f, I.width);
             const ImVec2 ns = I.name && *I.name ? f->CalcTextSizeA(fs, 1e9f, 0.f, I.name) : ImVec2(0, 0);
-            const float room = bx1 - bx0 - 2 * padX, ty = std::round(y0 + (bhh - fs) * 0.5f);
+            // the text: inside the bar and clear of what sits on the plot's top row (it overlapped the axis title and the buttons in 5.4)
+            const float tx0 = I.textL > 0 ? std::max(bx0, I.textL) : bx0, tx1 = I.textR > 0 ? std::min(bx1, I.textR) : bx1;
+            const float room = tx1 - tx0 - 2 * padX, ty = std::round(y0 + (bhh - fs) * 0.5f);
             const bool showW = ws.x <= room, showN = ns.x > 0 && ns.x + ws.x + 3 * padX <= room;
-            if (showN) dl->AddText(f, fs, ImVec2(std::round(bx0 + padX), ty), col(mix(acc, ImVec4(1, 1, 1, 1), 0.88f), A.band), I.name);
-            if (showW) dl->AddText(f, fs, ImVec2(std::round(showN ? bx1 - padX - ws.x : 0.5f * (bx0 + bx1 - ws.x)), ty), col(mix(acc, ImVec4(1, 1, 1, 1), 0.62f), A.band), I.width);
+            if (showN) dl->AddText(f, fs, ImVec2(std::round(tx0 + padX), ty), col(mix(acc, ImVec4(1, 1, 1, 1), 0.88f), A.band), I.name);
+            if (showW) dl->AddText(f, fs, ImVec2(std::round(showN ? tx1 - padX - ws.x : 0.5f * (tx0 + tx1 - ws.x)), ty), col(mix(acc, ImVec4(1, 1, 1, 1), 0.62f), A.band), I.width);
         }
         lineTop = y0 + bhh;
     }
