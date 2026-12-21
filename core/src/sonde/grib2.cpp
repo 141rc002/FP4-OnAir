@@ -49,6 +49,10 @@ double daysFromCivil(int y, int m, int d) {   // days since 1970-01-01 (prolepti
     return (double)era * 146097 + doe - 719468;
 }
 
+// A 0.25 degree global grid holds 1.04 M points. A message that declares more than kMaxGridPts, or a file whose fields add up to more than
+// kMaxTotalPts, is refused before anything is allocated for it (a zero-width packing needs almost no data for any number of points).
+constexpr uint64_t kMaxGridPts = 4000000ull, kMaxTotalPts = 40000000ull;
+
 struct Grid { bool ok = false; int nx = 0, ny = 0; double lat1 = 0, lon1 = 0, dLat = 0, dLon = 0; };
 struct Product { bool ok = false; int cat = 0, num = 0, levelType = 0; double level = 0; int fcstHours = 0; };
 struct DataDef {
@@ -67,7 +71,7 @@ bool readGrid(const uint8_t* s, uint32_t len, Grid& g, std::string& err) {
     if (t != 0) { err = tmplErr("grid", 3, t); return false; }
     if (len < 72) { err = "GRIB2 section 3 is cut short"; return false; }
     g.nx = (int)u32(s + 30); g.ny = (int)u32(s + 34);
-    if (g.nx <= 0 || g.ny <= 0 || (uint64_t)g.nx * (uint64_t)g.ny > 20000000ull) { err = "GRIB2 grid size is not usable"; return false; }
+    if (g.nx <= 0 || g.ny <= 0 || (uint64_t)g.nx * (uint64_t)g.ny > kMaxGridPts) { err = "GRIB2 grid size is not usable"; return false; }
     double unit = 1e-6;
     const uint32_t basic = u32(s + 38), sub = u32(s + 42);
     if (basic != 0 && sub != 0 && sub != 0xffffffffu) unit = (double)basic / (double)sub;
@@ -203,6 +207,7 @@ bool parse(const std::vector<uint8_t>& bytes, std::vector<Field>& out, std::stri
     out.clear(); err.clear();
     if (bytes.size() < 16 || std::memcmp(bytes.data(), "GRIB", 4) != 0) { err = "not a GRIB2 file"; return false; }
     size_t pos = 0;
+    uint64_t totalPts = 0;
     while (pos + 16 <= bytes.size() && std::memcmp(bytes.data() + pos, "GRIB", 4) == 0) {
         const uint8_t* m = bytes.data() + pos;
         if (m[7] != 2) { out.clear(); err = "GRIB edition " + std::to_string(m[7]) + " is not supported (GRIB2 only)"; return false; }
@@ -232,6 +237,8 @@ bool parse(const std::vector<uint8_t>& bytes, std::vector<Field>& out, std::stri
                 if (!grid.ok || !prod.ok || !def.ok) { out.clear(); err = "GRIB2 data section without grid, product or data definition"; return false; }
                 const size_t n = (size_t)grid.nx * (size_t)grid.ny;
                 if (def.nPts != n) { out.clear(); err = "GRIB2 point count does not match the grid"; return false; }
+                totalPts += n;
+                if (totalPts > kMaxTotalPts) { out.clear(); err = "the GRIB2 file holds more than 40 million points"; return false; }
                 Field f;
                 f.discipline = discipline; f.category = prod.cat; f.number = prod.num; f.levelType = prod.levelType; f.levelValue = prod.level;
                 f.nx = grid.nx; f.ny = grid.ny; f.lat1 = grid.lat1; f.lon1 = grid.lon1; f.dLat = grid.dLat; f.dLon = grid.dLon;

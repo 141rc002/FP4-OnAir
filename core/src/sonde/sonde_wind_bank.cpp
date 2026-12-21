@@ -23,11 +23,18 @@ double distM(double la1, double lo1, double la2, double lo2) {
     if (dl < -180) dl += 360;
     return std::hypot(dl * kD * kR * std::cos(0.5 * (la1 + la2) * kD), (la2 - la1) * kD * kR);
 }
+// the values one layer may hold; anything else (NaN, huge numbers) is dropped so that no layer can dominate the weighted mean
+bool plausibleLayer(double hM, double ve, double vn, double sigma, double tMid, double lat, double lon) {
+    return std::isfinite(hM) && hM >= -500 && hM <= 60000 && std::isfinite(ve) && std::fabs(ve) < 200 && std::isfinite(vn) && std::fabs(vn) < 200 &&
+           std::isfinite(sigma) && sigma >= 0 && std::isfinite(tMid) && tMid > 0 && std::isfinite(lat) && std::fabs(lat) <= 90 && std::isfinite(lon) &&
+           std::fabs(lon) <= 360;
+}
 void addLayers(const LayerWinds& w, std::vector<std::tuple<double, WindLayer>>& out) {
     for (size_t i = 0; i < w.layers.size(); i++) {
         const WindLayer& l = w.layers[i];
-        if (!l.ok || !(l.tMid > 0) || !std::isfinite(l.ve) || !std::isfinite(l.vn) || !std::isfinite(l.sigma)) continue;
-        out.emplace_back((w.firstLayer + (double)i + 0.5) * w.layerM, l);
+        const double hM = (w.firstLayer + (double)i + 0.5) * w.layerM;
+        if (!l.ok || !plausibleLayer(hM, l.ve, l.vn, l.sigma, l.tMid, l.latMid, l.lonMid)) continue;
+        out.emplace_back(hM, l);
     }
 }
 }  // namespace
@@ -61,6 +68,7 @@ void WindBank::trim() {
 bool WindBank::at(double hM, double unixT, double lat, double lon, const std::string& exceptSerial, double changePerH, double changePer100Km, double& ve,
                   double& vn, double& sigma) const {
     double sw = 0, se = 0, sn = 0;
+    if (!std::isfinite(unixT)) return false;
     for (const auto& kv : e_) {
         if (kv.first == exceptSerial) continue;
         const std::vector<Layer>& ls = kv.second.layers;   // sorted by height: only the band is visited
@@ -107,16 +115,17 @@ bool WindBank::load(const std::string& text) {
         if (line.empty()) continue;
         std::istringstream h(line);
         std::string tag, serial; size_t n = 0;
-        if (!(h >> tag >> serial >> n) || tag != "S" || n == 0 || n > 100000) return false;
+        if (!(h >> tag >> serial >> n) || tag != "S" || n == 0 || n > 100000) continue;   // not a record header: that line is dropped
         Entry en;
         for (size_t i = 0; i < n; i++) {
-            if (!std::getline(in, line)) return false;
+            if (!std::getline(in, line)) break;   // the file ends inside the record: keep what was read
             Layer l;
-            if (std::sscanf(line.c_str(), "%lf %lf %lf %lf %lf %lf %lf", &l.hM, &l.ve, &l.vn, &l.sigma, &l.tMid, &l.lat, &l.lon) != 7) return false;
-            if (!(l.tMid > 0) || !std::isfinite(l.ve) || !std::isfinite(l.vn) || !std::isfinite(l.sigma)) return false;
+            if (std::sscanf(line.c_str(), "%lf %lf %lf %lf %lf %lf %lf", &l.hM, &l.ve, &l.vn, &l.sigma, &l.tMid, &l.lat, &l.lon) != 7) continue;
+            if (!plausibleLayer(l.hM, l.ve, l.vn, l.sigma, l.tMid, l.lat, l.lon)) continue;
             en.layers.push_back(l);
             en.newest = std::max(en.newest, l.tMid);
         }
+        if (en.layers.empty()) continue;
         std::stable_sort(en.layers.begin(), en.layers.end(), [](const Layer& x, const Layer& y) { return x.hM < y.hM; });
         m[serial] = en;
     }

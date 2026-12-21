@@ -84,6 +84,33 @@ int main() {
         CHECK(!grib2::parse(two, f, err) && f.empty() && !err.empty(), "a huge second length was accepted");
     }
 
+    {   // a message that declares 5 M points with zero-width packing needs almost no data, but must be refused before it is allocated
+        std::vector<double> v(35, 1000.0);
+        std::vector<uint8_t> msg = grib2enc::encode(v, 7, 5, 0);
+        auto put32 = [&](size_t at, uint32_t x) { for (int i = 0; i < 4; i++) msg[at + (size_t)i] = (uint8_t)(x >> (8 * (3 - i))); };
+        auto patch = [&](int nx, int ny) {
+            size_t q = 16;
+            while (q + 5 <= msg.size() - 4) {
+                const uint32_t sl = ((uint32_t)msg[q] << 24) | ((uint32_t)msg[q + 1] << 16) | ((uint32_t)msg[q + 2] << 8) | msg[q + 3];
+                if (msg[q + 4] == 3) { put32(q + 30, (uint32_t)nx); put32(q + 34, (uint32_t)ny); }
+                if (msg[q + 4] == 5) put32(q + 5, (uint32_t)nx * (uint32_t)ny);
+                q += sl;
+            }
+        };
+        std::vector<grib2::Field> f; std::string err;
+        std::vector<uint8_t> small = msg;
+        CHECK(grib2::parse(small, f, err), "the unpatched constant message parses: %s", err.c_str());
+        patch(2500, 2000);
+        CHECK(!grib2::parse(msg, f, err) && f.empty() && !err.empty(), "5 M points were accepted");
+        patch(2000, 1500);   // 3 M points: under the grid cap; 14 of them pass the 40 M file cap
+        std::vector<uint8_t> many;
+        for (int i = 0; i < 14; i++) many.insert(many.end(), msg.begin(), msg.end());
+        CHECK(!grib2::parse(many, f, err) && f.empty() && err.find("40 million") != std::string::npos, "14 x 3 M points were accepted: '%s'", err.c_str());
+        std::vector<uint8_t> few(msg);
+        few.insert(few.end(), msg.begin(), msg.end());
+        CHECK(grib2::parse(few, f, err) && f.size() == 2, "2 x 3 M points parse: '%s'", err.c_str());
+    }
+
     {   // a template that is not supported is named
         std::vector<double> v(35, 1000.0);
         const std::vector<uint8_t> msg = grib2enc::encode(v, 7, 5, 40);
@@ -138,6 +165,31 @@ int main() {
         CHECK(!sondepred::gribToForecast(noZ, {{54.5, 25.5}}, w, err) && !err.empty(), "forecast without HGT was accepted");
     }
 
+    {   // a grid that crosses 0 E: 0.6 E and 0.6 W get their own nodes, a point outside the grid gets no column (it is not clamped to the edge)
+        grib2enc::Opt o; o.lon1 = 359;
+        std::vector<uint8_t> all;
+        struct Fld { int cat, num, level; double v; };
+        const Fld flds[] = {{2, 2, 85000, 5}, {2, 3, 85000, -3}, {3, 5, 85000, 1500}, {2, 2, 50000, 9}, {2, 3, 50000, -7}, {3, 5, 50000, 5500}};
+        for (const Fld& fd : flds) {
+            std::vector<double> v(9 * 5, fd.v); v[0] += 0.5;
+            std::vector<uint8_t> m = grib2enc::encode(v, 9, 5, 0, 1, o);
+            size_t q = 16;
+            while (q + 5 <= m.size() - 4) {
+                const uint32_t sl = ((uint32_t)m[q] << 24) | ((uint32_t)m[q + 1] << 16) | ((uint32_t)m[q + 2] << 8) | m[q + 3];
+                if (m[q + 4] == 4) { m[q + 9] = (uint8_t)fd.cat; m[q + 10] = (uint8_t)fd.num; for (int i = 0; i < 4; i++) m[q + 24 + (size_t)i] = (uint8_t)((uint32_t)fd.level >> (8 * (3 - i))); }
+                q += sl;
+            }
+            all.insert(all.end(), m.begin(), m.end());
+        }
+        std::vector<grib2::Field> f; std::string err;
+        CHECK(grib2::parse(all, f, err) && f.size() == 6, "six fields: %s", err.c_str());
+        sondepred::ForecastWinds w;
+        CHECK(sondepred::gribToForecast(f, {{52.0, 0.6}, {52.0, -0.6}, {52.0, 20.0}}, w, err), "forecast: %s", err.c_str());
+        CHECK(w.cols.size() == 2, "the far point has no column (%zu columns)", w.cols.size());
+        if (w.cols.size() == 2) CHECK(std::fabs(w.cols[0].lon - 1.0) < 1e-6 && std::fabs(w.cols[1].lon + 1.0) < 1e-6, "columns at %g and %g", w.cols[0].lon, w.cols[1].lon);
+        CHECK(!sondepred::gribToForecast(f, {{52.0, 20.0}}, w, err) && !err.empty(), "a point only outside the grid: no forecast");
+    }
+
     {   // the URL
         const double now = 1766300000, T = now + 7200;
         const std::string u = sondepred::nomadsUrl({{54.68, 25.28}}, T, now, 0);
@@ -153,12 +205,18 @@ int main() {
         const std::string base = sondepred::nomadsUrl({{54.68, 25.28}}, T, now, 0, "http://127.0.0.1:9");
         CHECK(base.compare(0, 18, "http://127.0.0.1:9") == 0, "base not used");
         // antimeridian: the box stays on one side, left < right, at most 10 degrees
-        for (double lon : {179.9, -179.9, 0.1, -0.1}) {
+        for (double lon : {179.9, -179.9, 0.1}) {
             const std::string a = sondepred::nomadsUrl({{10.0, lon}, {10.5, lon + 0.3}}, T, now, 0);
             double l = -1, r = -1;
             const size_t pl = a.find("leftlon="), pr = a.find("rightlon=");
             if (pl != std::string::npos && pr != std::string::npos) { l = std::atof(a.c_str() + pl + 8); r = std::atof(a.c_str() + pr + 9); }
             CHECK(l >= 0 && r <= 360 && l < r && r - l <= 10.0001, "lon %g: box %g .. %g", lon, l, r);
+        }
+        {   // points on both sides of 0 E: one box, the whole 0..360 band of those latitudes (the points are not clamped to an edge)
+            const std::string a = sondepred::nomadsUrl({{10.0, -0.1}, {10.5, 0.2}}, T, now, 0);
+            CHECK(a.find("leftlon=0.00&rightlon=360.00&toplat=11.00&bottomlat=9.50") != std::string::npos, "across 0 E: %s", a.c_str() + a.find("&subregion"));
+            const std::string b = sondepred::nomadsUrl({{10.0, 0.3}, {10.5, -0.3}}, T, now, 0);
+            CHECK(b.find("leftlon=0.00&rightlon=360.00") != std::string::npos, "across 0 E, east first");
         }
         const std::string wide = sondepred::nomadsUrl({{10.0, 20.0}, {10.0, 40.0}}, T, now, 0);
         const double l = std::atof(wide.c_str() + wide.find("leftlon=") + 8), r = std::atof(wide.c_str() + wide.find("rightlon=") + 9);

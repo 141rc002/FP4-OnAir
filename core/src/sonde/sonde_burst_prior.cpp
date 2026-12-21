@@ -65,7 +65,7 @@ BurstPrior burstPrior(int burstKillS, double nowUnix, double altM, double climbM
     }
     if (burstKillS >= 0) {
         p.killUnix = nowUnix + burstKillS;
-        const double c = p.climbMs > 0 ? p.climbMs : (climbMs > 0 ? climbMs : 5.0);
+        const double c = climbMs > 0 ? climbMs : (p.climbMs > 0 ? p.climbMs : 5.0);   // the measured climb first, then the site's median
         const double cap = altM + c * burstKillS;
         if (cap < p.burstM) { p.burstM = cap; p.from = "timer"; }
     }

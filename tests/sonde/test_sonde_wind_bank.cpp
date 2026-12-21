@@ -125,6 +125,37 @@ int main() {
         b.forget();
         CHECK(b.serials() == 0 && !b.at(5100, T, lat, lon, "", 1, 2, ve, vn, sg), "forget");
     }
+    // ---- a saved bank with bad lines: only the bad line is lost
+    {
+        WindBank b;
+        b.put("A", one(4.25, 1.5, 0.7, T, lat, lon), LayerWinds());
+        b.put("B", one(-2, 6, 1.1, T + 100, lat - 0.1, lon), LayerWinds());
+        std::string s = b.save();
+        // a second layer for A with a nan latitude, then a layer for C that is cut off mid-line at the end of the file
+        s += "S C 2\n5100.0 3.0000 3.0000 0.5000 1700000100.000 47.000000 8.000000\n5300.0 1.0 2.0 0.5";
+        const size_t at = s.find("S B ");
+        s.insert(at, "S Z 1\n5100.0 9.0 9.0 1e-9 1700000100.0 nan 8.0\n");
+        WindBank c;
+        double ve2, vn2, sg2;
+        CHECK(c.load(s), "load with bad lines");
+        CHECK(c.serials() == 3, "the good serials load (A, B, C), got %zu", c.serials());
+        CHECK(b.at(5100, T, lat, lon, "", 1, 2, ve, vn, sg) && c.at(5100, T, lat, lon, "", 1, 2, ve2, vn2, sg2) && std::fabs(ve - ve2) < 1e-3 && std::fabs(vn - vn2) < 1e-3,
+              "the bad Z record does not change the answer (C is too old to count)");
+        // put() refuses a layer with NaN or huge values; at() ignores a NaN time
+        WindBank d;
+        d.put("N", one(std::nan(""), 1, 1, T, lat, lon), LayerWinds());
+        d.put("H", one(1e9, 1, 1, T, lat, lon), LayerWinds());
+        d.put("S", one(1, 1, -1, T, lat, lon), LayerWinds());
+        d.put("L", one(1, 1, 1, T, 1e30, lon), LayerWinds());
+        CHECK(d.serials() == 0, "NaN, huge, negative sigma and 1e30 latitude are not stored (%zu)", d.serials());
+        d.put("G", one(4, 1, 1, T, lat, lon), LayerWinds());
+        CHECK(!d.at(5100, std::nan(""), lat, lon, "", 0, 0, ve, vn, sg), "NaN time gives no answer");
+        CHECK(d.at(5100, T, lat, lon, "", 0, 0, ve, vn, sg) && std::fabs(ve - 4) < 1e-9, "the good layer is unaffected");
+        // a nan in the middle of a saved bank must not let that layer dominate
+        WindBank e;
+        std::string t2 = "ONAIR-WINDBANK 1\nS G 1\n5100.0 4.0 1.0 1.0 1700000000.0 47.0 8.0\nS X 1\n5100.0 nan nan 0.0 1700000000.0 47.0 8.0\n";
+        CHECK(e.load(t2) && e.serials() == 1 && e.at(5100, T, lat, lon, "", 0, 0, ve, vn, sg) && std::fabs(ve - 4) < 1e-9, "a nan layer does not dominate");
+    }
     // ---- layers with no time are not stored (a replayed sonde with no clock); the layers with one are
     {
         WindBank b;

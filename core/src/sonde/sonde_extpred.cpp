@@ -29,7 +29,13 @@ int64_t daysFromCivil(int64_t y, unsigned m, unsigned d) {
     return era * 146097 + (int64_t)doe - 719468;
 }
 bool finite(double v) { return std::isfinite(v); }
-double wrapLon(double lon) { while (lon > 180) lon -= 360; while (lon < -180) lon += 360; return lon; }
+double wrapLon(double lon) {
+    lon = std::fmod(lon, 360.0);
+    if (lon > 180) lon -= 360;
+    else if (lon < -180) lon += 360;
+    return lon;
+}
+bool plausible(double lat, double lon, double alt) { return std::fabs(lat) <= 90 && std::fabs(lon) <= 360 && std::fabs(alt) <= 1e6; }
 std::string lower(std::string s) { for (char& c : s) c = (char)std::tolower((unsigned char)c); return s; }
 }  // namespace
 
@@ -126,7 +132,7 @@ bool parseTawhiri(const std::string& json, std::vector<PathPoint>& path, std::st
             PathPoint p;
             if (!parseRfc3339(pt.strOr("datetime"), p.unixT)) continue;
             const mcp::Json *la = pt.get("latitude"), *lo = pt.get("longitude"), *al = pt.get("altitude");
-            if (!la || !lo || !al || !la->isNum() || !lo->isNum() || !al->isNum() || !finite(la->num) || !finite(lo->num) || !finite(al->num)) continue;
+            if (!la || !lo || !al || !la->isNum() || !lo->isNum() || !al->isNum() || !finite(la->num) || !finite(lo->num) || !finite(al->num) || !plausible(la->num, lo->num, al->num)) continue;
             p.lat = la->num; p.lon = wrapLon(lo->num); p.altM = al->num;
             if (!path.empty() && path.back().unixT == p.unixT && path.back().altM == p.altM) continue;   // the point the two stages share
             path.push_back(p);
@@ -150,7 +156,7 @@ bool parseFeedPrediction(const std::string& json, std::string& serial, std::vect
     for (const mcp::Json& pt : d->arr) {
         const mcp::Json *t = pt.get("time"), *la = pt.get("lat"), *lo = pt.get("lon"), *al = pt.get("alt");
         if (!t || !la || !lo || !al || !t->isNum() || !la->isNum() || !lo->isNum() || !al->isNum()) continue;
-        if (!finite(t->num) || !finite(la->num) || !finite(lo->num) || !finite(al->num) || std::fabs(la->num) > 90) continue;
+        if (!finite(t->num) || !finite(la->num) || !finite(lo->num) || !finite(al->num) || !plausible(la->num, lo->num, al->num)) continue;
         PathPoint p;
         p.unixT = t->num; p.lat = la->num; p.lon = wrapLon(lo->num); p.altM = al->num;
         path.push_back(p);

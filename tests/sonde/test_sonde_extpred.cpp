@@ -120,6 +120,11 @@ int main() {
         CHECK(!parseTawhiri(R"({"prediction":[{"stage":"ascent","trajectory":[]}]})", p2, err), "no points");
         CHECK(!parseTawhiri(R"({"prediction":[{"stage":"ascent","trajectory":[{"altitude":0,"datetime":"bad","latitude":1,"longitude":1},
             {"altitude":0,"datetime":"2020-01-01T00:00:00Z","latitude":1,"longitude":1}]}]})", p2, err), "unusable points are skipped, one left is too few");
+        // a huge or NaN longitude (or latitude/altitude) must neither hang nor survive
+        const std::string huge = R"({"prediction":[{"stage":"ascent","trajectory":[{"altitude":0,"datetime":"2020-01-01T00:00:00Z","latitude":10,"longitude":1e300},
+            {"altitude":100,"datetime":"2020-01-01T00:01:00Z","latitude":10,"longitude":1},{"altitude":200,"datetime":"2020-01-01T00:02:00Z","latitude":10,"longitude":2},
+            {"altitude":1e9,"datetime":"2020-01-01T00:03:00Z","latitude":10,"longitude":2},{"altitude":5,"datetime":"2020-01-01T00:04:00Z","latitude":99,"longitude":2}]}]})";
+        CHECK(parseTawhiri(huge, p2, err) && p2.size() == 2, "Tawhiri: lon 1e300, alt 1e9 and lat 99 are dropped without hanging");
     }
 
     // ---- a feed message
@@ -136,6 +141,16 @@ int main() {
         CHECK(!parseFeedPrediction(R"({"data":[]})", serial, path, err) && !parseFeedPrediction(R"({"serial":"X","data":[{"time":1,"lat":1,"lon":1,"alt":1}]})", serial, path, err) &&
                   !parseFeedPrediction("nope", serial, path, err) && !parseFeedPrediction(R"({"serial":"X"})", serial, path, err), "no serial, one point, not JSON, no data");
         CHECK(serial.empty() && path.empty(), "outputs cleared on failure");
+    {
+        std::string serial, err;
+        std::vector<PathPoint> path;
+        CHECK(!parseFeedPrediction(R"({"serial":"X","data":[{"time":1,"lat":1,"lon":1e300,"alt":1},{"time":2,"lat":1,"lon":1,"alt":1}]})", serial, path, err),
+              "feed: lon 1e300 is dropped (leaving one point) and returns quickly");
+        CHECK(!parseFeedPrediction(R"({"serial":"X","data":[{"time":1,"lat":1,"lon":NaN,"alt":1},{"time":2,"lat":1,"lon":1,"alt":1}]})", serial, path, err),
+              "feed: lon NaN is refused");
+        CHECK(!parseFeedPrediction(R"({"serial":"X","data":[{"time":1,"lat":1,"lon":400,"alt":1},{"time":2,"lat":1,"lon":1,"alt":2e6}]})", serial, path, err),
+              "feed: lon 400 and alt 2e6 are dropped");
+    }
     }
 
     // ---- the WSS address

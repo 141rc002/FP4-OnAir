@@ -32,9 +32,13 @@ std::string nomadsUrl(const std::vector<std::pair<double, double>>& pts, double 
     }
     if (pts.empty()) { la0 = la1 = 0; }
     la0 = std::max(-90.0, la0 - 0.5); la1 = std::min(90.0, la1 + 0.5);
+    // points on both sides of 0 E: NOMADS takes one box in 0..360, so the box becomes the whole 0..360 band of those latitudes (one request,
+    // about 1 MB for a degree of latitude, simpler than two requests)
+    const bool crosses = !pts.empty() && (lo0 < 0.0 || lo1 > 360.0);
     lo0 -= 0.5; lo1 += 0.5;
     lo0 = std::max(lo0, first - 5.0); lo1 = std::min(lo1, first + 5.0);   // never wider than 10 degrees
     lo0 = std::max(lo0, 0.0); lo1 = std::min(lo1, 360.0);                  // stays on the first point's side of the 0 / 360 line
+    if (crosses) { lo0 = 0.0; lo1 = 360.0; }
     char b[256];
     std::string u = base;
     std::snprintf(b, sizeof b, "/cgi-bin/filter_gfs_0p25.pl?dir=/gfs.%04d%02d%02d/%02d/atmos&file=gfs.t%02dz.pgrb2.0p25.f%03d", g.tm_year + 1900, g.tm_mon + 1,
@@ -60,10 +64,16 @@ bool gribToForecast(const std::vector<grib2::Field>& f, const std::vector<std::p
         else if (x.category == 2 && x.number == 3) t.v = &x;
         else if (x.category == 3 && x.number == 5) t.z = &x;
     }
+    // The nearest node. False when the point lies more than 1.5 cells outside the grid (it was not in the downloaded box): such a point gets
+    // no column rather than the edge node 20 to 40 km away. The longitude offset is taken around the grid's own centre so that a grid
+    // that crosses 0 / 360 or 180 (a global one too) is read right.
     auto node = [](const grib2::Field& g, double lat, double lon, int& i, int& j) {
-        i = g.nx > 1 ? (int)std::lround(wrap180(lon - g.lon1) / g.dLon) : 0;
-        j = g.ny > 1 ? (int)std::lround((lat - g.lat1) / g.dLat) : 0;
-        i = std::max(0, std::min(g.nx - 1, i)); j = std::max(0, std::min(g.ny - 1, j));
+        double fi = 0, fj = 0;
+        if (g.nx > 1) { const double half = 0.5 * (g.nx - 1) * g.dLon; fi = (wrap180(lon - g.lon1 - half) + half) / g.dLon; }
+        if (g.ny > 1) fj = (lat - g.lat1) / g.dLat;
+        if (!std::isfinite(fi) || !std::isfinite(fj) || fi < -1.5 || fi > g.nx - 1 + 1.5 || fj < -1.5 || fj > g.ny - 1 + 1.5) return false;
+        i = std::max(0, std::min(g.nx - 1, (int)std::lround(fi))); j = std::max(0, std::min(g.ny - 1, (int)std::lround(fj)));
+        return true;
     };
     std::vector<std::pair<int, int>> seen;
     for (const auto& p : pts) {
@@ -74,7 +84,7 @@ bool gribToForecast(const std::vector<grib2::Field>& f, const std::vector<std::p
             const Trio& t3 = kv.second;
             if (!t3.u || !t3.v || !t3.z) continue;
             int i, j;
-            node(*t3.z, p.first, p.second, i, j);
+            if (!node(*t3.z, p.first, p.second, i, j)) continue;
             if (!haveT) {
                 ni = i; nj = j; haveT = true;
                 t = t3.z->refUnix + t3.z->fcstHours * 3600.0;
@@ -83,7 +93,7 @@ bool gribToForecast(const std::vector<grib2::Field>& f, const std::vector<std::p
             ForecastWinds::Level lv;
             const size_t k = (size_t)j * (size_t)t3.z->nx + (size_t)i;
             int iu, ju, iv, jv;
-            node(*t3.u, p.first, p.second, iu, ju); node(*t3.v, p.first, p.second, iv, jv);
+            if (!node(*t3.u, p.first, p.second, iu, ju) || !node(*t3.v, p.first, p.second, iv, jv)) continue;
             lv.zM = t3.z->v[k];
             lv.ve = t3.u->v[(size_t)ju * (size_t)t3.u->nx + (size_t)iu];
             lv.vn = t3.v->v[(size_t)jv * (size_t)t3.v->nx + (size_t)iv];

@@ -98,7 +98,7 @@ bool parseOpenMeteoMulti(const std::string& json, std::vector<ForecastWinds>& pe
         const mcp::Json* tm = h ? h->get("time") : nullptr;
         if (!tm || !tm->isArr() || tm->arr.empty()) continue;
         const double lat = o->numOr("latitude", 999), lon = o->numOr("longitude", 999), elev = o->numOr("elevation", 0);
-        if (!(std::fabs(lat) <= 90) || !(std::fabs(lon) <= 180)) continue;
+        if (!(std::fabs(lat) <= 90) || !(std::fabs(lon) <= 180) || !std::isfinite(elev) || std::fabs(elev) > 10000) continue;   // elevation is added to the near-ground heights
         const size_t nt = tm->arr.size();
         ForecastWinds::Column base; base.lat = lat; base.lon = lon;
         base.times.resize(nt); base.levels.assign(nt, {});
