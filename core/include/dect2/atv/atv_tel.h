@@ -78,6 +78,7 @@ struct AtvTelemetry {
     std::vector<float> specDb;
     uint64_t ttxPackets = 0; std::shared_ptr<TeletextDecoder> ttx;   // teletext from the blanking lines
     std::string wssText, captions;   // wide screen signalling, line 21 captions
+    std::string station, vps, timecode, flags, xds;   // the other data in the blanking lines (atv_vbi.h AtvVbiStatus)
     bool ghostFound = false; float ghostDelayUs = 0, ghostDb = 0;   // the strongest ghost measured on the sync pulses
     float specLoMhz = -1.5f, specHiMhz = 7.0f;
 };

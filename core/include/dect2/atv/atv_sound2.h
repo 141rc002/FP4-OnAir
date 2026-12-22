@@ -75,6 +75,7 @@ struct NicamTxConfig {
     double toneLHz = 1000, toneRHz = 1500;    // the two channels: tone frequencies (0: silence)
     double amp = 0.25;            // of the 14 bit full scale, before the pre-emphasis
     double level = 0.02;          // carrier amplitude of the QPSK signal (peak, in the same scale as the vision carrier 0.4)
+    std::function<void(uint64_t i48, float& l, float& r)> pull;   // the sound instead of the tones: sample i48 of 48 kHz, -1 .. 1, asked for in order
 };
 
 class NicamTx {
@@ -127,6 +128,7 @@ struct A2TxConfig {
     double level2 = 0.02;         // amplitude of the second carrier
     double level1 = 0.02;         // amplitude of the first carrier (the generator of the vision signal has its own; here for tests of the receiver alone)
     bool withFirst = false;       // also make the first carrier (L+R or sound A)
+    std::function<void(uint64_t i48, float& l, float& r)> pull;   // the second carrier's sound (r) instead of the tone: sample i48 of 48 kHz, -1 .. 1, asked for in order
 };
 
 class A2Tx {

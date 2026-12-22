@@ -7,6 +7,7 @@
 //   -> carrier amplitude (sync tip 100 %, white 12.5 %) -> vestigial-sideband FIR (complex taps) -> carrier at the vision frequency
 //   -> interpolation to the output rate (position stepped in double precision, so a clock error is just a different step)
 //   + FM sound carrier made at the output rate, ghost, noise.
+#include "dect2/atv/atv_mts.h"
 #include "dect2/atv/atv_gen.h"
 #include "dect2/atv/atv_aspect.h"
 #include "dect2/atv/atv_vbi.h"
@@ -146,19 +147,49 @@ struct AtvGenerator::Impl {
     size_t liveBase = 0;
     double livePrev = 0;
     AtvVideoEmphasis emph;                           // FM-ATV: the video pre-emphasis
+    // The programme in stereo at 48 kHz for everything that sends two channels: the live sound, the two tones, or the melody on both
+    std::vector<float> feedL, feedR; size_t feedBase = 0;
+    std::unique_ptr<AtvMtsTx> mts;                   // BTSC and EIAJ: the whole deviation of the sound carrier
+    double mtsPos = 0;
+    Programme progFlat;                              // the programme without pre-emphasis
+    void feed(size_t want) {                         // samples up to `want` (or as far as the live source goes)
+        float st[128];
+        while (feedBase + feedL.size() < want) {
+            const int n = cfg.pullAudio(st, 64);
+            if (n <= 0) { feedL.push_back(0); feedR.push_back(0); break; }
+            for (int i = 0; i < n; i++) { feedL.push_back(st[2 * i]); feedR.push_back(st[2 * i + 1]); }
+        }
+        if (feedL.size() > 96000) {                  // a long transmission keeps the last second: the sound carriers read it a few milliseconds apart
+            const size_t d = feedL.size() - 48000;
+            feedL.erase(feedL.begin(), feedL.begin() + (std::ptrdiff_t)d); feedR.erase(feedR.begin(), feedR.begin() + (std::ptrdiff_t)d); feedBase += d;
+        }
+    }
+    bool stereoFeed() const { return cfg.pullAudio || cfg.sound == 1 || cfg.sound == 5 || cfg.sound == 2 || cfg.sound == 3; }   // else: the two tones
+    void stereoAt(uint64_t i, float& l, float& r) {
+        if (cfg.pullAudio) {
+            feed((size_t)i + 1);
+            if (i < feedBase || i >= feedBase + feedL.size()) { l = r = 0; return; }
+            l = feedL[(size_t)(i - feedBase)]; r = feedR[(size_t)(i - feedBase)];
+            return;
+        }
+        const double t = (double)i / 48000.0;
+        if (stereoFeed()) { l = r = (float)progFlat.at(cfg.sound == 5 ? t + cfg.startSec : t); return; }
+        l = 0.5f * (float)Programme::sinTurns(1000 * t); r = 0.5f * (float)Programme::sinTurns(1500 * t);
+    }
     double liveAt(double t) {
-        if (!cfg.pullAudio && a2on && cfg.sound != 2 && cfg.sound != 3) return A2Tx::firstCarrierAudio(a2cfg, t);
+        if (!cfg.pullAudio && a2on && !stereoFeed()) return A2Tx::firstCarrierAudio(a2cfg, t);
         if (!cfg.pullAudio) return prog.at(cfg.sound == 5 ? t + cfg.startSec : t);   // the sync beep keeps time with the card's clock and flash
         constexpr double sr = 48000.0;
         const size_t want = (size_t)std::max(1.0, t * sr) + 8;
-        float st[128];
         // the inverse of the receiver's one-pole de-emphasis; the loud high notes it raises are limited at the full deviation
         const double a = prog.preUs > 0 ? std::exp(-1.0 / (sr * prog.preUs * 1e-6)) : 0.0;
         auto push = [&](double x) { livePcm.push_back((float)std::min(1.0, std::max(-1.0, (x - a * livePrev) / (1 - a)))); livePrev = x; };
         while (liveBase + livePcm.size() < want) {
-            const int n = cfg.pullAudio(st, 64);
-            if (n <= 0) { push(0); break; }
-            for (int i = 0; i < n; i++) push(0.5 * (st[2 * i] + st[2 * i + 1]));
+            const size_t from = liveBase + livePcm.size();
+            feed(from + 64);
+            const size_t to = std::min(from + 64, feedBase + feedL.size());
+            if (to <= from) { push(0); break; }
+            for (size_t i = from - feedBase; i < to - feedBase; i++) push(cfg.sound2 == 2 ? feedL[i] : 0.5 * (feedL[i] + feedR[i]));   // two languages: the first one here
         }
         const size_t at = (size_t)std::max(0.0, t * sr), last = liveBase + livePcm.size() - 1;
         const size_t i = std::max(liveBase, std::min(last, at)) - liveBase;
@@ -181,6 +212,8 @@ struct AtvGenerator::Impl {
         if (c.rate < 1e6 || c.rate > 64e6) return;
         if (!c.setup && fmt.setup > 0) fmt.setup = 0;
         if (!c.groupDelay) fmt.chromaDelayNs = 0;
+        if (c.soundDevKhz > 0 && !fmt.amSound) fmt.soundDevKhz = std::min(200.0, c.soundDevKhz);
+        if (c.soundLevelDb < 0) fmt.soundRelDb = std::max(-60.0, c.soundLevelDb);
         if (fmt.sys == kAtvE || c.fmVideo) kFi = 2 * kFi0;
         if (c.fmVideo) {
             cfg.sound2 = 0; cfg.fmDevMhz = std::min(14.0, std::max(1.0, cfg.fmDevMhz));
@@ -360,18 +393,26 @@ struct AtvGenerator::Impl {
         }
     }
 
-    // second sound (cfg.sound2): 1 A2 stereo, 2 A2 dual, 3 A2 mono with its pilot, 4 NICAM stereo, 5 NICAM with two mono channels
+    // second sound (cfg.sound2): 1 A2 stereo, 2 A2 dual, 3 A2 mono with its pilot, 4 NICAM stereo, 5 NICAM with two mono channels, 6 .. 9 BTSC and EIAJ
     void setupSound2() {
         const int m = cfg.sound2;
-        if (m <= 0 || fmt.amSound || fmt.mirrored) return;
+        if (m <= 0 || fmt.mirrored || (fmt.amSound && !(fmt.sys == kAtvL && (m == 4 || m == 5)))) return;   // France had NICAM next to the AM sound of system L
         const double amp = cfg.level * std::pow(10.0, fmt.soundRelDb / 20.0);
+        const auto pull = [this](uint64_t i, float& l, float& r) { stereoAt(i, l, r); };
+        if (m >= 6) {
+            if (fmt.lines == 525 || (fmt.sys == kAtvN && m <= 7)) mts = std::make_unique<AtvMtsTx>(m - 5, pull);
+            return;
+        }
         if (m <= 3) {
             if (fmt.soundSpacingMhz != 5.5 && fmt.soundSpacingMhz != 6.5) return;   // A2 exists in B/G and D/K
             a2cfg.rate = cfg.rate; a2cfg.mode = m == 1 ? 1 : m == 2 ? 2 : 0; a2cfg.preUs = fmt.preEmphUs;
             a2cfg.level2 = amp * 0.45; a2cfg.withFirst = false;
+            if (stereoFeed()) a2cfg.pull = pull;
             a2tx = std::make_unique<A2Tx>(a2cfg); a2on = true;
         } else {
-            NicamTxConfig nc; nc.rate = cfg.rate; nc.wide = fmt.sys == kAtvI; nc.mode = m == 5 ? 1 : 0; nc.level = cfg.level / 10.0;
+            if (fmt.lines == 525) return;
+            NicamTxConfig nc; if (stereoFeed()) nc.pull = pull;
+            nc.rate = cfg.rate; nc.wide = fmt.sys == kAtvI; nc.mode = m == 5 ? 1 : 0; nc.level = cfg.level / 10.0;
             nictx = std::make_unique<NicamTx>(nc);
         }
     }
@@ -383,6 +424,7 @@ struct AtvGenerator::Impl {
         cfg.sound = c.sound; cfg.level = c.level; cfg.aspect = c.aspect;
         step = kFi / cfg.rate / (1.0 + cfg.sroPpm * 1e-6);
         prog.mode = cfg.sound; prog.preUs = fmt.preEmphUs;
+        progFlat.mode = cfg.sound; progFlat.preUs = 0;
         const size_t d = (size_t)std::max(1.0, std::round(cfg.echoDelayUs * 1e-6 * cfg.rate));
         if (cfg.echoDb > 0 && ghost.size() != d) { ghost.assign(d, cf32(0, 0)); ghostPos = 0; }
         (void)first;
@@ -425,7 +467,8 @@ struct AtvGenerator::Impl {
         // Auto picks the anamorphic frame only where the WSS (625 lines) tells the receiver; 525, 405 and 819 lines get a 4:3 letterbox, else a wide picture shows squashed
         const int frame = cfg.aspect == kAtvAspectAuto && fmt.lines != 625 ? kAtvAspect43 : atvTxFrame(cfg.aspect, src);
         aspectWss = fmt.lines == 625 ? atvTxWss(cfg.aspect, frame) : -1;
-        const AtvFit fit = atvFitSource(src, frame == kAtvAspect169 ? kAtvAspectValue169 : kAtvAspectValue43);
+        if (cfg.aspect == kAtvAspectSqueeze) return;                         // the whole source is on the frame already: pressed into 4:3
+        const AtvFit fit = cfg.aspect == kAtvAspectCrop ? atvCropSource(src, kAtvAspectValue43) : atvFitSource(src, frame == kAtvAspect169 ? kAtvAspectValue169 : kAtvAspectValue43);
         if (fit.identity()) return;
         const size_t n = fy[fld].size();
         if (n != (size_t)fmt.picW * (size_t)fmt.fieldRows) return;
@@ -466,6 +509,28 @@ struct AtvGenerator::Impl {
         T.built = true;
     }
 
+    // the user's text as teletext pages of 22 rows from page 100 on
+    struct TtxRow { int page = 0, row = 0; std::string text; };
+    std::vector<TtxRow> ttxRows;
+    uint64_t ttxSeq = 0;                             // teletext lines sent so far
+    std::vector<uint8_t> cc, xds;                    // the bytes of line 21 and of line 284
+    void ttxLayout() {
+        std::vector<std::string> lines(1);
+        std::string word;
+        for (size_t i = 0; i <= cfg.vbiText.size(); i++) {
+            const char c = i < cfg.vbiText.size() ? cfg.vbiText[i] : ' ';
+            if (c != ' ' && c != '\n') { word += (uint8_t)c >= 0x20 && (uint8_t)c < 0x7F ? c : '?'; if (word.size() < 39) continue; }
+            if (!lines.back().empty() && lines.back().size() + 1 + word.size() > 39) lines.emplace_back();
+            if (!word.empty()) { if (!lines.back().empty()) lines.back() += ' '; lines.back() += word; word.clear(); }
+            if (c == '\n') lines.emplace_back();
+        }
+        for (size_t p = 0; p * 22 < lines.size() && p < 90; p++) {
+            const int page = (int)(p / 10 << 4 | p % 10);
+            ttxRows.push_back({page, 0, ""});
+            for (size_t r = 0; r < 22 && p * 22 + r < lines.size(); r++) if (!lines[p * 22 + r].empty()) ttxRows.push_back({page, (int)r + 2, " " + lines[p * 22 + r]});
+        }
+    }
+
     // Teletext, WSS and line 21 captions in the blanking lines of the test signal: the level (white 1) of the pattern at time u in the line
     void vbiData(int line, uint64_t frame, int count, float u0, float dtUs) {
         const AtvFormat& F = fmt;
@@ -477,8 +542,32 @@ struct AtvGenerator::Impl {
             return amp * (a * (1 - c) + d * c);
         };
         std::vector<uint8_t> bits; double start = 0, T = 1, amp = 0;
-        if (F.lines == 625 && cfg.vbiTestLine > 0) {   // insertion test lines (smart5/vits.h): a white bar on the line, a multiburst on the next
-            const int L = line > 313 ? line - 313 : line;
+        const bool l525 = F.lines == 525;
+        const int half = l525 ? 263 : 313, L = line > half ? line - half : line;          // the same place in both fields
+        const double clock = cfg.clockUtc + (double)frame * F.lines * F.lineUs * 1e-6;     // the time this frame is sent
+        const auto send = [&](const AtvVbiSignal& s) {
+            for (int j = 0; j < count; j++) lineV[(size_t)j] += (float)bitsAt(s.bits, u0 + j * dtUs, s.startUs, s.bitUs, s.amp);
+        };
+        if (F.lines == 625 && line == 16 && !cfg.vbiStation.empty()) {                      // VPS: the programme "started" at the last full hour
+            AtvClock c = atvClock(clock + cfg.clockOffset); c.minute = 0;
+            send(atvVpsSignal(cfg.vbiCni, c));
+            return;
+        }
+        if ((F.lines == 625 || l525) && cfg.vbiVitc && (l525 ? L == 14 || L == 16 : L == 19 || L == 21)) {
+            const double t = cfg.clockUtc + cfg.clockOffset;
+            const int fps = l525 ? 30 : 25;
+            const uint64_t n = (uint64_t)((t - 86400.0 * std::floor(t / 86400)) * fps + 0.5) + frame;
+            const uint64_t s = n / (uint64_t)fps;
+            send(atvVitcSignal(l525, (int)(s / 3600 % 24), (int)(s / 60 % 60), (int)(s % 60), (int)(n % (uint64_t)fps), line > half));
+            return;
+        }
+        if (l525 && L == 20 && cfg.vbiCopy >= 0) { send(atvCgmsSignal(cfg.aspect == kAtvAspect169, false, cfg.vbiCopy)); return; }
+        if (l525 && line == 284 && !cfg.vbiStation.empty()) {
+            if (xds.empty()) { xds = atvXdsStream(cfg.vbiStation, cfg.vbiStation); xds.resize((xds.size() + 1) & ~(size_t)1); }
+            const size_t i = (size_t)frame * 2 % xds.size();
+            bits = atvCcBits(xds[i], xds[i + 1]);
+        }
+        if ((F.lines == 625 || l525) && cfg.vbiTestLine > 0) {   // insertion test lines (smart5/vits.h): a white bar on the line, a multiburst on the next
             if (L == cfg.vbiTestLine) {
                 for (int j = 0; j < count; j++) { const double u = u0 + j * dtUs; if (u >= 12 && u < 22) lineV[(size_t)j] += 1.0f; }   // 100 IRE
                 return;
@@ -496,15 +585,31 @@ struct AtvGenerator::Impl {
         }
         if (F.lines == 625 && cfg.vbiTeletext && ((line >= 7 && line <= 22) || (line >= 320 && line <= 335))) {
             static const char* const body = "ONAIR TELETEXT TEST ROW";
-            const int k = (int)(((frame * 32 + (uint64_t)(line < 100 ? line - 7 : line - 320 + 16)) % 24));
-            bits = k == 0 ? atvTtxPacketBits(1, 0, 0x00, "ONAIR TEST PAGE") : atvTtxPacketBits(1, k, 0, std::string(body) + " " + std::to_string(k));
+            if (!cfg.vbiStation.empty() && line == 7 && frame % 25 == 0) bits = atvTtxServiceBits(cfg.vbiStation, std::floor(clock + 0.5), (int)std::lround(cfg.clockOffset / 1800));
+            else if (cfg.vbiText.empty()) {
+                const int k = (int)(ttxSeq++ % 24);
+                bits = k == 0 ? atvTtxPacketBits(1, 0, 0x00, "ONAIR TEST PAGE") : atvTtxPacketBits(1, k, 0, std::string(body) + " " + std::to_string(k));
+            } else {
+                if (ttxRows.empty()) ttxLayout();
+                const auto& r = ttxRows[(size_t)(ttxSeq++ % ttxRows.size())];
+                if (r.row) bits = atvTtxPacketBits(1, r.row, 0, r.text);
+                else {
+                    const AtvClock c = atvClock(clock + cfg.clockOffset);
+                    char h[64]; snprintf(h, sizeof h, "%-14.14s P1%02x %02d.%02d.%02d:%02d:%02d", cfg.vbiStation.empty() ? "OnAir" : cfg.vbiStation.c_str(), r.page, c.day, c.month, c.hour, c.minute, c.second);
+                    bits = atvTtxPacketBits(1, 0, r.page, h);
+                }
+            }
             T = 1.0 / 6.9375; start = 12.0 - 12.5 * T; amp = 0.66;
-        } else if (F.lines == 625 && (aspectWss >= 0 || cfg.vbiWss >= 0) && line == 23) {
-            bits = atvWssElements(aspectWss >= 0 ? aspectWss : cfg.vbiWss); T = 0.2; start = 11.0; amp = 0.714;
-        } else if (F.lines == 525 && !cfg.vbiCaptions.empty() && line == 21) {
-            const size_t i = (size_t)frame * 2 % cfg.vbiCaptions.size();
-            const uint8_t c1 = (uint8_t)cfg.vbiCaptions[i], c2 = i + 1 < cfg.vbiCaptions.size() ? (uint8_t)cfg.vbiCaptions[i + 1] : (uint8_t)' ';
-            bits = atvCcBits(c1, c2); T = 1.0 / 0.5034965; start = 27.4; amp = 0.5;
+        } else if (F.lines == 625 && (aspectWss >= 0 || cfg.vbiWss >= 0 || cfg.vbiCopy >= 0) && line == 23) {
+            static const int kCopy[4] = {0, 0x300, 0x100, 0x300};       // WSS knows copyright (bit 12) and restricted (bit 13)
+            bits = atvWssElements(aspectWss >= 0 ? aspectWss : cfg.vbiWss >= 0 ? cfg.vbiWss : kAtvWssFull43, cfg.vbiCopy > 0 ? kCopy[cfg.vbiCopy & 3] : 0); T = 0.2; start = 11.0; amp = 0.714;
+        } else if (l525 && (!bits.empty() || (!cfg.vbiCaptions.empty() && line == 21))) {
+            if (bits.empty()) {
+                if (cc.empty()) { cc = atvCaptionStream(cfg.vbiCaptions); if (cc.empty()) cc = {0, 0}; }
+                const size_t i = (size_t)frame * 2 % cc.size();
+                bits = atvCcBits(cc[i], cc[i + 1]);
+            }
+            T = 1.0 / 0.5034965; start = 27.4; amp = 0.5;
             for (int j = 0; j < count; j++) { const float u = u0 + j * dtUs; if (u > 10.5f && u < 10.5 + 7 * T) lineV[(size_t)j] += (float)(0.25 - 0.25 * std::cos(2 * kPi * (u - 10.5) / T)); }
         } else return;
         if (F.lines == 625 && line == 23) {   // WSS: the first half of line 23 is blanked for it (EN 300 294), the picture would sit under the bits
@@ -870,6 +975,17 @@ struct AtvGenerator::Impl {
             return;
         }
         size_t i = 0;
+        if (mts) {   // BTSC, EIAJ: the deviation comes ready made at 768 kHz, a cubic between its samples (the highest part is at 89 kHz)
+            const double adv = dt * AtvMtsTx::kRate, dh = 2 * kPi * dt * dev / 25000.0;
+            for (; i < n; i++) {
+                const double p = mtsPos + 1; mtsPos += adv;
+                const uint64_t j = (uint64_t)p;
+                const double f = p - (double)j;
+                const double y0 = mts->at(j - 1), y1 = mts->at(j), y2 = mts->at(j + 1), y3 = mts->at(j + 2);
+                ph += w0 + dh * (y1 + 0.5 * f * (y2 - y0 + f * (2 * y0 - 5 * y1 + 4 * y2 - y3 + f * (3 * (y1 - y2) + y3 - y0))));
+                sPhD[i] = ph;
+            }
+        }
         while (i < n) {
             const uint64_t k = k0 + i, kb = k / B;
             if (kb != audioBlock || audioDt != dt) {
@@ -1024,7 +1140,7 @@ public:
         c.echoPhaseDeg = s.modeVal[3];
         c.pattern = std::min(2, std::max(0, s.modeOpt[2]));
         c.sound = std::min(5, std::max(0, s.modeOpt[3] & 7));
-        c.sound2 = std::min(5, std::max(0, s.modeOpt[3] >> 3));
+        c.sound2 = std::min(9, std::max(0, s.modeOpt[3] >> 3));
         c.humPct = s.modeOpt[4] ? (s.modeVal[0] > 0 ? s.modeVal[0] : 4.0) : 0;
         c.humHz = s.modeOpt[4] == 2 ? 60 : 50;
         c.groupDelay = s.modeOpt[5] == 0;
@@ -1099,6 +1215,10 @@ std::unique_ptr<ModeSynth> makeAtvSynth(const SynthConfig& cfg, double sampleRat
     if (extra.pullVideo) c.pullVideo = extra.pullVideo;
     if (extra.pullAspect) c.pullAspect = extra.pullAspect;
     c.aspect = extra.aspect;
+    if (extra.sound2) c.sound2 = extra.sound2;
+    c.vbiTeletext = extra.vbiTeletext; c.vbiText = extra.vbiText; c.vbiCaptions = extra.vbiCaptions; c.vbiStation = extra.vbiStation; c.vbiCni = extra.vbiCni;
+    c.vbiVitc = extra.vbiVitc; c.vbiCopy = extra.vbiCopy; c.vbiTestLine = extra.vbiTestLine; c.vbiWss = extra.vbiWss; c.clockUtc = extra.clockUtc; c.clockOffset = extra.clockOffset;
+    c.soundDevKhz = extra.soundDevKhz; c.soundLevelDb = extra.soundLevelDb;
     c.fmDevMhz = extra.fmDevMhz; c.fmSoundMhz = extra.fmSoundMhz; c.fmSoundDevKhz = extra.fmSoundDevKhz; c.fmEmphasis = extra.fmEmphasis;
     if (!c.pullVideo && !c.pullAudio) AtvSynth::attachMedia(cfg, c);
     auto s = std::make_unique<AtvSynth>(c);

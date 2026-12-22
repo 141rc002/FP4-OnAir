@@ -1358,6 +1358,11 @@ void rd(const JN& j, dect2::AtvTelemetry& v, int) {
     if ((x = j.get("ttx"))) rd(*x, v.ttx, 0);
     if ((x = j.get("wssText"))) rd(*x, v.wssText, 0);
     if ((x = j.get("captions"))) rd(*x, v.captions, 0);
+    if ((x = j.get("station"))) rd(*x, v.station, 0);
+    if ((x = j.get("vps"))) rd(*x, v.vps, 0);
+    if ((x = j.get("timecode"))) rd(*x, v.timecode, 0);
+    if ((x = j.get("flags"))) rd(*x, v.flags, 0);
+    if ((x = j.get("xds"))) rd(*x, v.xds, 0);
     if ((x = j.get("ghostFound"))) rd(*x, v.ghostFound, 0);
     if ((x = j.get("ghostDelayUs"))) rd(*x, v.ghostDelayUs, 0);
     if ((x = j.get("ghostDb"))) rd(*x, v.ghostDb, 0);

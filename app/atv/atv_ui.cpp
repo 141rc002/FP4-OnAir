@@ -471,6 +471,9 @@ void tab(App& a) {
         kv(a, "sound", on && t.soundPresent ? num(true, "%.0f dBFS", t.soundLevelDb) : "-", 96);
         kv(a, "detector", on ? (t.syncDetector ? "synchronous" : "envelope") : "-", 96);
         if (!t.wssText.empty()) kv(a, N_("picture format"), t.wssText, 96);
+        for (const auto& d : {std::make_pair(N_("station"), &t.station), std::make_pair(N_("signal flags"), &t.flags), std::make_pair(N_("time code"), &t.timecode),
+                              std::make_pair(N_("recorder data"), &t.vps), std::make_pair(N_("programme"), &t.xds)})
+            if (!d.second->empty()) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s: %s", tr(d.first), d.second->c_str()); ImGui::PopTextWrapPos(); }
         if (!t.captions.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s: %s", tr("captions"), t.captions.c_str()); ImGui::PopTextWrapPos(); }
         if (t.ttx && t.ttxPackets > 0 && ImGui::TreeNode(trw("Teletext"))) {
             static int page = 100;

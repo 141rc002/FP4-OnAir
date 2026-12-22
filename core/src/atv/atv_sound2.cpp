@@ -503,7 +503,32 @@ struct NicamTx::Impl {
         ok = rs.configure(16 * nicam::kSymbolRate, c.rate, 8);
     }
 
+    // the live sound, 48 -> 32 kHz: every output sample is 1.5 input samples after the last one, low-pass at 14.5 kHz
+    std::vector<float> lp;                   // at 96 kHz: the taps of whole and of half input samples alternate
+    std::vector<float> inL, inR; uint64_t i48 = 0, inBase = 0;
+    float live(int ch, uint64_t n) {
+        constexpr int kHalf = 24;            // input samples on each side
+        if (lp.empty()) {
+            lp.resize(4 * kHalf + 1);
+            for (int i = 0; i <= 4 * kHalf; i++) {
+                const double x = (i - 2 * kHalf) / 2.0, w = 0.42 + 0.5 * std::cos(kPi * x / kHalf) + 0.08 * std::cos(2 * kPi * x / kHalf), f = 2 * 14.5e3 / 48000;
+                lp[(size_t)i] = (float)(w * (x == 0 ? f : std::sin(kPi * f * x) / (kPi * x)));
+            }
+        }
+        const uint64_t twice = 3 * n, c0 = twice / 2;    // the position in half input samples; the input sample at or before it
+        while (i48 <= c0 + kHalf) { float l = 0, r = 0; c.pull(i48++, l, r); inL.push_back(l); inR.push_back(r); }
+        const std::vector<float>& in = ch ? inR : inL;
+        double y = 0;
+        for (int64_t k = (int64_t)c0 - kHalf + 1; k <= (int64_t)c0 + kHalf; k++) {
+            if (k < (int64_t)inBase) continue;
+            y += in[(size_t)((uint64_t)k - inBase)] * lp[(size_t)(2 * k - (int64_t)twice + 2 * kHalf)];
+        }
+        if (inL.size() > 8192) { inL.erase(inL.begin(), inL.begin() + 6144); inR.erase(inR.begin(), inR.begin() + 6144); inBase += 6144; }
+        return (float)y;
+    }
+
     int16_t toneSample(int ch, uint64_t n) {
+        if (c.pull) return (int16_t)std::lround(std::max(-1.0f, std::min(1.0f, nicam::preEmphasis(em[ch], 0.5f * live(ch, n)))) * 8191.f);
         const double f = ch == 0 ? c.toneLHz : c.toneRHz;
         if (f <= 0) return 0;
         const double v = c.amp * std::sin(2 * kPi * f * (double)n / 32000.0);
@@ -811,7 +836,19 @@ struct A2Tx::Impl {
     double ph1 = 0, ph2 = 0;
     uint64_t n = 0;
     double gainL, gainR;
+    double preA = 1, last = 0, s0 = 0, s1 = 0, pos = 1; uint64_t i48 = 0;   // the live sound: pre-emphasised at 48 kHz, a straight line in between
+    double liveNext() {
+        pos += 48000.0 / c.rate;
+        while (pos >= 1) {
+            pos -= 1;
+            float l = 0, r = 0;
+            c.pull(i48++, l, r);
+            s0 = s1; s1 = std::min(1.0, std::max(-1.0, (r - (1 - preA) * last) / preA)); last = r;
+        }
+        return s0 + pos * (s1 - s0);
+    }
     explicit Impl(const A2TxConfig& cc) : c(cc) {
+        if (c.preUs > 0) preA = 1 - std::exp(-1.0 / (48000.0 * c.preUs * 1e-6));
         auto g = [&](double f) { const double w = 2 * kPi * f * c.preUs * 1e-6; return std::sqrt(1 + w * w); };
         gainL = g(c.toneLHz); gainR = g(c.toneRHz);
         toneL = toneR = pilot = modOsc = 1.0;
@@ -825,7 +862,7 @@ struct A2Tx::Impl {
         const double w1 = 2 * kPi * f1 / c.rate, w2 = 2 * kPi * (f1 + a2::kCarrier2OffsetHz) / c.rate;
         const double dk = 2 * kPi * a2::kDevHz / c.rate;
         for (size_t i = 0; i < cnt; i++) {
-            const double sl = c.amp * gainL * toneL.imag(), sr = c.amp * gainR * toneR.imag();
+            const double sl = c.amp * gainL * toneL.imag(), sr = c.pull ? liveNext() : c.amp * gainR * toneR.imag();
             // second carrier: R (stereo), sound B (dual) or nothing but the pilot (mono)
             const double m2 = (c.mode == 0 ? 0.0 : sr);
             const double pa = (c.mode == 0 ? 1.0 : 1.0 + 0.5 * modOsc.imag());

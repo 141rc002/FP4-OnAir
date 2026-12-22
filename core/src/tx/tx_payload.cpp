@@ -716,8 +716,32 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         if (r.pullAudio) extra.pullAudio = r.pullAudio;
         if (r.pullVideo) extra.pullVideo = r.pullVideo;
         if (r.pullAspect) extra.pullAspect = r.pullAspect;
-        extra.aspect = std::max(0, std::min(2, (int)std::lround(r.o("atv.aspect", 0))));   // picture format: Auto, 4:3, 16:9 (atv_aspect.h)
+        extra.aspect = std::max(0, std::min(4, (int)std::lround(r.o("atv.aspect", 0))));   // picture format: Auto, 4:3, 16:9, or 4:3 cut or squeezed (atv_aspect.h)
         SynthConfig sv = s;
+        auto services = [&] {   // tvServiceRows (tx_params.cpp): the second sound, the data in the blanking lines, the transmitter's filters
+            extra.sound2 = std::max(0, std::min(9, (int)std::lround(r.o("atv.stereo", 0))));
+            if (r.o("atv.textOn", 0) > 0.5) {
+                extra.vbiTeletext = true; extra.vbiText = r.text;
+                extra.vbiCaptions = r.text.empty() ? "OnAir SDR closed captions test" : r.text;
+            }
+            if (r.o("atv.station", 0) > 0.5) { extra.vbiStation = extra.ident.empty() ? "OnAir" : extra.ident; extra.vbiCni = (int)r.o("atv.cni", 0xEEE) & 0xFFF; }
+            extra.vbiVitc = r.o("atv.vitc", 0) > 0.5;
+            extra.vbiCopy = std::max(0, std::min(4, (int)std::lround(r.o("atv.copy", 0)))) - 1;
+            if (r.o("atv.vits", 0) > 0.5) extra.vbiTestLine = 17;
+            extra.soundDevKhz = r.o("atv.sndDev", 0); extra.soundLevelDb = r.o("atv.sndDb", 0);
+            sv.modeOpt[6] = r.o("atv.nyquist", 0) > 0.5; sv.modeOpt[5] = r.o("atv.noGd", 0) > 0.5;
+            extra.clockUtc = (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() / 1000.0;
+            const time_t now = (time_t)extra.clockUtc;
+            std::tm g{};
+#ifdef _WIN32
+            gmtime_s(&g, &now);
+#else
+            gmtime_r(&now, &g);
+#endif
+            g.tm_isdst = -1;
+            const time_t asLocal = std::mktime(&g);   // the UTC time read as local time: as far off as the clocks differ
+            if (asLocal != (time_t)-1) extra.clockOffset = std::round((double)(now - asLocal) / 900) * 900;
+        };
         if (m.id && !strcmp(m.id, "hamtv")) {   // amateur television: FM with a sound subcarrier, AM in a broadcast channel layout, or NBTV
             const int sig = std::max(0, std::min(6, (int)std::lround(r.o("hamtv.signal", 0))));
             const bool l525 = r.o("hamtv.lines", 0) > 0.5, colour = r.o("hamtv.colour", 1) > 0.5;
@@ -754,10 +778,15 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
                 sv.modeOpt[0] = sig == 0 ? 15 : l525 ? 4 : 0;
                 sv.modeOpt[1] = !colour ? 4 : l525 ? 2 : 1;
                 if (sig == 0 && l525) sv.modeOpt[6] = 2;
+                if (sig == 1) services();
             }
             extra.fmDevMhz = r.o("hamtv.devMhz", 7);
             extra.fmSoundMhz = r.o("hamtv.soundMhz", 6.5);
             extra.fmEmphasis = r.o("hamtv.emph", 1) > 0.5;
+        } else {
+            services();
+            const bool secam = sv.modeOpt[1] == 3;
+            sv.modeOpt[7] = secam ? std::max(0, std::min(2, (int)std::lround(r.o("atv.secam", 0)))) : r.o("atv.setup", 0) > 0.5;
         }
         auto vid = makeAtvSynth(sv, rate, extra);
         if (vid) return vid;

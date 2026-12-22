@@ -93,6 +93,26 @@ D HID(D d) { d.hidden = true; return d; }
 
 void add(std::vector<D>& v, std::initializer_list<D> l) { v.insert(v.end(), l.begin(), l.end()); }
 
+// What broadcast television carries besides the picture and the first sound: the rows of the analog TV transmitter and of amateur AM-TV (`when`: the row that shows them; null: always)
+void tvServiceRows(std::vector<D>& v, const char* when) {
+    auto w = [when](D d) { return when ? W(d, when) : d; };
+    add(v, {
+        w(S(G(pick("atv.stereo", "Stereo and second language", "A second sound channel beside the normal sound, from the two channels of the file or the microphone. A2 and NICAM are for the 625-line systems (A2: B/G and D/K; NICAM: B/G, I, D/K and L), BTSC and EIAJ for system M. A system that never had the chosen one is sent in mono.", 0,
+                   {"mono", "A2 stereo", "A2 two languages", "A2 pilot only (mono)", "NICAM stereo", "NICAM two languages", "BTSC stereo (NTSC)", "BTSC second programme (SAP)", "EIAJ stereo (Japan)", "EIAJ two languages (Japan)"}), TxPGroup::Payload))),
+        w(S(G(flag("atv.textOn", "Teletext or captions", "Sends the text below as teletext from page 100 on (625 lines) or as closed captions (525 lines).", false), TxPGroup::Payload))),
+        W(text("atv.text", "Text", "The text of the teletext pages or the captions. Empty: a test page.", TxPField::Text), "atv.textOn>0"),
+        w(G(flag("atv.station", "Station name and clock", "Sends the name on the card and the time in the blanking lines, as real stations do: teletext packet 8/30 and VPS for video recorders (625 lines), or the extended data service (525 lines).", false), TxPGroup::Payload)),
+        W(A(TV(hexr("atv.cni", "VPS station code", "The number a video recorder knows the station by, 000 to FFF. EEE is not given to any station.", 0xEEE, 0, 0xFFF, "%03X"), 0x123), TxPGroup::Payload), "atv.station>0"),
+        w(A(flag("atv.vitc", "Time code (VITC)", "Sends the time of day with the frame number on two blanking lines of each field, as studio recorders do.", false), TxPGroup::Payload)),
+        w(A(pick("atv.copy", "Copy protection flag", "What a recorder is told: in the wide screen signalling (625 lines) or in CGMS-A (525 lines). It is only a flag; the picture is not changed.", 0, {"not sent", "copying free", "no more copies", "one copy", "never copy"}), TxPGroup::Payload)),
+        w(A(flag("atv.vits", "Test lines", "Sends a white bar and a multiburst on blanking lines 17 and 18 of both fields, for measuring a receiver or a link.", false), TxPGroup::Payload)),
+        w(A(TV(num("atv.sndDev", "Sound deviation", "The peak swing of the FM sound. 0 is the usual one for the system: 50 kHz, or 25 kHz in M and N.", "kHz", 0, 0, 100, "%.0f"), 40), TxPGroup::Modulation)),
+        w(A(TV(num("atv.sndDb", "Sound level", "The sound carrier against the picture's peak. 0 is the usual one for the system (-13 dB, or -10 dB in I, M and N).", "dB", 0, -40, 0, "%.0f"), -20), TxPGroup::Modulation)),
+        w(A(flag("atv.nyquist", "Nyquist slope in the transmitter", "Sends the picture with the receiver's sloped filter already applied, as simple modulators with a SAW filter do. Off is right for ordinary receivers.", false), TxPGroup::Modulation)),
+        w(A(flag("atv.noGd", "No colour delay correction", "Leaves out the 170 ns by which stations send the colour early, to make up for the receiver's filter.", false), TxPGroup::Modulation)),
+    });
+}
+
 const char* const kSideband[] = {"Upper sideband (USB)", "Lower sideband (LSB)"};
 
 std::vector<const char*> ctcssNames() {
@@ -549,9 +569,10 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
                 W(A(num("hamtv.devMhz", "Video deviation", "FM-ATV: the swing from the sync tip to white.", "MHz", 7, 1, 14, "%.1f"), TxPGroup::Modulation), "hamtv.signal=0"),
                 W(A(pick("hamtv.soundMhz", "Sound subcarrier", "FM-ATV: where the sound sits above the picture. The receiver must be set to the same.", 0, {"6.5 MHz", "6.0 MHz", "5.5 MHz", "4.5 MHz (NTSC)", "none"}, 0, {6.5, 6.0, 5.5, 4.5, 0}), TxPGroup::Modulation), "hamtv.signal=0"),
                 W(A(flag("hamtv.emph", "Video pre-emphasis", "FM-ATV: the CCIR 405 curve satellite and most 23 cm receivers expect. Turn it off for FPV receivers.", true), TxPGroup::Modulation), "hamtv.signal=0"),
-                W(A(TV(pick("atv.aspect", "Picture format", "How the picture is fitted into the frame. Auto: 16:9 for a wide camera or file, else 4:3.", 0, {"Auto", "4:3", "16:9"}), 2), TxPGroup::Modulation), "hamtv.signal<2"),
+                W(A(TV(pick("atv.aspect", "Picture format", "How the picture is fitted into the frame. Auto: 16:9 for a wide camera or file, else 4:3. The last two fill a 4:3 picture without bars.", 0, {"Auto", "4:3", "16:9", "4:3, sides cut off", "4:3, squeezed"}), 2), TxPGroup::Modulation), "hamtv.signal<2"),
                 A(SET(pick("atv.pattern", "Test picture", "What the test card source draws.", 0, {"test card", "colour bars", "grey ramp"}), [](TxRequest& r, double x) { r.synth.modeOpt[2] = (int)x; }), TxPGroup::Modulation),
             });
+            tvServiceRows(v, "hamtv.signal=1");
             for (auto& d : v) if (!d.custom) d.probeSec = 0.03;
             break;
         }
@@ -563,9 +584,12 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
                   [](TxRequest& r, double x) { r.synth.modeOpt[0] = x >= 13 ? 15 : (int)x; }), TxPGroup::Modulation),   // the last entry is FM-ATV (system option 15; 13 and 14 are NBTV)
             A(SET(TV(pick("atv.colour", "Colour", "The colour system; usual for the system is PAL, or NTSC for M.", 0, {"usual for the system", "PAL", "NTSC", "SECAM", "monochrome"}), 2),
                   [](TxRequest& r, double x) { r.synth.modeOpt[1] = (int)x; }), TxPGroup::Modulation),
-            A(TV(pick("atv.aspect", "Picture format", "How the picture is fitted into the frame. 4:3: a wider picture gets bars above and below. 16:9: the anamorphic frame of 16:9 receivers and transceivers such as the Icom IC-905 (a 4:3 picture gets bars at the sides); the wide screen signalling (625 lines, line 23) says which. Auto: 16:9 for a wide camera or file, else 4:3.", 0, {"Auto", "4:3", "16:9"}), 2), TxPGroup::Modulation),
+            A(TV(pick("atv.aspect", "Picture format", "How the picture is fitted into the frame. 4:3: a wider picture gets bars above and below. 16:9: the anamorphic frame of 16:9 receivers and transceivers such as the Icom IC-905 (a 4:3 picture gets bars at the sides); the wide screen signalling (625 lines, line 23) says which. Auto: 16:9 for a wide camera or file, else 4:3. The last two fill a 4:3 picture without bars.", 0, {"Auto", "4:3", "16:9", "4:3, sides cut off", "4:3, squeezed"}), 2), TxPGroup::Modulation),
             A(SET(pick("atv.pattern", "Test picture", "What the test card source draws.", 0, {"test card", "colour bars", "grey ramp"}), [](TxRequest& r, double x) { r.synth.modeOpt[2] = (int)x; }), TxPGroup::Modulation),
+            W(A(pick("atv.setup", "Black level", "NTSC sends black a little above the blanking level (7.5 IRE); Japan sends both at the same level.", 0, {"7.5 IRE (America)", "0 IRE (Japan)"}), TxPGroup::Modulation), "atv.system=4"),
+            W(A(pick("atv.secam", "SECAM line identification", "How the receiver tells the two colour lines apart: by the subcarrier before the picture of each line, by nine lines in the field blanking, or both.", 0, {"lines and fields", "lines only", "fields only"}), TxPGroup::Modulation), "atv.colour=3"),
         });
+        tvServiceRows(v, nullptr);
         for (auto& d : v) if (!d.custom) d.probeSec = 0.03;
         break;
     case TxPayloadKind::BroadcastAudio:

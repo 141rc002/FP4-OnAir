@@ -757,7 +757,9 @@ void AtvVideo::Impl::processLine(const LineRec& r) {
                 const double fr = t - (double)i0;
                 return (float)((Bline - (rvAt((uint64_t)i0) * (1 - fr) + rvAt((uint64_t)i0 + 1) * fr)) / g);
             };
-            const bool data = F.lines == 625 ? vbi.line625(level) : vbi.line525(level);
+            const long half = F.broadStart[vsyncField] + std::lround(2 * std::fmod((tL - vsyncT) / P + F.lines / 2.0, F.lines / 2.0));   // half lines since the frame began
+            const int no = (int)(half % F.halfLines) / 2 + 1;
+            const bool data = F.lines == 625 ? vbi.line625(level, no) : vbi.line525(level, no);
             const double xl = std::fmod((tL - vsyncT) / P, (double)F.lines / 2);
             if (!data && xl > 5.0 && xl < 10.4) ghostLine(tL);   // after the equalising pulses, before the picture
             else if (!data && xl >= 10.4 && xl < 21.5)   // the insertion test signals (VITS) sit on these lines, up to line 22 (line 23 carries WSS and picture)

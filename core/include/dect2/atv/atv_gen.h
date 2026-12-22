@@ -52,8 +52,11 @@ struct AtvGenConfig {
     double humPct = 0, humHz = 50;
     int sound = 0;                // see above
     // second sound: 0 none, 1 A2 stereo, 2 A2 dual, 3 A2 mono with its pilot (B/G and D/K), 4 NICAM-728 stereo, 5 NICAM-728 two mono channels (atv_sound2.h);
-    // the tones are 1 kHz (left, sound A) and 1.5 kHz (right, sound B). In a synth the value is modeOpt[3] / 8.
+    // 6 BTSC stereo, 7 BTSC second programme, 8 EIAJ stereo, 9 EIAJ two languages (525 lines, atv_mts.h).
+    // The tones are 1 kHz (left, sound A) and 1.5 kHz (right, sound B); a melody, a file or the microphone goes to both channels. In a synth the value is modeOpt[3] / 8.
     int sound2 = 0;
+    double soundDevKhz = 0;       // peak deviation of the FM sound; 0: the system's own (50, in M and N 25)
+    double soundLevelDb = 0;      // the sound carrier against the vision carrier's peak, dB (negative); 0: the system's own
     int pattern = 0;              // 0 card, 1 bars, 2 ramp
     // FM-ATV (amateur television on 23 cm and the microwave bands): the composite video frequency-modulates the carrier at the centre instead of
     // amplitude-modulating it (no vestigial sideband, constant envelope). fmDevMhz is the peak-to-peak deviation from sync tip to peak white;
@@ -87,7 +90,14 @@ struct AtvGenConfig {
     bool vbiTeletext = false;     // 625 lines: teletext page 100 in the blanking lines
     int vbiWss = -1;              // 625 lines: wide screen signalling on line 23, the 4 aspect bits b0..b3
     std::string vbiCaptions;      // 525 lines: line 21 captions, two characters a frame
-    int vbiTestLine = 0;          // 625 lines: insertion test lines on this line of both fields (a white bar, 12 - 22 us) and the next (a multiburst 0.5 - 4 MHz); 0 none
+    std::string vbiText;          // 625 lines: the text of the teletext pages from 100 on (empty: the test page), with vbiTeletext
+    std::string vbiStation;       // the station's name in the data: teletext 8/30 and VPS (625 lines), extended data on line 284 (525)
+    int vbiCni = 0;               // VPS: the 12-bit station code
+    bool vbiVitc = false;         // time code on lines 19, 21 (625) or 14, 16 (525) of both fields
+    int vbiCopy = -1;             // copy protection flags: 0 free, 1 no more, 2 once, 3 never; WSS bits (625 lines) or CGMS-A on line 20 (525); -1: not sent
+    double clockUtc = 0;          // the clock in the data at the start, seconds since 1970
+    double clockOffset = 0;       // local time minus UTC, seconds
+    int vbiTestLine = 0;          // insertion test lines on this line of both fields (a white bar, 12 - 22 us) and the next (a multiburst 0.5 - 4 MHz); 0 none
 };
 
 class AtvCard;

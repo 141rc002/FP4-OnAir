@@ -8,6 +8,7 @@
 //                                    sound channel  -> 48 kHz mono -> sound device
 #include "dect2/atv/atv_sound2.h"
 #include "dect2/atv/atv_btsc.h"
+#include "dect2/atv/atv_mts.h"
 #include "dect2/atv/atv_rec.h"
 #include "dect2/atv/atv_rx.h"
 #include "atv_dsp.h"
@@ -47,6 +48,7 @@ struct AtvReceiver::Impl {
     AtvVideo video;
     AtvSound sound;
     BtscRx btsc;                        // BTSC stereo and SAP on the 4.5 MHz sound carrier of system M
+    EiajRx eiaj;                        // the Japanese stereo and two-language sound on the same carrier
     std::vector<float> btl, btr;
     A2Rx a2rx;                          // second sound: A2 (two FM carriers) and NICAM-728, found by themselves
     NicamRx nicrx;
@@ -211,6 +213,7 @@ struct AtvReceiver::Impl {
         sound.configure(rate);
         a2rx.configure(rate);
         btsc.configure(rate);
+        eiaj.configure(btsc.deviationRate());
         nicrx.configure(rate);
         video.configure(front.videoRate(), front.colourCapable());
         videoRateNow = front.videoRate();
@@ -308,7 +311,7 @@ struct AtvReceiver::Impl {
         video.setNoiseScale(front.noiseGain() * fs / 5e6);
         pending.clear();
         video.reset();
-        btsc.reset(); sound.reset(); a2rx.reset(); nicrx.reset(); soundSys.clear(); a2Next = a2Until = 0;
+        btsc.reset(); eiaj.reset(); sound.reset(); a2rx.reset(); nicrx.reset(); soundSys.clear(); a2Next = a2Until = 0;
         mode = kSearch; haveCarrier = false; syncOn = false; rawMode = false;
         front.setSyncDetector(false);
         dc = cf32(0, 0);
@@ -682,7 +685,15 @@ struct AtvReceiver::Impl {
             if (bs.pilot || (wantSap && bs.sap)) {
                 soundSys = wantSap && bs.sap ? "BTSC second audio program" : bs.sap ? "BTSC stereo + SAP" : "BTSC stereo";
                 audioBuf = btl; audioR = btr;
+                return;
             }
+            btl.clear(); btr.clear();
+            eiaj.process(btsc.deviation().data(), btsc.deviation().size(), wantSap, btl, btr);
+            const EiajStatus es = eiaj.status();
+            if (es.mode) {
+                soundSys = es.mode == 1 ? "EIAJ stereo" : wantSap ? "EIAJ two languages, second" : "EIAJ two languages, first";
+                if (!btl.empty()) { audioBuf = btl; audioR = btr; }
+            } else if (bs.sap) soundSys = "FM mono + SAP";
             return;
         }
         const bool sysI = sp > 5.9 && sp < 6.1;
@@ -780,7 +791,8 @@ struct AtvReceiver::Impl {
         t.syncDepthPct = vi.syncTip; t.whitePeak = vi.whitePeak; t.burstLevel = vi.burstLevel; t.syncCompressionPct = vi.syncCompressionPct; t.chromaPhaseErrDeg = vi.chromaErrDeg;
         t.blocksOk = vi.fieldsOk; t.blocksBad = vi.fieldsBad;
         t.vitsLines = vi.vitsLines; t.vitsLineNo = vi.vitsLineNo; t.vitsRate = vi.vitsRate;
-        t.lineWave = vi.lineWave; t.vbiWave = vi.vbiWave; t.ttxPackets = vi.vbi.ttxPackets; t.ttx = vi.ttx; t.wssText = vi.vbi.wssText; t.captions = vi.vbi.captions; t.ghostFound = vi.ghost.found; t.ghostDelayUs = vi.ghost.delayUs; t.ghostDb = vi.ghost.levelDb;
+        t.lineWave = vi.lineWave; t.vbiWave = vi.vbiWave; t.ttxPackets = vi.vbi.ttxPackets; t.ttx = vi.ttx; t.wssText = vi.vbi.wssText; t.captions = vi.vbi.captions;
+        t.station = vi.vbi.station; t.vps = vi.vbi.vps; t.timecode = vi.vbi.timecode; t.flags = vi.vbi.flags; t.xds = vi.vbi.xds; t.ghostFound = vi.ghost.found; t.ghostDelayUs = vi.ghost.delayUs; t.ghostDb = vi.ghost.levelDb;
         t.soundSystem = soundSys;
         t.soundPresent = sound.present(); t.soundDevKhz = sound.devKhz(); t.soundLevelDb = sound.levelDb();
         if (haveCarrier) {

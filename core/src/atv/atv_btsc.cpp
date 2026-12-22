@@ -161,7 +161,8 @@ struct BtscRx::Impl {
     uint64_t runs = 0;                               // process() calls on a configured decoder
     double fs = 0; int dec = 1; double outRate = 384000;
     Fir ifI, ifQ; size_t ifPhase = 0;
-    double mixPh = 0;
+    std::complex<double> mix{1, 0};                  // the mixer to the carrier, turned from sample to sample
+    std::vector<float> devs;                         // the deviation in this call
     std::complex<float> prev{1, 0};
     double fsDisc = 384000;
     // pilot loop
@@ -185,21 +186,25 @@ struct BtscRx::Impl {
         reset();
     }
     void reset() {
-        ifPhase = 0; prev = {1, 0}; ph = 0; frq = 2 * kPi * kFh / fsDisc; pI = pQ = 0; pilot = false; pilotT = 0; mixPh = 0;
+        ifPhase = 0; prev = {1, 0}; ph = 0; frq = 2 * kPi * kFh / fsDisc; pI = pQ = 0; pilot = false; pilotT = 0; mix = 1; devs.clear();
         ifI.reset(); ifQ.reset(); lpMain.reset(); lpSub.reset(); lpOut1.reset(); lpOut2.reset(); sapI.reset(); sapQ.reset(); sapOut.reset();
         cnt = cnt2 = 0; outPos = 0; o1p = o2p = 0; dm = 0; comp.reset(); compSap.reset(); sapPh = 0; sapPrev = {1, 0}; sapAvg = 0; sapT = 0; sap = false; st = BtscStatus(); subAvg = 0; sapLvl = sapNoise = 0;
     }
     void process(const cf32* x, size_t n, double carrierHz, bool wantSap, std::vector<float>& l, std::vector<float>& r) {
-        const double w = -2 * kPi * carrierHz / fs;
+        const std::complex<double> turn = std::polar(1.0, -2 * kPi * carrierHz / fs);
+        devs.clear();
+        mix /= std::abs(mix);
         for (size_t i = 0; i < n; i++) {
-            const cf32 m = x[i] * cf32((float)std::cos(mixPh), (float)std::sin(mixPh));
-            mixPh = std::fmod(mixPh + w, 2 * kPi);
+            const float c = (float)mix.real(), s = (float)mix.imag();
+            const cf32 m(x[i].real() * c - x[i].imag() * s, x[i].real() * s + x[i].imag() * c);
+            mix = {mix.real() * turn.real() - mix.imag() * turn.imag(), mix.real() * turn.imag() + mix.imag() * turn.real()};
             ifI.push(m.real()); ifQ.push(m.imag());
             if (++ifPhase < (size_t)dec) continue;
             ifPhase = 0;
             const std::complex<float> v(ifI.out(), ifQ.out());
             const float dphi = std::arg(v * std::conj(prev)); prev = v;
-            step(dphi / (2 * (float)kPi) * (float)fsDisc, wantSap, l, r);
+            devs.push_back(dphi / (2 * (float)kPi) * (float)fsDisc);
+            step(devs.back(), wantSap, l, r);
         }
     }
     void step(float dev, bool wantSap, std::vector<float>& l, std::vector<float>& r) {   // dev: instantaneous deviation, Hz
@@ -260,6 +265,8 @@ void BtscRx::configure(double fs) { p_->configure(fs); }
 void BtscRx::reset() { p_->reset(); }
 void BtscRx::process(const cf32* x, size_t n, double f, bool s, std::vector<float>& l, std::vector<float>& r) { if (p_->fs > 0) { p_->runs++; p_->process(x, n, f, s, l, r); } }
 BtscStatus BtscRx::status() const { return p_->st; }
+const std::vector<float>& BtscRx::deviation() const { return p_->devs; }
+double BtscRx::deviationRate() const { return p_->fsDisc; }
 uint64_t BtscRx::runs() const { return p_->runs; }
 
 // ------------------------------------------------------------------------------------------------ transmitter
