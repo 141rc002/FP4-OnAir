@@ -217,8 +217,39 @@ int main(int argc, char** argv) {
         for (int hh = 0; hh < a.halfLines; hh++) if (a.pulseAt(hh) == 3) broad++;
         CHECK(broad == 16 && a.pulseAt(0) == 3 && a.pulseAt(405) == 3 && a.pulseAt(403) == 0 && a.pulseAt(16) == 1, "405 lines: %d broad pulses", broad);
     }
-    // generator -> receiver
+    {   // the systems before 1950, 405-line NTSC and the 525 lines of video recorders: the published figures, and rasters that add up
+        for (int sy = kAtvDe441; sy < kAtvSysCount; sy++) {
+            AtvFormat f, no;
+            CHECK(atvMakeFormat(sy, kAtvMono, f) && !atvMakeFormat(sy, kAtvPal, no) && atvSysHistoric(sy), "system %d exists, in monochrome only", sy);
+            CHECK(f.lines == atvSysLines(sy) && std::fabs(f.lineHz * 2 / f.lines - f.fieldHz) < 1e-9 && f.positive == atvSysPositive(sy), "%s: raster", f.name.c_str());
+            CHECK(f.firstLine[1] + f.fieldRows - 1 <= f.lines && f.firstLine[0] + f.fieldRows < f.lines / 2 + 2 && f.picH == 2 * f.fieldRows, "%s: the picture fits its fields", f.name.c_str());
+            int broad = 0;
+            for (int hh = 0; hh < f.halfLines; hh++) if (f.pulseAt(hh) == 3) broad++;
+            CHECK(broad == 2 * f.broadPulses && f.pulseAt(f.broadStart[1]) == 3, "%s: %d broad pulses", f.name.c_str(), broad);
+            const double lo = atvVisionOffsetHz(f) / 1e6 - f.chanMhz / 2, so = atvSoundOffsetHz(f) / 1e6;
+            CHECK(std::fabs(so) < f.chanMhz / 2 && lo > -f.chanMhz, "%s: the sound carrier is in the channel (%.2f MHz)", f.name.c_str(), so);
+        }
+        AtvFormat g, u, n, p, a;
+        atvMakeFormat(kAtvDe441, kAtvMono, g); atvMakeFormat(kAtvUs441, kAtvMono, u); atvMakeFormat(kAtvNl567, kAtvMono, n); atvMakeFormat(kAtvG60, kAtvPal, p); atvMakeFormat(kAtvA, kAtvNtsc, a);
+        CHECK(g.lineHz == 11025 && g.positive && g.soundSpacingMhz == -2.8 && g.amSound && g.name == "Germany 441/50 mono", "%s", g.name.c_str());
+        CHECK(u.lineHz == 13230 && !u.positive && u.soundSpacingMhz == 3.25 && u.amSound && u.preEmphUs == 0, "%s", u.name.c_str());
+        CHECK(n.lineHz == 14175 && !n.positive && !n.amSound && n.soundSpacingMhz == 4.5, "%s", n.name.c_str());
+        CHECK(p.lines == 525 && std::fabs(p.fscHz - 4433618.75) < 1e-6 && p.vSwitch && p.name == "PAL-60 525/59.94", "%s", p.name.c_str());
+        CHECK(std::fabs(a.fscHz - 2657812.5) < 1e-6 && a.positive && !a.burstOnLine(204) && a.burstOnLine(264), "%s", a.name.c_str());
+    }
+    // generator -> receiver. "old: ..." is a ctest of its own (atv_historic)
     const Case cases[] = {
+        {"old: 441 Germany", kAtvDe441, kAtvMono, 10e6, 2.0, 0, true, "Germany 441/50 mono", 441, 0.07},
+        {"old: 441 France +40 kHz", kAtvFr441, kAtvMono, 10e6, 2.0, 40e3, true, "France 441/50 mono", 441, 0.07},
+        {"old: 455 France", kAtvFr455, kAtvMono, 10e6, 2.0, 0, true, "France 455/50 mono", 455, 0.07},
+        {"old: 375 Germany", kAtvDe375, kAtvMono, 10e6, 2.0, 0, true, "Germany 375/50 mono", 375, 0.07},
+        {"old: 441 USA", kAtvUs441, kAtvMono, 10e6, 2.0, 0, true, "USA 441/60 mono", 441, 0.07},
+        {"old: 343 USA", kAtvUs343, kAtvMono, 10e6, 2.0, 0, true, "USA 343/60 mono", 343, 0.07},
+        {"old: 343 Moscow", kAtvSu343, kAtvMono, 10e6, 2.0, -40e3, true, "USSR 343/50 mono", 343, 0.07},
+        {"old: 567 Philips", kAtvNl567, kAtvMono, 10e6, 2.0, 0, true, "Philips 567/50 mono", 567, 0.07},
+        {"old: NTSC on 405 lines", kAtvA, kAtvNtsc, 10e6, 2.5, 0, true, "NTSC A 405/50", 405, 0.14},
+        {"old: PAL-60 (found)", kAtvG60, kAtvPal, 10e6, 2.5, 0, false, "PAL-60 525/59.94", 525, 0.10},
+        {"old: NTSC 4.43 on 525 (found)", kAtvG60, kAtvNtsc, 10e6, 2.5, 0, false, "NTSC 4.43 B/G 525/59.94", 525, 0.10},
         {"A 405 lines (forced)", kAtvA, kAtvMono, 10e6, 2.0, 0, true, "A 405/50 mono", 405, 0.06},
         {"C 625 positive (forced)", kAtvC, kAtvMono, 10e6, 2.0, 0, true, "C 625/50 mono", 625, 0.06},
         {"E 819 lines (forced)", kAtvE, kAtvMono, 20e6, 1.6, 0, true, "E 819/50 mono", 819, 0.06},
@@ -239,7 +270,7 @@ int main(int argc, char** argv) {
         {"auto L'", kAtvLp, kAtvSecam, 10e6, 2.5, 0, false, "SECAM L' 625/50", 625, 0.12},
         {"auto B/G", kAtvG, kAtvPal, 10e6, 2.0, 0, false, "PAL B/G 625/50", 625, 0.09},
     };
-    for (const Case& k : cases) if (want(k.name)) runCase(k);
+    for (const Case& k : cases) if (want(k.name) && (!only.empty() || std::strncmp(k.name, "old:", 4) != 0)) runCase(k);
     if (want("NBTV")) {
         nbtvRf("NBTV 32 lines AM", nbtvStandard(), false, 0, 3.0);
         nbtvRf("NBTV 32 lines FM +40 kHz", nbtvStandard(), true, 40e3, 3.0);

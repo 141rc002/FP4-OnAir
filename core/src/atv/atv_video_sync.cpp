@@ -311,7 +311,7 @@ bool AtvVideo::Impl::analyse(const std::vector<float>& a, Acq& r) const {
 bool AtvVideo::Impl::analyseFold(const std::vector<float>& a, Acq& r) const {
     const size_t n = a.size();
     int g0 = 0, g1 = 2;
-    if (prm.forceSys >= 0) g0 = g1 = rasterOf(atvSysLines(prm.forceSys));
+    if (prm.forceSys >= 0) g0 = g1 = rasterOf(prm.forceSys);
     double bestDepth = 0, anyDepth = 0;
     bool found = false;
     std::vector<double> cs(n + 1, 0.0);                       // running sum of the stretch: means of bins of any width
@@ -429,7 +429,7 @@ bool AtvVideo::Impl::analyseFold(const std::vector<float>& a, Acq& r) const {
         bestDepth = fM; found = true;
         const double Pm = fP * spu;
         r.group = g;
-        r.lines = g == 1 ? 405 : g == 2 ? 819 : (std::fabs(fP - 64.0) < std::fabs(fP - 63.5556)) ? 625 : 525;
+        r.lines = rasterLines(g, fP);
         r.T = T; r.B = B; r.th = 0.5 * (T + B); r.hy = 0.18 * (T - B);
         r.Pm = Pm;
         // the leading edge is where the window starts; the last line start inside the stretch
@@ -453,10 +453,10 @@ bool AtvVideo::Impl::analyseThr(const std::vector<float>& a, Acq& r) const {
     if (hi - lo < 1e-9) return false;
     // the rasters to look for: all of them, or the one of the system the user chose
     int g0 = 0, g1 = 2;
-    if (prm.forceSys >= 0) g0 = g1 = rasterOf(atvSysLines(prm.forceSys));
+    if (prm.forceSys >= 0) g0 = g1 = rasterOf(prm.forceSys);
     // the threshold that gives the most pulses of the width of a line sync
-    int bestCount[3] = {0, 0, 0};
-    std::vector<std::pair<double, int>> counts[3];
+    int bestCount[kRasters] = {};
+    std::vector<std::pair<double, int>> counts[kRasters];
     std::vector<Cr> pl;
     // the search over thresholds runs on a copy with every 4th sample (means of four): widths of 4 us stay clear of the limits, and a failed
     // attempt, which is what a weak or no signal gives every 25 ms, costs a quarter
@@ -525,7 +525,7 @@ bool AtvVideo::Impl::analyseThr(const std::vector<float>& a, Acq& r) const {
     size_t lastIn = 0;
     for (size_t k = 0; k < np.size(); k++) if (in[k]) lastIn = k;
     r.group = grp;
-    r.lines = grp == 1 ? 405 : grp == 2 ? 819 : (std::fabs(Pm / spu - 64.0) < std::fabs(Pm / spu - 63.5556)) ? 625 : 525;
+    r.lines = rasterLines(grp, Pm / spu);
     // levels
     double tipS = 0;
     int tn = 0;
@@ -768,7 +768,7 @@ void AtvVideo::Impl::processLine(const LineRec& r) {
     }
     secamLineOk = false;
     if ((F.lines == 625 || F.lines == 525) && wantColour && r.hadPulse && gainValid && haveVsync && (colourKind < 0 || colourKind == kAtvSecam)) secamLine(tL, havePicture);
-    if (wantColour && r.hadPulse && gainValid && !inVbi && (F.lines == 625 || F.lines == 525)) burstAndColour(tL, havePicture);
+    if (wantColour && r.hadPulse && gainValid && !inVbi && (F.lines == 625 || F.lines == 525 || F.ntsc)) burstAndColour(tL, havePicture);
     if (havePicture) {
         extractPicture(tL, row, field);
         fieldLines++;

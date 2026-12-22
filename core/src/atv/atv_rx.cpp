@@ -233,7 +233,17 @@ struct AtvReceiver::Impl {
         AtvVideoParams p = prm;
         if (active == 1 && p.chromaDelayNs < 0) p.chromaDelayNs = 0;
         video.setParams(p);
+        // a system from before 1950 was chosen (or left): its channel is laid out in its own way, so the search for the carriers starts again
+        const int h = atvSysHistoric(p.forceSys) ? p.forceSys : -1;
+        if (h != histSys) {
+            histSys = h; hist = AtvFormat();
+            if (h >= 0) atvMakeFormat(h, kAtvMono, hist);
+            for (AtvCarrierSearch* s : {&search, &searchInv, &searchRaw, &searchRawInv}) { s->setSpacing(h >= 0 ? std::fabs(hist.soundSpacingMhz) : 0); s->reset(); }
+            if (haveCarrier && active == 0) backToSearch();
+        }
     }
+    int histSys = -1;                        // the chosen system when it is one from before 1950, and its format
+    AtvFormat hist;
 
     // AM and FM share the picture decoder; it takes the video rate of the radio side in use
     void startNbtv() {
@@ -289,7 +299,7 @@ struct AtvReceiver::Impl {
     }
 
     // the vestigial sideband that goes with a sound spacing: 1.25 MHz with 6.0 MHz sound (I), 2 MHz with 11.15 (E), 0.75 otherwise
-    static double vsbFor(double spacing) { return spacing > 5.8 && spacing < 6.1 ? 1.25 : spacing > 8 ? 2.0 : 0; }
+    double vsbFor(double spacing) const { return histSys >= 0 ? hist.vestigialMhz : spacing > 5.8 && spacing < 6.1 ? 1.25 : spacing > 8 ? 2.0 : 0; }
 
     void resetAll() {
         if (!ready) return;
@@ -338,11 +348,12 @@ struct AtvReceiver::Impl {
         mode = kTrial; trialAt = nIn; lostAt = 0; fmFlipAt = nIn;
     }
 
-    static bool isAmSpacing(double s) { return (s > 3.4 && s < 3.6) || s > 8; }
+    bool isAmSpacing(double s) const { return histSys >= 0 ? hist.amSound : (s > 3.4 && s < 3.6) || s > 8; }
 
     // The video band follows the sound spacing, except for SECAM chosen on M or N: its subcarriers reach 4.756 MHz, above the 4.5 MHz of
     // their sound carrier (which such a signal cannot have): the band of the 5.5 MHz plan then
     double planSpacing(double spacing) const {
+        if (histSys >= 0) return std::fabs(hist.soundSpacingMhz);
         const bool secamNarrow = prm.forceColour == kAtvSecam && (prm.forceSys == kAtvM || prm.forceSys == kAtvN || (prm.forceSys < 0 && spacing > 0 && spacing < 5));
         if (secamNarrow) return 5.5;
         return spacing > 0 ? spacing : 5.5;

@@ -136,6 +136,8 @@ void AtvCarrierSearch::spectrumDb(std::vector<float>& db, double& binHz) const {
 }
 
 std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
+    const int nSpc = only_ > 0 ? 1 : kAtvSpacingCount;                       // the sound spacings to look for
+    auto spc = [&](int i) { return only_ > 0 ? only_ : atvSpacingMhz(i); };
     std::vector<AtvCarrier> out;
     if (count_ < 4) return out;
     const int n = (int)nfft_;
@@ -174,8 +176,8 @@ std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
         // the sound carrier: an FM carrier at one of the standard spacings, a bump above its surroundings
         double bestProm = 0;
         bool soundOfTurned = false;                                          // a stronger carrier sits a sound spacing away: this is a sound carrier
-        for (int s = 0; s < kAtvSpacingCount; s++) {
-            const double fsnd = r.visionHz + atvSpacingMhz(s) * 1e6;
+        for (int s = 0; s < nSpc; s++) {
+            const double fsnd = r.visionHz + spc(s) * 1e6;
             if (std::fabs(fsnd) > fs_ / 2 - 150e3) continue;
             const int kc = bin(fsnd < 0 ? fsnd + fs_ : fsnd);
             double peak = -200, line = -200;
@@ -191,7 +193,7 @@ std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
             const double prom = peak - 10 * std::log10(std::min(flU, flL) / cnt);
             // a line there stronger than the one taken for the vision carrier: that one is the sound carrier of a channel turned round (A, L')
             // and this is its vision carrier, not a sound carrier
-            if (prom > bestProm && line <= at(c.k)) { bestProm = prom; r.spacingMhz = atvSpacingMhz(s); r.soundHz = fsnd; r.soundDb = prom; r.soundRelDb = peak - at(c.k); }
+            if (prom > bestProm && line <= at(c.k)) { bestProm = prom; r.spacingMhz = spc(s); r.soundHz = fsnd; r.soundDb = prom; r.soundRelDb = peak - at(c.k); }
         }
         // A line a sound spacing above or below that is about as strong and has the picture around it: this one is the sound carrier (an AM
         // sound carrier is a line as clean as a vision carrier, and with nothing but its audio around it stands out more), of a channel the
@@ -202,9 +204,9 @@ std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
             return 10 * std::log10(std::max(sm / cn, 1e-30));
         };
         const double myAround = around(c.k);
-        for (int s = 0; s < kAtvSpacingCount && !soundOfTurned; s++)
+        for (int s = 0; s < nSpc && !soundOfTurned; s++)
             for (int sg = -1; sg <= 1; sg += 2) {
-                const double f2 = r.visionHz + sg * atvSpacingMhz(s) * 1e6;
+                const double f2 = r.visionHz + sg * spc(s) * 1e6;
                 if (std::fabs(f2) > fs_ / 2 - 150e3) continue;
                 const int k2 = bin(f2 < 0 ? f2 + fs_ : f2);
                 double line = -200;

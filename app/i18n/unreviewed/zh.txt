@@ -4279,3 +4279,7 @@ Zoom out in time (mouse wheel over a plot; Ctrl + wheel zooms the frequency)
 |Gamma| %.4f;  return loss %.2f dB;  mismatch loss %.3f dB;  reflected power %.2f %%
 ~ %.4f %.4f (fix %.4f %.4f, %s ago)
 · dropped
+Automatic: the picture sync pulse says whether the picture is in colour
+recorder data
+signal flags
+time code

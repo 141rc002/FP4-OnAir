@@ -13469,6 +13469,7 @@ Automatic tries MetOp, then FY-3, and the retired NOAA HRPT only now and then, u
 Automatic tries OQPSK 72k (N2-3, N2-4), then QPSK 72k, then the interleaved 80k mode, until frames decode.	自动模式会依次尝试 OQPSK 72k（N2-3、N2-4）、QPSK 72k，然后是有交错的 80k 模式，直到有帧成功解码。
 automatic: by the frequency	自动：按频率选择
 Automatic: NICAM-728 digital sound or A2 two-carrier sound (stereo, two languages) when the channel has it, else the FM or AM sound.	自动：信道提供 NICAM-728 数字伴音或 A2 双载波伴音（立体声、两种语言）时使用它们，否则使用 FM 或 AM 伴音。
+Automatic: the picture sync pulse says whether the picture is in colour	自动：由画面同步脉冲判断画面是否为彩色
 automatic: the region with most channels in the band	自动：频段内信道数量最多的地区
 Averaged pulse (first station), %.0f us before the start to %.0f us after	平均脉冲（第一个台站），起始前 %.0f us 至起始后 %.0f us
 Averaging: how many spectra are averaged (smoother floor, slower response)	平均: 对多少张频谱求平均 (底噪更平滑, 响应更慢)
@@ -15604,6 +15605,7 @@ Record each transmission on this channel to its own file (time, frequency and mo
 record TNF %d, type "%s"	记录 TNF %d，类型“%s”
 Record##mvrec	录制##mvrec
 recorder clock error %	录音器时钟误差 %
+recorder data	录像机数据
 recording %s	正在录制 %s
 Recording of demodulated audio	解调音频的录制
 recording start, UNIX time (0 = now)##aisfs	录制开始时间，UNIX 时间（0 = 现在）##aisfs
@@ -15915,6 +15917,7 @@ SIB3: priority %d, hysteresis %d dB	SIB3：优先级 %d，迟滞 %d dB
 SIB9: home eNB name %s	SIB9：家庭 eNB 名称 %s
 Signal against distance	信号随距离变化
 signal centre	信号中心
+signal flags	信号标志
 signal frame	信号帧
 signal quality	信号质量
 Signal time	信号时间
@@ -16355,6 +16358,7 @@ TIM status 0x%02X%s%s	TIM 状态 0x%02X%s%s
 time	时间
 time      peak km/s   excess   SNR	时间      峰值 km/s   超出量   SNR
 Time (ms)	时间（ms）
+time code	时间码
 Time offset (type 12)	时间偏移（类型 12）
 Time UTC	时间 UTC
 Time: %s; %s	时间：%s；%s

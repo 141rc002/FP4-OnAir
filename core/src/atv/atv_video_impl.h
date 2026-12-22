@@ -103,14 +103,28 @@ struct AtvVideo::Impl {
     double TrMeas = 0;                          // positive modulation: the measured sync tip (Tr itself is derived from blanking)
     // The line rasters the decoder can lock to; the 625 and 525-line ones share a group (the same sync pulse, line periods 0.7 % apart)
     struct Raster { double lineUs, syncUs, wMin, wMax, spMin, spMax, medMin, medMax, pMin, pMax, nMin, nMax, bMin, bMax; };
+    // and the systems before 1950, one group each, from their formats: looked for only when the user chose that system
+    static constexpr int kRasters = 3 + kAtvHistoricCount;
+    static Raster historicRaster(int sys) {
+        AtvFormat f;
+        atvMakeFormat(sys, kAtvMono, f);
+        const double L = f.lineUs, s = f.syncUs;
+        return {L, s, 0.83 * s, 1.2 * s, 0.976 * L, 1.026 * L, 0.987 * L, 1.012 * L, 0.982 * L, 1.017 * L, 0.7 * s, 1.36 * s, 0.6 * f.broadUs, 1.2 * f.broadUs};
+    }
     static const Raster& raster(int g) {
-        static const Raster r[3] = {
+        static const Raster r[kRasters] = {
             {64.0, 4.7, 3.9, 5.6, 62.5, 65.5, 63.2, 64.4, 62.8, 64.9, 3.3, 6.4, 15, 40},          // 625 and 525 lines
             {98.765, 9.0, 7.4, 10.8, 96.0, 101.5, 97.5, 100.0, 97.0, 100.5, 6.5, 12.5, 25, 46},  // 405 lines (A)
-            {48.840, 2.5, 1.9, 3.2, 47.3, 50.3, 48.2, 49.5, 48.0, 49.7, 1.6, 3.6, 12, 23}};      // 819 lines (E)
-        return r[g < 0 ? 0 : g > 2 ? 2 : g];
+            {48.840, 2.5, 1.9, 3.2, 47.3, 50.3, 48.2, 49.5, 48.0, 49.7, 1.6, 3.6, 12, 23},       // 819 lines (E)
+            historicRaster(kAtvDe441), historicRaster(kAtvFr441), historicRaster(kAtvFr455), historicRaster(kAtvDe375),
+            historicRaster(kAtvUs441), historicRaster(kAtvUs343), historicRaster(kAtvSu343), historicRaster(kAtvNl567)};
+        return r[g < 0 ? 0 : g >= kRasters ? kRasters - 1 : g];
     }
-    static int rasterOf(int lines) { return lines == 405 ? 1 : lines == 819 ? 2 : 0; }
+    static int rasterOf(int sys) { const int lines = atvSysLines(sys); return atvSysHistoric(sys) ? 3 + sys - kAtvDe441 : lines == 405 ? 1 : lines == 819 ? 2 : 0; }
+    // the lines of a frame in a raster group; the 625 and 525-line ones are told apart by the line period
+    static int rasterLines(int g, double lineUs) {
+        return g >= 3 ? atvSysLines(kAtvDe441 + g - 3) : g == 1 ? 405 : g == 2 ? 819 : std::fabs(lineUs - 64.0) < std::fabs(lineUs - 63.5556) ? 625 : 525;
+    }
     int rast = 0;                               // the raster group of the line loop
     // the polarity the forced system asks for (0: free, found by trial)
     int forcedPol() const { return fmVideo ? 1 : prm.forceSys >= 0 ? (atvSysPositive(prm.forceSys) ? -1 : 1) : 0; }   // FM video: the receiver tries the polarity
@@ -237,6 +251,7 @@ struct AtvVideo::Impl {
 
     // Below about 9.5 Msps the video band stops short of the colour subcarrier (4.4 MHz above the carrier): the picture is monochrome and says so
     // at once instead of waiting for a colour search that cannot succeed.
+    bool sub443 = false;                        // 525 lines with the 4.43 MHz subcarrier (PAL-60, NTSC 4.43)
     int startColour() const { return colourCapable ? prm.forceColour : (int)kAtvMono; }
 
     // forget levels and the loop, keep counters and the picture
@@ -249,7 +264,7 @@ struct AtvVideo::Impl {
         bCount = 0; haveVsync = false; vsyncMiss = 0; vbiPending = false;
         gainValid = false; Bline = 0; noiseVar = 0;
         fmtKnown = false;
-        colourKind = startColour();
+        colourKind = startColour(); sub443 = false;
         chromaAvg.reset();
         mainLock = Lock(); cands.clear(); candLines = 0; burstEma = 0; killCount = 0; killer = false; colourLocked = false; compEma = compK = 1; shiftEma = 0;
         prevValid = false; curField = -1; fieldLines = 0;
@@ -263,7 +278,7 @@ struct AtvVideo::Impl {
     // H and K' differ from B/G and D/K only in the width of the vestigial sideband: they are found only when chosen.
     int sysFromHints(int lines) const {
         if (prm.forceSys >= 0) return prm.forceSys;
-        if (lines == 525) return kAtvM;
+        if (lines == 525) return sub443 || (soundSpacing > 5.4 && soundSpacing < 6.6) ? kAtvG60 : kAtvM;
         if (lines == 405) return kAtvA;
         if (lines == 819) return kAtvE;
         if (pol < 0) {
@@ -278,12 +293,12 @@ struct AtvVideo::Impl {
     }
 
     void makeFormat(int lines) {
-        if (lines == 405 || lines == 819) colourKind = kAtvMono;     // the 405 and 819-line systems had no colour
+        if (lines != 625 && lines != 525 && !(lines == 405 && prm.forceColour == kAtvNtsc && colourCapable)) colourKind = kAtvMono;     // no colour, but for the NTSC tests on 405 lines, taken only when chosen
         int col = colourKind >= 0 ? colourKind : kAtvMono;
         int sys = sysFromHints(lines);
         if (atvSysLines(sys) != lines) sys = lines == 525 ? kAtvM : lines == 405 ? kAtvA : lines == 819 ? kAtvE : pol < 0 ? kAtvL : kAtvG;
         AtvFormat f;
-        if (!atvMakeFormat(sys, col, f)) { if (!atvMakeFormat(sys, kAtvMono, f)) atvMakeFormat(kAtvG, kAtvMono, f); }
+        if (!atvMakeFormat(sys, col, f)) { colourKind = kAtvMono; if (!atvMakeFormat(sys, kAtvMono, f)) atvMakeFormat(kAtvG, kAtvMono, f); }
         if (prm.setupMode == 0) f.setup = 0;
         else if (prm.setupMode == 1) f.setup = 0.075;
         if (prm.chromaDelayNs >= 0) f.chromaDelayNs = prm.chromaDelayNs;

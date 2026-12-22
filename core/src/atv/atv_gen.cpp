@@ -226,7 +226,7 @@ struct AtvGenerator::Impl {
         if (fmt.lines == 625) { hNum = 768 * rateMul; hDen = 1; }
         else if (fmt.lines == 525) { hNum = 2288 * rateMul; hDen = 3; }
         else {
-            int64_t num = (int64_t)std::llround(kFi), den = 25 * (int64_t)fmt.lines;
+            int64_t num = (int64_t)std::llround(kFi), den = (int64_t)std::llround(fmt.lineHz);   // a whole number in every one of these systems
             int64_t a0 = num, b0 = den;
             while (b0) { const int64_t t = a0 % b0; a0 = b0; b0 = t; }
             hNum = num / a0; hDen = den / a0;
@@ -396,11 +396,11 @@ struct AtvGenerator::Impl {
     // second sound (cfg.sound2): 1 A2 stereo, 2 A2 dual, 3 A2 mono with its pilot, 4 NICAM stereo, 5 NICAM with two mono channels, 6 .. 9 BTSC and EIAJ
     void setupSound2() {
         const int m = cfg.sound2;
-        if (m <= 0 || fmt.mirrored || (fmt.amSound && !(fmt.sys == kAtvL && (m == 4 || m == 5)))) return;   // France had NICAM next to the AM sound of system L
+        if (m <= 0 || fmt.mirrored || atvSysHistoric(fmt.sys) || (fmt.amSound && !(fmt.sys == kAtvL && (m == 4 || m == 5)))) return;   // France had NICAM next to the AM sound of system L
         const double amp = cfg.level * std::pow(10.0, fmt.soundRelDb / 20.0);
         const auto pull = [this](uint64_t i, float& l, float& r) { stereoAt(i, l, r); };
         if (m >= 6) {
-            if (fmt.lines == 525 || (fmt.sys == kAtvN && m <= 7)) mts = std::make_unique<AtvMtsTx>(m - 5, pull);
+            if (fmt.sys == kAtvM || (fmt.sys == kAtvN && m <= 7)) mts = std::make_unique<AtvMtsTx>(m - 5, pull);
             return;
         }
         if (m <= 3) {
@@ -410,7 +410,7 @@ struct AtvGenerator::Impl {
             if (stereoFeed()) a2cfg.pull = pull;
             a2tx = std::make_unique<A2Tx>(a2cfg); a2on = true;
         } else {
-            if (fmt.lines == 525) return;
+            if (fmt.sys == kAtvM) return;
             NicamTxConfig nc; if (stereoFeed()) nc.pull = pull;
             nc.rate = cfg.rate; nc.wide = fmt.sys == kAtvI; nc.mode = m == 5 ? 1 : 0; nc.level = cfg.level / 10.0;
             nictx = std::make_unique<NicamTx>(nc);
@@ -1128,8 +1128,10 @@ public:
         static const int kSys[13] = {kAtvG, kAtvB, kAtvI, kAtvDK, kAtvM, kAtvN, kAtvA, kAtvC, kAtvE, kAtvH, kAtvKp, kAtvL, kAtvLp};
         const int so = s.modeOpt[0];
         c.fmVideo = so == 15;   // FM-ATV: 625-line PAL video, 8 MHz peak-to-peak deviation (AtvGenConfig::fmDevMhz sets another through the extra config)
-        if (so != 15 && (so < 0 || so > 12)) return false;
-        c.sys = so == 15 ? (s.modeOpt[1] == 2 || s.modeOpt[6] == 2 ? kAtvM : kAtvG) : kSys[so];   // FM-ATV: 625 lines; 525 with NTSC, or with modeOpt[6] = 2 (monochrome)
+        // 16: 525 lines on the channel of B/G (PAL-60, NTSC 4.43), 17 ..: the systems before 1950, in the order of AtvSys
+        const bool later = so >= 16 && so < 16 + kAtvSysCount - kAtvG60;
+        if (so != 15 && !later && (so < 0 || so > 12)) return false;
+        c.sys = so == 15 ? (s.modeOpt[1] == 2 || s.modeOpt[6] == 2 ? kAtvM : kAtvG) : later ? kAtvG60 + so - 16 : kSys[so];   // FM-ATV: 625 lines; 525 with NTSC, or with modeOpt[6] = 2 (monochrome)
         const int co = s.modeOpt[1];
         c.colour = co == 0 ? atvDefaultColour(c.sys) : co == 1 ? kAtvPal : co == 2 ? kAtvNtsc : co == 3 ? kAtvSecam : kAtvMono;
         c.rate = rate;

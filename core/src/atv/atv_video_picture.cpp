@@ -66,13 +66,16 @@ void AtvVideo::Impl::extractPicture(double tL, int row, int field) {
     std::vector<float>& zq_ = zq;
     size_t nz = 0;
     const int Dz = zdec;
+    // does the subcarrier turn half a cycle in n lines?
+    auto halfCycle = [&](int n) { const double c = fmt.fscHz / fmt.lineHz * n; return std::fabs(c - std::floor(c) - 0.5) < 0.06; };
     if (colourNow || secamNow) {
         const int nb = (int)bpf.size(), mb = nb / 2;
         bp.resize(len);
         std::fill(bp.begin(), bp.end(), 0.f);
         desamp(rawv.data(), 1, bpf.data(), bp.data() + mb, (int)(len - (size_t)nb + 1), nb);
-        // NTSC: the line comb takes the chrominance out, using the line one period back (read from the sample ring)
-        if (colourKind == kAtvNtsc && colourNow && P > 0 && (double)sa - P - 8 >= 0) {
+        // NTSC: the line comb takes the chrominance out, using the line one period back (read from the sample ring). Only where the subcarrier turns
+        // half a cycle from line to line: not with the 4.43 and 3.58 MHz subcarriers of 625 lines, nor NTSC 4.43 on 525 lines
+        if (colourKind == kAtvNtsc && colourNow && halfCycle(1) && P > 0 && (double)sa - P - 8 >= 0) {
             combPrev.resize(len); combC.resize(len);
             combPrevLine(rv.data(), kMask, (double)sa - P, len, combPrev.data());
             ntscCombChroma(rawv.data(), combPrev.data(), bp.data(), combC.data(), len);
@@ -97,7 +100,7 @@ void AtvVideo::Impl::extractPicture(double tL, int row, int field) {
     // 3-D comb (opt-in): where the frame back agrees with the 2-D comb the chroma is half the difference of the two frames, else the 2-D result stays
     if (prm.comb3d && colourNow && (colourKind == kAtvNtsc || colourKind == kAtvPal) && P > 0) {
         const double D = (double)fmt.lines * P * (colourKind == kAtvPal ? 2.0 : 1.0);   // one colour frame back (NTSC), or 4 fields (PAL)
-        if ((double)sa - D - 16 >= 0 && (double)sa - D - 16 > (double)nAbs - (double)fr.size()) {
+        if (halfCycle(fmt.lines * (colourKind == kAtvPal ? 2 : 1)) && (double)sa - D - 16 >= 0 && (double)sa - D - 16 > (double)nAbs - (double)fr.size()) {
             comb2v.resize(len); comb3v.resize(len); backv.resize(len);
             combPrevLine(fr.data(), fMask, (double)sa - D, len, backv.data());
             for (size_t k = 0; k < len; k++) comb2v[k] = rawv[k] - lum[k];

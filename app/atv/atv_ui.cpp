@@ -108,7 +108,9 @@ void loadState() {
 const ImVec4 kDim(0.62f, 0.65f, 0.68f, 1);
 
 // name and colour system hints, in the order of AtvSys and AtvColourKind
-const char* const kSysNames[] = {"B (7 MHz)", "G (8 MHz)", "I", "D/K", "M", "N", "A (405 lines)", "C", "E (819 lines)", "H", "K'", "L", "L' (band I)"};
+const char* const kSysNames[] = {"B (7 MHz)", "G (8 MHz)", "I", "D/K", "M", "N", "A (405 lines)", "C", "E (819 lines)", "H", "K'", "L", "L' (band I)",
+                                 "525 lines, PAL-60 / NTSC 4.43", "441 lines, Germany", "441 lines, France", "455 lines, France", "375 lines, Germany",
+                                 "441 lines, USA", "343 lines, USA", "343 lines, Moscow", "567 lines, Philips"};
 static_assert(sizeof(kSysNames) / sizeof(kSysNames[0]) == kAtvSysCount, "a name for every system");
 const char* const kColNames[] = {"mono", "PAL", "NTSC", "SECAM"};
 
@@ -907,7 +909,8 @@ void synth(App& a, bool& changed) {
     };
     ImGui::TextDisabled(tr("system")); ImGui::SameLine(0, 5 * gUi);
     const int sysBefore = sc.modeOpt[0];
-    combo("##tsys", sc.modeOpt[0], {"B/G", "B (7 MHz)", "I", "D/K", "M", "N", "A (405)", "C", "E (819)", "H", "K'", "L", "L'", "NBTV, AM", "NBTV, FM", "FM-ATV (23 cm, 625)"}, 90);
+    combo("##tsys", sc.modeOpt[0], {"B/G", "B (7 MHz)", "I", "D/K", "M", "N", "A (405)", "C", "E (819)", "H", "K'", "L", "L'", "NBTV, AM", "NBTV, FM", "FM-ATV (23 cm, 625)",
+                                    "525, PAL-60", "441 Germany", "441 France", "455 France", "375 Germany", "441 USA", "343 USA", "343 Moscow", "567 Philips"}, 90);
     if (sc.modeOpt[0] != sysBefore) {   // the receiver follows the signal: FM, NBTV and system E need another modulation and rate
         SynthConfig prev = sc; prev.modeOpt[0] = sysBefore;
         const int rcBefore = atvRxForSynth(prev).rateClass();

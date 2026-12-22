@@ -11,7 +11,8 @@
 //   cfoHz      the whole signal is shifted by this much (the receiver has to find the carrier)
 //   sroPpm     sample clock error of the "radio"
 //   echoDb     0 = no ghost, otherwise a ghost this many dB below the signal; delay modeVal[2] us (default 1.5), carrier phase modeVal[3] degrees
-//   modeOpt[0] system: 0 B/G (8 MHz channel), 1 B (7 MHz), 2 I, 3 D/K, 4 M, 5 N, 6 A (405 lines), 7 C, 8 E (819 lines: 20 Msps), 9 H, 10 K', 11 L,
+//   modeOpt[0] system (13 to 15: NBTV and FM-ATV; 16: 525 lines with the 4.43 MHz subcarrier; 17 ..: 441 Germany, 441 France, 455, 375, 441 USA, 343 USA,
+//   343 Moscow, 567): 0 B/G (8 MHz channel), 1 B (7 MHz), 2 I, 3 D/K, 4 M, 5 N, 6 A (405 lines), 7 C, 8 E (819 lines: 20 Msps), 9 H, 10 K', 11 L,
 //              12 L'; 13 NBTV / mechanical television on AM, 14 the same on narrow FM (atv_nbtv.h): then modeOpt[1] is the line count (0 = 32),
 //              modeVal[0] the pictures a second (0 = 12.5), modeOpt[2] the picture (0 .. 4, nbtvTestPicture); the carrier is at the centre plus
 //              cfoHz. With 13: modeOpt[8] the modulation (0 AM, 2 USB, 3 LSB, 4 VSB: NbtvMod), modeOpt[9] 1 = lines across at 4:3 (any raster).

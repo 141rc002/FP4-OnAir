@@ -4493,6 +4493,9 @@ if(DECT2_BUILD_TESTS)
     set_tests_properties(autodet_tv PROPERTIES LABELS slow TIMEOUT 1200)
     add_test(NAME autodet_tv_quick COMMAND test_autodet_tv --quick)
   endif()
+  if(TEST atv_systems)   # the TV systems before 1950, NTSC on 405 lines and PAL-60: cases of the same program
+    add_test(NAME atv_historic COMMAND test_atv_systems old:)
+  endif()
   # Long-running tests (30 s and more): the quick CI on every push skips them (ctest -LE slow),
   # the full CI runs them nightly and on release tags.
   foreach(t gain overload channel t2_payload dvbt_rx dab_rx atsc3_synth_options
