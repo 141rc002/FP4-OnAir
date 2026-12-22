@@ -451,10 +451,10 @@ struct AtvPlusDecoder::Impl {
             for (int f = 0; f < 2; f++) {
                 // the average sits between the two lines of the pair: each takes it back to its own place
                 std::fill(t.begin(), t.end(), 0.f);
-                const int near = f == 0 ? p + 1 : p - 1, far = f == 0 ? p - 1 : p + 1;
+                const int nearBy = f == 0 ? p + 1 : p - 1, farBy = f == 0 ? p - 1 : p + 1;
                 addRow(t.data(), &hf[(size_t)p * w], 7.f / 8, w);
-                if (near >= 0 && near < P.count) addRow(t.data(), &hf[(size_t)near * w], 2.f / 8, w);
-                if (far >= 0 && far < P.count) addRow(t.data(), &hf[(size_t)far * w], -1.f / 8, w);
+                if (nearBy >= 0 && nearBy < P.count) addRow(t.data(), &hf[(size_t)nearBy * w], 2.f / 8, w);
+                if (farBy >= 0 && farBy < P.count) addRow(t.data(), &hf[(size_t)farBy * w], -1.f / 8, w);
                 float* y = &bx[f][(size_t)(P.row0[f] + p) * w];
                 for (int i = 0; i < w; i++) y[i] += lvl[(size_t)i] * t[(size_t)i];
                 const size_t c = (size_t)(P.row0[f] + p) * cw, a = (size_t)p * cw;

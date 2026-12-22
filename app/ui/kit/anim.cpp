@@ -89,7 +89,7 @@ void scaleAlpha(ImDrawList* l, float a) {
 }
 
 ImVec4 lerp(const ImVec4& a, const ImVec4& b, float t) { return ImVec4(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t); }
-bool near(const ImVec4& a, const ImVec4& b) { return std::fabs(a.x - b.x) + std::fabs(a.y - b.y) + std::fabs(a.z - b.z) + std::fabs(a.w - b.w) < 0.012f; }
+bool sameColour(const ImVec4& a, const ImVec4& b) { return std::fabs(a.x - b.x) + std::fabs(a.y - b.y) + std::fabs(a.z - b.z) + std::fabs(a.w - b.w) < 0.012f; }
 
 // a list moved up or down as a whole
 void shiftList(ImDrawList* l, float dy) {
@@ -174,7 +174,7 @@ ImVec4 colour(ImGuiID id, const ImVec4& target, float seconds) {
     Shade& s = gShade[id];
     if (!on() || s.frame < f - 30) { s.c = s.from = s.to = target; s.t = 1.f; }
     else if (s.frame != f) {
-        if (!near(s.to, target)) { s.from = s.c; s.to = target; s.t = 0.f; }
+        if (!sameColour(s.to, target)) { s.from = s.c; s.to = target; s.t = 0.f; }
         if (s.t < 1.f) { s.t = animlogic::paceStep(s.t, 1.f, stepDt(), seconds); s.c = lerp(s.from, s.to, animlogic::easeOut(s.t)); }
         else s.c = s.to = target;   // a colour that drifts slowly is followed at once
     }
@@ -203,7 +203,7 @@ ImU32 controlCol(ImGuiID id, ImU32 base, ImU32 target, bool hot) {
         c.c = lerp(c.c, to, k);
         c.frame = f;
     }
-    if (near(c.c, to)) {
+    if (sameColour(c.c, to)) {
         if (!hot) { gControl.erase(it); return target; }
         c.c = to;
         return target;
