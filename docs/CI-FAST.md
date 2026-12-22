@@ -273,3 +273,29 @@ arm64 is the quickest way to check a change of the core: `-f os=linux-arm`.
 - **`web_import_gen.cpp`** (52 s, the last file each build waited for) compiles at -O1.
 - For the shortest wait: name the tests of the change, leave `targets=dect2` for the last check before a merge (`app.h` reaches every telemetry
   header: 500 app files), and go on coding while it runs.
+
+### The tests themselves
+
+The nightly full run of main (51015858598, 2026-12-22) spent 58,300 CPU seconds on 12 Linux machines, and only about 4,000 s of the 50,400 s of
+test time was waiting. So the time is work, and it went down by doing less of it twice, not by more machines. Every test and every limit stayed.
+
+| What | Before | After |
+|---|---|---|
+| 47 engine tests: stop after their seconds of *signal* (`enginetest::SignalClock`), not of clock | 942 s | 329 s |
+| `ofdm_csi_isdbt`, `ofdm_csi` | 1129 s, 252 s | 146 s, 16 s |
+| `fm_neighbour`, `fm_click` | 507 s, 229 s | 95 s, 100 s |
+| `aero_crowded` | 377 s | 30 s |
+| `custom_bandwidth_all_1..4` | 589 s | 153 s |
+| `tx_param_model`, now four parts | 522 s | 45, 44, 32, 78 s |
+| `t2_interframe` | 149 s | 8 s |
+
+(arm64 seconds, runs 51020815537 and 51030823671; before: the longest time of the test in the nightly or the last run.)
+
+How, for the next slow test:
+
+- **Cases side by side**: `tests/common/jobs.h` (`testjobs::Jobs`) runs independent cases on every core and prints them in order.
+- **Threshold searches in strides**: `tests/common/threshold.h` (`testutil::lowestPass`) goes down in big steps, then fills in the last one.
+- **Seconds of signal**: a test that waits a fixed clock time waits longer than it needs on a fast machine and fails on a slow one.
+- **The signal once**: a case that changes only the noise or the receiver starts from the same stored signal.
+- **Generators and impairments vectorise**: a table of turns instead of `cos` and `sin` per sample, no branch in the chip loop, and
+  `DECT2_AVX2_DISPATCH` for the wide version. `quick.yml -f perf="test"` prints the functions a test spends its time in.

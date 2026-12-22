@@ -47,6 +47,8 @@
 - TETRA calls in the voice monitor have their IDs, length and frequency, and stay in the list between captures.
 - Marine VHF: the squelch stays open through pauses in speech, and one side of a duplex channel feeds the sound.
 - ATSC 3.0: changing the service no longer crashes the AC-4 sound.
+- STANAG 4481: noise no longer shows a channel for a moment.
+- Whole-span and scanning use less CPU: the Auracast receiver, the scanner's sync search, the DC and IQ correction and the level statistics.
 - CMMB service names, and CDR's idle services are told apart from broken ones.
 - The map's grid keeps its colour in the Light theme.
 - Whole-span RTTY and DTMB need less CPU.
