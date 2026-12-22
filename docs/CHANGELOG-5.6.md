@@ -1,4 +1,4 @@
-# OnAir SDR 5.6
+# OnAir 5.6
 
 5.6 is the analog TV release: every colour system, stereo, teletext, PALplus and D2-MAC, received and transmitted. It also brings mode bookmarks on the spectrum, new level bars and smoother controls.
 
