@@ -4,12 +4,15 @@
 // Teletext, wide screen signalling and captions in the blanking lines: the generator's lines through the slicers directly and through the whole receiver. Simulated (atv_gen).
 #include "dect2/atv/atv_vbi.h"
 #include "dect2/atv/atv_testkit.h"
+#include "../common/jobs.h"
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 using namespace dect2;
 using namespace dect2::atvkit;
-static int fails = 0;
-#define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
+using testjobs::jprintf;
+static std::atomic<int> fails{0};
+#define CHECK(c, ...) do { if (!(c)) { jprintf("FAIL: " __VA_ARGS__); jprintf("\n"); fails++; } } while (0)
 
 static float at(const AtvVbiSignal& s, double u) { const int i = (int)std::floor((u - s.startUs) / s.bitUs); return i >= 0 && i < (int)s.bits.size() && s.bits[(size_t)i] ? (float)s.amp : 0.f; }
 static bool has(const std::string& s, const char* what) { return s.find(what) != std::string::npos; }
@@ -62,26 +65,27 @@ int main() {
         x.line625([&](double u) { const int i = (int)std::floor((u - 11.0) / 0.2); return i >= 0 && i < (int)bad.size() ? (bad[(size_t)i] ? 0.7f : 0.f) : 0.f; });
         CHECK(!x.status().wssValid, "parity");
     }
-    for (double cnr : {44.0, 30.0}) {
+    testjobs::Jobs jobs;   // the cases are independent: up to four at once, the output keeps their order
+    for (double cnr : {44.0, 30.0}) jobs.add([=] {
         AtvGenConfig c; c.cnrDb = cnr; c.vbiTeletext = true; c.vbiWss = 0b1110;
         const Run r = run(c, 3.0);
         CHECK(r.tel.ttx != nullptr, "decoder");
-        printf("CNR %.0f: teletext packets %llu, pages %zu, WSS '%s'\n", cnr, (unsigned long long)r.tel.ttxPackets, r.tel.ttx ? r.tel.ttx->pages().size() : 0, r.tel.wssText.c_str());
+        jprintf("CNR %.0f: teletext packets %llu, pages %zu, WSS '%s'\n", cnr, (unsigned long long)r.tel.ttxPackets, r.tel.ttx ? r.tel.ttx->pages().size() : 0, r.tel.wssText.c_str());
         CHECK(r.tel.ttxPackets > 300, "packets");
         CHECK(r.tel.wssText == "full format 16:9 (anamorphic)", "wss");
         TtxPage p; CHECK(r.tel.ttx && r.tel.ttx->page(100, p), "page 100");
         TtxGrid g; ttxRender(p, g);
-        printf("  header: %s\n  row 1: %s\n", ttxRowText(g, 0).c_str(), ttxRowText(g, 1).c_str());
+        jprintf("  header: %s\n  row 1: %s\n", ttxRowText(g, 0).c_str(), ttxRowText(g, 1).c_str());
         CHECK(ttxRowText(g, 1).find("ONAIR TELETEXT TEST ROW 1") != std::string::npos, "row text");
-    }
+    });
     {   AtvGenConfig c; c.cnrDb = 40; const Run r = run(c, 2.0); CHECK(r.tel.ttxPackets == 0 && r.tel.wssText.empty(), "no data: %llu", (unsigned long long)r.tel.ttxPackets); }
-    {   AtvGenConfig c; c.sys = kAtvM; c.cnrDb = 40; c.vbiCaptions = "HELLO FROM LINE 21 "; const Run r = run(c, 3.0); printf("captions: '%s'\n", r.tel.captions.c_str()); CHECK(r.tel.captions.find("HELLO") != std::string::npos, "captions"); }
-    {   // a station with everything: its own teletext text, name and clock, VPS, time code, copy flag, test lines, at a usual reception and a weak one
+    {   AtvGenConfig c; c.sys = kAtvM; c.cnrDb = 40; c.vbiCaptions = "HELLO FROM LINE 21 "; const Run r = run(c, 3.0); jprintf("captions: '%s'\n", r.tel.captions.c_str()); CHECK(r.tel.captions.find("HELLO") != std::string::npos, "captions"); }
+    jobs.add([=] {   // a station with everything: its own teletext text, name and clock, VPS, time code, copy flag, test lines, at a usual reception and a weak one
         for (double cnr : {42.0, 30.0}) {
             AtvGenConfig c; c.cnrDb = cnr; c.vbiTeletext = true; c.vbiText = "Welcome to the news page. The weather stays dry with some wind from the west.";
             c.vbiStation = "KRIS TV"; c.vbiCni = 0x5A7; c.vbiVitc = true; c.vbiCopy = 2; c.vbiTestLine = 17; c.clockUtc = 1797919200 + 0.0; c.clockOffset = 4 * 3600;   // 2026-12-22 06:00:00 UTC
             const Run r = run(c, 4.0);
-            printf("CNR %.0f: station '%s', VPS '%s', time code '%s', flags '%s', %llu packets\n", cnr, r.tel.station.c_str(), r.tel.vps.c_str(), r.tel.timecode.c_str(), r.tel.flags.c_str(), (unsigned long long)r.tel.ttxPackets);
+            jprintf("CNR %.0f: station '%s', VPS '%s', time code '%s', flags '%s', %llu packets\n", cnr, r.tel.station.c_str(), r.tel.vps.c_str(), r.tel.timecode.c_str(), r.tel.flags.c_str(), (unsigned long long)r.tel.ttxPackets);
             CHECK(has(r.tel.station, "KRIS TV"), "station '%s'", r.tel.station.c_str());
             CHECK(has(r.tel.vps, "station 5A7, programme of 22.12. 10:00"), "VPS '%s'", r.tel.vps.c_str());
             CHECK(r.tel.timecode.rfind("10:00:0", 0) == 0, "time code '%s'", r.tel.timecode.c_str());
@@ -90,21 +94,22 @@ int main() {
             if (r.tel.ttx && r.tel.ttx->page(100, p)) { ttxRender(p, g); for (int row = 0; row < 25; row++) text += ttxRowText(g, row) + "\n"; }
             CHECK(has(text, "Welcome to the news") && has(text, "west"), "the teletext text: %s", text.c_str());
         }
-    }
-    {   // the station's name without teletext pages: packet 8/30 alone
+    });
+    jobs.add([=] {   // the station's name without teletext pages: packet 8/30 alone
         AtvGenConfig c; c.cnrDb = 40; c.vbiStation = "SMALL TV"; c.clockUtc = 1797919200;
         const Run r = run(c, 3.5);
         CHECK(has(r.tel.station, "SMALL TV") && r.tel.ttx->pages().empty(), "name alone: '%s', %zu pages", r.tel.station.c_str(), r.tel.ttx->pages().size());
-    }
-    {   // 525 lines: captions, name, time code and copy flag together
+    });
+    jobs.add([=] {   // 525 lines: captions, name, time code and copy flag together
         AtvGenConfig c; c.sys = kAtvM; c.colour = kAtvNtsc; c.cnrDb = 40; c.vbiCaptions = "GOOD EVENING FROM THE STUDIO"; c.vbiStation = "KRIS"; c.vbiVitc = true; c.vbiCopy = 3; c.clockUtc = 1797919200;
         const Run r = run(c, 5.0);
-        printf("525: captions '%s', XDS '%s', time code '%s', flags '%s'\n", r.tel.captions.c_str(), r.tel.xds.c_str(), r.tel.timecode.c_str(), r.tel.flags.c_str());
+        jprintf("525: captions '%s', XDS '%s', time code '%s', flags '%s'\n", r.tel.captions.c_str(), r.tel.xds.c_str(), r.tel.timecode.c_str(), r.tel.flags.c_str());
         CHECK(has(r.tel.captions, "GOOD EVENING FROM THE STUDIO"), "captions '%s'", r.tel.captions.c_str());
         CHECK(has(r.tel.xds, "KRIS"), "XDS '%s'", r.tel.xds.c_str());
         CHECK(r.tel.timecode.rfind("06:00:0", 0) == 0, "time code '%s'", r.tel.timecode.c_str());
         CHECK(r.tel.flags == "4:3, copying not allowed", "flags '%s'", r.tel.flags.c_str());
-    }
-    printf(fails ? "atv_vbi: %d FAILED\n" : "atv_vbi: all passed\n", fails);
+    });
+    jobs.run();
+    jprintf(fails ? "atv_vbi: %d FAILED\n" : "atv_vbi: all passed\n", fails.load());
     return fails ? 1 : 0;
 }

@@ -6,6 +6,8 @@
 // lock, the system found, the test card back within tolerance; positive modulation off frequency; the system found by itself.
 #include "dect2/atv/atv_nbtv.h"
 #include "dect2/atv/atv_testkit.h"
+#include "../common/jobs.h"
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -13,8 +15,9 @@
 
 using namespace dect2;
 using namespace dect2::atvkit;
-static int fails = 0;
-#define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
+using testjobs::jprintf;
+static std::atomic<int> fails{0};
+#define CHECK(c, ...) do { if (!(c)) { jprintf("FAIL: " __VA_ARGS__); jprintf("\n"); fails++; } } while (0)
 
 // the bars of the decoded card against the EBU bars: luminance only (monochrome) or every channel
 static double barError(const AtvFrame& fr, const AtvFormat& f, bool colour) {
@@ -71,15 +74,15 @@ static void runCase(const Case& k) {
         bars = barError(*r.frame, f, k.colour != kAtvMono); ramp = rampError(*r.frame, f);
         if (std::getenv("ATV_DBG")) {
             AtvCard card(f); double cc[8][3]; barColours(*r.frame, card, cc);
-            printf("  colour %d killer %d burst %.2f colourSystem %s\n", (int)t.colour, (int)t.colourKiller, t.burstLevel, t.colourSystem.c_str());
-            for (int i = 0; i < 8; i++) printf("  bar %d: %.2f %.2f %.2f\n", i, cc[i][0], cc[i][1], cc[i][2]);
-            for (const auto& l : r.log) printf("    log: %s\n", l.c_str());
+            jprintf("  colour %d killer %d burst %.2f colourSystem %s\n", (int)t.colour, (int)t.colourKiller, t.burstLevel, t.colourSystem.c_str());
+            for (int i = 0; i < 8; i++) jprintf("  bar %d: %.2f %.2f %.2f\n", i, cc[i][0], cc[i][1], cc[i][2]);
+            for (const auto& l : r.log) jprintf("    log: %s\n", l.c_str());
         }
     }
-    printf("%-28s state %d  %-22s lines %d  field %.3f Hz  line %+.1f ppm  cfo %+.0f Hz  sync %.0f%%  depth %.1f%%  bars %.3f  ramp %.3f  SNR %.1f dB  fields ok %llu bad %llu  sound %s\n",
+    jprintf("%-28s state %d  %-22s lines %d  field %.3f Hz  line %+.1f ppm  cfo %+.0f Hz  sync %.0f%%  depth %.1f%%  bars %.3f  ramp %.3f  SNR %.1f dB  fields ok %llu bad %llu  sound %s\n",
            k.name, t.state, t.system.c_str(), t.lines, t.fieldHz, t.lineErrPpm, t.cfoHz, t.syncQuality * 100, t.syncDepthPct, bars, ramp, t.snrDb,
            (unsigned long long)t.blocksOk, (unsigned long long)t.blocksBad, t.soundPresent ? "yes" : "no");
-    if (t.state != 2) for (const auto& l : r.log) printf("    log: %s\n", l.c_str());
+    if (t.state != 2) for (const auto& l : r.log) jprintf("    log: %s\n", l.c_str());
     CHECK(t.state == 2 && t.dataValid, "%s: line and field sync not locked (state %d)", k.name, t.state);
     CHECK(t.lines == k.lines && t.system == k.expect, "%s: found '%s' with %d lines, expected '%s'", k.name, t.system.c_str(), t.lines, k.expect);
     CHECK(std::fabs(t.fieldHz - f.fieldHz) < 0.01, "%s: field rate %.4f Hz", k.name, t.fieldHz);
@@ -134,9 +137,9 @@ static void nbtvRf(const char* name, const NbtvFormat& f, bool fm, double cfo, d
         }
         bars = nb ? eb / nb : 9; ramp = nr ? er / nr : 9;
     }
-    printf("%-28s state %d  %-26s line %.2f Hz (%+.0f ppm)  pictures %llu  SNR %.1f dB  bars %.3f  ramp %.3f  picture %dx%d\n", name, t.state, t.system.c_str(),
+    jprintf("%-28s state %d  %-26s line %.2f Hz (%+.0f ppm)  pictures %llu  SNR %.1f dB  bars %.3f  ramp %.3f  picture %dx%d\n", name, t.state, t.system.c_str(),
            t.lineHz, t.lineErrPpm, (unsigned long long)t.frameCount, t.snrDb, bars, ramp, last ? last->width : 0, last ? last->height : 0);
-    if (t.state != 2) for (const auto& l : log) printf("    log: %s\n", l.c_str());
+    if (t.state != 2) for (const auto& l : log) jprintf("    log: %s\n", l.c_str());
     CHECK(t.state == 2, "%s: line and picture sync not locked (state %d)", name, t.state);
     CHECK(std::fabs(t.lineHz - f.lineHz()) < 0.002 * f.lineHz(), "%s: line rate %.3f Hz, expected %.3f", name, t.lineHz, f.lineHz());
     CHECK(t.frameCount >= (uint64_t)(0.6 * secs * f.frameHz), "%s: %llu pictures in %.1f s", name, (unsigned long long)t.frameCount, secs);
@@ -181,12 +184,12 @@ static void nbtvAudio(const char* name, const NbtvFormat& f, bool invert) {
         err = n ? e / n : 9;
         if (std::getenv("NBTV_DBG"))
             for (int li : {2, 13, 25}) {
-                printf("  line %d:", li);
-                for (int k = 0; k < along; k += 2) { const uint8_t* p = &last->rgba[((size_t)(k * S + S / 2) * last->width + (size_t)(li * S + S / 2)) * 4]; printf(" %.2f/%.2f", p[0] / 255.0, nbtvTestPicture(0, (li + 0.5) / f.lines, (k + 0.5) / along)); }
-                printf("\n");
+                jprintf("  line %d:", li);
+                for (int k = 0; k < along; k += 2) { const uint8_t* p = &last->rgba[((size_t)(k * S + S / 2) * last->width + (size_t)(li * S + S / 2)) * 4]; jprintf(" %.2f/%.2f", p[0] / 255.0, nbtvTestPicture(0, (li + 0.5) / f.lines, (k + 0.5) / along)); }
+                jprintf("\n");
             }
     }
-    printf("%-28s line %d frame %d  line %.2f Hz  pictures %llu  SNR %.1f dB  picture error %.3f\n", name, (int)s.lineLocked, (int)s.frameLocked, s.lineHz,
+    jprintf("%-28s line %d frame %d  line %.2f Hz  pictures %llu  SNR %.1f dB  picture error %.3f\n", name, (int)s.lineLocked, (int)s.frameLocked, s.lineHz,
            (unsigned long long)frames, s.snrDb, err);
     CHECK(s.lineLocked && s.frameLocked, "%s: not locked (line %d, frame %d)", name, (int)s.lineLocked, (int)s.frameLocked);
     CHECK(frames >= 30, "%s: %llu pictures", name, (unsigned long long)frames);
@@ -270,12 +273,13 @@ int main(int argc, char** argv) {
         {"auto L'", kAtvLp, kAtvSecam, 10e6, 2.5, 0, false, "SECAM L' 625/50", 625, 0.12},
         {"auto B/G", kAtvG, kAtvPal, 10e6, 2.0, 0, false, "PAL B/G 625/50", 625, 0.09},
     };
-    for (const Case& k : cases) if (want(k.name) && (!only.empty() || std::strncmp(k.name, "old:", 4) != 0)) runCase(k);
+    testjobs::Jobs jobs;   // the cases are independent: up to four at once, the output keeps their order
+    for (const Case& k : cases) if (want(k.name) && (!only.empty() || std::strncmp(k.name, "old:", 4) != 0)) jobs.add([k] { runCase(k); });
     if (want("NBTV")) {
-        nbtvRf("NBTV 32 lines AM", nbtvStandard(), false, 0, 3.0);
-        nbtvRf("NBTV 32 lines FM +40 kHz", nbtvStandard(), true, 40e3, 3.0);
-        nbtvAudio("NBTV 32 lines audio file", nbtvStandard(), false);
-        nbtvAudio("NBTV audio turned over", nbtvStandard(), true);
+        jobs.add([=] { nbtvRf("NBTV 32 lines AM", nbtvStandard(), false, 0, 3.0); });
+        jobs.add([=] { nbtvRf("NBTV 32 lines FM +40 kHz", nbtvStandard(), true, 40e3, 3.0); });
+        jobs.add([=] { nbtvAudio("NBTV 32 lines audio file", nbtvStandard(), false); });
+        jobs.add([=] { nbtvAudio("NBTV audio turned over", nbtvStandard(), true); });
     }
     if (want("named")) {   // every named mechanical system (issue 73): up to 60 lines as a sound file, more through the radio, and three more radio cases
         int n = 0; const NbtvSystem* sy = nbtvSystems(n);
@@ -284,17 +288,18 @@ int main(int argc, char** argv) {
             const NbtvFormat f = sy[i].lines == 32 && sy[i].frameHz == 12.5 ? nbtvStandard() : nbtvMechanical(sy[i].lines, sy[i].frameHz);
             CHECK(f.valid() && f.lines == sy[i].lines, "%s: format not valid (%d lines)", sy[i].name, f.lines);
             // a 48 kHz sound file carries up to about 60 lines (the video of more lines is wider than the file's band): the others go through the radio
-            if (f.lines <= 60) nbtvAudio(sy[i].name, f, false);
-            else if (f.lines < 240) nbtvRf(sy[i].name, f, false, 0, 3.0);
+            if (f.lines <= 60) jobs.add([=] { nbtvAudio(sy[i].name, f, false); });
+            else if (f.lines < 240) jobs.add([=] { nbtvRf(sy[i].name, f, false, 0, 3.0); });
         }
-        nbtvRf("Baird 240-line AM", nbtvMechanical(240, 25), false, 30e3, 3.0);
-        nbtvRf("300-line AM", nbtvMechanical(300, 12.5), false, 0, 3.0);
-        nbtvRf("Telefunken 39-line FM", nbtvMechanical(39, 12.5), true, -30e3, 3.0);
+        jobs.add([=] { nbtvRf("Baird 240-line AM", nbtvMechanical(240, 25), false, 30e3, 3.0); });
+        jobs.add([=] { nbtvRf("300-line AM", nbtvMechanical(300, 12.5), false, 0, 3.0); });
+        jobs.add([=] { nbtvRf("Telefunken 39-line FM", nbtvMechanical(39, 12.5), true, -30e3, 3.0); });
     }
     if (want("mechanical")) {
-        nbtvRf("mechanical 60 lines AM -50k", nbtvMechanical(60, 12.5), false, -50e3, 3.0);
-        nbtvAudio("mechanical 60 lines audio", nbtvMechanical(60, 12.5), false);
+        jobs.add([=] { nbtvRf("mechanical 60 lines AM -50k", nbtvMechanical(60, 12.5), false, -50e3, 3.0); });
+        jobs.add([=] { nbtvAudio("mechanical 60 lines audio", nbtvMechanical(60, 12.5), false); });
     }
-    printf(fails ? "atv systems: %d FAILED\n" : "atv systems: all passed\n", fails);
+    jobs.run();
+    jprintf(fails ? "atv systems: %d FAILED\n" : "atv systems: all passed\n", fails.load());
     return fails ? 1 : 0;
 }
