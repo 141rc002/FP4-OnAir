@@ -286,10 +286,11 @@ namespace {
 void callsTab(vm::Monitor& m, const vm::Settings& s) {
     const auto calls = m.calls();
     if (calls.empty()) { ImGui::TextDisabled(tr("No call in the last %.0f s."), s.hangSec); return; }
-    if (!ImGui::BeginTable("##vmcalls", 8, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, ImGui::GetContentRegionAvail().y))) return;
+    if (!ImGui::BeginTable("##vmcalls", 9, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, ImGui::GetContentRegionAvail().y))) return;
     ImGui::TableSetupScrollFreeze(0, 1);
     ImGui::TableSetupColumn(tr("Talkgroup / target"), ImGuiTableColumnFlags_WidthStretch, 1.f);
     ImGui::TableSetupColumn(tr("Source"), ImGuiTableColumnFlags_WidthStretch, 0.8f);
+    ImGui::TableSetupColumn(tr("MHz"), ImGuiTableColumnFlags_WidthFixed, 72 * gUi);
     ImGui::TableSetupColumn(tr("Access"), ImGuiTableColumnFlags_WidthFixed, 90 * gUi);
     ImGui::TableSetupColumn(tr("Slot"), ImGuiTableColumnFlags_WidthFixed, 34 * gUi);
     ImGui::TableSetupColumn("s", ImGuiTableColumnFlags_WidthFixed, 40 * gUi);
@@ -302,6 +303,7 @@ void callsTab(vm::Monitor& m, const vm::Settings& s) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn(); ImGui::TextColored(e.verdict == vm::Verdict::Play ? pal::okGreen() : ImGui::GetStyleColorVec4(ImGuiCol_Text), "%s%s", e.priority ? "* " : "", target(e).c_str());
         ImGui::TableNextColumn(); ImGui::TextUnformatted(source(e).c_str());
+        ImGui::TableNextColumn(); if (e.info.carrierHz > 0) ImGui::Text("%.4f", e.info.carrierHz / 1e6); else ImGui::TextUnformatted("-");
         ImGui::TableNextColumn(); ImGui::TextUnformatted(e.info.access.empty() ? "-" : e.info.access.c_str());
         ImGui::TableNextColumn(); if (e.info.slot) ImGui::Text("%d", e.info.slot); else ImGui::TextUnformatted("-");
         ImGui::TableNextColumn(); ImGui::Text("%.1f", e.seconds());
@@ -392,11 +394,12 @@ void historyTab(vm::Monitor& m, Bufs& b) {
     if (ImGui::SmallButton(tr("Clear history"))) m.clearHistory();
     const auto h = m.history(b.search, 500);
     ImGui::SameLine(); ImGui::TextDisabled(tr("%zu calls"), h.size());
-    if (!ImGui::BeginTable("##vmhist", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, ImGui::GetContentRegionAvail().y))) return;
+    if (!ImGui::BeginTable("##vmhist", 8, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, ImGui::GetContentRegionAvail().y))) return;
     ImGui::TableSetupScrollFreeze(0, 1);
     ImGui::TableSetupColumn(tr("Time"), ImGuiTableColumnFlags_WidthFixed, 64 * gUi);
     ImGui::TableSetupColumn(tr("Talkgroup / target"), ImGuiTableColumnFlags_WidthStretch, 1.f);
     ImGui::TableSetupColumn(tr("Source"), ImGuiTableColumnFlags_WidthStretch, 0.8f);
+    ImGui::TableSetupColumn(tr("MHz"), ImGuiTableColumnFlags_WidthFixed, 72 * gUi);
     ImGui::TableSetupColumn(tr("Access"), ImGuiTableColumnFlags_WidthFixed, 90 * gUi);
     ImGui::TableSetupColumn("s", ImGuiTableColumnFlags_WidthFixed, 40 * gUi);
     ImGui::TableSetupColumn(tr("State"), ImGuiTableColumnFlags_WidthFixed, 150 * gUi);
@@ -407,6 +410,7 @@ void historyTab(vm::Monitor& m, Bufs& b) {
         ImGui::TableNextColumn(); ImGui::TextUnformatted(clockText(e.wallStart).c_str());
         ImGui::TableNextColumn(); ImGui::TextUnformatted(target(e).c_str());
         ImGui::TableNextColumn(); ImGui::TextUnformatted(source(e).c_str());
+        ImGui::TableNextColumn(); if (e.info.carrierHz > 0) ImGui::Text("%.4f", e.info.carrierHz / 1e6); else ImGui::TextUnformatted("-");
         ImGui::TableNextColumn(); ImGui::TextUnformatted(e.info.access.empty() ? "-" : e.info.access.c_str());
         ImGui::TableNextColumn(); ImGui::Text("%.1f", e.seconds());
         ImGui::TableNextColumn(); ImGui::TextColored(verdictColour(e.played ? vm::Verdict::Play : e.verdict), "%s", e.played ? (e.active ? tr("playing") : tr("played")) : vm::verdictText(e.verdict));

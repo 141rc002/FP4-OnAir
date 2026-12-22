@@ -98,13 +98,29 @@ void wireVoice(App& a) {
         static std::vector<dect2::cf32> in, out;
         static std::vector<float> rec;
         if (rate <= 0) return;
-        // the voice monitor (voice_monitor.h): the stream is named by its carrier and timeslot (TETRA identities are not decoded)
+        // the voice monitor (voice_monitor.h): the talkgroup and the talking terminal of the call's set-up; the carrier and timeslot name the
+        // stream when the set-up was not heard. The terminal's number is shown, not kept. The voice comes a capture at a time.
         dect2::voice::Monitor& mon = dect2::voice::monitor("tetra");
+        static dect2::voice::CallInfo last;   // the stream of the frame before (this callback runs on the receiver's thread only)
         dect2::voice::CallInfo ci;
         ci.slot = a.engine.tetra().voiceTimeslot();
         ci.carrierHz = a.engine.tetra().voiceCarrierHz();
-        if (ci.carrierHz > 0 && ci.slot > 0) { char b[48]; snprintf(b, sizeof b, "%.4f/TS%d", ci.carrierHz / 1e6, ci.slot); ci.dstText = b; }
+        if (ci.slot == last.slot && std::fabs(ci.carrierHz - last.carrierHz) < 3e3) ci.carrierHz = last.carrierHz;   // measured anew every capture, a few Hz off: the same carrier
+        ci.dst = a.engine.tetra().voiceTalkgroup();
+        ci.src = a.engine.tetra().voiceIssi();
+        ci.srcPrivate = true;
+        ci.frameSec = (double)n / rate;
+        ci.gapSec = dect2::TetraReceiver::kCaptureSec + 1.2;   // the next capture's frames, with the time its decoding takes
+        ci.silent = std::all_of(pcm, pcm + n, [](int16_t v) { return v == 0; });
+        if (ci.carrierHz > 0 && ci.slot > 0) { char b[48]; snprintf(b, sizeof b, "%.4f/TS%d", ci.carrierHz / 1e6, ci.slot); ci.streamText = b; }
         { std::lock_guard<std::mutex> lk(gPlayout.mu); ci.access = gVoiceAccess; }
+        if (!ci.silent) {
+            // the receiver follows one stream at a time: speech of another one says that the last call is over, so the new one does not wait for it
+            const bool other = ci.slot != last.slot || ci.carrierHz != last.carrierHz || (ci.dst && last.dst && ci.dst != last.dst);
+            if (other && last.slot > 0) { dect2::voice::CallInfo end; end.slot = last.slot; end.carrierHz = last.carrierHz; mon.endCall(end); }
+            const uint32_t dst = ci.dst ? ci.dst : other ? 0 : last.dst;
+            last = ci; last.dst = dst;
+        }
         if (mon.offer(ci) != dect2::voice::Verdict::Play) return;
         rec.resize(n);
         for (size_t i = 0; i < n; i++) rec[i] = pcm[i] / 32768.f;
