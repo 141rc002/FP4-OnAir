@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
+#include "../ui/keep_colours.h"
 #include "dect2/common/incognito.h"
 #include "dect2/map/scroll_zoom.h"
 #include "dect2/common/thread_name.h"
@@ -471,6 +472,7 @@ void patternedGridLine(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 colour, float t
 
 void drawCoordinateGrid(ImDrawList* dl, ImVec2 p0, ImVec2 size, int zoom) {
     if (size.x < 80 || size.y < 80) return;
+    const keepcol::Scope<ImDrawList> keep(dl, ImGui::GetFrameCount());   // the grid has the colour picked, in the Light theme too (#1008)
     const float left = p0.x, right = p0.x + size.x;
     const float top = p0.y, bottom = p0.y + size.y;
     const double ws = worldSize(zoom);
