@@ -174,6 +174,10 @@ int main() {
         {"PAL I with NICAM stereo", kAtvI, 4, "NICAM stereo", true, 0, 40},
         {"PAL B/G with NICAM dual", kAtvG, 5, "NICAM dual mono, channel 1", false, 0, 40, true},
         {"PAL D/K with A2 stereo", kAtvDK, 1, "A2 stereo", true, 0, 40},
+        {"PAL D/K1 with A2 stereo", kAtvDK, 12, "A2 stereo", true, 0, 40, true},
+        {"PAL D/K3 with A2 stereo", kAtvDK, 13, "A2 stereo", true, 20e3, 40, true},
+        {"NTSC M with the Korean A2 stereo", kAtvM, 10, "A2 stereo", true, 0, 40, true, kAtvNtsc},
+        {"NTSC M with the Korean A2 dual", kAtvM, 11, "A2 dual, sound A", false, -20e3, 40, true, kAtvNtsc},
         {"SECAM L with NICAM stereo", kAtvL, 4, "NICAM stereo", true, 0, 40, true, kAtvSecam},
         {"NTSC M with BTSC stereo", kAtvM, 6, "BTSC stereo", true, 0, 40, true, kAtvNtsc},
         {"NTSC M with BTSC stereo, C/N 32 dB, +20 kHz", kAtvM, 6, "BTSC stereo", true, 20e3, 32, false, kAtvNtsc},
@@ -183,6 +187,7 @@ int main() {
         {"NTSC M with EIAJ two languages", kAtvM, 9, "EIAJ two languages, first", false, 0, 40, true, kAtvNtsc},
         // the sound of a file or a microphone in stereo: other tones than the built-in ones, 700 Hz left and 2 kHz right
         {"live stereo over A2", kAtvG, 1, "A2 stereo", true, 0, 40, true, kAtvPal, true},
+        {"live stereo over the Korean A2", kAtvM, 10, "A2 stereo", true, 0, 40, true, kAtvNtsc, true},
         {"live stereo over NICAM", kAtvG, 4, "NICAM stereo", true, 0, 40, true, kAtvPal, true},
         {"live stereo over BTSC", kAtvM, 6, "BTSC stereo", true, 0, 40, true, kAtvNtsc, true},
         {"live stereo over EIAJ", kAtvM, 8, "EIAJ stereo", true, 0, 40, true, kAtvNtsc, true},

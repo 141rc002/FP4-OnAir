@@ -719,7 +719,7 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         extra.aspect = std::max(0, std::min(4, (int)std::lround(r.o("atv.aspect", 0))));   // picture format: Auto, 4:3, 16:9, or 4:3 cut or squeezed (atv_aspect.h)
         SynthConfig sv = s;
         auto services = [&] {   // tvServiceRows (tx_params.cpp): the second sound, the data in the blanking lines, the transmitter's filters
-            extra.sound2 = std::max(0, std::min(9, (int)std::lround(r.o("atv.stereo", 0))));
+            extra.sound2 = std::max(0, std::min(13, (int)std::lround(r.o("atv.stereo", 0))));
             if (r.o("atv.textOn", 0) > 0.5) {
                 extra.vbiTeletext = true; extra.vbiText = r.text;
                 extra.vbiCaptions = r.text.empty() ? "OnAir SDR closed captions test" : r.text;

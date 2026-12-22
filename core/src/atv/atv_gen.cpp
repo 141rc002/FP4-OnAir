@@ -189,7 +189,7 @@ struct AtvGenerator::Impl {
             feed(from + 64);
             const size_t to = std::min(from + 64, feedBase + feedL.size());
             if (to <= from) { push(0); break; }
-            for (size_t i = from - feedBase; i < to - feedBase; i++) push(cfg.sound2 == 2 ? feedL[i] : 0.5 * (feedL[i] + feedR[i]));   // two languages: the first one here
+            for (size_t i = from - feedBase; i < to - feedBase; i++) push(cfg.sound2 == 2 || cfg.sound2 == 11 ? feedL[i] : 0.5 * (feedL[i] + feedR[i]));   // two languages: the first one here
         }
         const size_t at = (size_t)std::max(0.0, t * sr), last = liveBase + livePcm.size() - 1;
         const size_t i = std::max(liveBase, std::min(last, at)) - liveBase;
@@ -399,13 +399,15 @@ struct AtvGenerator::Impl {
         if (m <= 0 || fmt.mirrored || atvSysHistoric(fmt.sys) || (fmt.amSound && !(fmt.sys == kAtvL && (m == 4 || m == 5)))) return;   // France had NICAM next to the AM sound of system L
         const double amp = cfg.level * std::pow(10.0, fmt.soundRelDb / 20.0);
         const auto pull = [this](uint64_t i, float& l, float& r) { stereoAt(i, l, r); };
-        if (m >= 6) {
+        if (m >= 6 && m <= 9) {
             if (fmt.sys == kAtvM || (fmt.sys == kAtvN && m <= 7)) mts = std::make_unique<AtvMtsTx>(m - 5, pull);
             return;
         }
-        if (m <= 3) {
-            if (fmt.soundSpacingMhz != 5.5 && fmt.soundSpacingMhz != 6.5) return;   // A2 exists in B/G and D/K
-            a2cfg.rate = cfg.rate; a2cfg.mode = m == 1 ? 1 : m == 2 ? 2 : 0; a2cfg.preUs = fmt.preEmphUs;
+        if (m <= 3 || m >= 10) {
+            // A2 exists in B/G and D/K, with two more places for the second carrier in D/K, and in system M in Korea
+            if (m <= 3 ? fmt.soundSpacingMhz != 5.5 && fmt.soundSpacingMhz != 6.5 : m <= 11 ? fmt.sys != kAtvM : fmt.sys != kAtvDK) return;
+            a2cfg.kind = m <= 3 ? a2::kStandard : m <= 11 ? a2::kKorea : m == 12 ? a2::kDK1 : a2::kDK3;
+            a2cfg.rate = cfg.rate; a2cfg.mode = m == 1 || m == 10 || m >= 12 ? 1 : m == 2 || m == 11 ? 2 : 0; a2cfg.preUs = fmt.preEmphUs;
             a2cfg.level2 = amp * 0.45; a2cfg.withFirst = false;
             if (stereoFeed()) a2cfg.pull = pull;
             a2tx = std::make_unique<A2Tx>(a2cfg); a2on = true;
@@ -1143,7 +1145,7 @@ public:
         c.echoPhaseDeg = s.modeVal[3];
         c.pattern = std::min(2, std::max(0, s.modeOpt[2]));
         c.sound = std::min(5, std::max(0, s.modeOpt[3] & 7));
-        c.sound2 = std::min(9, std::max(0, s.modeOpt[3] >> 3));
+        c.sound2 = std::min(13, std::max(0, s.modeOpt[3] >> 3));
         c.humPct = s.modeOpt[4] ? (s.modeVal[0] > 0 ? s.modeVal[0] : 4.0) : 0;
         c.humHz = s.modeOpt[4] == 2 ? 60 : 50;
         c.groupDelay = s.modeOpt[5] == 0;

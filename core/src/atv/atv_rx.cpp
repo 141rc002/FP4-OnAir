@@ -58,6 +58,7 @@ struct AtvReceiver::Impl {
     std::atomic<int> dualChoice{0};     // dual sound: 0 sound A / first channel, 1 sound B / second channel
     std::vector<float> audioR, a2l, a2r, nl, nr;
     uint64_t a2Next = 0, a2Until = 0;   // when A2 is looked for next, and until when this time
+    int a2Try = 0, a2Kinds = 0;         // which of the system's layouts of the second carrier (a2::Kind) is being tried, and how many there are
     std::string soundSys;
     AtvFmDemod fm;                      // FM video (FPV): the frequency of the carrier is the picture
     std::atomic<int> modulation{0};     // 0 AM, 1 FM, 2 NBTV on AM, 3 NBTV on FM, as asked for (setModulation)
@@ -321,7 +322,7 @@ struct AtvReceiver::Impl {
         video.setNoiseScale(front.noiseGain() * fs / 5e6);
         pending.clear();
         video.reset();
-        btsc.reset(); eiaj.reset(); sound.reset(); a2rx.reset(); nicrx.reset(); soundSys.clear(); a2Next = a2Until = 0;
+        btsc.reset(); eiaj.reset(); sound.reset(); a2rx.reset(); nicrx.reset(); soundSys.clear(); a2Next = a2Until = 0; a2Try = 0;
         mode = kSearch; haveCarrier = false; syncOn = false; rawMode = false;
         front.setSyncDetector(false);
         dc = cf32(0, 0);
@@ -683,12 +684,40 @@ struct AtvReceiver::Impl {
     // NICAM-728 and A2 next to the FM sound (atv_sound2.h): when one of them is there and valid its sound replaces the mono FM sound.
     // Each one runs only on the systems that carry it (atv_std.h): BTSC on NTSC-M and on NTSC-N (a 4.5 MHz PAL signal is PAL-N, never BTSC),
     // NICAM-728 on B/G, I, D/K and L, A2 on B/G and D/K. Other systems are not looked at for it.
+    // Runs the A2 receiver when it is time to look, or for as long as its pilot is there; every layout of the system gets its turn. True: it ran.
+    bool lookForA2(size_t m, const int* kinds, int n, double devKhz, double preUs) {
+        if (n != a2Kinds) { a2Kinds = n; a2Try = 0; a2Next = 0; }
+        const bool have = a2rx.status().carrier2;
+        if (!have && nIn >= a2Until) {
+            if (a2Until && a2Try + 1 < n && nIn < a2Next) { a2Try++; a2Until = nIn + (uint64_t)(0.7 * fs); }
+            else if (nIn >= a2Next) { a2Try = 0; a2Until = nIn + (uint64_t)((n > 1 ? 0.7 : 1.2) * fs); a2Next = nIn + (uint64_t)(6 * fs); }
+        }
+        if (!have && nIn >= a2Until) { a2rx.reset(); return false; }
+        if (!have) a2rx.setKind(kinds[std::min(a2Try, n - 1)]);
+        a2l.clear(); a2r.clear();
+        a2rx.process(xd.data(), m, front.carrierHz() + carrier.spacingMhz * 1e6 + sound.trimHz(), devKhz, preUs, a2l, a2r);
+        return true;
+    }
+    // The sound of A2 to the output, when it has any. True: it is A2's now.
+    bool takeA2() {
+        const A2Status as = a2rx.status();
+        if (!as.carrier2) return false;
+        if (as.mode == 0) { soundSys = "FM mono (A2 pilot)"; return true; }
+        if (as.mode < 1 || a2l.size() != a2r.size()) return false;
+        soundSys = as.mode == 1 ? "A2 stereo" : (dualChoice.load() ? "A2 dual, sound B" : "A2 dual, sound A");
+        if (as.mode == 2) { const std::vector<float>& c = dualChoice.load() ? a2r : a2l; audioBuf = c; audioR = c; }
+        else { audioBuf = a2l; audioR = a2r; }
+        return true;
+    }
+
     void secondSound(size_t m) {
         soundSys = "FM";
         const double sp = carrier.spacingMhz;
         if (sp == 4.5 && sndMode.load() == 0 && !sound.am() && video.lineLocked()) {
             const AtvFormat bf = video.format();
             if (bf.sys != kAtvM && !(bf.sys == kAtvN && bf.colour == kAtvNtsc)) return;
+            static const int kKr[] = {a2::kKorea};
+            if (bf.sys == kAtvM && lookForA2(m, kKr, 1, 25, 75) && takeA2()) return;
             btl.clear(); btr.clear();
             const bool wantSap = dualChoice.load() != 0;
             btsc.process(xd.data(), m, front.carrierHz() + sp * 1e6 + sound.trimHz(), wantSap, btl, btr);
@@ -719,23 +748,14 @@ struct AtvReceiver::Impl {
         // as much as the sound channel itself), and followed for as long as the pilot is there.
         bool a2Active = false;
         if ((sp == 5.5 || sp == 6.5) && !sound.am() && (sys == kAtvG || sys == kAtvB || sys == kAtvDK)) {
-            if (nIn >= a2Next) { a2Until = nIn + (uint64_t)(1.2 * fs); a2Next = nIn + (uint64_t)(6 * fs); }
-            a2Active = nIn < a2Until || a2rx.status().carrier2;
-            if (a2Active) {
-                a2l.clear(); a2r.clear();
-                a2rx.process(xd.data(), m, vis + sp * 1e6 + sound.trimHz(), 50, 50, a2l, a2r);
-            } else a2rx.reset();
+            static const int kBg[] = {a2::kStandard}, kDk[] = {a2::kStandard, a2::kDK1, a2::kDK3};
+            a2Active = lookForA2(m, sys == kAtvDK ? kDk : kBg, sys == kAtvDK ? 3 : 1, 50, 50);
         }
-        const A2Status as = a2rx.status();
         if (nicrx.audioValid()) {
             const NicamStatus ns = nicrx.status();
             soundSys = ns.mode == 0 ? "NICAM stereo" : ns.mode == 1 ? (dualChoice.load() ? "NICAM dual mono, channel 2" : "NICAM dual mono, channel 1") : "NICAM mono";
             audioBuf = nl; audioR = nr;
-        } else if (a2Active && as.carrier2 && as.mode >= 1 && a2l.size() == a2r.size()) {
-            soundSys = as.mode == 1 ? "A2 stereo" : (dualChoice.load() ? "A2 dual, sound B" : "A2 dual, sound A");
-            if (as.mode == 2) { const std::vector<float>& c = dualChoice.load() ? a2r : a2l; audioBuf = c; audioR = c; }
-            else { audioBuf = a2l; audioR = a2r; }
-        } else if (a2Active && as.carrier2 && as.mode == 0) soundSys = "FM mono (A2 pilot)";
+        } else if (a2Active) takeA2();
     }
 
     void emitAudio() {

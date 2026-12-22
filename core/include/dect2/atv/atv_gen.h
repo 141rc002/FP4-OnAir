@@ -53,7 +53,8 @@ struct AtvGenConfig {
     double humPct = 0, humHz = 50;
     int sound = 0;                // see above
     // second sound: 0 none, 1 A2 stereo, 2 A2 dual, 3 A2 mono with its pilot (B/G and D/K), 4 NICAM-728 stereo, 5 NICAM-728 two mono channels (atv_sound2.h);
-    // 6 BTSC stereo, 7 BTSC second programme, 8 EIAJ stereo, 9 EIAJ two languages (525 lines, atv_mts.h).
+    // 6 BTSC stereo, 7 BTSC second programme, 8 EIAJ stereo, 9 EIAJ two languages (525 lines, atv_mts.h);
+    // 10 A2 stereo and 11 A2 dual as in Korea (M), 12 and 13 A2 stereo of D/K1 and D/K3.
     // The tones are 1 kHz (left, sound A) and 1.5 kHz (right, sound B); a melody, a file or the microphone goes to both channels. In a synth the value is modeOpt[3] / 8.
     int sound2 = 0;
     double soundDevKhz = 0;       // peak deviation of the FM sound; 0: the system's own (50, in M and N 25)

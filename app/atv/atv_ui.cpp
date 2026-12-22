@@ -947,7 +947,8 @@ void synth(App& a, bool& changed) {
         int snd = sc.modeOpt[3] & 7, snd2 = sc.modeOpt[3] >> 3;
         combo("##tsnd", snd, {"tone, with gaps", "melody", "carrier only", "no carrier", "steady tone"}, 120);
         ImGui::TextDisabled(tr("second sound")); ImGui::SameLine(110 * gUi);
-        combo("##tsnd2", snd2, {"none", "A2 stereo", "A2 two languages", "A2 mono (pilot)", "NICAM stereo", "NICAM two languages"}, 120);
+        combo("##tsnd2", snd2, {"none", "A2 stereo", "A2 two languages", "A2 mono (pilot)", "NICAM stereo", "NICAM two languages", "BTSC stereo", "BTSC second programme", "EIAJ stereo", "EIAJ two languages",
+                                "A2 stereo (Korea)", "A2 two languages (Korea)", "A2 stereo, D/K1", "A2 stereo, D/K3"}, 120);
         sc.modeOpt[3] = snd | (snd2 << 3);
         ImGui::TextDisabled(tr("hum")); ImGui::SameLine(110 * gUi);
         combo("##thum", sc.modeOpt[4], {"off", "50 Hz", "60 Hz"}, 120);

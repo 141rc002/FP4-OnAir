@@ -97,8 +97,9 @@ void add(std::vector<D>& v, std::initializer_list<D> l) { v.insert(v.end(), l.be
 void tvServiceRows(std::vector<D>& v, const char* when) {
     auto w = [when](D d) { return when ? W(d, when) : d; };
     add(v, {
-        w(S(G(pick("atv.stereo", "Stereo and second language", "A second sound channel beside the normal sound, from the two channels of the file or the microphone. A2 and NICAM are for the 625-line systems (A2: B/G and D/K; NICAM: B/G, I, D/K and L), BTSC and EIAJ for system M. A system that never had the chosen one is sent in mono.", 0,
-                   {"mono", "A2 stereo", "A2 two languages", "A2 pilot only (mono)", "NICAM stereo", "NICAM two languages", "BTSC stereo (NTSC)", "BTSC second programme (SAP)", "EIAJ stereo (Japan)", "EIAJ two languages (Japan)"}), TxPGroup::Payload))),
+        w(S(G(pick("atv.stereo", "Stereo and second language", "A second sound channel beside the normal sound, from the two channels of the file or the microphone. A2 and NICAM are for the 625-line systems (A2: B/G and D/K; NICAM: B/G, I, D/K and L), BTSC, EIAJ and the Korean A2 for system M. A system that never had the chosen one is sent in mono.", 0,
+                   {"mono", "A2 stereo", "A2 two languages", "A2 pilot only (mono)", "NICAM stereo", "NICAM two languages", "BTSC stereo (NTSC)", "BTSC second programme (SAP)", "EIAJ stereo (Japan)", "EIAJ two languages (Japan)",
+                    "A2 stereo (Korea)", "A2 two languages (Korea)", "A2 stereo, D/K1", "A2 stereo, D/K3"}), TxPGroup::Payload))),
         w(S(G(flag("atv.textOn", "Teletext or captions", "Sends the text below as teletext from page 100 on (625 lines) or as closed captions (525 lines).", false), TxPGroup::Payload))),
         W(text("atv.text", "Text", "The text of the teletext pages or the captions. Empty: a test page.", TxPField::Text), "atv.textOn>0"),
         w(G(flag("atv.station", "Station name and clock", "Sends the name on the card and the time in the blanking lines, as real stations do: teletext packet 8/30 and VPS for video recorders (625 lines), or the extended data service (525 lines).", false), TxPGroup::Payload)),
