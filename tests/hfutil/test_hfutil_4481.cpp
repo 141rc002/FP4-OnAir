@@ -89,14 +89,25 @@ int main() {
         printf("full band: %zu channels on, %d with the text\n", o.st.channels.size(), ok);
         CHECK(o.st.channels.size() == 16 && ok == 16, "full band: %zu on, %d texts", o.st.channels.size(), ok);
     }
-    // noise only
+    // noise only, ten times 16 s: no channel is ever reported, not even for one report (a peak of the noise put one on for a few ms, and the mode sweep's
+    // noise run caught it)
     {
-        std::vector<cf32> x(24000 * 6, cf32(0.f, 0.f));
-        noise3k(x, 0, 9);
-        for (auto& v : x) v += cf32(0, 0);
-        const Out o = run(x);
-        int chars = 0; for (auto& t : o.text) chars += (int)t.size();
-        CHECK(o.st.mode == 0 && chars < 4, "noise: mode %d, %d chars", o.st.mode, chars);
+        int seen = 0, chars = 0;
+        for (unsigned seed = 11; seed < 21; seed++) {
+            hfu::Stanag4481Rx rx;
+            rx.setTextSink([&](int, const std::string& s) { chars += (int)s.size(); });
+            std::mt19937 rng(seed);
+            std::normal_distribution<float> g(0.f, 1.f);
+            std::vector<cf32> x(240);
+            for (int k = 0; k < 1600; k++) {
+                for (auto& v : x) v = cf32(g(rng), g(rng));
+                rx.push(x.data(), x.size());
+                const hfu::S4481Status st = rx.status();
+                seen += st.mode != 0 || !st.channels.empty();
+            }
+        }
+        printf("noise only: %d reports with a channel, %d characters\n", seen, chars);
+        CHECK(seen == 0 && chars < 4, "noise: %d reports with a channel, %d characters", seen, chars);
     }
     // through the HF utility receiver at 250 ksps
     {

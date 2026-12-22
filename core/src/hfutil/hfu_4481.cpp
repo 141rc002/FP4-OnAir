@@ -16,6 +16,7 @@ using cd = std::complex<double>;
 constexpr double kFs = 24000.0;
 constexpr int kDec = 4;                    // decisions at 6 kHz
 constexpr double kDs = kFs / kDec;
+constexpr int kHold = 1500;                // decisions a channel stays over its threshold before it is reported: 0.25 s (a peak of the noise lasts a few ms)
 constexpr int kAvg = 240;                  // tone filters: 10 ms (one bit at 100 Bd)
 const double kBauds[4] = {45.45, 50.0, 75.0, 100.0};
 constexpr uint8_t kLtrs = 31, kFigs = 27;
@@ -95,6 +96,8 @@ struct Chan {
     Tone m, s;
     double e = 0, dd = 0, fill = 0;      // smoothed energy, |mark - space| contrast, and how often a tone is on
     Async as[4];
+    bool on = false;                      // read from the moment it is over the threshold; reported (info.active) once it has stayed there
+    int64_t onAt = 0;
     int lastBit = 1;
     int64_t lastEdge = -1;
     double runErr[4] = {0, 0, 0, 0};
@@ -103,7 +106,7 @@ struct Chan {
     std::string pend[4];                  // what each speed read before one was locked
     void init(int n, double fm, double fs) {
         info = S4481Channel(); info.n = n; info.markHz = fm; info.spaceHz = fs;
-        m.set(fm); s.set(fs); e = 0; dd = 0; fill = 0; lastBit = 1; lastEdge = -1; runN = 0; locked = -1;
+        m.set(fm); s.set(fs); e = 0; dd = 0; fill = 0; on = false; onAt = 0; lastBit = 1; lastEdge = -1; runN = 0; locked = -1;
         for (auto& q : pend) q.clear();
         for (int k = 0; k < 4; k++) { as[k].init(kBauds[k]); runErr[k] = 0; }
     }
@@ -204,7 +207,7 @@ struct Stanag4481Rx::Impl {
         // the keyed line is broad: its centre of power within +-60 Hz
         auto refine = [&](int i) { double w = 0, sw = 0; for (int j = std::max(0, i - 6); j <= std::min((int)p.size() - 1, i + 6); j++) { const double q = std::max(0.0, p[(size_t)j] - 3 * med); w += q; sw += q * (300.0 + 10 * j); } return w > 0 ? sw / w : 300.0 + 10 * i; };
         const double fm = refine(bi), fs = refine(bi + 85);
-        if (!singleOn || std::fabs(fm - single.info.markHz) > (single.info.active ? 100 : 40)) {   // while it is on, only another signal moves it   // the keying widens the lines: small moves of the estimate are not a new signal
+        if (!singleOn || std::fabs(fm - single.info.markHz) > (single.on ? 100 : 40)) {   // while it is on, only another signal moves it   // the keying widens the lines: small moves of the estimate are not a new signal
             single.init(0, fm, fs);
             singleOn = true;
             char b[120]; snprintf(b, sizeof b, "single channel: mark %.0f Hz, space %.0f Hz (shift %.0f Hz)", fm, fs, fs - fm);
@@ -220,12 +223,15 @@ struct Stanag4481Rx::Impl {
         c.fill = 0.995 * c.fill + 0.005 * ((em + es) > 0.3 * c.e ? 1.0 : 0.0);   // FSK keeps one tone on; a neighbour's leakage comes and goes
         // on: well over the noise between the sub-carriers, or (a full band leaves no clean gap) one of the strong channels and keyed
         const bool on = c.e > 40 * floor && c.e > 0.3 * maxE && (c.info.n == 0 || c.fill > 0.7);   // the single channel comes from the pair search   // 0.3: a neighbour's leakage is about -15 dB
-        if (on != c.info.active) {
-            c.info.active = on;
+        if (on && !c.on) c.onAt = nd;
+        c.on = on;
+        const bool steady = on && nd - c.onAt >= kHold;
+        if (steady != c.info.active) {
+            c.info.active = steady;
             if (!(c.info.n && mode == 1)) {   // in single-channel mode the sub-carrier filters next to its tones only see leakage
                 char b[100];
-                if (c.info.n) snprintf(b, sizeof b, "channel %d (%.0f Hz) %s", c.info.n, s4481ChannelHz(c.info.n), on ? "on" : "off");
-                else snprintf(b, sizeof b, "single channel %s", on ? "on" : "off");
+                if (c.info.n) snprintf(b, sizeof b, "channel %d (%.0f Hz) %s", c.info.n, s4481ChannelHz(c.info.n), steady ? "on" : "off");
+                else snprintf(b, sizeof b, "single channel %s", steady ? "on" : "off");
                 event(b);
             }
         }
