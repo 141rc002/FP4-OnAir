@@ -179,7 +179,9 @@ bool start(App& a, const std::vector<FreqRange>& rs, int target, double bwKhz) {
     S.dev = a.devices[S.scanIdx];
     S.radio = profileForBoard(S.dev.board + " " + S.dev.name, S.dev.maxRateHz);
     if (a.engine.running()) a.engine.stop();
+    syncRadioSettings(a);
     S.tune = a.tune;
+    if (S.scanIdx != a.devIdx) S.tune.radio = savedRadioSettings(radioKeyOf(S.dev));   // the sweep radio's own converter and correction (#1032)
     S.tune.sampleRate = S.radio.rateHz;
     S.tune.centerHz = r.loHz;
     S.tune.bandwidthMhz = S.tune.sampleRate / 1e6;

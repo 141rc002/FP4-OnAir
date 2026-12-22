@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Kristijonas Adomaitis and OnAir contributors
 
 // The "Fast scan" scope of the merged Scanner view. See fast_scan_ui.h and docs/fast-scan.md.
+#include "dect2/source/converter.h"
 #include "dect2/common/exit_stop.h"
 #include "dect2/common/thread_name.h"
 #include "dect2/fastscan/fwsweep.h"
@@ -250,7 +251,7 @@ void startScan(App& a) {
     S.cancel = false; S.running = true; S.ready = false; S.msg.clear(); S.hist.clear(); S.hits.clear(); S.settleMeasured = 0; S.fitOnce = true;
     saveState();
     bool useFw = false;
-    if (S.fwSweep && S.radio.id == "hackrf" && !S.prof.record) {
+    if (S.fwSweep && S.radio.id == "hackrf" && !S.prof.record && !dect2::converterFromRadio(t.radio).active) {   // the firmware sweep knows no converter
         double lo = 1e18, hi = 0;
         for (const FreqRange& r : cfg.plan.bands) { lo = std::min(lo, r.loHz); hi = std::max(hi, r.hiHz); }
         useFw = hi - lo >= 30e6;

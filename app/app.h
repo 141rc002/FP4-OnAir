@@ -1068,6 +1068,7 @@ void saveBiasTee(const App& a);   // toolbar_source.cpp: the "Sample rate" contr
 // selected radio's values into a.tune.radio when another radio was chosen, saving them after a change
 std::string radioKeyOf(const DeviceInfo& d);
 void syncRadioSettings(App& a);
+std::map<std::string, std::string> savedRadioSettings(const std::string& key);   // of any radio of the list, by radioKeyOf()
 void saveRadioSettings(const App& a);
 bool serverRadio(const App& a);                     // the selected radio is an OnAir server: it keeps its radio's settings itself (#1021)
 const dect2::RadioInfo& serverRadioInfo();          // what it told about its radio; not valid while not connected (or the server is older)

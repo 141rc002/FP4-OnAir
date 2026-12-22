@@ -323,6 +323,22 @@ static void sendServerRadio(const App& a) {
         rc->setRadio(dect2::radioBiasKey(), a.tune.biasTee ? "1" : "0");
     }
 }
+// the settings saved for a radio (its converter, correction, gain mode ...), by its key (radioKeyOf)
+std::map<std::string, std::string> savedRadioSettings(const std::string& key) {
+    std::map<std::string, std::string> r;
+    const std::string v = key.empty() ? std::string() : plat::prefs().getS(key.c_str(), "");
+    size_t pos = 0;
+    while (pos < v.size()) {
+        size_t e = v.find(';', pos);
+        if (e == std::string::npos) e = v.size();
+        const std::string item = v.substr(pos, e - pos);
+        pos = e + 1;
+        const size_t eq = item.find('=');
+        if (eq != std::string::npos && eq > 0) r[radioUnescape(item.substr(0, eq))] = radioUnescape(item.substr(eq + 1));
+    }
+    r.erase("gainsplit");   // Auto gain's split choice is never kept between runs (#870; older versions saved it)
+    return r;
+}
 void syncRadioSettings(App& a) {
     const bool have = a.devIdx >= 0 && a.devIdx < (int)a.devices.size();
     const std::string key = have ? radioKeyOf(a.devices[a.devIdx]) : std::string();
@@ -333,17 +349,7 @@ void syncRadioSettings(App& a) {
     a.tune.radio.clear();   // another radio never inherits these (a correction, a notch filter, a gain mode of the one before)
     if (key.empty()) return;
     if (serverRadio(a)) { if (gServerRadio.valid) a.tune.radio = gServerRadio.values; return; }
-    const std::string v = plat::prefs().getS(key.c_str(), "");
-    size_t pos = 0;
-    while (pos < v.size()) {
-        size_t e = v.find(';', pos);
-        if (e == std::string::npos) e = v.size();
-        const std::string item = v.substr(pos, e - pos);
-        pos = e + 1;
-        const size_t eq = item.find('=');
-        if (eq != std::string::npos && eq > 0) a.tune.radio[radioUnescape(item.substr(0, eq))] = radioUnescape(item.substr(eq + 1));
-    }
-    a.tune.radio.erase("gainsplit");   // Auto gain's split choice is never kept between runs (#870; older versions saved it)
+    a.tune.radio = savedRadioSettings(key);
 }
 void saveRadioSettings(const App& a) {
     if (a.radioKey.empty()) return;
