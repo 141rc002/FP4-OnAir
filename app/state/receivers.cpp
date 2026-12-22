@@ -336,6 +336,22 @@ bool receiverModeBusy(const App& a, std::string* why) {
     return false;
 }
 
+// The screen is locked, Remote Desktop is gone or the window is minimised: no frame is drawn, and with it the results were not taken in and
+// nothing went to the map server, so a followed aircraft went stale until the screen was unlocked (#1017). Called outside an ImGui frame and
+// possibly without a usable display: nothing here may draw, open a window or touch a texture (#783), which is why the modes' own ticks wait.
+void receiversBackground(App& first) {
+    gFirst = &first;
+    static double nextT = 0;
+    const double t = glfwGetTime();
+    if (t < nextT) return;
+    nextT = t + 0.25;
+    for (App* r : receiversAll()) {
+        PrefScope ps(r->rxId);
+        ingestRx(*r);
+    }
+    mapSendTick(first, false);
+}
+
 void receiversFrame(App& first, ImVec2 disp) {
     gFirst = &first;
     for (int id : gCloseQ) {
