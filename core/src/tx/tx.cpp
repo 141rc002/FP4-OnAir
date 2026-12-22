@@ -397,7 +397,7 @@ bool txModeNeedsAudio(const TxModeSpec& m, const TxRequest& r) {
     if (id == "qo100" && r.variant == 1) return false;
     if (id == "fm" || id == "airband" || id == "qo100") return true;
     if (id == "atv" || (id == "hamtv" && r.o("hamtv.signal", 0) < 2)) return r.audioSrc == 0 || r.audioSrc == 1;
-    if (id == "mac") return r.audioSrc == 0 || r.audioSrc == 1;
+    if (id == "mac" || id == "fpv") return r.audioSrc == 0 || r.audioSrc == 1;
     if (id == "drm") return r.audioSrc == 0 || r.audioSrc == 1;   // live sound, coded by the DRM AAC encoder
     if (id == "hdr") return r.audioSrc == 0 || r.audioSrc == 1;
     if (id == "cquam") return r.audioSrc == 0 || r.audioSrc == 1;   // AM stereo of the microphone or a file
@@ -1467,7 +1467,7 @@ bool TxSession::start(std::unique_ptr<TxSink> sink, const TxRequest& r, const Tx
         if (!aerr.empty() || !audio_->start(k, 48000, arg, req_.toneHz > 0 ? req_.toneHz : 1000, aerr)) {
             if (k == AudioIn::Mic) { err = aerr; note("could not start: " + err); closeSink(); sink_.reset(); audio_.reset(); return false; }
             // the sound of the analog TV picture's own video file: a video without a soundtrack sends silence, not a test tone
-            const bool videoSound = k == AudioIn::File && (mode->stdMode == 10 || mode->stdMode == 49) && req_.videoSrc == 1;
+            const bool videoSound = k == AudioIn::File && (mode->stdMode == 10 || mode->stdMode == 49 || mode->stdMode == 103) && req_.videoSrc == 1;
             if (videoSound) note("the video file has no sound the transmitter can read: silence on the sound carrier");
             else if (k == AudioIn::File) note("audio file not used: " + aerr + "; a 1 kHz tone is sent instead");
             if (videoSound) audio_->start(AudioIn::Silence, 48000, {}, 0, aerr);
@@ -1484,7 +1484,7 @@ bool TxSession::start(std::unique_ptr<TxSink> sink, const TxRequest& r, const Tx
         }
         req_.pullAudio = [this](float* st, int n) { return audio_ ? audio_->read(st, n) : 0; };
     }
-    if (!req_.carrierTune && (mode->stdMode == 10 || mode->stdMode == 49) && req_.videoSrc > 0) {
+    if (!req_.carrierTune && (mode->stdMode == 10 || mode->stdMode == 49 || mode->stdMode == 103) && req_.videoSrc > 0) {
         video_ = std::make_unique<VideoIn>();
         std::string verr;
         const VideoIn::Kind vk = req_.videoSrc == 2 ? VideoIn::Camera : VideoIn::File;

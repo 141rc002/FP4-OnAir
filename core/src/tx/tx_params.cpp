@@ -1178,9 +1178,16 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
             add(v, {
                 A(SET(pick("fpv.system", "System", "The video standard: PAL 625 lines or NTSC 525 lines.", 0, {"PAL", "NTSC"}),
                       [](TxRequest& r, double x) { r.synth.modeOpt[0] = (int)x; }), TxPGroup::Modulation),
-                A(SET(pick("fpv.picture", "Picture", "What the video shows: a test card with a clock, or colour bars.", 0, {"Test card", "Colour bars"}),
+                custom("atv.picture", "Picture source", "The test card, a video file or a camera / capture card.", TxPField::File),
+                text("atv.ident", "Name on the card", "Your callsign or name, drawn on the test card (empty: ONAIR TEST).", TxPField::Name),
+            });
+            audioSource(v);
+            add(v, {
+                A(TV(pick("fpv.aspect", "Picture format", "How a camera or file of another shape is put into the frame. Auto: 16:9 for a wide picture, else 4:3. The last two fill a 4:3 picture without bars.", 0,
+                       {"Auto", "4:3", "16:9", "4:3, sides cut off", "4:3, squeezed"}), 2), TxPGroup::Modulation),
+                A(SET(pick("fpv.picture", "Test picture", "What the test card source draws: a test card with a clock, or colour bars.", 0, {"Test card", "Colour bars"}),
                       [](TxRequest& r, double x) { r.synth.modeOpt[1] = (int)x; }), TxPGroup::Modulation),
-                A(SET(pick("fpv.sound", "Sound subcarrier", "The sound carrier added to the video, as FPV and 1.2 / 5.8 GHz links carry it (FM, a 1 kHz tone).", 0, {"6.5 MHz", "6.0 MHz", "None"}),
+                A(SET(pick("fpv.sound", "Sound subcarrier", "The sound carrier added to the video, as FPV and 1.2 / 5.8 GHz links carry it (FM). It carries the audio input.", 0, {"6.5 MHz", "6.0 MHz", "None"}),
                       [](TxRequest& r, double x) { r.synth.modeOpt[2] = (int)x; }), TxPGroup::Modulation),
                 A(SET(num("fpv.devMhz", "Deviation", "How far the video swings the frequency, sync tip to white is plus and minus this. Analog FPV transmitters use about 8 MHz.", "MHz", 8, 1, 20, "%.1f"),
                       [](TxRequest& r, double x) { r.synth.modeVal[1] = x; }), TxPGroup::Modulation),

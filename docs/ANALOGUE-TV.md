@@ -78,7 +78,7 @@ raster, as a TV does with no station. A weak carrier shows up in it before the p
 ## Transmit
 
 Every system in the table above, with your own content: a camera, a capture card, a video file or the test card; a microphone, a file or a tone.
-FM-ATV and any raster as well (Ham TV).
+FM-ATV and any raster as well (Ham TV), and FPV video links (the FPV mode).
 
 - **Picture format:** automatic, 4:3, 16:9 anamorphic, 4:3 cut or squeezed, PALplus.
 - **Sound:** mono, A2, NICAM, BTSC, EIAJ, stereo or two languages, whichever the system has.

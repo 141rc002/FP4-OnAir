@@ -12,6 +12,7 @@
 #include "dect2/ais/ais_gen.h"
 #include "dect2/atv/atv_gen.h"
 #include "dect2/mac/mac_gen.h"
+#include "dect2/fpv/fpv_gen.h"
 #include "dect2/dab/dab_gen.h"
 #include "dect2/drm/drm_gen.h"
 #include "dect2/drm/drm_xhe_enc.h"
@@ -800,6 +801,16 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         auto vid = makeAtvSynth(sv, rate, extra);
         if (vid) return vid;
         return nullptr;
+    }
+
+    if (m.stdMode == 103) {   // analog FPV video: the picture and sound sources of analog TV on an FM video link
+        FpvGenConfig c;
+        c.ident = r.name.empty() ? r.callsign : r.name;
+        c.pullVideo = r.pullVideo; c.pullAspect = r.pullAspect;
+        c.aspect = std::max(0, std::min(4, (int)std::lround(r.o("fpv.aspect", 0))));
+        if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) c.pullAudio = r.pullAudio;
+        else if (r.audioSrc == 3) c.soundDevHz = 0;   // silence: the subcarrier alone
+        return makeFpvSynth(s, rate, c);
     }
 
     if (m.stdMode == 49) {   // D2-MAC / D-MAC: the picture and sound sources of analog TV, the sound's format, names, teletext and the clock
