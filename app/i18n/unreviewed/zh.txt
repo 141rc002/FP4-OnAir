@@ -270,3 +270,6 @@ Undo the last frequency, mode or settings change
 clear cell sending text messages
 Sound of the video file
 The video's own soundtrack. A video without sound sends silence.
+GPS L1 C/A, Galileo E1, BeiDou B1C, QZSS and SBAS, all at once on the same band.
+GPS, Galileo, BeiDou B1C, QZSS and SBAS on 1575.42 MHz, BeiDou B1I on 1561.098 MHz, GLONASS on 1602 MHz. Galileo and BeiDou B1C need 4 Msps or more.\nAn active antenna is needed: switch on the antenna power of the radio (HackRF: the antenna port power)\nand give the antenna a view of the sky. Indoors there is usually nothing to receive.
+Track one satellite system only, or every system the tune covers. BeiDou B1C shares the L1 band; GLONASS and BeiDou B1I need their own tune (Band above).
