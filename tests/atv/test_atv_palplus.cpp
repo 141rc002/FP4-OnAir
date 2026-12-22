@@ -97,7 +97,7 @@ int main() {
     const int W = 768;
     double fine[2], wrong[2];
     for (int on = 0; on < 2; on++) {
-        AtvGenConfig c = film(42, kAtvAspectPlus); c.cfoHz = 20e3; c.sroPpm = 10;
+        AtvGenConfig c = film(60, kAtvAspectPlus);   // little noise: it would count as false colour c.cfoHz = 20e3; c.sroPpm = 10;
         Options o; o.onTime = [&](AtvReceiver& rx, double) { rx.setPalPlus(on != 0); };
         const Run r = run(c, 2.2, o);
         CHECK(r.frame && r.tel.colour, "a colour picture");
@@ -136,6 +136,8 @@ int main() {
             const AtvCard card(f);
             double e = 0; int n = 0;
             for (int y = 8; y < 568; y++) { if (card.inMultiburst(y)) continue; for (int x = 8; x < W - 8; x++, n++) e += std::fabs(lum(*p.frame, x, y) - lum(*a.frame, x, y)); }
+            for (int sh = -2; sh <= 2; sh++) { double q = 0; int m = 0; for (int y = 8; y < 568; y++) for (int x = 8; x < W - 8; x += 3, m++) q += std::fabs(lum(*p.frame, x, y + sh) - lum(*a.frame, x, y)); printf("  shifted by %d lines: %.4f\n", sh, q / m); }
+            for (int by = 0; by < 12; by++) { printf("  "); for (int bx = 0; bx < 12; bx++) { double q = 0; for (int y = by * 48; y < by * 48 + 48; y++) for (int x = bx * 64; x < bx * 64 + 64; x++) q += std::fabs(lum(*p.frame, x, y) - lum(*a.frame, x, y)); printf("%5.1f", 100 * q / (48 * 64)); } printf("\n"); }
             CHECK(e / n < 0.03, "the card differs by %.4f", e / n);
             printf("  the card, PALplus against anamorphic: %.4f\n", e / n);
         }
