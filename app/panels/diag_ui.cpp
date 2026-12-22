@@ -687,7 +687,7 @@ static void atvRecordUi(App& a) {
     ImGui::EndDisabled();
     if (!a.atvRecDonePath.empty() && !rs.active) {
         flowNext(6 * gUi);
-        if (ImGui::SmallButton(tr("Show recording##atv"))) dect2::openUrl(a.atvRecDonePath.substr(0, a.atvRecDonePath.find_last_of("/\\")));
+        if (ImGui::SmallButton(tr("Open folder##atv"))) dect2::openUrl(a.atvRecDonePath.substr(0, a.atvRecDonePath.find_last_of("/\\")));
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", a.atvRecDonePath.c_str());
     }
     flowEnd();
