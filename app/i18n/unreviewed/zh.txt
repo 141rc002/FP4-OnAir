@@ -4304,3 +4304,11 @@ Right-click to edit or delete it
 Channel level, -130 to 0 dBFS (after the channel filter).\nGrey up to the noise in the channel, coloured above it; the amber line is the squelch threshold.
 The bright mark holds the highest level for a second. ADC: grey is weak, amber is hot, a red end means it clipped.
 %.0f dBFS, peak %.0f dBFS
+As the transmitter sends it: it also says how wide the sound carrier is
+Audio bandwidth
+Automatic: found within 50 kHz of the centre and followed, also when it drifts. By hand: you tune to it
+By hand
+How far the sound carrier is from the picture carrier; Automatic: just above the picture, where OnAir sends it, else the nearest carrier there
+Sound deviation
+The sound carrier beside the picture. Automatic finds it and tells WFM from AM; its settings are under Raster and sync.
+WFM: the transmitter's peak deviation of the sound; too low here is too loud

@@ -16717,3 +16717,11 @@ Right-click to edit or delete it	右键点击可编辑或删除
 Channel level, -130 to 0 dBFS (after the channel filter).\nGrey up to the noise in the channel, coloured above it; the amber line is the squelch threshold.	信道电平，-130 至 0 dBFS（经过信道滤波器之后）。\n灰色部分到信道内的噪声为止，其上为彩色；琥珀色线是静噪阈值。
 The bright mark holds the highest level for a second. ADC: grey is weak, amber is hot, a red end means it clipped.	亮色标记会把最高电平保持一秒。ADC：灰色表示信号弱，琥珀色表示偏高，末端变红表示已削波。
 %.0f dBFS, peak %.0f dBFS	%.0f dBFS，峰值 %.0f dBFS
+As the transmitter sends it: it also says how wide the sound carrier is	与发射机一致：它也决定伴音载波的宽度
+Audio bandwidth	音频带宽
+Automatic: found within 50 kHz of the centre and followed, also when it drifts. By hand: you tune to it	自动：在中心 50 kHz 范围内找到载波并跟踪，漂移时也会跟随。手动：由您自行调谐
+By hand	手动
+How far the sound carrier is from the picture carrier; Automatic: just above the picture, where OnAir sends it, else the nearest carrier there	伴音载波与图像载波的距离；自动：紧靠图像上方（OnAir 发送的位置），否则取那里的其他载波
+Sound deviation	伴音频偏
+The sound carrier beside the picture. Automatic finds it and tells WFM from AM; its settings are under Raster and sync.	图像旁边的伴音载波。自动模式会找到它并区分 WFM 与 AM；其设置位于“光栅和同步”中。
+WFM: the transmitter's peak deviation of the sound; too low here is too loud	WFM：发射机伴音的峰值频偏；此处设得过低，声音会过大
