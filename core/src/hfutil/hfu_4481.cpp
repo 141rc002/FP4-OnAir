@@ -18,6 +18,7 @@ constexpr int kDec = 4;                    // decisions at 6 kHz
 constexpr double kDs = kFs / kDec;
 constexpr int kHold = 1500;                // decisions a channel stays over its threshold before it is reported: 0.25 s (a peak of the noise lasts a few ms)
 constexpr int kAvg = 240;                  // tone filters: 10 ms (one bit at 100 Bd)
+constexpr int kAvgSub = 282;             // the sub-carriers' tones are 85 Hz apart: over 1/85 s each filter has a null on all its neighbours (with 10 ms a full band spoiled its own text)
 const double kBauds[4] = {45.45, 50.0, 75.0, 100.0};
 constexpr uint8_t kLtrs = 31, kFigs = 27;
 
@@ -109,7 +110,8 @@ struct Chan {
     std::string pend[4];                  // what each speed read before one was locked
     void init(int n, double fm, double fs) {
         info = S4481Channel(); info.n = n; info.markHz = fm; info.spaceHz = fs;
-        m.set(fm); s.set(fs); e = 0; dd = 0; fill = 0; on = false; seen = 0; proven = false; lastBit = 1; lastEdge = -1; runN = 0; locked = -1;
+        const int len = n ? kAvgSub : kAvg;
+        m.set(fm, len); s.set(fs, len); e = 0; dd = 0; fill = 0; on = false; seen = 0; proven = false; lastBit = 1; lastEdge = -1; runN = 0; locked = -1;
         for (auto& q : pend) q.clear();
         for (int k = 0; k < 4; k++) { as[k].init(kBauds[k]); runErr[k] = 0; }
     }

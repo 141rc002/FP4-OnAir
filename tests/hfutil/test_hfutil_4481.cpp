@@ -76,8 +76,20 @@ int main() {
         CHECK(c11 && c11->startStop && o.text[11].find(kMsg + 5) != std::string::npos, "multi ch 11: \"%s\"", o.text[11].c_str());
         CHECK(c7 && !c7->startStop && std::fabs(c7->baud - 75) < 0.1 && o.text[7].size() < 5, "multi ch 7: sync stream at 75 Bd (%.2f), %zu chars", c7 ? c7->baud : 0, o.text[7].size());
     }
-    // a full band: all 16 channels, plain text at 50 Bd
-    {
+    // a full band: all 16 channels, each with a text of its own (the same text on all of them keys all tones together, which hid the neighbours' leakage)
+    for (double baud : {45.45, 50.0, 75.0}) {
+        hfu::S4481GenCfg g; g.multi = true; g.baud = baud;
+        std::vector<hfu::S4481Content> all;
+        for (int n = 1; n <= 16; n++) all.push_back({n, std::string(kMsg).substr((size_t)(4 * n)) + " " + kMsg, 0, (unsigned)n});
+        auto x = hfu::genStanag4481(g, all, 1500 / baud);
+        noise3k(x, 25, 6);
+        const Out o = run(x);
+        int ok = 0;
+        for (int n = 1; n <= 16; n++) ok += o.text[n].find(kMsg + 5) != std::string::npos;
+        printf("full band, %.2f Bd: %d channels with the text\n", baud, ok);
+        CHECK(ok == 16, "full band, %.2f Bd: %d texts", baud, ok);
+    }
+    {   // all 16 are listed while they send
         hfu::S4481GenCfg g; g.multi = true; g.baud = 50;
         std::vector<hfu::S4481Content> all;
         for (int n = 1; n <= 16; n++) all.push_back({n, std::string("CHANNEL ") + std::to_string(n) + " " + kMsg, 0, (unsigned)n});
