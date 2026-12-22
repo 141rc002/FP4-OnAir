@@ -372,16 +372,26 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
     STAGE("sample-rate change");
     for (double f : {2.0, 0.5, 1.0}) { TuneSettings r = t; r.sampleRate = rate * f; e.retune(r); runFor(120); }
     STAGE("mode switches");
+    uint64_t awaySamples = 0, backSamples = 0;   // what the receivers took in the two waits of a switch
+    double awayMin = 1e30, backMin = 1e30;
     for (const Entry& p : partners) {
         printf("    switch %s -> %s -> %s\n", en.id.c_str(), p.id.c_str(), en.id.c_str());
         fflush(stdout);
         e.setStandard(p.stdMode);
         if (p.sub) applySubMode(e, p.sub);
+        const uint64_t s0 = gFeed.sent;
         runFor(80);
+        const uint64_t s1 = gFeed.sent;
         e.setStandard(en.stdMode);
         if (en.sub) applySubMode(e, en.sub);
         runFor(40);
+        const uint64_t s2 = gFeed.sent;
+        awaySamples += s1 - s0; backSamples += s2 - s1;
+        awayMin = std::min(awayMin, (double)(s1 - s0)); backMin = std::min(backMin, (double)(s2 - s1));
     }
+    if (!partners.empty())
+        printf("    stage: %zu switches took on average %.0f ms of signal away (least %.0f) and %.0f ms back (least %.0f)\n", partners.size(),
+               1e3 * awaySamples / rate / partners.size(), 1e3 * awayMin / rate, 1e3 * backSamples / rate / partners.size(), 1e3 * backMin / rate);
     stopTimed(e);
     STAGE("start/stop loops");
     size_t heap[6] = {};
@@ -499,7 +509,13 @@ int main(int argc, char** argv) {
             const Entry& en = all[(size_t)live[j].idx];
             const bool ok = st != -1 && WIFEXITED(st) && WEXITSTATUS(st) == 0;
             done++;
-            if (ok) printf("[%3d/%zu] %-14s ok (%.1f s)\n", done, run.size(), en.id.c_str(), el);
+            if (ok) {
+                printf("[%3d/%zu] %-14s ok (%.1f s)\n", done, run.size(), en.id.c_str(), el);
+                if (only) {   // a run of picked modes shows where their time went
+                    std::ifstream f(live[j].log);
+                    for (std::string l; std::getline(f, l);) if (l.find("stage:") != std::string::npos) printf("  %s\n", l.c_str());
+                }
+            }
             else {
                 char why[64];
                 if (st == -1) snprintf(why, sizeof why, "TIMEOUT after %.0f s", el);
