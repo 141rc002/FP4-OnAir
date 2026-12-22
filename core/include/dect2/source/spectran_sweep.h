@@ -18,7 +18,7 @@ namespace native {
 bool spectranSweeps(const DeviceInfo& d);
 
 // Sweeps c.startHz to c.stopHz with bins of c.binHz (the device's resolution bandwidth is twice that) until cancel is set, onSweep returns
-// false or c.maxSweeps are done. The spectra of c.dwellSec (at least 40 ms) are averaged into each Sweep that is handed over: its dB are
+// false or c.maxSweeps are done. The spectra of c.dwellSec (at least 0.1 s) are averaged into each Sweep that is handed over: its dB are
 // relative to the reference level the gain slider sets (t.gainDb, as for the samples: 0 dB is that level), elapsedSec is the time the
 // device took for one of its sweeps, averages how many went in. false: err says why ("cancelled" when cancel was set).
 bool runSpectranSweep(const DeviceInfo& d, const TuneSettings& t, const sweep::SweepConfig& c, const std::function<bool(const sweep::Sweep&)>& onSweep,

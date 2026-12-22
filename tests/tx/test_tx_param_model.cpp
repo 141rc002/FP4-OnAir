@@ -212,8 +212,12 @@ static void checkMode(const TxModeSpec& m, const TxParamCtx& c) {
 
 int main(int argc, char** argv) {
     const char* only = argc > 1 ? argv[1] : nullptr;   // one mode id: only that one
+    // TX_PARAM_PART=k/N: every N-th mode (the CI runs four parts side by side: one test took 9 min on one core)
+    int part = 1, parts = 1, at = 0;
+    if (const char* e = getenv("TX_PARAM_PART")) if (sscanf(e, "%d/%d", &part, &parts) != 2 || parts < 1 || part < 1 || part > parts) { printf("TX_PARAM_PART=%s: not k/N\n", e); return 2; }
     for (const auto& m : txModes()) {
         if (only && strcmp(only, m.id)) continue;
+        if (at++ % parts != part - 1) continue;
         std::vector<TxParamCtx> ctxs(1);
         const auto& rows = txParams(m, ctxs[0]);
         if (txParamFind(rows, "analog.voice")) { TxParamCtx a; a.analogVoice = true; ctxs.push_back(a); }
@@ -222,7 +226,7 @@ int main(int argc, char** argv) {
         fflush(stdout);
     }
     // the sub-mode that has its own table
-    if (!only || !strcmp(only, "marine")) { TxParamCtx w; w.subId = "wefax"; checkMode(*txModeById("marine"), w); }
+    if (part == 1 && (!only || !strcmp(only, "marine"))) { TxParamCtx w; w.subId = "wefax"; checkMode(*txModeById("marine"), w); }
     printf("modes and sub-modes checked: %d, rows that change the signal: %d, rows marked as not changing the samples: %d\n", modesChecked, rowsChecked, rowsMeta);
     if (!nondet.empty()) {
         printf("clock-dependent signals (rows not compared): %zu:", nondet.size());
