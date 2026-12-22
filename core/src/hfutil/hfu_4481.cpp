@@ -96,8 +96,11 @@ struct Chan {
     Tone m, s;
     double e = 0, dd = 0, fill = 0;      // smoothed energy, |mark - space| contrast, and how often a tone is on
     Async as[4];
-    bool on = false;                      // read from the moment it is over the threshold; reported (info.active) once it has stayed there
-    int64_t onAt = 0;
+    bool on = false;                      // read from the moment it is over the threshold
+    // Reported (info.active = on) once it was over the threshold for kHold decisions in all: up by one while on, down slowly while not, so a fading
+    // signal counts up and the short peaks of the noise do not. A channel stays proven until the count is back at zero.
+    double seen = 0;
+    bool proven = false;
     int lastBit = 1;
     int64_t lastEdge = -1;
     double runErr[4] = {0, 0, 0, 0};
@@ -106,7 +109,7 @@ struct Chan {
     std::string pend[4];                  // what each speed read before one was locked
     void init(int n, double fm, double fs) {
         info = S4481Channel(); info.n = n; info.markHz = fm; info.spaceHz = fs;
-        m.set(fm); s.set(fs); e = 0; dd = 0; fill = 0; on = false; onAt = 0; lastBit = 1; lastEdge = -1; runN = 0; locked = -1;
+        m.set(fm); s.set(fs); e = 0; dd = 0; fill = 0; on = false; seen = 0; proven = false; lastBit = 1; lastEdge = -1; runN = 0; locked = -1;
         for (auto& q : pend) q.clear();
         for (int k = 0; k < 4; k++) { as[k].init(kBauds[k]); runErr[k] = 0; }
     }
@@ -223,9 +226,11 @@ struct Stanag4481Rx::Impl {
         c.fill = 0.995 * c.fill + 0.005 * ((em + es) > 0.3 * c.e ? 1.0 : 0.0);   // FSK keeps one tone on; a neighbour's leakage comes and goes
         // on: well over the noise between the sub-carriers, or (a full band leaves no clean gap) one of the strong channels and keyed
         const bool on = c.e > 40 * floor && c.e > 0.3 * maxE && (c.info.n == 0 || c.fill > 0.7);   // the single channel comes from the pair search   // 0.3: a neighbour's leakage is about -15 dB
-        if (on && !c.on) c.onAt = nd;
         c.on = on;
-        const bool steady = on && nd - c.onAt >= kHold;
+        c.seen = std::clamp(c.seen + (on ? 1.0 : -1.0 / 16), 0.0, (double)kHold);
+        if (c.seen >= kHold) c.proven = true;
+        else if (c.seen <= 0) c.proven = false;
+        const bool steady = on && c.proven;
         if (steady != c.info.active) {
             c.info.active = steady;
             if (!(c.info.n && mode == 1)) {   // in single-channel mode the sub-carrier filters next to its tones only see leakage
@@ -296,10 +301,10 @@ struct Stanag4481Rx::Impl {
             n++;
             if (decide) nd++;
             if (n % 6000 == 0) {   // every 0.25 s
-                int act = 0;
-                for (auto& c : multi) act += c.info.active;
+                int act = 0, over = 0;
+                for (auto& c : multi) { act += c.info.active; over += c.on; }
                 // a single-channel signal leaks into one or two sub-carrier filters next to its tones; three or more sub-carriers is multi-channel
-                if (act < 3) searchSingle();
+                if (over < 3) searchSingle();
                 const int m = act >= 3 ? 2 : (singleOn && single.info.active ? 1 : (act >= 1 ? 2 : 0));
                 if (m != mode) { mode = m; event(m == 2 ? "multi-channel FSK (+-42.5 Hz sub-carriers)" : m == 1 ? "single-channel FSK (+-425 Hz)" : "no FSK broadcast"); }
                 if (hist.size() > 4800) hist.erase(hist.begin(), hist.end() - 2400);

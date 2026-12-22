@@ -109,6 +109,38 @@ int main() {
         printf("noise only: %d reports with a channel, %d characters\n", seen, chars);
         CHECK(seen == 0 && chars < 4, "noise: %d reports with a channel, %d characters", seen, chars);
     }
+    // Fading at up to 2 Hz (eight paths), one channel and sixteen: the signal goes under the threshold several times a second. Its channels are shown while it is
+    // over it, and the text comes through
+    for (const bool multi : {false, true}) {
+        hfu::S4481GenCfg g; g.multi = multi; g.baud = 75;
+        std::vector<hfu::S4481Content> c;
+        for (int k = multi ? 1 : 0; k <= (multi ? 16 : 0); k++) c.push_back({k, kMsg, 0, (unsigned)k + 1});
+        double shown = 0;
+        size_t chars = 0;
+        int right = 0, reports = 0;
+        for (int run = 0; run < 3; run++) {
+            auto x = hfu::genStanag4481(g, c, 20.0);
+            std::mt19937 rng((unsigned)run + 1);
+            std::normal_distribution<float> q(0.f, 0.15f);
+            for (size_t i = 0; i < x.size(); i++) {
+                std::complex<double> h = 0;
+                for (int k = 0; k < 8; k++) h += std::polar(1 / std::sqrt(8.0), 2 * M_PI * (2 * std::cos(0.7 + 2.4 * k + run) * (double)i / 24000 + std::fmod(0.13 + 0.618 * k + 0.37 * run, 1.0)));
+                x[i] = x[i] * cf32((float)h.real(), (float)h.imag()) * (multi ? 1.f : 0.5f) + cf32(q(rng), q(rng));
+            }
+            hfu::Stanag4481Rx rx;
+            rx.setTextSink([&](int, const std::string& t) { chars += t.size(); });
+            for (size_t i = 0; i + 240 <= x.size(); i += 240) {
+                rx.push(&x[i], 240);
+                const hfu::S4481Status st = rx.status();
+                reports++;
+                right += st.mode == (multi ? 2 : 1);
+                shown += (double)st.channels.size();
+            }
+        }
+        printf("fading, %s: the right kind in %d of %d reports, %.2f channels shown on average, %zu characters\n", multi ? "16 channels" : "one channel", right, reports, shown / reports, chars);
+        CHECK(right > reports * 3 / 10 && shown / reports > (multi ? 4.5 : 0.3), "fading: %d of %d reports, %.2f channels", right, reports, shown / reports);
+        CHECK(chars > 60, "fading: %zu characters", chars);
+    }
     // through the HF utility receiver at 250 ksps
     {
         hfu::S4481GenCfg g;
