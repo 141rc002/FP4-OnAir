@@ -1126,6 +1126,7 @@ NbtvFormat txNarrowTvFormat(const TxRequest& r) {
     const bool across = r.o("hamtv.nbScan", 0) > 0.5;
     NbtvFormat f = lines == 32 && fps == 12.5 && !across ? nbtvStandard() : nbtvMechanical(lines, fps);
     if (across) { f.vertical = false; f.aspect = 4.0 / 3; }
+    f.colour = r.o("hamtv.nbColour", 0) > 0.5;
     return f;
 }
 

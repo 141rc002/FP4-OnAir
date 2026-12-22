@@ -728,6 +728,8 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
                 sv.modeOpt[2] = std::max(0, std::min(5, (int)std::lround(r.o("hamtv.nbPicture", 0))));
                 sv.modeOpt[8] = sig >= 4 ? sig - 2 : 0;   // NbtvMod: USB 2, LSB 3, VSB 4
                 sv.modeOpt[9] = f.vertical ? 0 : 1;
+                sv.modeOpt[10] = f.colour ? 1 : 0;
+                extra.nbtvFit = std::max(0, std::min(2, (int)std::lround(r.o("hamtv.nbFit", 0))));
                 if (r.o("hamtv.nbText", 1) < 0.5) extra.ident.clear();
                 extra.nbtvOppKhz = r.o("hamtv.nbOppKhz", -1);
                 extra.nbtvDevKhz = r.o("hamtv.nbDevKhz", 5);

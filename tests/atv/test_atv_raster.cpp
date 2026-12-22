@@ -3,9 +3,11 @@
 
 // Analog TV, any raster (atv_nbtv.h): line counts and picture rates beyond the mechanical systems, across the picture as TV scans it; the
 // carrier in AM, FM, USB, LSB and VSB (the generator and the receiver's synchronous detector, with the BFO); and the decoder's settings by hand:
-// line and picture sync off, invert video, the slicer level, the line length trim and half frames.
+// line and picture sync off, invert video, the slicer level, the line length trim and half frames. The colour picture in every modulation, found by
+// the receiver itself, and the three ways a 16:9 source is put into the frame.
 #include "dect2/atv/atv_rx.h"
 #include "dect2/atv/atv_nbtv.h"
+#include "dect2/atv/atv_std.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -140,6 +142,67 @@ int main(int argc, char** argv) {
             CHECK(r.bfoLock() < 0.5f, "USB 700 Hz off without the BFO: lock %.2f, expected the indicator low", r.bfoLock());
         }
         CHECK(std::fabs(nbtvWidthHz(f, NbtvRadioOpts{kNbtvUsb}) - 1.05 * f.videoBwHz()) < 1, "USB width: %.0f Hz", nbtvWidthHz(f, NbtvRadioOpts{kNbtvUsb}));
+    }
+    if (want("colour")) {   // the EBU bars in colour; the receiver is only told the raster and finds the colour by itself
+        struct C { const char* name; NbtvFormat f; int mod; double rate, secs; bool colour; double maxErr; };
+        const NbtvFormat n32 = nbtvStandard(), tv60 = tvRaster(60, 12.5), tv120 = tvRaster(120, 25);
+        const C cs[] = {{"colour 32 lines AM", n32, kNbtvAm, 1e6, 6, true, 0.09}, {"colour 32 lines USB", n32, kNbtvUsb, 1e6, 6, true, 0.09}, {"colour 60 lines USB", tv60, kNbtvUsb, 2e6, 4, true, 0.09},
+                        {"colour 60 lines LSB", tv60, kNbtvLsb, 2e6, 4, true, 0.09}, {"colour 60 lines VSB", tv60, kNbtvVsb, 2e6, 4, true, 0.09}, {"colour 60 lines FM", tv60, kNbtvFm, 4e6, 4, true, 0.09},
+                        {"colour 120 lines 25/s AM", tv120, kNbtvAm, 10e6, 2.5, true, 0.09}, {"grey 32 lines USB", n32, kNbtvUsb, 1e6, 6, false, 0.09}};
+        for (const C& k : cs) {
+            NbtvRfConfig c; c.fmt = k.f; c.fmt.colour = k.colour; c.rate = k.rate; c.mod = k.mod; c.fm = k.mod == kNbtvFm; c.cnrDb = 40; c.pattern = 1;
+            c.devHz = k.mod == kNbtvFm ? std::max(5000.0, 0.5 * c.fmt.videoBwHz()) : 5000;
+            AtvNbtvRfGen g(c);
+            AtvNbtvRadio r; NbtvRadioOpts o; o.mod = k.mod; o.devHz = c.devHz;
+            r.configure(c.rate, k.f, o);
+            std::shared_ptr<const AtvFrame> last; int frames = 0;
+            r.decoder().frameReady = [&](std::shared_ptr<const AtvFrame> fr) { last = fr; frames++; };
+            std::vector<cf32> b(65536);
+            for (double done = 0; done < k.secs * c.rate; done += (double)b.size()) { g.generate(b.data(), b.size()); r.process(b.data(), b.size()); }
+            double e = 0, sat = 0; int cells = 0;
+            if (last) {
+                const int across = k.f.vertical ? k.f.lines : k.f.alongLine();
+                for (int bar = 0; bar < 8; bar++) {   // the middle of each bar, down the picture
+                    const int cx = (int)((bar + 0.5) * across / 8), px = (int)((cx + 0.5) * last->width / across);
+                    float rgb[3]; atvEbuBar(bar, rgb);
+                    if (!k.colour) rgb[0] = rgb[1] = rgb[2] = nbtvTestPicture(1, (bar + 0.5) / 8, 0.5);
+                    for (int q = 2; q < 9; q++) {
+                        const uint8_t* p = &last->rgba[((size_t)(q * last->height / 10) * last->width + px) * 4];
+                        for (int i = 0; i < 3; i++) e += std::fabs(p[i] / 255.0 - rgb[i]);
+                        sat = std::max(sat, (double)std::abs(p[0] - p[2])); cells += 3;
+                    }
+                }
+            }
+            const NbtvStatus st = r.decoder().status();
+            const double err = cells ? e / cells : 9;
+            printf("%-34s line %d frame %d colour %d  pictures %d  error %.3f\n", k.name, (int)st.lineLocked, (int)st.frameLocked, (int)st.colour, frames, err);
+            CHECK(st.frameLocked, "%s: no picture sync", k.name);
+            CHECK(st.colour == k.colour && last && last->colour == k.colour, "%s: colour %d, sent %d", k.name, (int)st.colour, (int)k.colour);
+            CHECK(err < k.maxErr, "%s: colour error %.3f (limit %.3f)", k.name, err, k.maxErr);
+            if (!k.colour) CHECK(sat < 1, "%s: a grey picture has colour (%.0f)", k.name, sat);
+        }
+    }
+    if (want("fit")) {   // a 16:9 source: its left edge is white, its right edge dark grey, its middle mid grey
+        const NbtvFormat f = tvRaster(120, 12.5);
+        const char* names[] = {"fit crop", "fit bars", "fit squeeze"};
+        for (int fit = 0; fit < 3; fit++) {
+            AtvNbtvGen g(f, 1e6, 0);
+            g.setFit(fit);
+            g.setSource([](double, int w, int h, float* y, float* u, float* v) {
+                for (int r = 0; r < h; r++) for (int x = 0; x < w; x++) { const size_t i = (size_t)r * w + x; const double q = (x + 0.5) / w; y[i] = q < 0.06 ? 1.f : q > 0.94 ? 0.25f : 0.5f; u[i] = v[i] = 0; }
+                return true;
+            }, [] { return 16.0 / 9; });
+            std::vector<float> x((size_t)(1e6 / f.frameHz)); g.generate(x.data(), x.size());
+            auto lum = [&](double px, double py) {   // the luminance at a point of the picture
+                const double t = ((int)(py * f.lines) + f.activeStartFrac() + px * f.activeFrac()) / f.lineHz();
+                return (x[(size_t)(t * 1e6)] - f.blackLevel) / (1 - f.blackLevel);
+            };
+            const double left = lum(0.02, 0.5), right = lum(0.98, 0.5), top = lum(0.5, 0.05), mid = lum(0.5, 0.5);
+            printf("%-34s left %.2f right %.2f top %.2f middle %.2f\n", names[fit], left, right, top, mid);
+            CHECK(std::fabs(mid - 0.5) < 0.02, "%s: middle %.2f", names[fit], mid);
+            CHECK(std::fabs(left - (fit ? 1.0 : 0.5)) < 0.02 && std::fabs(right - (fit ? 0.25 : 0.5)) < 0.02, "%s: the sides are %s", names[fit], fit ? "cut off" : "still there");
+            CHECK(std::fabs(top - (fit == 1 ? 0.0 : 0.5)) < 0.02, "%s: top %.2f", names[fit], top);
+        }
     }
     if (want("manual")) {
         const NbtvFormat f = nbtvMechanical(32, 12.5);

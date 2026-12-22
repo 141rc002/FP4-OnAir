@@ -339,6 +339,7 @@ struct App {
     float atvRasterOppKhz = -1.f;   // the filter on the other sideband, kHz; < 0 by modulation
     float atvRasterDevKhz = 5.f;    // FM: peak deviation
     bool atvManHSync = true, atvManVSync = true, atvManHalf = false;
+    int atvManColour = 0;           // any raster: 0 found by itself, 1 colour, -1 black and white
     int atvManPol = 0;              // 0 automatic, 1 as received, -1 inverted
     float atvManSyncLevel = -1.f;   // the slicer, % from the sync tips; < 0 automatic
     float atvManTrimPpm = 0.f;      // line length trim, ppm

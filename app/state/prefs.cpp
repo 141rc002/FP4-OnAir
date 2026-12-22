@@ -189,6 +189,7 @@ const std::vector<PrefKey>& keyTable() {
         shared(flagI("atvManVSync", AT(a.atvManVSync), true)),
         shared(flagI("atvManHalf", AT(a.atvManHalf), false)),
         shared(num("atvManPol", AT(a.atvManPol), 0, -1, 1, true)),
+        shared(num("atvManColour", AT(a.atvManColour), 0, -1, 1, true)),
         shared(scaled("atvManLevel", AT(a.atvManSyncLevel), 10, -10, -1, 90, true)),
         shared(scaled("atvManTrim", AT(a.atvManTrimPpm), 1, 0, -50000, 50000, true)),
         shared(scaled("atvNbtvFps", AT(a.atvNbtvFps), 10, 125, 1, 60, true)),

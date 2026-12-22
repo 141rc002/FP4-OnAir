@@ -1051,7 +1051,7 @@ public:
     bool configure(const SynthConfig& s) override {
         NbtvRfConfig c;
         if (!fromSynth(s, c_.rate, c)) return false;
-        return c.fm == c_.fm && c.mod == c_.mod && c.fmt.lines == c_.fmt.lines && c.fmt.frameHz == c_.fmt.frameHz && c.fmt.vertical == c_.fmt.vertical &&
+        return c.fm == c_.fm && c.mod == c_.mod && c.fmt.lines == c_.fmt.lines && c.fmt.frameHz == c_.fmt.frameHz && c.fmt.vertical == c_.fmt.vertical && c.fmt.colour == c_.fmt.colour &&
                c.pattern == c_.pattern && c.cfoHz == c_.cfoHz && c.cnrDb == c_.cnrDb;
     }
     static bool fromSynth(const SynthConfig& s, double rate, NbtvRfConfig& c) {
@@ -1061,6 +1061,7 @@ public:
         const double fps = s.modeVal[0] > 0 ? s.modeVal[0] : 12.5;
         c.fmt = lines == 32 && fps == 12.5 ? nbtvStandard() : nbtvMechanical(lines, fps);
         if (s.modeOpt[9] == 1) { c.fmt.vertical = false; c.fmt.aspect = 4.0 / 3; }   // any raster: across, as television
+        c.fmt.colour = s.modeOpt[10] == 1;
         if (!c.fmt.valid()) return false;
         c.mod = c.fm ? kNbtvFm : (s.modeOpt[8] >= kNbtvUsb && s.modeOpt[8] < kNbtvModCount ? s.modeOpt[8] : kNbtvAm);
         c.rate = rate; c.cfoHz = s.cfoHz; c.cnrDb = s.snrDb; c.pattern = std::min(5, std::max(0, s.modeOpt[2]));
@@ -1081,7 +1082,7 @@ std::unique_ptr<ModeSynth> makeAtvSynth(const SynthConfig& cfg, double sampleRat
     {
         NbtvRfConfig n;
         if (NbtvSynth::fromSynth(cfg, sampleRate, n)) {
-            n.pullVideo = extra.pullVideo; n.pullAspect = extra.pullAspect; n.text = extra.ident;
+            n.pullVideo = extra.pullVideo; n.pullAspect = extra.pullAspect; n.text = extra.ident; n.fit = extra.nbtvFit;
             if (n.pullVideo && extra.nbtvVideoDelaySec > 0) {   // the sound timing control, negative: the picture later, so the sound comes first
                 auto pv = n.pullVideo; const double d = extra.nbtvVideoDelaySec;
                 n.pullVideo = [pv, d](double t, int w, int h, float* y, float* u, float* v) { return pv(std::max(0.0, t - d), w, h, y, u, v); };

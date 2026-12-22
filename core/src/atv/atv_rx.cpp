@@ -748,7 +748,7 @@ struct AtvReceiver::Impl {
     void publishNbtv() {
         AtvTelemetry t;
         const NbtvStatus s = nbtv.decoder().status();
-        t.system = nbtvFmt.name(); t.colourSystem = "mono"; t.lines = nbtvFmt.lines;
+        t.system = nbtvFmt.name(); t.colour = s.colour; t.colourSystem = s.colour ? "in-line colour" : "mono"; t.lines = nbtvFmt.lines;
         t.lineHz = s.lineHz; t.lineErrPpm = s.lineErrPpm; t.fieldHz = s.lineHz / nbtvFmt.lines;
         t.syncQuality = s.syncQuality; t.lineCount = s.lines; t.frameCount = s.frames; t.fieldCount = s.frames;
         t.snrDb = s.snrDb; t.lineWave = s.lineWave;

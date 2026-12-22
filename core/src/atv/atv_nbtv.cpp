@@ -3,6 +3,7 @@
 
 // Narrow Bandwidth Television and mechanical television: see atv_nbtv.h.
 #include "dect2/atv/atv_nbtv.h"
+#include "dect2/atv/atv_aspect.h"
 #include "dect2/atv/atv_card.h"
 #include <memory>
 #include "dect2/atv/atv_std.h"
@@ -139,6 +140,14 @@ float nbtvTestPicture(int pattern, double x, double y) {
     return (float)((y - 0.55) / 0.45);
 }
 
+void nbtvTestColour(int pattern, double x, double y, float& u, float& v) {
+    u = v = 0;
+    if (pattern != 1 && !(pattern == 0 && y < 0.45)) return;
+    float rgb[3], l;
+    atvEbuBar((int)(std::min(0.999999, std::max(0.0, x)) * 8), rgb);
+    atvRgbToYuv(rgb[0], rgb[1], rgb[2], l, u, v);
+}
+
 // ------------------------------------------------------------------------------------------------ generator
 
 AtvNbtvGen::AtvNbtvGen(const NbtvFormat& f, double rate, int pattern) : f_(f), rate_(rate), pattern_(pattern) {
@@ -156,12 +165,12 @@ AtvNbtvGen::AtvNbtvGen(const NbtvFormat& f, double rate, int pattern) : f_(f), r
             const int r0 = r * ch / h, r1 = std::max(r0 + 1, (r + 1) * ch / h);
             for (int x = 0; x < w; x++) {
                 const int x0 = x * cw / w, x1 = std::max(x0 + 1, (x + 1) * cw / w);
-                double sum = 0;
+                double sum[3] = {0, 0, 0};
                 for (int rr = r0; rr < r1; rr++)
-                    for (int xx = x0; xx < x1; xx++) { const uint8_t* p = &(*rgba)[((size_t)rr * cw + xx) * 4]; sum += 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]; }
+                    for (int xx = x0; xx < x1; xx++) { const uint8_t* p = &(*rgba)[((size_t)rr * cw + xx) * 4]; for (int c = 0; c < 3; c++) sum[c] += p[c]; }
                 const size_t i = (size_t)r * w + x;
-                y[i] = (float)(sum / (255.0 * (r1 - r0) * (x1 - x0)));
-                u[i] = v[i] = 0.f;
+                const double k = 1.0 / (255.0 * (r1 - r0) * (x1 - x0));
+                atvRgbToYuv((float)(sum[0] * k), (float)(sum[1] * k), (float)(sum[2] * k), y[i], u[i], v[i]);
             }
         }
         return true;
@@ -176,20 +185,40 @@ float AtvNbtvGen::at(double t) const {
     const double u = lp - L;
     const int64_t Li = (int64_t)L;
     const int li = (int)(((Li % F.lines) + F.lines) % F.lines);
-    const double syncLen = F.syncFrac * (li == 0 ? F.frameSyncMul : 1.0);
+    const double syncLen = li == 0 ? F.frameSyncLen() : F.syncFrac;
     if (u < syncLen) return 0.f;
     const double a0 = F.activeStartFrac(), a1 = 1.0 - F.endFrac;
     // black after the sync pulse (after the long one of the first line too: its picture starts that much later)
     if (u < std::max(a0, syncLen + F.porchFrac) || u >= a1) return (float)F.blackLevel;
-    const double s = (u - a0) / F.activeFrac(), acr = (li + 0.5) / F.lines;
+    double s = (u - a0) / F.activeFrac();
+    const double acr = (li + 0.5) / F.lines;
+    int comp = 0;                 // colour: 0 the luminance, 1 U, 2 V
+    if (F.colour) {
+        if (s < kNbtvColY) s /= kNbtvColY;
+        else {
+            double c = s - kNbtvColY;
+            for (comp = 1; comp < 2 && c >= kNbtvColGap + kNbtvColC; comp++) c -= kNbtvColGap + kNbtvColC;
+            if (c < kNbtvColGap) return (float)(0.5 + 0.5 * F.blackLevel);
+            s = std::min(1.0, (c - kNbtvColGap) / kNbtvColC);
+        }
+    }
     const double px = F.vertical ? acr : s, py = F.vertical ? s : acr;
-    float Y;
+    float Y, U = 0, V = 0;
     if (picW_ > 0) {
-        const int h = picH_, w = std::min(picW_, std::max(1, (int)std::lround(h * F.aspect))), x0 = (picW_ - w) / 2;
-        const int ix = std::min(w - 1, std::max(0, (int)(px * w))), iy = std::min(h - 1, std::max(0, (int)(py * h)));
-        Y = std::min(1.f, std::max(0.f, picY_[(size_t)iy * (size_t)picW_ + (size_t)(x0 + ix)]));
-    } else Y = nbtvTestPicture(pattern_, px, py);
-    if (!text_.empty()) Y = textAt(px, py, Y);
+        Y = 0;
+        const double qx = (px - fx0_) / (fx1_ - fx0_), qy = (py - fy0_) / (fy1_ - fy0_);
+        if (qx >= 0 && qx < 1 && qy >= 0 && qy < 1) {   // else: a black bar
+            const int h = picH_, w = fit_ == kNbtvFitCrop ? std::min(picW_, std::max(1, (int)std::lround(h * F.aspect))) : picW_, x0 = (picW_ - w) / 2;
+            const int ix = std::min(w - 1, (int)(qx * w)), iy = std::min(h - 1, (int)(qy * h));
+            const size_t at = (size_t)iy * (size_t)picW_ + (size_t)(x0 + ix);
+            Y = std::min(1.f, std::max(0.f, picY_[at])); U = picU_[at]; V = picV_[at];
+        }
+    } else {
+        Y = nbtvTestPicture(pattern_, px, py);
+        if (comp) nbtvTestColour(pattern_, px, py, U, V);
+    }
+    if (!text_.empty()) { const float t0 = textAt(px, py, -9.f); if (t0 > -8.f) { Y = t0; U = V = 0; } }
+    if (comp) Y = std::min(1.f, std::max(0.f, 0.5f + (comp == 1 ? U / (float)kNbtvColURange : V / (float)kNbtvColVRange)));
     return (float)(F.blackLevel + (1.0 - F.blackLevel) * Y);
 }
 
@@ -211,11 +240,29 @@ float AtvNbtvGen::textAt(double px, double py, float Y) const {
 void AtvNbtvGen::grab(int64_t frame) {
     picFrame_ = frame;
     const double src = aspect_ ? aspect_() : 0;
-    const int h = std::max(48, f_.vertical ? f_.alongLine() : f_.lines);
-    const int w = std::max((int)std::lround(h * f_.aspect), std::min(4 * h, (int)std::lround(h * (src > 0 ? src : 4.0 / 3))));
+    int h = std::max(48, f_.vertical ? f_.alongLine() : f_.lines);
+    int w = std::max((int)std::lround(h * f_.aspect), std::min(4 * h, (int)std::lround(h * (src > 0 ? src : 4.0 / 3))));
+    fx0_ = fy0_ = 0; fx1_ = fy1_ = 1;
+    if (fit_ != kNbtvFitCrop) {   // the whole picture, asked for at the size it has in the frame
+        if (fit_ == kNbtvFitBars) { const AtvFit a = atvFitSource(src > 0 ? src : 4.0 / 3, f_.aspect); fx0_ = a.x0; fx1_ = a.x1; fy0_ = a.y0; fy1_ = a.y1; }
+        w = std::max(8, (int)std::lround(h * f_.aspect * (fx1_ - fx0_)));
+        h = std::max(8, (int)std::lround(h * (fy1_ - fy0_)));
+    }
     picY_.resize((size_t)w * (size_t)h); picU_.resize(picY_.size()); picV_.resize(picY_.size());
     const bool ok = pull_((double)frame / f_.frameHz, w, h, picY_.data(), picU_.data(), picV_.data());
     picW_ = ok ? w : 0; picH_ = h;
+    if (!ok || !f_.colour) return;
+    // the colour has a third of the luminance's detail along the line: averaged over three points, or fine colour detail would turn into false colour
+    std::vector<float> t;
+    const size_t step = f_.vertical ? (size_t)w : 1, n = f_.vertical ? (size_t)h : (size_t)w, rows = f_.vertical ? (size_t)w : (size_t)h, rstep = f_.vertical ? 1 : (size_t)w;
+    for (std::vector<float>* p : {&picU_, &picV_}) {
+        t = *p;
+        for (size_t r = 0; r < rows; r++)
+            for (size_t k = 0; k < n; k++) {
+                const size_t o = r * rstep;
+                (*p)[o + k * step] = (t[o + (k ? k - 1 : 0) * step] + t[o + k * step] + t[o + std::min(n - 1, k + 1) * step]) / 3;
+            }
+    }
 }
 
 void AtvNbtvGen::generate(float* out, size_t n) {
@@ -247,7 +294,7 @@ struct AtvNbtvRfGen::Impl {
     explicit Impl(const NbtvRfConfig& cc) : c(cc), gen(cc.fmt, cc.rate, cc.pattern), noise(cc.seed) {
         mod = c.mod >= 0 && c.mod < kNbtvModCount ? c.mod : c.fm ? kNbtvFm : kNbtvAm;
         if (c.pullVideo) gen.setSource(c.pullVideo, c.pullAspect);
-        gen.setText(c.text);
+        gen.setText(c.text); gen.setFit(c.fit);
         const double vbw = c.fmt.videoBwHz();
         side = mod == kNbtvUsb || mod == kNbtvLsb || mod == kNbtvVsb || (mod == kNbtvAm && c.oppBandHz >= 0 && c.oppBandHz < vbw);
         if (!side) return;
@@ -255,7 +302,7 @@ struct AtvNbtvRfGen::Impl {
         r0 = c.rate / D;
         gen0 = std::make_unique<AtvNbtvGen>(c.fmt, r0, c.pattern);
         if (c.pullVideo) gen0->setSource(c.pullVideo, c.pullAspect);
-        gen0->setText(c.text);
+        gen0->setText(c.text); gen0->setFit(c.fit);
         const double opp = c.oppBandHz >= 0 ? std::min(c.oppBandHz, vbw) : oppDefault(mod, vbw);
         sf.design(opp, vbw, std::max(0.5 * opp, 0.03 * vbw), r0);   // the kept side flat to the video bandwidth, the other to opp
         up.configure(r0, c.rate);
@@ -354,6 +401,10 @@ struct AtvNbtvDecoder::Impl {
     int S = 1, W = 0, H = 0, along = 0;
     std::vector<float> pic;       // lines x along, luminance 0..1
     std::vector<uint8_t> have;    // the column was filled in this picture
+    bool col = false;             // the picture is in colour
+    float colE = 0;               // the share of picture sync pulses that say colour, averaged
+    int calong = 0;               // samples of U and of V along a line
+    std::vector<float> picC;      // lines x 2 calong: U then V, 0..1, 0.5 no colour
     double tipE = 0, blackE = 0, noiseE = 0;
     bool levE = false;
     uint64_t lineCount = 0, frameCount = 0, frameSeq = 0;
@@ -369,7 +420,8 @@ struct AtvNbtvDecoder::Impl {
         while (sz < (size_t)(6 * P0 + 64)) sz <<= 1;
         ring.assign(sz, 0.f); sm.assign(sz, 0.f); mask = sz - 1;
         L = std::max(1, (int)std::lround(syncW / 5));
-        along = f.alongLine();
+        along = f.alongLine(); calong = f.chromaAlong();
+        col = man.colour > 0 || (man.colour == 0 && f.colour); colE = col ? 1.f : 0.f;
         const int w0 = f.vertical ? f.lines : along, h0 = f.vertical ? along : f.lines;
         S = std::max(1, (int)std::ceil(384.0 / std::max(w0, h0)));
         W = w0 * S; H = h0 * S;
@@ -381,7 +433,7 @@ struct AtvNbtvDecoder::Impl {
         nAbs = 0; runSum = 0; levelsInit = false; inPulse = false; prev = 0;
         unlock();
         polarity = man.polarity < 0 ? -1 : 1; startPolarity = polarity; polTries = man.polarity ? 2 : 0; noLockSince = 0; lastFrameSyncAt = 0; pendFrame = false;
-        pic.assign((size_t)f.lines * along, 0.f); have.assign((size_t)f.lines, 0);
+        pic.assign((size_t)f.lines * along, 0.f); picC.assign((size_t)f.lines * 2 * calong, 0.5f); have.assign((size_t)f.lines, 0);
         lineIdx = 0; levE = false; tipE = blackE = noiseE = 0;
         lineWave.clear();
     }
@@ -456,13 +508,23 @@ struct AtvNbtvDecoder::Impl {
         doLog(std::string("NBTV: ") + why + ", trying the signal " + (polarity < 0 ? "turned over" : "the right way up"));
     }
 
+    // the length of a picture sync pulse says whether the picture is in colour (NbtvFormat::frameSyncTimes)
+    void colourFrom(double w) {
+        const double m0 = f.frameSyncTimes(false), m1 = f.frameSyncTimes(true), mid = 0.5 * (m0 + m1);
+        colE += (((w / syncW > mid) == (m1 > m0) ? 1.f : 0.f) - colE) * 0.3f;
+        if (man.colour != 0) return;
+        const bool was = col;
+        if (colE > 0.8f) col = true; else if (colE < 0.2f) col = false;
+        if (col != was) doLog(col ? "NBTV: the picture is in colour" : "NBTV: the picture is black and white");
+    }
+
     // a pulse below the slicer level, w samples long
     void onPulse(double t0, double w) {
         const bool lineSync = w > 0.45 * syncW && w < 1.9 * syncW;
         const bool frameSync = man.vSync && w > 2.1 * syncW && w < 1.6 * f.frameSyncMul * syncW;
         if (!lineSync && !frameSync) return;
         if (!man.hSync) {                 // the lines run free: only a picture sync counts
-            if (frameSync) { pendFrame = true; lastFrameSyncAt = nAbs; }
+            if (frameSync) { pendFrame = true; lastFrameSyncAt = nAbs; colourFrom(w); }
             return;
         }
         if (!locked) {
@@ -487,7 +549,7 @@ struct AtvNbtvDecoder::Impl {
         tNext = tl + P;
         miss = 0;
         syncQ += (1.f - syncQ) * 0.05f;
-        if (frameSync) { lastFrameSyncAt = nAbs; polTries = 2; }      // picture sync: the polarity is right
+        if (frameSync) { lastFrameSyncAt = nAbs; polTries = 2; colourFrom(w); }      // picture sync: the polarity is right
     }
 
     void checkMiss() {
@@ -543,7 +605,7 @@ struct AtvNbtvDecoder::Impl {
             lineIdx = 0;
         }
         // levels: the sync tip and the black porch after it (the frame sync's long pulse: the porch is further on)
-        const double sw = f.syncFrac * P * (r.frame ? f.frameSyncMul : 1.0);
+        const double sw = f.syncFrac * P * (r.frame ? f.frameSyncTimes(col) : 1.0);
         if (r.pulse) {
             const double tip = meanAt(t + 0.25 * sw, t + 0.8 * sw);
             double var = 0; int c = 0;
@@ -558,15 +620,20 @@ struct AtvNbtvDecoder::Impl {
         if (levE && g > 1e-9 && lineIdx < f.lines) {
             // the active part: `along` cells, each the mean of the samples in it
             const double a0 = t + (sw > f.syncFrac * P * 1.01 ? sw + f.porchFrac * P : f.activeStartFrac() * P), a1 = t + (1.0 - f.endFrac) * P;
-            const double aS = t + f.activeStartFrac() * P, cell = (a1 - aS) / along;
-            float* col = &pic[(size_t)lineIdx * along];
-            for (int k = 0; k < along; k++) {
-                const double ca = aS + k * cell, cb = ca + cell;
-                if (cb <= a0) { col[k] = -1.f; continue; }               // hidden by the long frame sync pulse: filled from the next line
-                const double v = meanAt(std::max(ca, a0), cb);
-                const double y = ((v - tipE) / g - f.blackLevel) / (1.0 - f.blackLevel);
-                col[k] = (float)std::min(1.2, std::max(-0.1, y));
-            }
+            const double aS = t + f.activeStartFrac() * P, act = a1 - aS;
+            auto cells = [&](float* out, int n, double s0, double share) {   // n cells from s0 on, `share` of the active part together
+                const double from = aS + s0 * act, cell = share * act / n;
+                for (int k = 0; k < n; k++) {
+                    const double ca = from + k * cell, cb = ca + cell;
+                    if (cb <= a0) { out[k] = -1.f; continue; }               // hidden by the long frame sync pulse: filled from the next line
+                    const double v = meanAt(std::max(ca, a0), cb);
+                    const double y = ((v - tipE) / g - f.blackLevel) / (1.0 - f.blackLevel);
+                    out[k] = (float)std::min(1.2, std::max(-0.1, y));
+                }
+            };
+            cells(&pic[(size_t)lineIdx * along], along, 0, col ? kNbtvColY : 1.0);
+            if (col)
+                for (int c = 0; c < 2; c++) cells(&picC[((size_t)lineIdx * 2 + c) * calong], calong, kNbtvColY + kNbtvColGap + c * (kNbtvColGap + kNbtvColC), kNbtvColC);
             have[(size_t)lineIdx] = 1;
             // The polarity check: the signal turned over has its real sync pulses at the top, and the "pulses" found are dark stretches of the
             // picture; then the top of the signal follows every pulse closely (the real sync pulse of the next line). The right way up that needs
@@ -599,12 +666,15 @@ struct AtvNbtvDecoder::Impl {
         frameCount++;
         if (!owner || !owner->frameReady || (man.halfFrames && (pubCount++ & 1))) { std::fill(have.begin(), have.end(), 0); return; }
         auto fr = std::make_shared<AtvFrame>();
-        fr->seq = ++frameSeq; fr->width = W; fr->height = H; fr->fieldRate = f.frameHz; fr->colour = false; fr->field = 0;
+        fr->seq = ++frameSeq; fr->width = W; fr->height = H; fr->fieldRate = f.frameHz; fr->colour = col; fr->field = 0;
         fr->rgba.assign((size_t)W * H * 4, 0);
         for (int li = 0; li < f.lines; li++) {
-            float* col = &pic[(size_t)li * along];
             // samples hidden by the frame sync pulse: the neighbouring line's
-            for (int k = 0; k < along; k++) if (col[k] < -0.5f) col[k] = li + 1 < f.lines ? pic[(size_t)(li + 1) * along + k] : 0.f;
+            float* ln = &pic[(size_t)li * along];
+            for (int k = 0; k < along; k++) if (ln[k] < -0.5f) ln[k] = li + 1 < f.lines ? ln[k + along] : 0.f;
+            if (!col) continue;
+            float* cn = &picC[(size_t)li * 2 * calong];
+            for (int k = 0; k < 2 * calong; k++) if (cn[k] < -0.5f) cn[k] = li + 1 < f.lines ? cn[k + 2 * calong] : 0.5f;
         }
         for (int yy = 0; yy < H; yy++)
             for (int xx = 0; xx < W; xx++) {
@@ -613,11 +683,19 @@ struct AtvNbtvDecoder::Impl {
                 const double pa = ((f.vertical ? yy : xx) + 0.5) / S - 0.5;
                 const int k0 = std::max(0, std::min(along - 1, (int)std::floor(pa))), k1 = std::min(along - 1, k0 + 1);
                 const double fr2 = std::min(1.0, std::max(0.0, pa - k0));
-                const float* col = &pic[(size_t)li * along];
-                const double y = col[k0] + fr2 * (col[k1] - col[k0]);
-                const uint8_t g8 = (uint8_t)std::lround(std::min(1.0, std::max(0.0, y)) * 255);
+                const float* ln = &pic[(size_t)li * along];
+                const double y = ln[k0] + fr2 * (ln[k1] - ln[k0]);
+                auto to8 = [](double q) { return (uint8_t)std::lround(std::min(1.0, std::max(0.0, q)) * 255); };
                 uint8_t* p = &fr->rgba[((size_t)yy * W + xx) * 4];
-                p[0] = p[1] = p[2] = g8; p[3] = 255;
+                p[3] = 255;
+                if (!col) { p[0] = p[1] = p[2] = to8(y); continue; }
+                const double pc = (pa + 0.5) * calong / along - 0.5;
+                const int c0 = std::max(0, std::min(calong - 1, (int)std::floor(pc))), c1 = std::min(calong - 1, c0 + 1);
+                const double fc = std::min(1.0, std::max(0.0, pc - c0));
+                const float *cu = &picC[(size_t)li * 2 * calong], *cv = cu + calong;
+                float R, G, B;
+                atvYuvToRgb((float)y, (float)((cu[c0] + fc * (cu[c1] - cu[c0]) - 0.5) * kNbtvColURange), (float)((cv[c0] + fc * (cv[c1] - cv[c0]) - 0.5) * kNbtvColVRange), R, G, B);
+                p[0] = to8(R); p[1] = to8(G); p[2] = to8(B);
             }
         std::fill(have.begin(), have.end(), 0);
         owner->frameReady(fr);
@@ -627,6 +705,7 @@ struct AtvNbtvDecoder::Impl {
         NbtvStatus s;
         s.lineLocked = locked && syncQ > 0.5f;
         s.frameLocked = s.lineLocked && (!man.vSync || (lastFrameSyncAt > 0 && nAbs - lastFrameSyncAt < (uint64_t)(2.5 * rate / f.frameHz)));   // no picture sync: the picture runs free
+        s.colour = s.lineLocked && col;
         s.lineHz = locked ? rate / P : 0;
         s.lineErrPpm = locked ? (rate / P / f.lineHz() - 1) * 1e6 : 0;
         s.syncQuality = syncQ;
@@ -646,6 +725,7 @@ void AtvNbtvDecoder::reset() { p_->reset(); }
 void AtvNbtvDecoder::process(const float* x, size_t n) { p_->process(x, n); }
 NbtvStatus AtvNbtvDecoder::status() const { return p_->status(); }
 const NbtvFormat& AtvNbtvDecoder::format() const { return p_->f; }
+bool AtvNbtvDecoder::colour() const { return p_->col; }
 int AtvNbtvDecoder::scale() const { return p_->S; }
 
 // ------------------------------------------------------------------------------------------------ the radio side
@@ -739,6 +819,11 @@ struct AtvNbtvRadio::Impl {
         zero.assign(nb, 0.f);
         const size_t nc = sC.run(det.data(), zero.data(), nb, cI, cQ);
         if (nc) dec.process(cI.data(), nc);
+        if (dec.colour() != f.colour) {   // colour needs a wider video band (NbtvFormat::videoBwHz); a radio too narrow for it stays as it is, with a softer picture
+            NbtvFormat g = f;
+            g.colour = dec.colour();
+            if (!g.colour || nbtvWidthHz(g, o) <= fs) configure(fs, g, o);
+        }
     }
 };
 

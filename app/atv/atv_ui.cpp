@@ -134,8 +134,8 @@ void pushControls(App& a) {
         const NbtvRadioOpts o = atvRasterOpts(a);
         const NbtvManual m = atvRasterManual(a);
         char k[320];
-        snprintf(k, sizeof k, "%d %.4f %d %.4f %.4f %.4f|%d %.1f %.1f %.1f %.1f|%d %d %d %.3f %.1f %d", f.lines, f.frameHz, (int)f.vertical, f.aspect, f.syncFrac, f.blackLevel,
-                 o.mod, o.devHz, o.bfoHz, o.inBandHz, o.oppBandHz, (int)m.hSync, (int)m.vSync, m.polarity, m.syncLevel, m.lineTrimPpm, (int)m.halfFrames);
+        snprintf(k, sizeof k, "%d %.4f %d %.4f %.4f %.4f|%d %.1f %.1f %.1f %.1f|%d %d %d %.3f %.1f %d %d", f.lines, f.frameHz, (int)f.vertical, f.aspect, f.syncFrac, f.blackLevel,
+                 o.mod, o.devHz, o.bfoHz, o.inBandHz, o.oppBandHz, (int)m.hSync, (int)m.vSync, m.polarity, m.syncLevel, m.lineTrimPpm, (int)m.halfFrames, m.colour);
         if (S.pushedRaster != k) {
             rx.setRaster(f.syncFrac * 100, f.blackLevel * 100, f.aspect);
             rx.setNbtv(f.lines, f.frameHz, o.devHz / 1e3, f.vertical);
@@ -674,6 +674,10 @@ void rasterWindow(App& a) {
     const char* pol[] = {tr("Automatic"), tr("Normal"), tr("Inverted")};
     int pi = a.atvManPol == 0 ? 0 : a.atvManPol > 0 ? 1 : 2;
     if (ImGui::Combo("##rpol", &pi, pol, 3)) { a.atvManPol = pi == 0 ? 0 : pi == 1 ? 1 : -1; ch = true; }
+    label(tr("Colour"), tr("Automatic: the picture sync pulse says whether the picture is in colour"));
+    const char* cols[] = {tr("Automatic"), tr("On"), tr("Off")};
+    int ci = a.atvManColour == 0 ? 0 : a.atvManColour > 0 ? 1 : 2;
+    if (ImGui::Combo("##rcol", &ci, cols, 3)) { a.atvManColour = ci == 0 ? 0 : ci == 1 ? 1 : -1; ch = true; }
     label(tr("Sync level"), tr("Where the sync pulses are cut from the picture, from the sync tip up; Automatic: 15 %"));
     ch |= ImGui::SliderFloat("##rlevel", &a.atvManSyncLevel, -1.f, 90.f, a.atvManSyncLevel < 0.f ? tr("Automatic") : "%.0f %%");
     label(tr("Line length"), tr("Makes each line this much longer or shorter than the set rate gives"));
@@ -682,7 +686,7 @@ void rasterWindow(App& a) {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Show every other picture: less work for a slow computer or phone"));
     if (ImGui::Button(tr("Back to automatic"))) {
         a.atvRasterSyncPct = 6.f; a.atvRasterBlackPct = 30.f; a.atvRasterAspect = 0.f; a.atvRasterBfoHz = 0.f; a.atvRasterInKhz = 0.f; a.atvRasterOppKhz = -1.f;
-        a.atvManHSync = a.atvManVSync = true; a.atvManHalf = false; a.atvManPol = 0; a.atvManSyncLevel = -1.f; a.atvManTrimPpm = 0.f; ch = true;
+        a.atvManHSync = a.atvManVSync = true; a.atvManHalf = false; a.atvManPol = 0; a.atvManColour = 0; a.atvManSyncLevel = -1.f; a.atvManTrimPpm = 0.f; ch = true;
     }
     if (ch) savePrefs(a);
     ImGui::End();
@@ -1012,7 +1016,7 @@ dect2::NbtvRadioOpts atvRasterOpts(const App& a) {
 dect2::NbtvManual atvRasterManual(const App& a) {
     dect2::NbtvManual m;
     m.hSync = a.atvManHSync; m.vSync = a.atvManVSync; m.halfFrames = a.atvManHalf;
-    m.polarity = a.atvManPol;
+    m.polarity = a.atvManPol; m.colour = a.atvManColour;
     m.syncLevel = a.atvManSyncLevel < 0 ? -1.f : a.atvManSyncLevel / 100.f;
     m.lineTrimPpm = a.atvManTrimPpm;
     return m;
