@@ -8,6 +8,7 @@
 #include "dect2/ble/ble_proto.h"
 #include "dect2/common/bits.h"
 #include "dect2/common/mathconst.h"
+#include "dect2/dsp/fast_phase.h"
 #include "dect2/dsp/simd.h"
 #include <algorithm>
 #include <array>
@@ -33,6 +34,14 @@ DECT2_SIMD_BODY void mixRunBody(const float* x, int n, float cr, float ci, const
     }
 }
 DECT2_AVX2_DISPATCH(void, mixRun, (const float* x, int n, float cr, float ci, const float* tc, const float* ts, float* re, float* im), (x, n, cr, ci, tc, ts, re, im))
+// frequency (the turn from the sample before, times kf) and power of n samples; (pr, pi) is the sample before the first
+DECT2_SIMD_BODY void discRunBody(const float* y, int n, float pr, float pi, float kf, float* f, float* p) {
+    if (n <= 0) return;
+    f[0] = fastAtan2(y[1] * pr - y[0] * pi, y[0] * pr + y[1] * pi) * kf;
+    for (int k = 1; k < n; k++) f[k] = fastAtan2(y[2 * k + 1] * y[2 * k - 2] - y[2 * k] * y[2 * k - 1], y[2 * k] * y[2 * k - 2] + y[2 * k + 1] * y[2 * k - 1]) * kf;
+    for (int k = 0; k < n; k++) p[k] = y[2 * k] * y[2 * k] + y[2 * k + 1] * y[2 * k + 1];
+}
+DECT2_AVX2_DISPATCH(void, discRun, (const float* y, int n, float pr, float pi, float kf, float* f, float* p), (y, n, pr, pi, kf, f, p))
 // the taps against re and im, in eight sums each (one running sum is not vectorised: it was a fifth of an Auracast test's time)
 DECT2_SIMD_BODY void fir2Body(const float* h, const float* a, const float* b, int n, float* out) {
     Vec8f sa = {}, sb = {}, h8, v;
@@ -74,7 +83,7 @@ struct AuracastReceiver::Impl {
     double sec = 0;
     int64_t nIn = 0;
     int L = 1, L2 = 1;
-    std::vector<float> taps, taps2;
+    std::vector<float> taps, taps2, freq;
     uint64_t mask2 = 0;                  // channels the 2M path is wanted on (the channel maps of the 2M BIGs heard)
 
     struct Chan {
@@ -254,11 +263,14 @@ struct AuracastReceiver::Impl {
 
     void demod(Chan& c, const std::vector<std::complex<float>>& y) {
         const float kf = (float)(kOut / (2 * kPi));
-        for (const std::complex<float>& v : y) {
-            const std::complex<float> z = v * std::conj(c.prevY);
-            c.prevY = v;
-            const float fHz = fastAtan2(z.imag(), z.real()) * kf;
-            c.pb.push_back(std::norm(v));
+        if (y.empty()) return;
+        const size_t n = y.size(), p0 = c.pb.size();
+        freq.resize(n);
+        c.pb.resize(p0 + n);
+        discRun(reinterpret_cast<const float*>(y.data()), (int)n, c.prevY.real(), c.prevY.imag(), kf, freq.data(), &c.pb[p0]);
+        c.prevY = y.back();
+        for (size_t i = 0; i < n; i++) {
+            const float fHz = freq[i];
             c.boxSum += fHz - c.box[c.boxPos]; c.box[c.boxPos] = fHz; c.boxPos = (c.boxPos + 1) & (c.sps - 1);
             const float sm = c.boxSum / (float)c.sps;
             if (!c.detect) { c.fb.push_back(sm); ++c.g; continue; }
