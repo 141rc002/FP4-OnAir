@@ -248,6 +248,7 @@ class ReceiverViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleFavourite(idx: Int) = uiStore.update { u -> u.copy(favourites = if (idx in u.favourites) u.favourites - idx else u.favourites + idx) }
     fun setHidden(idx: Int, hidden: Boolean) = uiStore.update { u -> u.copy(hidden = if (hidden) u.hidden + idx else u.hidden - idx) }
     fun setHideUnused(on: Boolean) = uiStore.update { it.copy(hideUnused = on) }
+    fun setGroupOpen(group: Int, open: Boolean) = uiStore.update { u -> u.copy(openGroups = if (open) u.openGroups + group else u.openGroups - group) }
     fun setOnlyCapable(on: Boolean) = uiStore.update { it.copy(onlyCapable = on) }
     fun setCentreTuning(on: Boolean) = uiStore.update { it.copy(centreTuning = on) }
     fun setTapSteps(on: Boolean) = uiStore.update { it.copy(tapSteps = on) }

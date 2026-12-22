@@ -17,6 +17,7 @@ import io.github.adswill.onair.ui.receiver.autoStepHz
 import io.github.adswill.onair.ui.receiver.snapToStep
 import io.github.adswill.onair.ui.receiver.stepFrom
 import io.github.adswill.onair.ui.receiver.viewWindow
+import io.github.adswill.onair.ui.receiver.zoomAnchor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -106,6 +107,10 @@ class ModeFilterTest {
         assertEquals(listOf(0, 1, 2, 3), capable.filterIsInstance<PickerRow.Mode>().map { it.def.index })   // the selected one stays
         val collapsed = ModeFilter.rows(Modes.all, Modes.GROUPS, names, blurbs, PickerFilter(collapsed = setOf(0)), 0) { true }
         assertTrue(collapsed.filterIsInstance<PickerRow.Mode>().none { it.def.group == 0 })
+        // #997: closed but for the favourites, the groups left open and the selected mode's group
+        assertEquals(setOf(0, 2), ModeFilter.collapsed(4, setOf(-1, 3), 1, emptySet()))
+        assertEquals(setOf(0, 1, 2), ModeFilter.collapsed(4, setOf(-1, 3), 1, setOf(1)))
+        assertEquals(setOf(-1, 0, 1, 2), ModeFilter.collapsed(3, emptySet(), null, emptySet()))
     }
 }
 
@@ -116,6 +121,13 @@ class SpectrumMathTest {
         assertEquals(0.375f, lo, 1e-6f); assertEquals(0.625f, hi, 1e-6f)
         val (lo2, hi2) = viewWindow(4f, 100e6, 2e6, 99e6)            // anchored at the left edge: clamped
         assertEquals(0f, lo2, 1e-6f); assertEquals(0.25f, hi2, 1e-6f)
+    }
+
+    @Test fun zoomButtonsKeepTheTunedFrequencyInPlace() {   // #1024
+        val anchor = zoomAnchor(2f, 4f, 100e6, 2e6, 100.2e6, 100.4e6)
+        fun place(z: Float, a: Double): Double { val (lo, hi) = viewWindow(z, 100e6, 2e6, a); return (100.4e6 / 2e6 - 100e6 / 2e6 + 0.5 - lo) / (hi - lo) }
+        assertEquals(place(2f, 100.2e6), place(4f, anchor), 1e-3)
+        assertEquals(100.4e6, zoomAnchor(1f, 64f, 100e6, 2e6, 99e6, 100.4e6), 10e3)   // from the whole capture: towards the tuned frequency
     }
 
     @Test fun autoStep() {

@@ -77,6 +77,8 @@ data class UiPrefs(
     /** Mode indices the user does not use; hidden from the picker while [hideUnused] is on. */
     val hidden: Set<Int> = emptySet(),
     val hideUnused: Boolean = false,
+    /** Groups the user left open on the Modes page (-1: the favourites); all others start closed (#997). */
+    val openGroups: Set<Int> = setOf(-1),
     /** Only modes the chosen radio can run (sample rate high enough). */
     val onlyCapable: Boolean = false,
     /** The desktop's tuning toggle: true = a tap centres the radio on the touched frequency, false = normal (the view stays). */
@@ -119,6 +121,7 @@ class UiPrefsStore(ctx: Context, private val scope: CoroutineScope) {
         val fav = stringSetPreferencesKey("fav")
         val hidden = stringSetPreferencesKey("hidden")
         val hideUnused = booleanPreferencesKey("hideUnused")
+        val openGroups = stringSetPreferencesKey("openGroups")
         val onlyCapable = booleanPreferencesKey("onlyCapable")
         val centre = booleanPreferencesKey("centreTuning")
         val tapSteps = booleanPreferencesKey("tapSteps")
@@ -151,6 +154,7 @@ class UiPrefsStore(ctx: Context, private val scope: CoroutineScope) {
         favourites = p[K.fav].orEmpty().mapNotNull { it.toIntOrNull() }.toSet(),
         hidden = p[K.hidden].orEmpty().mapNotNull { it.toIntOrNull() }.toSet(),
         hideUnused = p[K.hideUnused] ?: false,
+        openGroups = p[K.openGroups]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: setOf(-1),
         onlyCapable = p[K.onlyCapable] ?: false,
         centreTuning = p[K.centre] ?: false,
         tapSteps = p[K.tapSteps] ?: false,
@@ -179,6 +183,7 @@ class UiPrefsStore(ctx: Context, private val scope: CoroutineScope) {
                     e[K.fav] = v.favourites.map { it.toString() }.toSet()
                     e[K.hidden] = v.hidden.map { it.toString() }.toSet()
                     e[K.hideUnused] = v.hideUnused
+                    e[K.openGroups] = v.openGroups.map { it.toString() }.toSet()
                     e[K.onlyCapable] = v.onlyCapable
                     e[K.centre] = v.centreTuning
                     e[K.tapSteps] = v.tapSteps
