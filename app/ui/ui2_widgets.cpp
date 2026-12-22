@@ -370,7 +370,8 @@ bool section(const char* title, bool openByDefault) {
 void signalMeters(App& a, float x, float y, float w, float h) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImFont* mono = typo::fonts().mono ? typo::fonts().mono : a.mono;
-    const float fs = ImGui::GetFontSize(), row = std::floor(h * 0.5f), labW = std::floor(34 * gUi), valW = std::floor(64 * gUi), barH = std::floor(8 * gUi), barW = w - labW - valW;
+    const float fs = ImGui::GetFontSize(), row = std::floor(h * 0.5f), labW = std::floor(34 * gUi), barH = std::floor(8 * gUi);
+    const float valW = std::ceil(mono->CalcTextSizeA(fs, FLT_MAX, 0.f, "-100.0 dBFS").x + 6 * gUi), barW = std::max(w - labW - valW, barH);   // the longest number, and a gap between it and the bar
     float snr = 0;
     const bool run = a.engine.running(), haveSnr = run && signalSnr(a, snr);
     const SignalStats& st = a.spec.stats;
