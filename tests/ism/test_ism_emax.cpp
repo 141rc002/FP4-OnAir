@@ -62,7 +62,7 @@ static double value(const IsmReading& r, const char* name) {
     for (const auto& f : r.fields) if (f.name == name) return f.value;
     return -999;
 }
-static bool near(double a, double b) { return std::fabs(a - b) < 0.06; }
+static bool isAbout(double a, double b) { return std::fabs(a - b) < 0.06; }
 
 int main() {
     {   // ---- 1. off the air
@@ -73,27 +73,27 @@ int main() {
         if (!rs.empty()) {
             const IsmReading& r = rs[0];
             CHECK(r.model == "Emax-W6" && r.id == "799" && r.channel == 4 && r.battery == 1, "#981: %s id %s channel %d", r.model.c_str(), r.id.c_str(), r.channel);
-            CHECK(near(value(r, "Temperature"), 12.28) && value(r, "Humidity") == 76, "#981: %.2f C, %.0f %%", value(r, "Temperature"), value(r, "Humidity"));
-            CHECK(near(value(r, "Wind speed"), 15.4) && value(r, "Wind direction") == 259 && near(value(r, "Rain"), 35.2), "#981: wind %.1f from %.0f, rain %.1f", value(r, "Wind speed"), value(r, "Wind direction"), value(r, "Rain"));
+            CHECK(isAbout(value(r, "Temperature"), 12.28) && value(r, "Humidity") == 76, "#981: %.2f C, %.0f %%", value(r, "Temperature"), value(r, "Humidity"));
+            CHECK(isAbout(value(r, "Wind speed"), 15.4) && value(r, "Wind direction") == 259 && isAbout(value(r, "Rain"), 35.2), "#981: wind %.1f from %.0f, rain %.1f", value(r, "Wind speed"), value(r, "Wind direction"), value(r, "Rain"));
             CHECK(value(r, "UV index") == 0 && value(r, "Light") == 1828, "#981: UV %.0f, %.0f lux", value(r, "UV index"), value(r, "Light"));
         }
     }
     {   // ---- 2. rtl_433's examples (emax.c), and the scales in Celsius
         std::vector<IsmReading> rs = ismDecode(frame({0xAA, 0xA1, 0x6E, 0x95, 0xA6, 0xBA, 0xA5, 0x3B, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA,
                                                       0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xAA, 0xD4, 0xAA, 0x00}));
-        CHECK(rs.size() == 1 && rs[0].model == "Altronics-X7064" && rs[0].id == "6e9" && rs[0].channel == 1 && value(rs[0], "Humidity") == 59 && near(value(rs[0], "Temperature"), (0x6b5 - 900) * 0.1 / 1.8 - 32 / 1.8),
+        CHECK(rs.size() == 1 && rs[0].model == "Altronics-X7064" && rs[0].id == "6e9" && rs[0].channel == 1 && value(rs[0], "Humidity") == 59 && isAbout(value(rs[0], "Temperature"), (0x6b5 - 900) * 0.1 / 1.8 - 32 / 1.8),
               "the X7064 example: %zu readings", rs.size());
         std::vector<uint8_t> st = {0xaa, 0x04, 0x59, 0x41, 0x06, 0x1f, 0x42, 0x01, 0x01, 0x01, 0x81, 0x01, 0x16, 0x01, 0x01, 0x01, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x9d, 0xad, 0x9e, 0};
         rs = ismDecode(frame(st));
-        CHECK(rs.size() == 1 && rs[0].model == "Emax-W6" && value(rs[0], "Wind direction") == 128 && near(value(rs[0], "Rain"), 4.2) && value(rs[0], "Humidity") == 66, "the station example: %zu readings", rs.size());
+        CHECK(rs.size() == 1 && rs[0].model == "Emax-W6" && value(rs[0], "Wind direction") == 128 && isAbout(value(rs[0], "Rain"), 4.2) && value(rs[0], "Humidity") == 66, "the station example: %zu readings", rs.size());
         st[29] = 0x16; st[14] = 0x91; st[15] = 0x03; st[16] = 30; st[4] = 2; st[5] = 0xc6;
         rs = ismDecode(frame(summed(st)));
-        CHECK(rs.size() == 1 && rs[0].model == "LaCrosse-WS6262" && near(value(rs[0], "Temperature"), 21.0) && near(value(rs[0], "Wind gust"), 20) && value(rs[0], "Light") == 0x1002 * 10, "the WS6262: %zu readings", rs.size());
+        CHECK(rs.size() == 1 && rs[0].model == "LaCrosse-WS6262" && isAbout(value(rs[0], "Temperature"), 21.0) && isAbout(value(rs[0], "Wind gust"), 20) && value(rs[0], "Light") == 0x1002 * 10, "the WS6262: %zu readings", rs.size());
         st[14] = st[15] = 1;
         rs = ismDecode(frame(summed(st)));
         CHECK(rs.size() == 1 && rs[0].model == "Emax-EM3551H" && value(rs[0], "Light") == -999, "the EM3551H: %zu readings", rs.size());
         rs = ismDecode(frame(summed({0xaa, 0xa2, 0x12, 0x3b, 0xa2, 0xca, 0xa6, 40}, 0x9a)));
-        CHECK(rs.size() == 1 && rs[0].model == "Altronics-X7064A" && rs[0].battery == 0 && near(value(rs[0], "Temperature"), (0x2c6 - 500) * 0.1), "the X7064A: %zu readings", rs.size());
+        CHECK(rs.size() == 1 && rs[0].model == "Altronics-X7064A" && rs[0].battery == 0 && isAbout(value(rs[0], "Temperature"), (0x2c6 - 500) * 0.1), "the X7064A: %zu readings", rs.size());
         // ---- 3. one wrong bit anywhere in the message: nothing, or not this device
         for (int k = 0; k < 256; k += 5) for (const IsmReading& r : ismDecode(frame(summed(st), k))) CHECK(r.model.rfind("Emax", 0) != 0 && r.model.rfind("Altronics", 0) != 0 && r.model.rfind("LaCrosse-WS6262", 0) != 0, "bit %d wrong and still read as %s", k, r.model.c_str());
     }

@@ -125,8 +125,8 @@ int main() {
             CHECK(std::fabs(lum(*r.frame, 5 * W / 6, 20) - 0.5) < 0.06 && std::fabs(lum(*r.frame, 5 * W / 6, 556) - 0.5) < 0.06, "the picture fills the screen: %.3f %.3f", lum(*r.frame, 5 * W / 6, 20), lum(*r.frame, 5 * W / 6, 556));
             double q[3], p[3];
             meanRgb(*r.frame, 5 * W / 6 - 40, 80, 5 * W / 6 + 40, 240, q); meanRgb(*r.frame, 5 * W / 6 - 40, 340, 5 * W / 6 + 40, 500, p);
-            const auto near = [&](const double* a, double U, double V) { return std::fabs(a[0] - (0.5 + 1.1403 * V)) < 0.05 && std::fabs(a[1] - (0.5 - 0.3939 * U - 0.5808 * V)) < 0.05 && std::fabs(a[2] - (0.5 + 2.0284 * U)) < 0.06; };
-            CHECK(near(q, 0.15, -0.1) && near(p, -0.1, 0.2), "colours %.2f %.2f %.2f and %.2f %.2f %.2f", q[0], q[1], q[2], p[0], p[1], p[2]);
+            const auto isColour = [&](const double* a, double U, double V) { return std::fabs(a[0] - (0.5 + 1.1403 * V)) < 0.05 && std::fabs(a[1] - (0.5 - 0.3939 * U - 0.5808 * V)) < 0.05 && std::fabs(a[2] - (0.5 + 2.0284 * U)) < 0.06; };
+            CHECK(isColour(q, 0.15, -0.1) && isColour(p, -0.1, 0.2), "colours %.2f %.2f %.2f and %.2f %.2f %.2f", q[0], q[1], q[2], p[0], p[1], p[2]);
             // the fine luminance itself is there
             double c4 = 0, s4 = 0; int n = 0;
             for (int y = 200; y < 380; y++) for (int x = W / 3 + 40; x < 2 * W / 3 - 40; x++, n++) { const double a = 2 * M_PI * kFineMhz * 52.0 * x / W, v = lum(*r.frame, x, y) - 0.5; c4 += v * std::cos(a); s4 += v * std::sin(a); }
