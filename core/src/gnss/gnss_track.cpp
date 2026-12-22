@@ -879,7 +879,7 @@ void GnssTracker::b1cFrame(const B1cCand& c) {
     const bool expected = frameSync_ && c.start == b1cNext_;
     if (!f.sf2Ok) {
         if (expected) {
-            DIAG_DEBUG_EVERY(624817, 5.0, "A B-CNAV1 frame of BeiDou B1C PRN %d failed its LDPC decoding or CRC (%d bad in a row, frame sync is dropped at 3), so it is discarded.", prn, (int)badInRow_ + 1);
+            DIAG_DEBUG_EVERY(475215, 5.0, "A B-CNAV1 frame of BeiDou B1C PRN %d failed its LDPC decoding or CRC (%d bad in a row, frame sync is dropped at 3), so it is discarded.", prn, (int)badInRow_ + 1);
             framesBad_++;
             b1cNext_ = c.start + kB1cFrameSyms; b1cSoh_ = c.soh;
             if (++badInRow_ >= 3) { dropFrame("3 B-CNAV1 frames in a row failed their LDPC decoding or CRC"); b1cNext_ = -1; }
