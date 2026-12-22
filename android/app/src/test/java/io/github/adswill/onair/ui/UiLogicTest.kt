@@ -14,6 +14,7 @@ import io.github.adswill.onair.ui.nav.DeepLink
 import io.github.adswill.onair.ui.nav.Dest
 import io.github.adswill.onair.ui.receiver.autoStepHz
 import io.github.adswill.onair.ui.receiver.snapToStep
+import io.github.adswill.onair.ui.receiver.stepFrom
 import io.github.adswill.onair.ui.receiver.viewWindow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -140,6 +141,17 @@ class PrefsAndCreditsTest {
         assertEquals(7.074e6, snapToStep(7.07412e6, 1e3), 1e-6)
         assertEquals(98.7654321e6, snapToStep(98.7654321e6, 0.0), 0.0)
         assertEquals(Double.NaN, snapToStep(Double.NaN, 1e3), 0.0)
+    }
+
+    // #1023: with "Tap tunes in steps" the - and + buttons go to whole steps too; without it, one step from where the dial is
+    @Test fun buttonsStepToMultiples() {
+        assertEquals(1.005e6, stepFrom(1.0023e6, 5e3, 1, true), 1e-3)
+        assertEquals(1.000e6, stepFrom(1.0023e6, 5e3, -1, true), 1e-3)
+        assertEquals(1.010e6, stepFrom(1.005e6, 5e3, 1, true), 1e-3)       // on a step already: the next one
+        assertEquals(1.000e6, stepFrom(1.005e6, 5e3, -1, true), 1e-3)
+        assertEquals(1.010e6, stepFrom(1.0050001e6, 5e3, 1, true), 1e-3)   // a rounding rest is not a step
+        assertEquals(1.0073e6, stepFrom(1.0023e6, 5e3, 1, false), 1e-3)
+        assertEquals(446.01875e6, stepFrom(446.00625e6, 12.5e3, 1, false), 1e-3)   // PMR446 keeps its channels
     }
 
     @Test fun sdrppServerRadioRoundTrip() {

@@ -185,7 +185,7 @@
     <string name="tuning_centre_setting">居中调谐</string>
     <string name="tuning_centre_help">开：视图跟随频率，拖动即调谐。关（常规）：视图不动，标记在其中移动。</string>
     <string name="tap_steps_setting">点按按步进调谐</string>
-    <string name="tap_steps_help">开：点按频谱时调谐到 − 和 + 按钮步进的最近整数倍。拖动仍可自由调谐。</string>
+    <string name="tap_steps_help">开：点按频谱以及 − 和 + 按钮都会调谐到步进的整数倍（步进 5 kHz 时：1000、1005、1010）。拖动仍可自由调谐。</string>
     <string name="reduce_motion">减少动画</string>
     <string name="reduce_motion_help">不使用动画。系统的“移除动画”效果相同。</string>
     <string name="map_tiles">在线地图图块</string>

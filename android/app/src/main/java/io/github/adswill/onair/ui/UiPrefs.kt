@@ -66,7 +66,7 @@ data class UiPrefs(
     val onlyCapable: Boolean = false,
     /** The desktop's tuning toggle: true = a tap centres the radio on the touched frequency, false = normal (the view stays). */
     val centreTuning: Boolean = false,
-    /** A tap on the spectrum tunes to the nearest step of the frequency buttons (#993); dragging stays free. */
+    /** A tap on the spectrum tunes to the nearest step of the frequency buttons (#993), and the buttons go to whole steps (#1023); dragging stays free. */
     val tapSteps: Boolean = false,
     /** Landscape / tablet: share of the width the spectrum gets (the divider is draggable). */
     val landscapeSplit: Float = 0.58f,

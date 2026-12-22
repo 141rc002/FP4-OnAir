@@ -209,7 +209,7 @@
     <string name="tuning_centre_setting">Centre tuning</string>
     <string name="tuning_centre_help">On: the view follows the dial and dragging tunes. Off (normal): the view stays and the marker moves inside it.</string>
     <string name="tap_steps_setting">Tap tunes in steps</string>
-    <string name="tap_steps_help">On: a tap on the spectrum tunes to the nearest step of the − and + buttons. Dragging still tunes freely.</string>
+    <string name="tap_steps_help">On: a tap on the spectrum and the − and + buttons tune to whole steps (with 5 kHz: 1000, 1005, 1010). Dragging still tunes freely.</string>
     <string name="reduce_motion">Reduce motion</string>
     <string name="reduce_motion_help">No animations. The system\'s “Remove animations” does the same.</string>
     <string name="map_tiles">Online map tiles</string>
