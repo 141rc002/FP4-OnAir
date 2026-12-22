@@ -256,7 +256,12 @@ std::vector<Seg> inputs(const std::vector<cf32>& valid, size_t L, std::mt19937& 
 
 std::atomic<int64_t> gBeat{0};   // the child's main loop is alive (steady-clock ms); a poll that blocks behind a hung receiver stops it
 int64_t nowMs() { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now().time_since_epoch()).count(); }
-#define STAGE(name) do { gBeat = nowMs(); printf("    stage: %s\n", name); fflush(stdout); } while (0)
+// where a mode's time goes: each stage with the time since the last one, and the engine's starts and stops on their own
+int64_t gStage = nowMs(), gStartMs = 0, gStopMs = 0;
+#define STAGE(name) do { gBeat = nowMs(); printf("    stage: %s (+%lld ms; start %lld ms, stop %lld ms so far)\n", name, (long long)(gBeat - gStage), (long long)gStartMs, (long long)gStopMs); \
+    gStage = gBeat; fflush(stdout); } while (0)
+bool startTimed(Engine& e, const DeviceInfo& dev, const TuneSettings& t, const FileOptions& fo) { const int64_t a = nowMs(); const bool ok = e.start(dev, t, fo); gStartMs += nowMs() - a; return ok; }
+void stopTimed(Engine& e) { const int64_t a = nowMs(); e.stop(); gStopMs += nowMs() - a; }
 
 // a thread that never touches the engine: when the main loop has not moved for 60 s it prints HANG with the stacks (macOS sample) and exits
 void startWatchdog(const std::string& id) {
@@ -338,17 +343,17 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
         for (auto& s : segs) all.insert(all.end(), s.x.begin(), s.x.end());
         { std::lock_guard<std::mutex> lk(gFeed.mu); gFeed.data = all; }
         gFeed.sent = 0;
-        if (!e.start(dev, t, fo)) { printf("    start failed: %s\n", e.startError().c_str()); return 3; }
+        if (!startTimed(e, dev, t, fo)) { printf("    start failed: %s\n", e.startError().c_str()); return 3; }
         if (!playThrough(e, en, rate, all.size(), "all inputs")) return 4;
-        e.stop();
+        stopTimed(e);
     }
     for (auto& s : segs) {
         STAGE(s.name);
         { std::lock_guard<std::mutex> lk(gFeed.mu); gFeed.data = s.x; }
         gFeed.sent = 0;
-        if (!e.start(dev, t, fo)) { printf("    start failed (%s)\n", s.name); return 3; }
+        if (!startTimed(e, dev, t, fo)) { printf("    start failed (%s)\n", s.name); return 3; }
         if (!playThrough(e, en, rate, s.x.size(), s.name)) return 4;
-        e.stop();
+        stopTimed(e);
     }
     // 2. lifecycle on the endless test signal: retunes, a rate change while running, switches to other modes and back, start / stop loops
     std::vector<cf32> loopSig = valid.empty() ? segs[0].x : valid;
@@ -360,7 +365,7 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
         while (Clock::now() < t1) { gBeat = nowMs(); if (e.latestRx(rx, seq)) { seq = rx.seq; (void)modeSummary(rx); } std::this_thread::sleep_for(std::chrono::milliseconds(5)); }
     };
     STAGE("retune");
-    if (!e.start(dev, t, fo)) return 3;
+    if (!startTimed(e, dev, t, fo)) return 3;
     runFor(150);
     for (double d : {1e3, -25e3, 0.0}) { TuneSettings r = t; r.centerHz += d; e.retune(r); runFor(60); }
     { TuneSettings r = t; r.centerHz += 7e3; e.retuneReset(r); runFor(60); }
@@ -377,13 +382,13 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
         if (en.sub) applySubMode(e, en.sub);
         runFor(40);
     }
-    e.stop();
+    stopTimed(e);
     STAGE("start/stop loops");
     size_t heap[6] = {};
     for (int c = 0; c < 6; c++) {
-        if (!e.start(dev, t, fo)) return 3;
+        if (!startTimed(e, dev, t, fo)) return 3;
         runFor(c % 2 ? 30 : 120);
-        e.stop();
+        stopTimed(e);
         heap[c] = heapInUse();
     }
     gFeed.endless = false;
@@ -395,7 +400,7 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
            heap[4] / 1e6, heap[5] / 1e6, perCycle / 1e3);
     if (perCycle > 2e6 && heap[2] < heap[3] && heap[3] < heap[4] && heap[4] < heap[5]) { printf("    LEAK: %.1f MB per start/stop cycle\n", perCycle / 1e6); rc = 6; }
 #endif
-    printf("    done\n");
+    STAGE("done");
     return rc;
 }
 
