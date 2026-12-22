@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <complex>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -72,6 +73,19 @@ static int rowShift(const std::vector<float>& ref, const std::vector<float>& p) 
     return best;
 }
 
+// 2^21 samples of unit Gaussian noise, shared by the cases; each block starts at a random place in it (drawing it anew for every one of a case's
+// 800 million samples took longer than the receiver)
+static const std::vector<cf32>& noiseTable() {
+    static const std::vector<cf32> t = [] {
+        std::vector<cf32> v(1u << 21);
+        std::mt19937 rng(11);
+        std::normal_distribution<float> nd(0, 1);
+        for (auto& z : v) { const float a = nd(rng), b = nd(rng); z = cf32(a, b); }
+        return v;
+    }();
+    return t;
+}
+
 static void run(const Case& c) {
     const double secs = c.secs;
     const TxModeSpec* m = txModeById(c.mode);
@@ -100,9 +114,9 @@ static void run(const Case& c) {
     std::vector<cf32> x(65536);
     std::mt19937 rng(11);
     double sigPow = 0; size_t sigN = 0;
-    std::normal_distribution<float> nd(0, 1);
-    double ph = 0;
-    const double w = 2 * M_PI * c.offsetHz / c.rate;
+    const std::vector<cf32>& noise = noiseTable();
+    std::complex<double> osc(1, 0);
+    const std::complex<double> step = std::polar(1.0, 2 * M_PI * c.offsetHz / c.rate);
     uint64_t tseq = 0;
     int last = -1;
     double lostAt = -1, lostFor = 0;
@@ -116,10 +130,13 @@ static void run(const Case& c) {
         tx->generate(x.data(), x.size());
         if (sigN < 4) { for (auto& v : x) sigPow += std::norm(v); sigN++; }
         const float sd = (float)std::sqrt(sigPow / (sigN * x.size()) * std::pow(10.0, -c.snrDb / 10) / 2);
-        for (auto& v : x) {
-            v = v * cf32((float)std::cos(ph), (float)std::sin(ph)) + cf32(sd * nd(rng), sd * nd(rng));
-            ph = std::fmod(ph + w, 2 * M_PI);
+        const cf32* nz = noise.data() + rng() % (noise.size() - x.size());
+        for (size_t i = 0; i < x.size(); i++) {
+            const float oi = (float)osc.real(), oq = (float)osc.imag(), a = x[i].real(), b = x[i].imag();
+            x[i] = cf32(a * oi - b * oq + sd * nz[i].real(), a * oq + b * oi + sd * nz[i].imag());
+            osc = std::complex<double>(osc.real() * step.real() - osc.imag() * step.imag(), osc.real() * step.imag() + osc.imag() * step.real());
         }
+        osc /= std::abs(osc);
         {
             const double tNow = (double)done / c.rate;
             double db = 0;
