@@ -118,6 +118,22 @@ const std::vector<double>& hann(size_t n) {
     return w;
 }
 
+// the products of n values summed in eight lanes: out[0] those at even places, out[1] at odd ones
+DECT2_SIMD_BODY void dotPairsBody(const double* a, const double* b, int n, double* out) {
+    typedef double v4 __attribute__((vector_size(32)));
+    v4 s0{}, s1{};
+    int i = 0;
+    for (; i + 8 <= n; i += 8) {
+        v4 x, y, u, v;
+        memcpy(&x, a + i, sizeof x); memcpy(&y, b + i, sizeof x); memcpy(&u, a + i + 4, sizeof x); memcpy(&v, b + i + 4, sizeof x);
+        s0 += x * y; s1 += u * v;
+    }
+    double e = s0[0] + s0[2] + s1[0] + s1[2], o = s0[1] + s0[3] + s1[1] + s1[3];
+    for (; i < n; i++) (i & 1 ? o : e) += a[i] * b[i];
+    out[0] = e; out[1] = o;
+}
+DECT2_AVX2_DISPATCH(void, dotPairs, (const double* a, const double* b, int n, double* out), (a, b, n, out))
+
 constexpr size_t kTurnLen = 256;   // samples one call of turnSums takes
 
 // The four sums of f[i] * table[i] over n2 floats (n2 / 2 samples) that channel() needs: the tables follow each other, 2 * kTurnLen floats each
@@ -220,6 +236,8 @@ void lowpass(std::vector<cd>& z, double cutHz, double rate) {
         h[i] = sn * (0.54 - 0.46 * std::cos(2 * M_PI * i / (L - 1)));
         sum += h[i];
     }
+    double h2[2 * L];   // each tap twice, for the real and the imaginary part
+    for (int i = 0; i < 2 * L; i++) h2[i] = h[i / 2];
     std::vector<cd> o(z.size());
     const size_t head = std::min(z.size(), (size_t)L - 1);
     for (size_t i = 0; i < head; i++) {   // the first outputs see fewer than L samples
@@ -228,10 +246,9 @@ void lowpass(std::vector<cd>& z, double cutHz, double rate) {
         o[i] = a / sum;
     }
     for (size_t i = head; i < z.size(); i++) {   // the rest without the check in the inner loop (it kept the compiler from unrolling it)
-        double ar = 0, ai = 0;
-        const cd* zp = z.data() + i;
-        for (int k = 0; k < L; k++) { ar += zp[-k].real() * h[k]; ai += zp[-k].imag() * h[k]; }
-        o[i] = cd(ar, ai) / sum;
+        double a[2];
+        dotPairs(reinterpret_cast<const double*>(z.data() + i - (L - 1)), h2, 2 * L, a);   // the taps are symmetric
+        o[i] = cd(a[0], a[1]) / sum;
     }
     z.swap(o);
 }
@@ -350,10 +367,10 @@ Proof proveSync(const HuntTarget& t, const cf32* iq, size_t n, double rate, doub
             for (size_t i = 0; i + L <= s.size(); i++) {
                 const double sm = (c1[i + L] - c1[i]) / L;
                 const double ss = (c2[i + L] - c2[i]) - (double)L * sm * sm;
-                double sc = 0;
-                for (size_t j = 0; j < L; j++) sc += s[i + j] * q[j];
+                double sc[2];
+                dotPairs(&s[i], q.data(), (int)L, sc);
                 if (ss < 1e-9 || pp < 1e-9) continue;
-                const double r = sc / std::sqrt(ss * pp);
+                const double r = (sc[0] + sc[1]) / std::sqrt(ss * pp);
                 best = std::max(best, r);
                 if (r >= sp.minR) hits.push_back(i);
             }
