@@ -7,6 +7,7 @@
 #include "dect2/isdbt/isdbt_rx.h"
 #include "../common/impair.h"
 #include "../common/jobs.h"
+#include "../common/threshold.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -53,12 +54,8 @@ static bool run(const Params& p, const std::vector<cf32>& base, double snr, cons
 }
 
 static double threshold(const Params& p, const std::vector<cf32>& base, const Chan& ch, int nFrames) {
-    double last = 99; int fails = 0;
     std::vector<cf32> cw;
-    for (double snr = ch.cwCount ? 30 : 26; snr > 0; snr -= 1.0) {
-        if (run(p, base, snr, ch, nFrames, cw)) { last = snr; fails = 0; } else if (++fails >= 2) break;
-    }
-    return last;
+    return testutil::lowestPass(ch.cwCount ? 30 : 26, 1.0, [&](double snr) { return run(p, base, snr, ch, nFrames, cw); });
 }
 
 int main() {

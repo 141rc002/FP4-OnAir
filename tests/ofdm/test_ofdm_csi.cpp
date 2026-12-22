@@ -9,6 +9,7 @@
 #include "dect2/common/stable_random.h"
 #include "dect2/dvbt/dvbt_rx.h"
 #include "../common/jobs.h"
+#include "../common/threshold.h"
 #include <cmath>
 #include <cstdio>
 #include <memory>
@@ -109,12 +110,7 @@ static bool passes(const Out& o) { return o.locked && o.good > 80 && o.bad * 20 
 
 // lowest SNR (0.5 dB steps, descending from `start`) at which the packets still come out; 99 if none
 static double threshold(const Signal& sig, double start) {
-    double last = 99;
-    int fails = 0;
-    for (double snr = start; snr > 0; snr -= 0.5) {
-        if (passes(run(sig, snr))) { last = snr; fails = 0; } else if (++fails >= 2) break;
-    }
-    return last;
+    return testutil::lowestPass(start, 0.5, [&](double snr) { return passes(run(sig, snr)); });
 }
 
 int main() {
