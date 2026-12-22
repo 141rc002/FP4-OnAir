@@ -40,10 +40,10 @@ void loadState() {
 bool live(const App& a) { return a.rx.standard == 144; }   // the engine reports its standard code minus one
 
 void kvRow(const App& a, const char* k, const char* fmt, ...) {
-    ImGui::TextDisabled("%s", k); kvColumn(130 * gUi);
+    ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi);
     char b[512];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(b); ImGui::PopTextWrapPos(); ImGui::PopFont();
+    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
+    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(b)); ImGui::PopTextWrapPos(); ImGui::PopFont();
 }
 
 std::string clock(int64_t t) {
@@ -104,7 +104,7 @@ void trackersView(App& a) {
         if (ImGui::Selectable(d.label.c_str(), S.sel == d.id, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap)) S.sel = d.id;
         ImGui::PopStyleColor();
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s\n%llu packets, first heard %s%s, peak %.0f dBFS", dect2::bletrk::kindName(d.kind), (unsigned long long)d.packets, clock(d.firstWall).c_str(), dect2::timefmt::sfx(), (double)d.rssiPeak);
+            ImGui::SetTooltip(tr("%s\n%llu packets, first heard %s%s, peak %.0f dBFS"), dect2::bletrk::kindName(d.kind), (unsigned long long)d.packets, clock(d.firstWall).c_str(), dect2::timefmt::sfx(), (double)d.rssiPeak);
         ImGui::TableNextColumn(); ImGui::TextUnformatted(stateText(d));
         ImGui::TableNextColumn(); ImGui::TextUnformatted(span(d.lastSec - d.firstSec).c_str());
         ImGui::TableNextColumn(); ImGui::Text("%.0f%%", (double)(d.nearFrac * 100));

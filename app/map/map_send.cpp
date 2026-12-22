@@ -962,7 +962,7 @@ void mapToast(const char* text) {
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.08f, 0.09f, 0.10f, 0.94f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 4 * gUi);
     if (ImGui::Begin("##maptoast", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing)) {
-        ImGui::TextUnformatted(text);
+        ImGui::TextUnformatted(tr(text));
     }
     ImGui::End();
     ImGui::PopStyleVar();

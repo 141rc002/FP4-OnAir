@@ -159,7 +159,7 @@ void hfdigHopPanel(App& a, int mode) {
         ImGui::SameLine();
         if (ImGui::SmallButton(tr("Delete"))) del = i;
         const std::string w = dect2::hopUserWarning(u.hz, u.mode);
-        if (!w.empty()) { ImGui::SameLine(); ImGui::TextDisabled("(!)"); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", w.c_str()); }
+        if (!w.empty()) { ImGui::SameLine(); ImGui::TextDisabled("(!)"); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(w.c_str())); }
         ImGui::PopID();
     }
     if (del >= 0) { dect2::hopRemoveUser(H.plan, del); save(); H.lastSlot = 0; }

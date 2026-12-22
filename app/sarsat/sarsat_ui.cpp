@@ -81,10 +81,10 @@ const char* typeName(const sarsat::Beacon& b) {
 }
 
 void kvRow(const App& a, const char* k, const char* fmt, ...) {
-    ImGui::TextDisabled("%s", k); kvColumn(130 * gUi);
+    ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi);
     char b[512];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(b); ImGui::PopTextWrapPos(); ImGui::PopFont();
+    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
+    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(b)); ImGui::PopTextWrapPos(); ImGui::PopFont();
 }
 
 void helpButton() {
@@ -184,7 +184,7 @@ void beaconsView(App& a) {
                    b.hasPos ? resexp::num(b.lat, 5) : "", b.hasPos ? resexp::num(b.lon, 5) : ""}, (double)e.wallTime);
         }
         resexp::saveButton(x, "sarsat", note, "svsar");
-        if (!note.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", note.c_str()); }
+        if (!note.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", tr(note.c_str())); }
     }
     const float tableH = std::max(110.f * gUi, ImGui::GetContentRegionAvail().y * 0.5f);
     if (ImGui::BeginTable("##sarlog", 7, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingFixedFit, ImVec2(0, tableH))) {
@@ -276,7 +276,7 @@ void mapView(App& a, ImVec2 size) {
 
 void rawView(App& a) {
     const dect2::SarsatTelemetry& t = a.rx.sarsat;
-    if (ImGui::SmallButton("copy all##sarraw")) {
+    if (ImGui::SmallButton(tr("copy all##sarraw"))) {
         std::string all;
         for (auto it = t.log.rbegin(); it != t.log.rend(); ++it) all += clockText(it->wallTime) + "  " + it->b.rawHex + "\n";
         ImGui::SetClipboardText(all.c_str());

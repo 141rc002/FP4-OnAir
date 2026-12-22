@@ -78,7 +78,7 @@ bool sw(const char* label, bool* on) {
     dl->AddRectFilled(ImVec2(kx, y0 + 2), ImVec2(kx + h - 4, y0 + h - 2), C(*on ? k.bg0 : k.textDim));
     ImGui::SameLine(0, px(k.s6));
     ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(label);
+    ImGui::TextUnformatted(tr(label));
     return hit;
 }
 bool iconButton(const char* id, Ic ic, const char* tip, bool active) {
@@ -90,7 +90,7 @@ bool iconButton(const char* id, Ic ic, const char* tip, bool active) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     if (hov) dl->AddRectFilled(p, ImVec2(p.x + bs, p.y + bs), C(k.hover));
     icons::draw(ic, ImVec2(p.x + bs * 0.5f, p.y + bs * 0.5f), bs * 0.62f, C(active ? k.accent : hov ? k.text : k.textDim), dl);
-    if (hov && tip) ImGui::SetTooltip("%s", tip);
+    if (hov && tip) ImGui::SetTooltip("%s", tr(tip));
     return hit;
 }
 bool sliderValue(const char* label, float* v, float lo, float hi, const char* fmt, float width) {
@@ -107,7 +107,7 @@ bool combo(const char* label, int* cur, const char* const* items, int n, float w
         for (int i = 0; i < n; i++) if (ImGui::Selectable(items[i], *cur == i)) { *cur = i; changed = true; }
         ImGui::EndCombo();
     }
-    if (clipped && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", shown);   // the cut-off choice is what the user needs to read
+    if (clipped && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) ImGui::SetTooltip("%s", tr(shown));   // the cut-off choice is what the user needs to read
     return changed;
 }
 
@@ -182,7 +182,7 @@ void sectionHeader(const char* text) {
     const Tokens& k = tokens();
     const ImVec2 p = ImGui::GetCursorScreenPos();
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", text);
+    ImGui::TextDisabled("%s", tr(text));
     const float x0 = p.x + ImGui::CalcTextSize(text).x + px(k.s6), x1 = p.x + ImGui::GetContentRegionAvail().x, y = p.y + ImGui::GetFrameHeight() * 0.5f;
     if (x1 > x0 + px(8)) ImGui::GetWindowDrawList()->AddLine(ImVec2(x0, y), ImVec2(x1, y), C(k.border), 1.f);
 }
@@ -244,7 +244,7 @@ void statusBarEnd() { ImGui::EndChild(); ImGui::PopStyleColor(); }
 
 void tooltip(const char* text, const char* keyHint) {
     if (!ImGui::IsItemHovered()) return;
-    if (keyHint) ImGui::SetTooltip("%s  [%s]", text, keyHint); else ImGui::SetTooltip("%s", text);
+    if (keyHint) ImGui::SetTooltip("%s  [%s]", tr(text), keyHint); else ImGui::SetTooltip("%s", tr(text));
 }
 
 bool& dialsOn() { static bool v = false; return v; }
@@ -333,11 +333,11 @@ void overlayPanel(const char* id, ImVec2 mn, ImVec2 mx, float width, void (*body
     ImGui::PopStyleColor();
 }
 void labelValue(const char* label, const char* fmt, ...) {
-    ImGui::TextDisabled("%s", label);
+    ImGui::TextDisabled("%s", tr(label));
     ImGui::SameLine(0, tokens().s6 * gUi);
     char b[256];
-    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
-    ImGui::TextUnformatted(b);
+    va_list ap; va_start(ap, fmt); vsnprintf(b, sizeof b, tr(fmt), ap); va_end(ap);
+    ImGui::TextUnformatted(tr(b));
 }
 
 }  // namespace kit
@@ -373,7 +373,7 @@ void statusText(Status st, const char* text) {
     ImGui::Dummy(ImVec2(h, h));
     ImGui::SameLine(0, px(k.s4));
     ImGui::PushStyleColor(ImGuiCol_Text, col);
-    ImGui::TextUnformatted(text);
+    ImGui::TextUnformatted(tr(text));
     ImGui::PopStyleColor();
 }
 
@@ -386,7 +386,7 @@ bool emptyState(const char* message, const char* action) {
     ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPosX() + std::max(0.f, (avail.x - ts.x) * 0.5f), ImGui::GetCursorPosY() + std::max(px(k.s8), (avail.y - total) * 0.4f)));
     ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + std::max(wrap, 40.f));
     ImGui::PushStyleColor(ImGuiCol_Text, k.textDim);
-    ImGui::TextUnformatted(message);
+    ImGui::TextUnformatted(tr(message));
     ImGui::PopStyleColor();
     ImGui::PopTextWrapPos();
     bool clicked = false;

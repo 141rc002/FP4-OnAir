@@ -174,8 +174,8 @@ void tick(App& a) {
 std::string num(bool has, const char* fmt, double v) { if (!has) return "-"; char b[40]; snprintf(b, sizeof b, fmt, v); return b; }
 
 void kv(const App& a, const char* k, const std::string& v, float col = 130) {
-    ImGui::TextDisabled("%s", k); kvColumn(col * gUi);   // a narrow pane: the column moves left and the value wraps
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(v.c_str()); ImGui::PopTextWrapPos(); ImGui::PopFont();
+    ImGui::TextDisabled("%s", tr(k)); kvColumn(col * gUi);   // a narrow pane: the column moves left and the value wraps
+    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(v.c_str())); ImGui::PopTextWrapPos(); ImGui::PopFont();
 }
 
 struct Grid { float v; const char* label; };
@@ -404,16 +404,16 @@ void tab(App& a) {
         const float pillsX = W - 150 * gUi, x0 = ImGui::GetCursorPosX();
         ImGui::PushFont(a.mono, 0);
         const std::string cap = caption(a), shown = ellipsize(cap, std::max(40 * gUi, pillsX - x0 - 12 * gUi));
-        ImGui::TextUnformatted(shown.c_str());
+        ImGui::TextUnformatted(tr(shown.c_str()));
         ImGui::PopFont();
-        if (shown != cap && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", cap.c_str());
+        if (shown != cap && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(cap.c_str()));
     }
     ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 20 * gUi, W - 150 * gUi));
     if (pillButton("Weave", S.deint == 0)) { S.deint = 0; plat::prefs().setI("atvDeint", 0); savePrefs(a); }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Both fields woven into one picture: sharp, but moving edges show combing.");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Both fields woven into one picture: sharp, but moving edges show combing."));
     ImGui::SameLine(0, 4 * gUi);
     if (pillButton("Bob", S.deint == 1)) { S.deint = 1; plat::prefs().setI("atvDeint", 1); savePrefs(a); }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("One field at a time, lines doubled: no combing, half the vertical detail.");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("One field at a time, lines doubled: no combing, half the vertical detail."));
     {   // the video enhancer: one switch with a level and an output size; the sliders only under Advanced
         static const char* kLv[] = {"Off", "Light", "Full"};
         static const char* kSz[] = {"As received", "720p", "1080p"};
@@ -440,7 +440,7 @@ void tab(App& a) {
             auto sl = [](const char* label, const char* key, float& v, const char* tip) {
                 ImGui::SetNextItemWidth(120 * gUi);
                 if (ImGui::SliderFloat(label, &v, 0.f, 2.f, "%.2f")) plat::prefs().setI(key, (long)std::lround(v * 100));
-                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip);
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(tip));
             };
             sl("noise (time)##vt", "atvVEnhT", S.vTemporal, "How much earlier pictures are blended in where nothing moves. 1 = the level's setting, 0 = off.");
             sl("noise (space)##vs", "atvVEnhS", S.vSpatial, "Edge-preserving smoothing inside one picture (Full). 0 = off.");
@@ -462,7 +462,7 @@ void tab(App& a) {
         picture(a, ImVec2(W - sw - 8 * gUi, rest));
         ImGui::SameLine(0, 8 * gUi);
         ImGui::BeginGroup();
-        ImGui::TextDisabled("Line (composite)");
+        ImGui::TextDisabled(tr("Line (composite)"));
         lineScope(a, ImVec2(sw, std::min(190.f * gUi, rest * 0.4f)), on);
         ImGui::Spacing();
         kv(a, "video SNR", on ? num(true, "%.1f dB", t.snrDb) : "-", 96);
@@ -470,7 +470,7 @@ void tab(App& a) {
         kv(a, "burst", on && t.colour ? num(true, "%.0f %%", t.burstLevel * 100) : "-", 96);
         kv(a, "sound", on && t.soundPresent ? num(true, "%.0f dBFS", t.soundLevelDb) : "-", 96);
         kv(a, "detector", on ? (t.syncDetector ? "synchronous" : "envelope") : "-", 96);
-        if (!t.wssText.empty()) kv(a, "picture format", t.wssText, 96);
+        if (!t.wssText.empty()) kv(a, N_("picture format"), t.wssText, 96);
         if (!t.captions.empty()) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("%s: %s", tr("captions"), t.captions.c_str()); ImGui::PopTextWrapPos(); }
         if (t.ttx && t.ttxPackets > 0 && ImGui::TreeNode(trw("Teletext"))) {
             static int page = 100;
@@ -507,8 +507,8 @@ void status(App& a) {
     ImGui::TextDisabled("|"); flowNext(10 * gUi);
     auto ro = [&](const char* label, const std::string& val) {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("%s", label); ImGui::SameLine(0, 5 * gUi);
-        ImGui::PushFont(a.mono, 0); ImGui::TextUnformatted(val.c_str()); ImGui::PopFont();
+        ImGui::TextDisabled("%s", tr(label)); ImGui::SameLine(0, 5 * gUi);
+        ImGui::PushFont(a.mono, 0); ImGui::TextUnformatted(tr(val.c_str())); ImGui::PopFont();
         flowNext(15 * gUi);
     };
     char b[96];
@@ -550,11 +550,11 @@ void panels(App& a) {
     ImGui::SameLine(0, gap);
     ImGui::BeginGroup();
     captionFit(colW, "Levels");
-    kv(a, "sync depth", on ? num(true, "%.0f %%", t.syncDepthPct) : "-", 130);
-    kv(a, "compression", on ? num(true, "%.0f %%", t.syncCompressionPct) : "-", 130);
-    kv(a, "white peak", on ? num(true, "%.2f", t.whitePeak) : "-", 130);
+    kv(a, N_("sync depth"), on ? num(true, "%.0f %%", t.syncDepthPct) : "-", 130);
+    kv(a, N_("compression"), on ? num(true, "%.0f %%", t.syncCompressionPct) : "-", 130);
+    kv(a, N_("white peak"), on ? num(true, "%.2f", t.whitePeak) : "-", 130);
     kv(a, "burst", on && t.colour ? num(true, "%.0f %%", t.burstLevel * 100) : "-", 130);
-    kv(a, "burst phase", on && t.colour ? num(true, "%+.1f deg", t.chromaPhaseErrDeg) : "-", 130);
+    kv(a, N_("burst phase"), on && t.colour ? num(true, "%+.1f deg", t.chromaPhaseErrDeg) : "-", 130);
     kv(a, "carrier", on ? num(true, "%.1f dBFS", t.carrierDbfs) : "-", 130);
     kv(a, "C/N", on ? num(true, "%.1f dB", t.carrierToNoiseDb) : "-", 130);
     ImGui::EndGroup();
@@ -573,54 +573,54 @@ void receiver(App& a) {
     ImGui::BeginChild("##atv_kv", ImVec2(0, 0));
     if (ImGui::BeginTable("##atvkv", 2, ImGuiTableFlags_SizingStretchSame)) {
         ImGui::TableNextColumn();
-        ImGui::TextDisabled("Standard");
+        ImGui::TextDisabled(tr("Standard"));
         kv(a, "state", t.state == 2 ? "locked, decoding" : t.state == 1 ? (fmv ? "line sync" : "carrier and line sync") : (fmv ? "looking for lines" : "searching"));
         kv(a, "system", t.system.empty() ? "-" : t.system);
-        kv(a, "colour system", t.colourSystem.empty() ? "-" : t.colourSystem + (t.colour ? "" : t.colourKiller ? " (burst too weak)" : ""));
-        snprintf(b, sizeof b, "%d lines, %.3f fields/s", t.lines, t.fieldHz); kv(a, "raster", t.lines ? b : "-");
+        kv(a, N_("colour system"), t.colourSystem.empty() ? "-" : t.colourSystem + (t.colour ? "" : t.colourKiller ? " (burst too weak)" : ""));
+        snprintf(b, sizeof b, "%d lines, %.3f fields/s", t.lines, t.fieldHz); kv(a, N_("raster"), t.lines ? b : "-");
         if (fmv) {
             kv(a, "detector", "FM discriminator");
             ImGui::Spacing();
-            ImGui::TextDisabled("FM video");
-            kv(a, "sync tip", t.state == 0 ? "trying" : t.fmSyncLow ? "lowest frequency" : "highest frequency");
+            ImGui::TextDisabled(tr("FM video"));
+            kv(a, N_("sync tip"), t.state == 0 ? "trying" : t.fmSyncLow ? "lowest frequency" : "highest frequency");
             snprintf(b, sizeof b, "%.1f dB", t.snrDb); kv(a, "video SNR", b);
             ImGui::Spacing();
-            ImGui::TextDisabled("Sound");
+            ImGui::TextDisabled(tr("Sound"));
             kv(a, "audio", "not decoded");
         } else {
         kv(a, "detector", t.syncDetector ? "synchronous" : "envelope");
         ImGui::Spacing();
-        ImGui::TextDisabled("Carriers");
-        snprintf(b, sizeof b, "%+.3f MHz", t.visionHz / 1e6); kv(a, "vision", b);
+        ImGui::TextDisabled(tr("Carriers"));
+        snprintf(b, sizeof b, "%+.3f MHz", t.visionHz / 1e6); kv(a, N_("vision"), b);
         if (t.soundHz != 0) snprintf(b, sizeof b, "%+.3f MHz (spacing %.2f MHz)", t.soundHz / 1e6, t.soundSpacingMhz); else snprintf(b, sizeof b, "not found");
         kv(a, "sound", b);
         snprintf(b, sizeof b, "%+.1f kHz", t.cfoHz / 1e3); kv(a, "offset", b);
-        snprintf(b, sizeof b, "%.1f dBFS", t.carrierDbfs); kv(a, "carrier level", b);
-        snprintf(b, sizeof b, "%.1f dB", t.carrierToNoiseDb); kv(a, "carrier / noise", b);
+        snprintf(b, sizeof b, "%.1f dBFS", t.carrierDbfs); kv(a, N_("carrier level"), b);
+        snprintf(b, sizeof b, "%.1f dB", t.carrierToNoiseDb); kv(a, N_("carrier / noise"), b);
         snprintf(b, sizeof b, "%.1f dB", t.snrDb); kv(a, "video SNR", b);
         ImGui::Spacing();
-        ImGui::TextDisabled("Sound");
+        ImGui::TextDisabled(tr("Sound"));
         kv(a, "carrier", t.soundPresent ? "present" : "none");
         snprintf(b, sizeof b, "%.1f kHz", t.soundDevKhz); kv(a, "deviation", b);
-        snprintf(b, sizeof b, "%.1f dBFS", t.soundLevelDb); kv(a, "audio level", b);
+        snprintf(b, sizeof b, "%.1f dBFS", t.soundLevelDb); kv(a, N_("audio level"), b);
         }
 
         ImGui::TableNextColumn();
-        { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("Line and field sync"); ImGui::PopTextWrapPos(); }
-        snprintf(b, sizeof b, "%.2f Hz  (%+.1f ppm)", t.lineHz, t.lineErrPpm); kv(a, "line rate", t.lineHz > 0 ? b : "-");
-        snprintf(b, sizeof b, "%.0f %%", t.syncQuality * 100); kv(a, "sync found", b);
+        { ImGui::PushTextWrapPos(0); ImGui::TextDisabled(tr("Line and field sync")); ImGui::PopTextWrapPos(); }
+        snprintf(b, sizeof b, "%.2f Hz  (%+.1f ppm)", t.lineHz, t.lineErrPpm); kv(a, N_("line rate"), t.lineHz > 0 ? b : "-");
+        snprintf(b, sizeof b, "%.0f %%", t.syncQuality * 100); kv(a, N_("sync found"), b);
         snprintf(b, sizeof b, "%llu", (unsigned long long)t.lineCount); kv(a, "lines", b);
         snprintf(b, sizeof b, "%llu", (unsigned long long)t.fieldCount); kv(a, "fields", b);
         snprintf(b, sizeof b, "%llu", (unsigned long long)t.frameCount); kv(a, "pictures", b);
-        snprintf(b, sizeof b, "%llu ok, %llu damaged", (unsigned long long)t.blocksOk, (unsigned long long)t.blocksBad); kv(a, "fields decoded", b);
-        snprintf(b, sizeof b, "%d", t.fieldNo + 1); kv(a, "last field", b);
+        snprintf(b, sizeof b, "%llu ok, %llu damaged", (unsigned long long)t.blocksOk, (unsigned long long)t.blocksBad); kv(a, N_("fields decoded"), b);
+        snprintf(b, sizeof b, "%d", t.fieldNo + 1); kv(a, N_("last field"), b);
         ImGui::Spacing();
-        ImGui::TextDisabled("Levels");
+        ImGui::TextDisabled(tr("Levels"));
         snprintf(b, sizeof b, "%.1f %%", t.syncDepthPct); kv(a, "sync depth", b);
         snprintf(b, sizeof b, "%.1f %%", t.syncCompressionPct); kv(a, "sync compression", b);
         snprintf(b, sizeof b, "%.2f", t.whitePeak); kv(a, "white peak", b);
         snprintf(b, sizeof b, "%.0f %%", t.burstLevel * 100); kv(a, "burst", t.colour || t.colourKiller ? b : "-");
-        snprintf(b, sizeof b, "%+.1f deg", t.chromaPhaseErrDeg); kv(a, "burst phase error", t.colour ? b : "-");
+        snprintf(b, sizeof b, "%+.1f deg", t.chromaPhaseErrDeg); kv(a, N_("burst phase error"), t.colour ? b : "-");
         ImGui::EndTable();
     }
     ImGui::EndChild();
@@ -638,7 +638,7 @@ void rasterWindow(App& a) {
     ImGui::SetNextWindowSize(ImVec2(380 * gUi, 0), ImGuiCond_Appearing);
     if (!ImGui::Begin(trw("Raster and sync"), &S.rasterPopup, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) { ImGui::End(); return; }
     bool ch = false;
-    auto label = [](const char* t, const char* tip) { ImGui::TextUnformatted(t); if (tip && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip); ImGui::SameLine(150 * gUi); ImGui::SetNextItemWidth(200 * gUi); };
+    auto label = [](const char* t, const char* tip) { ImGui::TextUnformatted(tr(t)); if (tip && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(tip)); ImGui::SameLine(150 * gUi); ImGui::SetNextItemWidth(200 * gUi); };
     const bool fm = a.atvNbtv == 2, side = a.atvNbtv == 1 && a.atvRasterMod >= 2;
     ImGui::SeparatorText(tr("Lines"));
     label(tr("Sync pulse"), tr("The line sync pulse as a share of the line"));
@@ -690,7 +690,7 @@ void rasterWindow(App& a) {
 
 void tuner(App& a, bool& retune) {
     loadState();
-    ImGui::TextDisabled("Modulation"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled(tr("Modulation")); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(fit(130));
     static const char* const kModNames[] = {"AM (broadcast)", "FM video (FM-ATV, FPV)", "NBTV / any raster, AM", "NBTV / any raster, FM",
                                             "Any raster, USB", "Any raster, LSB", "Any raster, VSB"};
@@ -714,7 +714,7 @@ void tuner(App& a, bool& retune) {
             if (a.engine.running()) startReceiver(a); else applyBandwidth(a);
         }
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("AM: broadcast TV, a vision carrier with a sound carrier (PAL, SECAM, NTSC), negative or positive modulation.\nFM video: amateur TV (23 cm and above), analog FPV and video links (5.8 GHz, 1.2 GHz): the picture is the frequency of the carrier.\nNeeds 20 Msps, 17 MHz of the radio's band; the polarity is found by itself.\nNBTV / mechanical: Narrow Bandwidth Television (32 lines, 12.5 pictures a second) or another mechanical line count,\nsent as the audio of an AM or narrow FM transmitter: tune the transmitter to the centre (within 50 kHz).\nNBTV / any raster: any line count (24 to 1000) and rate (1 to 30 a second) on AM, FM, USB, LSB or VSB; Raster and sync has the settings by hand.");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("AM: broadcast TV, a vision carrier with a sound carrier (PAL, SECAM, NTSC), negative or positive modulation.\nFM video: amateur TV (23 cm and above), analog FPV and video links (5.8 GHz, 1.2 GHz): the picture is the frequency of the carrier.\nNeeds 20 Msps, 17 MHz of the radio's band; the polarity is found by itself.\nNBTV / mechanical: Narrow Bandwidth Television (32 lines, 12.5 pictures a second) or another mechanical line count,\nsent as the audio of an AM or narrow FM transmitter: tune the transmitter to the centre (within 50 kHz).\nNBTV / any raster: any line count (24 to 1000) and rate (1 to 30 a second) on AM, FM, USB, LSB or VSB; Raster and sync has the settings by hand."));
     if (!a.atvFm && !a.atvNbtv) { nextIf(150); if (tvChannelCombo(a)) retune = true; }   // the analog channels of the region (the centre of the channel is tuned)
     if (a.atvNbtv) {
         nextIf(240);
@@ -722,7 +722,7 @@ void tuner(App& a, bool& retune) {
         int nsys = 0; const NbtvSystem* sys = nbtvSystems(nsys);
         int curSys = -1;
         for (int i = 0; i < nsys; i++) if (sys[i].lines == a.atvNbtvLines && std::fabs(sys[i].frameHz - a.atvNbtvFps) < 1e-3) curSys = i;
-        ImGui::TextDisabled("System"); ImGui::SameLine(0, 5 * gUi);
+        ImGui::TextDisabled(tr("System")); ImGui::SameLine(0, 5 * gUi);
         ImGui::SetNextItemWidth(fit(170));
         if (ImGui::BeginCombo("##nbtvsys", curSys >= 0 ? sys[curSys].name : tr("Custom"))) {
             for (int i = 0; i < nsys; i++)
@@ -733,17 +733,17 @@ void tuner(App& a, bool& retune) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The mechanical or narrow-bandwidth system: each has its own line count. Custom lets you set the lines and the pictures a second."));
         if (curSys < 0) {   // Advanced
             nextIf(240);
-            ImGui::TextDisabled("Lines"); ImGui::SameLine(0, 5 * gUi);
+            ImGui::TextDisabled(tr("Lines")); ImGui::SameLine(0, 5 * gUi);
             ImGui::SetNextItemWidth(fit(90));
             int ln = a.atvNbtvLines;
             if (ImGui::SliderInt("##nbtvlines", &ln, 24, dect2::kNbtvMaxLines)) { a.atvNbtvLines = ln; savePrefs(a); }
             nextIf(200);
-            ImGui::TextDisabled("Pictures/s"); ImGui::SameLine(0, 5 * gUi);
+            ImGui::TextDisabled(tr("Pictures/s")); ImGui::SameLine(0, 5 * gUi);
             ImGui::SetNextItemWidth(fit(90));
             float fp = a.atvNbtvFps;
             if (ImGui::SliderFloat("##nbtvfps", &fp, 1.f, 30.f, "%.2f")) { a.atvNbtvFps = fp; savePrefs(a); }
             nextIf(200);
-            ImGui::TextDisabled("Scan"); ImGui::SameLine(0, 5 * gUi);
+            ImGui::TextDisabled(tr("Scan")); ImGui::SameLine(0, 5 * gUi);
             ImGui::SetNextItemWidth(fit(110));
             int sc = a.atvRasterAcross ? 1 : 0;
             const char* scn[] = {tr("Down (NBTV)"), tr("Across (TV)")};
@@ -785,10 +785,10 @@ void tuner(App& a, bool& retune) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Most amateur TV transmitters use CCIR 405 pre-emphasis, FPV links do not. Choose the line count when the picture shows hard white and black edges."));
     }
     nextIf(240);
-    ImGui::TextDisabled("System"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled(tr("System")); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(fit(84));
     if (ImGui::BeginCombo("##atvsys", S.sysHint < 0 ? "automatic" : kSysNames[S.sysHint])) {
-        if (ImGui::Selectable("automatic", S.sysHint < 0)) S.sysHint = -1;
+        if (ImGui::Selectable(tr("automatic"), S.sysHint < 0)) S.sysHint = -1;
         for (int i = 0; i < kAtvSysCount; i++) if (ImGui::Selectable(kSysNames[i], S.sysHint == i)) S.sysHint = i;
         ImGui::EndCombo();
         const bool wide = S.sysHint == kAtvE;
@@ -797,12 +797,12 @@ void tuner(App& a, bool& retune) {
             if (a.engine.running()) startReceiver(a); else applyBandwidth(a);
         }
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("The television system: it sets the line count, the polarity, the sound spacing and the channel layout.\nAutomatic finds it from the line rate, the polarity (negative, or positive as in A, C, E and L) and the sound carrier.\nH and K' (wider vestigial sideband than B/G and D/K) are found only when chosen. E needs 20 Msps.");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("The television system: it sets the line count, the polarity, the sound spacing and the channel layout.\nAutomatic finds it from the line rate, the polarity (negative, or positive as in A, C, E and L) and the sound carrier.\nH and K' (wider vestigial sideband than B/G and D/K) are found only when chosen. E needs 20 Msps."));
     nextIf(240);
-    ImGui::TextDisabled("Colour"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled(tr("Colour")); ImGui::SameLine(0, 5 * gUi);
     ImGui::SetNextItemWidth(fit(84));
     if (ImGui::BeginCombo("##atvcol", S.colHint < 0 ? "automatic" : kColNames[S.colHint])) {
-        if (ImGui::Selectable("automatic", S.colHint < 0)) S.colHint = -1;
+        if (ImGui::Selectable(tr("automatic"), S.colHint < 0)) S.colHint = -1;
         for (int i = 0; i < 4; i++) if (ImGui::Selectable(kColNames[i], S.colHint == i)) S.colHint = i;
         ImGui::EndCombo();
     }
@@ -810,20 +810,20 @@ void tuner(App& a, bool& retune) {
 
 void decoder(App& a, bool&) {
     loadState();
-    ImGui::Checkbox("Colour", &S.colourOn);
+    ImGui::Checkbox(tr("Colour"), &S.colourOn);
     ImGui::Checkbox(tr("3-D comb (still pictures)"), &S.comb3d);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Takes colour from the frame before where the picture is still, so it is cut cleanly. Moving parts keep the normal comb. Off by default."));
     nextIf(120);
     bool env = S.detector == 1;
-    if (ImGui::Checkbox("Envelope detector", &env)) S.detector = env ? 1 : 0;
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Always use the envelope detector. The default locks to the carrier (synchronous detection), which\nsurvives ghosts and overmodulation better, and falls back to the envelope detector by itself.");
-    ImGui::TextDisabled("Saturation"); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
+    if (ImGui::Checkbox(tr("Envelope detector"), &env)) S.detector = env ? 1 : 0;
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Always use the envelope detector. The default locks to the carrier (synchronous detection), which\nsurvives ghosts and overmodulation better, and falls back to the envelope detector by itself."));
+    ImGui::TextDisabled(tr("Saturation")); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
     ImGui::SliderFloat("##atvsat", &S.saturation, 0.f, 2.f, "%.2f");
     nextIf(240);
     if (S.adjust.controls("atv", fit(90))) S.frameSeq = 0;   // the newest frame again, so a still picture changes at once
     {
         static const char* const kDn[5] = {"Automatic", "Off", "Light", "Medium", "Strong"};
-        ImGui::TextDisabled("Noise reduction"); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(110));
+        ImGui::TextDisabled(tr("Noise reduction")); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(110));
         if (ImGui::BeginCombo("##atvdn", kDn[S.denoise + 1])) {
             for (int i = -1; i <= 3; i++) if (ImGui::Selectable(kDn[i + 1], S.denoise == i)) { S.denoise = i; plat::prefs().setI("atvDenoise", i); }
             ImGui::EndCombo();
@@ -831,35 +831,35 @@ void decoder(App& a, bool&) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", "Averages the pictures to hide noise. Automatic does it when the signal is weak: a still picture then builds up slowly, while moving parts are drawn at once.\nOff draws every picture as it arrives, at the same speed whatever the content.");
         nextIf(240);
     }
-    if (ImGui::Checkbox("Show snow when there is no picture", &S.snow)) { plat::prefs().setI("atvSnow", S.snow ? 1 : 0); }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Without a picture signal, draw the noise of the channel as a TV does with no station (snow) instead of nothing.\nA weak carrier shows up in it before the picture locks. Off by default.");
+    if (ImGui::Checkbox(tr("Show snow when there is no picture"), &S.snow)) { plat::prefs().setI("atvSnow", S.snow ? 1 : 0); }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Without a picture signal, draw the noise of the channel as a TV does with no station (snow) instead of nothing.\nA weak carrier shows up in it before the picture locks. Off by default."));
     if (a.rx.atv.modulation == 0 || a.rx.atv.modulation == 1) {   // not the NBTV pictures, which have their own shape
         static const char* const kAspects[3] = {"Auto", "4:3", "16:9"};
         int& asp = S.aspect[a.rx.atv.modulation];
         static const char* const kAspectKeys[2] = {"atvAspect0", "atvAspect1"};
-        ImGui::TextDisabled("Aspect"); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
+        ImGui::TextDisabled(tr("Aspect")); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
         if (ImGui::BeginCombo("##atvasp", kAspects[std::clamp(asp, 0, 2)])) {
             for (int i = 0; i < 3; i++) if (ImGui::Selectable(kAspects[i], asp == i)) { asp = i; plat::prefs().setI(kAspectKeys[a.rx.atv.modulation], i); savePrefs(a); }
             ImGui::EndCombo();
         }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("The shape of the picture on screen, saved for this kind of signal (AM or FM video). 16:9 stretches an anamorphic picture, as an Icom IC-905 sends it,\nback to its width. Auto follows the wide screen signalling (line 23, 625 lines) when the transmitter sends it, else 4:3.");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("The shape of the picture on screen, saved for this kind of signal (AM or FM video). 16:9 stretches an anamorphic picture, as an Icom IC-905 sends it,\nback to its width. Auto follows the wide screen signalling (line 23, 625 lines) when the transmitter sends it, else 4:3."));
     }
     {
         static const char* const kLb[3] = {"Automatic", "On", "Off"};
-        ImGui::TextDisabled("Letterbox"); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
+        ImGui::TextDisabled(tr("Letterbox")); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
         if (ImGui::BeginCombo("##atvlb", kLb[std::clamp(S.letterbox, 0, 2)])) {
             for (int i = 0; i < 3; i++) if (ImGui::Selectable(kLb[i], S.letterbox == i)) { S.letterbox = i; plat::prefs().setI("atvLetterbox", i); savePrefs(a); }
             ImGui::EndCombo();
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", "Black bars around the picture in the window. On keeps the picture's shape, with bars where the window is another shape. Off fills the window.\nAutomatic: a 16:9 picture fills the window, a 4:3 picture keeps its shape with bars at the sides.");
     }
-    ImGui::TextDisabled("Sound"); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(130));
+    ImGui::TextDisabled(tr("Sound")); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(130));
     if (ImGui::BeginCombo("##atvsnd", S.soundSys == 0 ? "Automatic" : "FM / AM carrier only")) {
-        if (ImGui::Selectable("Automatic", S.soundSys == 0)) S.soundSys = 0;
-        if (ImGui::Selectable("FM / AM carrier only", S.soundSys == 1)) S.soundSys = 1;
+        if (ImGui::Selectable(tr("Automatic"), S.soundSys == 0)) S.soundSys = 0;
+        if (ImGui::Selectable(tr("FM / AM carrier only"), S.soundSys == 1)) S.soundSys = 1;
         ImGui::EndCombo();
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Automatic: NICAM-728 digital sound or A2 two-carrier sound (stereo, two languages) when the channel has it, else the FM or AM sound.");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Automatic: NICAM-728 digital sound or A2 two-carrier sound (stereo, two languages) when the channel has it, else the FM or AM sound."));
     {   // FM sound noise gate: off by default, it also mutes speech at weak signals; the click suppressor always runs
         // beside the Sound list only when they fit: on the same line they ran past the panel's edge (5.4, "Weak FM sound" out of sight)
         auto boxW = [](const char* t) { return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(t).x; };
@@ -873,16 +873,16 @@ void decoder(App& a, bool&) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Demodulates the FM sound with a phase-locked loop instead of the discriminator, which can keep the sound at weaker signals. Off keeps the classic demodulator."));
     }
     nextIf(280);
-    ImGui::TextDisabled("Two languages"); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
+    ImGui::TextDisabled(tr("Two languages")); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
     if (ImGui::BeginCombo("##atvdual", S.dualCh == 0 ? "First" : "Second")) {
-        if (ImGui::Selectable("First", S.dualCh == 0)) { S.dualCh = 0; plat::prefs().setI("atvDualCh", 0); }
-        if (ImGui::Selectable("Second", S.dualCh == 1)) { S.dualCh = 1; plat::prefs().setI("atvDualCh", 1); }
+        if (ImGui::Selectable(tr("First"), S.dualCh == 0)) { S.dualCh = 0; plat::prefs().setI("atvDualCh", 0); }
+        if (ImGui::Selectable(tr("Second"), S.dualCh == 1)) { S.dualCh = 1; plat::prefs().setI("atvDualCh", 1); }
         ImGui::EndCombo();
     }
     nextIf(240);
-    ImGui::TextDisabled("Tint"); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
+    ImGui::TextDisabled(tr("Tint")); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(fit(90));
     ImGui::SliderFloat("##atvhue", &S.hue, -30.f, 30.f, "%.0f deg");
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Hue adjustment, used by NTSC only (PAL and SECAM correct themselves).");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Hue adjustment, used by NTSC only (PAL and SECAM correct themselves)."));
 }
 
 // The test signal: see atv_gen.h for what each option means. The first row has what is changed most; the rest is in a pop-up.
@@ -898,7 +898,7 @@ void synth(App& a, bool& changed) {
             ImGui::EndCombo();
         }
     };
-    ImGui::TextDisabled("system"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled(tr("system")); ImGui::SameLine(0, 5 * gUi);
     const int sysBefore = sc.modeOpt[0];
     combo("##tsys", sc.modeOpt[0], {"B/G", "B (7 MHz)", "I", "D/K", "M", "N", "A (405)", "C", "E (819)", "H", "K'", "L", "L'", "NBTV, AM", "NBTV, FM", "FM-ATV (23 cm, 625)"}, 90);
     if (sc.modeOpt[0] != sysBefore) {   // the receiver follows the signal: FM, NBTV and system E need another modulation and rate
@@ -912,12 +912,12 @@ void synth(App& a, bool& changed) {
     }
     if (sc.modeOpt[0] == 13 || sc.modeOpt[0] == 14) {   // NBTV: the line count of the test signal (0 = 32) instead of the colour
         nextIf(180);
-        ImGui::TextDisabled("lines"); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(90 * gUi);
+        ImGui::TextDisabled(tr("lines")); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(90 * gUi);
         int ln = sc.modeOpt[1] > 0 ? sc.modeOpt[1] : 32;
         if (ImGui::SliderInt("##tnl", &ln, 24, 240)) { sc.modeOpt[1] = ln == 32 ? 0 : ln; atvFollowSynth(a); changed = true; }
     } else {
     nextIf(180);
-    ImGui::TextDisabled("colour"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled(tr("colour")); ImGui::SameLine(0, 5 * gUi);
     combo("##tcol", sc.modeOpt[1], {"by system", "PAL", "NTSC", "SECAM", "none"}, 90);
     }
     nextIf(190);
@@ -929,29 +929,29 @@ void synth(App& a, bool& changed) {
     float cfo = (float)(sc.cfoHz / 1e3);
     if (ImGui::SliderFloat("##tcfo", &cfo, -100, 100, "%.0f kHz")) { sc.cfoHz = cfo * 1e3; changed = true; }
     nextIf(90);
-    if (ImGui::Button("More...")) ImGui::OpenPopup("##atvmore");
+    if (ImGui::Button(tr("More..."))) ImGui::OpenPopup("##atvmore");
     if (ImGui::BeginPopup("##atvmore")) {
-        ImGui::TextDisabled("picture"); ImGui::SameLine(110 * gUi);
+        ImGui::TextDisabled(tr("picture")); ImGui::SameLine(110 * gUi);
         combo("##tpic", sc.modeOpt[2], {"test card", "colour bars", "grey ramp"}, 120);
-        ImGui::TextDisabled("sound"); ImGui::SameLine(110 * gUi);
+        ImGui::TextDisabled(tr("sound")); ImGui::SameLine(110 * gUi);
         int snd = sc.modeOpt[3] & 7, snd2 = sc.modeOpt[3] >> 3;
         combo("##tsnd", snd, {"tone, with gaps", "melody", "carrier only", "no carrier", "steady tone"}, 120);
-        ImGui::TextDisabled("second sound"); ImGui::SameLine(110 * gUi);
+        ImGui::TextDisabled(tr("second sound")); ImGui::SameLine(110 * gUi);
         combo("##tsnd2", snd2, {"none", "A2 stereo", "A2 two languages", "A2 mono (pilot)", "NICAM stereo", "NICAM two languages"}, 120);
         sc.modeOpt[3] = snd | (snd2 << 3);
-        ImGui::TextDisabled("hum"); ImGui::SameLine(110 * gUi);
+        ImGui::TextDisabled(tr("hum")); ImGui::SameLine(110 * gUi);
         combo("##thum", sc.modeOpt[4], {"off", "50 Hz", "60 Hz"}, 120);
         bool ghost = sc.echoDb != 0;
-        if (ImGui::Checkbox("ghost", &ghost)) { sc.echoDb = ghost ? 18 : 0; changed = true; }
+        if (ImGui::Checkbox(tr("ghost"), &ghost)) { sc.echoDb = ghost ? 18 : 0; changed = true; }
         if (ghost) {
-            ImGui::TextDisabled("strength"); ImGui::SameLine(110 * gUi); ImGui::SetNextItemWidth(120 * gUi);
+            ImGui::TextDisabled(tr("strength")); ImGui::SameLine(110 * gUi); ImGui::SetNextItemWidth(120 * gUi);
             float e = (float)sc.echoDb;
             if (ImGui::SliderFloat("##techo", &e, 6, 40, "-%.0f dB")) { sc.echoDb = e; changed = true; }
-            ImGui::TextDisabled("delay"); ImGui::SameLine(110 * gUi); ImGui::SetNextItemWidth(120 * gUi);
+            ImGui::TextDisabled(tr("delay")); ImGui::SameLine(110 * gUi); ImGui::SetNextItemWidth(120 * gUi);
             float d = sc.modeVal[2] > 0 ? (float)sc.modeVal[2] : 1.5f;
             if (ImGui::SliderFloat("##tedl", &d, 0.2f, 8.f, "%.1f us")) { sc.modeVal[2] = d; changed = true; }
         }
-        ImGui::TextDisabled("sync compression"); ImGui::SameLine(110 * gUi); ImGui::SetNextItemWidth(120 * gUi);
+        ImGui::TextDisabled(tr("sync compression")); ImGui::SameLine(110 * gUi); ImGui::SetNextItemWidth(120 * gUi);
         float sc1 = (float)sc.modeVal[1];
         if (ImGui::SliderFloat("##tcomp", &sc1, 0, 80, "%.0f %%")) { sc.modeVal[1] = sc1; changed = true; }
         ImGui::EndPopup();
@@ -974,7 +974,7 @@ void list(App& a) {
     else kv(a, "sound", "none found", 90);
     ImGui::Spacing();
     ImGui::PushTextWrapPos(0);
-    ImGui::TextDisabled("Tune the centre of the channel (or the vision carrier itself); the vision carrier is found by itself. NICAM-728 and A2 sound are decoded when the channel has them.");
+    ImGui::TextDisabled(tr("Tune the centre of the channel (or the vision carrier itself); the vision carrier is found by itself. NICAM-728 and A2 sound are decoded when the channel has them."));
     ImGui::PopTextWrapPos();
 }
 

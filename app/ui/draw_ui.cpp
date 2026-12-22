@@ -202,7 +202,7 @@ static void codecNotePopup(ImVec2 disp) {
     ImGui::SetNextWindowPos(ImVec2(disp.x * 0.5f, disp.y * 0.5f), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     if (ImGui::BeginPopupModal(trw("Voice codec disabled"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::PushTextWrapPos(520 * gUi);
-        ImGui::TextUnformatted(note.c_str());
+        ImGui::TextUnformatted(tr(note.c_str()));
         ImGui::PopTextWrapPos();
         if (ImGui::Button(tr("OK"))) { note.clear(); ImGui::CloseCurrentPopup(); }
         ImGui::EndPopup();
@@ -221,7 +221,7 @@ static void crashNotePopup(ImVec2 disp) {
         ImGui::SetNextWindowSizeConstraints(ImVec2(420 * gUi, 0), ImVec2(560 * gUi, 400 * gUi));
         if (ImGui::BeginPopupModal(trw("OnAir SDR crashed"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
             ImGui::PushTextWrapPos(520 * gUi);
-            ImGui::TextUnformatted(gCrashNote.c_str());
+            ImGui::TextUnformatted(tr(gCrashNote.c_str()));
             ImGui::PopTextWrapPos();
             if (ImGui::Button(tr("OK"))) { gCrashNote.clear(); ImGui::CloseCurrentPopup(); }
             ImGui::EndPopup();

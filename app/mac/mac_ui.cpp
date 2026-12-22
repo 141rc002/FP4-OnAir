@@ -27,8 +27,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 48; }   // the engine reports its standard code minus one
 
 void kv(const App& a, const char* k, const std::string& v, float col = 130) {
-    ImGui::TextDisabled("%s", k); kvColumn(col * gUi);
-    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(v.c_str()); ImGui::PopTextWrapPos(); ImGui::PopFont();
+    ImGui::TextDisabled("%s", tr(k)); kvColumn(col * gUi);
+    ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(v.c_str())); ImGui::PopTextWrapPos(); ImGui::PopFont();
 }
 std::string fmt(const char* f, double v) { char b[64]; snprintf(b, sizeof b, f, v); return b; }
 
@@ -139,9 +139,9 @@ void tab(App& a) {
     {
         ImGui::PushFont(a.mono, 0);
         const std::string cap = caption(a), shown = ellipsize(cap, std::max(40 * gUi, W - 12 * gUi));
-        ImGui::TextUnformatted(shown.c_str());
+        ImGui::TextUnformatted(tr(shown.c_str()));
         ImGui::PopFont();
-        if (shown != cap && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", cap.c_str());
+        if (shown != cap && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(cap.c_str()));
     }
     const float rest = ImGui::GetContentRegionAvail().y;
     const bool side = W - rest * 16.f / 9.f > 260 * gUi;
@@ -150,13 +150,13 @@ void tab(App& a) {
         picture(a, ImVec2(W - sw - 8 * gUi, rest));
         ImGui::SameLine(0, 8 * gUi);
         ImGui::BeginGroup();
-        ImGui::TextDisabled("Line (baseband)");
+        ImGui::TextDisabled(tr("Line (baseband)"));
         static const std::vector<float> none;
         scope("##macline", ImVec2(sw, std::min(150.f * gUi, rest * 0.3f)), on ? t.lineWave : none, -0.1f, 1.1f, false);
-        ImGui::TextDisabled("Data burst eye");
+        ImGui::TextDisabled(tr("Data burst eye"));
         scope("##maceye", ImVec2(sw, std::min(110.f * gUi, rest * 0.22f)), on ? t.eye : none, -1.5f, 1.5f, true);
         ImGui::Spacing();
-        kv(a, "data SNR", on && t.state ? fmt("%.1f dB", t.snrDb) : "-", 96);
+        kv(a, N_("data SNR"), on && t.state ? fmt("%.1f dB", t.snrDb) : "-", 96);
         kv(a, "video SNR", on && t.state == 2 ? fmt("%.1f dB", t.videoSnrDb) : "-", 96);
         kv(a, "sound", on && t.soundPresent ? fmt("%.0f dBFS", t.soundLevelDb) : on && t.soundScrambled ? "scrambled" : "-", 96);
         ImGui::EndGroup();
@@ -183,8 +183,8 @@ void status(App& a) {
     ImGui::TextDisabled("|"); flowNext(10 * gUi);
     auto ro = [&](const char* label, const std::string& val) {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("%s", label); ImGui::SameLine(0, 5 * gUi);
-        ImGui::PushFont(a.mono, 0); ImGui::TextUnformatted(val.c_str()); ImGui::PopFont();
+        ImGui::TextDisabled("%s", tr(label)); ImGui::SameLine(0, 5 * gUi);
+        ImGui::PushFont(a.mono, 0); ImGui::TextUnformatted(tr(val.c_str())); ImGui::PopFont();
         flowNext(15 * gUi);
     };
     if (!on) { ro("State", run ? "starting" : "stopped"); return; }
@@ -217,11 +217,11 @@ void panels(App& a) {
     ImGui::SameLine(0, gap);
     ImGui::BeginGroup();
     captionFit(colW, "Levels");
-    kv(a, "black / white", on && t.state == 2 ? fmt("%.2f", t.blackLevel) + " / " + fmt("%.2f V", t.whiteLevel) : "-", 120);
-    kv(a, "data level", on && t.state ? fmt("%.2f V", t.dataAmp) : "-", 120);
+    kv(a, N_("black / white"), on && t.state == 2 ? fmt("%.2f", t.blackLevel) + " / " + fmt("%.2f V", t.whiteLevel) : "-", 120);
+    kv(a, N_("data level"), on && t.state ? fmt("%.2f V", t.dataAmp) : "-", 120);
     kv(a, "deviation", on && t.state ? fmt("%.1f MHz/V", t.deviationMhzPerV) : "-", 120);
     kv(a, "offset", on && t.state ? fmt("%+.0f kHz", t.cfoHz / 1e3) : "-", 120);
-    kv(a, "bit errors", on && t.state == 2 ? fmt("%.1e", t.bitErrorRate) : "-", 120);
+    kv(a, N_("bit errors"), on && t.state == 2 ? fmt("%.1e", t.bitErrorRate) : "-", 120);
     ImGui::EndGroup();
 }
 
@@ -232,7 +232,7 @@ void receiver(App& a) {
     ImGui::BeginChild("##mac_kv", ImVec2(0, 0));
     if (ImGui::BeginTable("##mackv", 2, ImGuiTableFlags_SizingStretchSame)) {
         ImGui::TableNextColumn();
-        ImGui::TextDisabled("Signal");
+        ImGui::TextDisabled(tr("Signal"));
         kv(a, "state", t.state == 2 ? "frame sync, decoding" : t.state == 1 ? "line sync" : "searching");
         kv(a, "system", t.variantName.empty() ? "-" : t.variantName);
         kv(a, "data SNR", fmt("%.1f dB", t.snrDb));
@@ -242,30 +242,30 @@ void receiver(App& a) {
         kv(a, "spectrum", t.inverted ? "inverted (corrected)" : "normal");
         snprintf(b, sizeof b, "%.3f Msps, %.1f dBFS", t.inputRate / 1e6, t.levelDb); kv(a, "input", b);
         ImGui::Spacing();
-        ImGui::TextDisabled("Sync");
+        ImGui::TextDisabled(tr("Sync"));
         snprintf(b, sizeof b, "%.2f Hz (%+.1f ppm)", t.lineHz, t.lineErrPpm); kv(a, "line rate", t.lineHz > 0 ? b : "-");
-        kv(a, "line sync", fmt("%.0f %%", t.syncQuality * 100));
+        kv(a, N_("line sync"), fmt("%.0f %%", t.syncQuality * 100));
         snprintf(b, sizeof b, "%llu found, %llu frames", (unsigned long long)t.fswFound, (unsigned long long)t.frames); kv(a, "frame sync", b);
-        kv(a, "frame count", t.fcnt >= 0 ? std::to_string(t.fcnt) : "-");
+        kv(a, N_("frame count"), t.fcnt >= 0 ? std::to_string(t.fcnt) : "-");
         kv(a, "bit errors", t.state == 2 ? fmt("%.2e (frame sync word)", t.bitErrorRate) : "-");
 
         ImGui::TableNextColumn();
-        ImGui::TextDisabled("Service");
+        ImGui::TextDisabled(tr("Service"));
         kv(a, "channel", t.channelName.empty() ? "-" : t.channelName);
         kv(a, "network", t.networkName.empty() ? "-" : t.networkName);
         kv(a, "country", t.country.empty() ? "-" : t.country);
-        snprintf(b, sizeof b, "%04X", t.chid); kv(a, "channel id", t.state == 2 ? b : "-");
-        kv(a, "aspect", t.aspectKnown ? (t.wide ? "16:9" : "4:3") : "-");
-        kv(a, "access", access(t));
-        if (t.scrambled) kv(a, "ECM packets", std::to_string(t.ecmPackets));
+        snprintf(b, sizeof b, "%04X", t.chid); kv(a, N_("channel id"), t.state == 2 ? b : "-");
+        kv(a, N_("aspect"), t.aspectKnown ? (t.wide ? "16:9" : "4:3") : "-");
+        kv(a, N_("access"), access(t));
+        if (t.scrambled) kv(a, N_("ECM packets"), std::to_string(t.ecmPackets));
         ImGui::Spacing();
-        ImGui::TextDisabled("Packets");
-        snprintf(b, sizeof b, "%llu (%llu corrected, %llu dummy)", (unsigned long long)t.packets, (unsigned long long)t.packetsCorrected, (unsigned long long)t.dummyPackets); kv(a, "headers", b);
-        snprintf(b, sizeof b, "%llu good, %llu bad", (unsigned long long)t.siGroupsOk, (unsigned long long)t.siGroupsBad); kv(a, "SI data groups", b);
+        ImGui::TextDisabled(tr("Packets"));
+        snprintf(b, sizeof b, "%llu (%llu corrected, %llu dummy)", (unsigned long long)t.packets, (unsigned long long)t.packetsCorrected, (unsigned long long)t.dummyPackets); kv(a, N_("headers"), b);
+        snprintf(b, sizeof b, "%llu good, %llu bad", (unsigned long long)t.siGroupsOk, (unsigned long long)t.siGroupsBad); kv(a, N_("SI data groups"), b);
         ImGui::Spacing();
-        ImGui::TextDisabled("Sound");
+        ImGui::TextDisabled(tr("Sound"));
         kv(a, "address", t.soundAddress >= 0 ? std::to_string(t.soundAddress) : "-");
-        kv(a, "coding", t.soundMode.empty() ? "-" : t.soundMode);
+        kv(a, N_("coding"), t.soundMode.empty() ? "-" : t.soundMode);
         snprintf(b, sizeof b, "%llu packets, %llu errors", (unsigned long long)t.soundPackets, (unsigned long long)t.soundErrors); kv(a, "packets", b);
         kv(a, "level", t.soundPresent ? fmt("%.1f dBFS", t.soundLevelDb) : "-");
         ImGui::EndTable();
@@ -276,7 +276,7 @@ void receiver(App& a) {
 void list(App& a) {
     const dect2::MacTelemetry& t = a.rx.mac;
     if (!live(a)) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled(a.engine.running() ? "starting" : "start the receiver to see the channel"); ImGui::PopTextWrapPos(); return; }
-    if (t.state == 0) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled("searching for D2-MAC / D-MAC line sync"); ImGui::PopTextWrapPos(); return; }
+    if (t.state == 0) { ImGui::PushTextWrapPos(0); ImGui::TextDisabled(tr("searching for D2-MAC / D-MAC line sync")); ImGui::PopTextWrapPos(); return; }
     kv(a, "channel", t.channelName.empty() ? "-" : t.channelName, 90);
     kv(a, "system", t.variantName, 90);
     kv(a, "aspect", t.aspectKnown ? (t.wide ? "16:9" : "4:3") : "-", 90);
@@ -284,7 +284,7 @@ void list(App& a) {
     kv(a, "sound", t.soundPresent ? "digital, 32 kHz" : t.soundScrambled ? "scrambled" : "-", 90);
     ImGui::Spacing();
     ImGui::PushTextWrapPos(0);
-    ImGui::TextDisabled("Tune the centre of the FM channel (satellite IF behind an LNB). EuroCrypt and other conditional access are detected, not descrambled. B-MAC and C-MAC are not decoded.");
+    ImGui::TextDisabled(tr("Tune the centre of the FM channel (satellite IF behind an LNB). EuroCrypt and other conditional access are detected, not descrambled. B-MAC and C-MAC are not decoded."));
     ImGui::PopTextWrapPos();
 }
 
@@ -300,7 +300,7 @@ void synth(App& a, bool& changed) {
             ImGui::EndCombo();
         }
     };
-    ImGui::TextDisabled("system"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled(tr("system")); ImGui::SameLine(0, 5 * gUi);
     combo("##macsys", sc.modeOpt[0], {"D2-MAC", "D-MAC"}, 90);
     sameLineIf(160 * gUi, 8 * gUi);
     bool scr = sc.modeOpt[1] != 0;
@@ -313,11 +313,11 @@ void synth(App& a, bool& changed) {
     float cn = (float)std::min(sc.snrDb, 40.0);
     if (ImGui::SliderFloat("##maccn", &cn, 6, 40, cn >= 40 ? "no noise" : "%.0f dB")) { sc.snrDb = cn >= 40 ? 100 : cn; changed = true; }
     sameLineIf(200 * gUi, 8 * gUi);
-    ImGui::TextDisabled("offset"); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(100 * gUi);
+    ImGui::TextDisabled(tr("offset")); ImGui::SameLine(0, 5 * gUi); ImGui::SetNextItemWidth(100 * gUi);
     float cfo = (float)(sc.cfoHz / 1e3);
     if (ImGui::SliderFloat("##maccfo", &cfo, -500, 500, "%.0f kHz")) { sc.cfoHz = cfo * 1e3; changed = true; }
     sameLineIf(200 * gUi, 8 * gUi);
-    ImGui::TextDisabled("picture"); ImGui::SameLine(0, 5 * gUi);
+    ImGui::TextDisabled(tr("picture")); ImGui::SameLine(0, 5 * gUi);
     combo("##macpat", sc.modeOpt[3], {"test card", "colour bars", "grey ramp"}, 110);
 }
 

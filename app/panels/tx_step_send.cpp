@@ -22,7 +22,7 @@ void meter(const char* label, float lin, bool hot) {
     const float frac = std::max(0.f, std::min(1.f, (db + 60.f) / 60.f));
     const float lw = 64 * gUi;
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("%s", label);
+    ImGui::TextDisabled("%s", tr(label));
     ImGui::SameLine(lw);
     const ImVec4 col = hot ? kRed : db > -6 ? pal::warnAmber() : pal::okGreen();
     char txt[32];
@@ -38,7 +38,7 @@ void meter(const char* label, float lin, bool hot) {
     ImGui::ProgressBar(frac, ImVec2(std::max(40.f * gUi, ImGui::GetContentRegionAvail().x - tw), ImGui::GetFrameHeight() * 0.8f), "");
     ImGui::PopStyleColor();
     ImGui::SameLine();
-    ImGui::TextUnformatted(txt);
+    ImGui::TextUnformatted(tr(txt));
 }
 
 // an IQ scatter of up to 600 samples in a square box
@@ -225,7 +225,7 @@ void stepSend(App& a, TxUi& s, const DeviceInfo* radio, int conflict, const TxMo
     typo::separatorText(tr("Log"));
     const std::vector<std::string> log = s.session.log();
     if (ImGui::BeginChild("##txlog", ImVec2(0, 100 * gUi), ImGuiChildFlags_Borders)) {
-        for (const auto& l : log) ImGui::TextUnformatted(l.c_str());
+        for (const auto& l : log) ImGui::TextUnformatted(tr(l.c_str()));
         if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY() - 4) ImGui::SetScrollHereY(1.f);
     }
     ImGui::EndChild();

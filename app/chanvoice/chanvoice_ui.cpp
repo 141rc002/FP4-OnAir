@@ -428,7 +428,7 @@ void activity(App& a, chv::Service sv) {
         if (r) {
             const std::string tn = toneText(r->tone);
             if (!tn.empty()) ImGui::TextColored(pal::okGreen(), "%s", tn.c_str());
-            else { const std::string lt = toneText(r->lastTone); if (!lt.empty()) ImGui::TextDisabled("%s", lt.c_str()); }
+            else { const std::string lt = toneText(r->lastTone); if (!lt.empty()) ImGui::TextDisabled("%s", tr(lt.c_str())); }
         }
         ImGui::TableNextColumn(); if (r && r->calls) ImGui::Text("%d", r->calls);
         ImGui::TableNextColumn(); if (r && r->calls) ImGui::Text("%.0f s", r->totalSec);
@@ -464,7 +464,7 @@ void callLog(App& a, chv::Service sv) {
         ImGui::TableNextColumn(); ImGui::Text("%.1f s", c.durationSec);
         ImGui::TableNextColumn(); ImGui::Text("%.0f dB", c.peakDb);
         ImGui::TableNextColumn();
-        if (!c.file.empty()) { const std::string f = std::filesystem::path(c.file).filename().string(); ImGui::TextDisabled("%s", f.c_str()); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", c.file.c_str()); }
+        if (!c.file.empty()) { const std::string f = std::filesystem::path(c.file).filename().string(); ImGui::TextDisabled("%s", tr(f.c_str())); if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", c.file.c_str()); }
     }
     ImGui::EndTable();
 }
@@ -483,11 +483,11 @@ void mdcList(App& a) {
             x.add({timeText(e.wallTime), resexp::num(e.mhz, 4), u, o, g, e.text + ex}, (double)e.wallTime);
         }
         resexp::saveButton(x, "mdc1200", saveNote, "svmdc");
-        if (!saveNote.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", saveNote.c_str()); }
+        if (!saveNote.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", tr(saveNote.c_str())); }
     }
     if (!ImGui::BeginTable("##chvmdc", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV, ImVec2(0, std::max(160.f * gUi, ImGui::GetContentRegionAvail().y - 4 * gUi)))) return;
     ImGui::TableSetupScrollFreeze(0, 1);
-    ImGui::TableSetupColumn(tr("Time")); ImGui::TableSetupColumn("MHz"); ImGui::TableSetupColumn(tr("Unit ID")); ImGui::TableSetupColumn("Op"); ImGui::TableSetupColumn(tr("Argument")); ImGui::TableSetupColumn(tr("Meaning"), ImGuiTableColumnFlags_WidthStretch);
+    ImGui::TableSetupColumn(tr("Time")); ImGui::TableSetupColumn("MHz"); ImGui::TableSetupColumn(tr("Unit ID")); ImGui::TableSetupColumn(tr("Op")); ImGui::TableSetupColumn(tr("Argument")); ImGui::TableSetupColumn(tr("Meaning"), ImGuiTableColumnFlags_WidthStretch);
     ImGui::TableHeadersRow();
     for (const dect2::ChvMdcEvent& e : t.mdc) {
         ImGui::TableNextRow();
@@ -515,7 +515,7 @@ void fsyncList(App& a) {
             x.add({timeText(e.wallTime), resexp::num(e.mhz, 4), std::to_string(e.fleet), std::to_string(e.unit), e.fs2 ? "FleetSync II" : "FleetSync", w}, (double)e.wallTime);
         }
         resexp::saveButton(x, "fleetsync", saveNote, "svfsync");
-        if (!saveNote.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", saveNote.c_str()); }
+        if (!saveNote.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", tr(saveNote.c_str())); }
     }
     if (!ImGui::BeginTable("##chvfsync", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit | ImGuiTableFlags_BordersInnerV, ImVec2(0, std::max(160.f * gUi, ImGui::GetContentRegionAvail().y - 4 * gUi)))) return;
     ImGui::TableSetupScrollFreeze(0, 1);
@@ -687,7 +687,7 @@ void list(App& a) {
 void receiver(App& a) {
     if (!live(a)) { ImGui::TextDisabled("%s", a.engine.running() ? tr("starting") : tr("stopped")); return; }
     const dect2::ChvTelemetry& t = a.rx.chanvoice;
-    auto kv = [&](const char* k, const char* fmt, auto... v) { ImGui::TextDisabled("%s", k); kvColumn(130 * gUi); ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::Text(fmt, v...); ImGui::PopTextWrapPos(); ImGui::PopFont(); };
+    auto kv = [&](const char* k, const char* fmt, auto... v) { ImGui::TextDisabled("%s", tr(k)); kvColumn(130 * gUi); ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::Text(tr(fmt), v...); ImGui::PopTextWrapPos(); ImGui::PopFont(); };
     int open = 0, act = 0;
     for (const auto& r : t.rows) { open += r.open; act += r.active; }
     kv(tr("state"), "%s", dect2::chvSummary(t).c_str());

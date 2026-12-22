@@ -130,7 +130,7 @@ void ssbLimitTable(const App& a, bool on) {
         else {
             char m[48];
             snprintf(m, sizeof m, rd[i].floorOnly ? tr("under -%.0f dB") : tr("-%.1f dB"), rd[i].depthDb);
-            ImGui::TextUnformatted(m);
+            ImGui::TextUnformatted(tr(m));
         }
         ImGui::TableSetColumnIndex(3);
         if (!on || !r.checked) ImGui::TextDisabled("%s", "-");
@@ -262,7 +262,7 @@ template <int V> void tab(App& a) {
 template <int V> void receiver(App& a) {
     if (!live<V>(a)) { ImGui::TextDisabled("%s", tr(a.engine.running() ? "starting" : "stopped")); return; }
     const X40Telemetry& t = a.rx.x40;
-    auto kv = [&](const char* k, const std::string& v) { ImGui::TextDisabled("%s", tr(k)); kvColumn(150 * gUi); ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(v.c_str()); ImGui::PopTextWrapPos(); ImGui::PopFont(); };
+    auto kv = [&](const char* k, const std::string& v) { ImGui::TextDisabled("%s", tr(k)); kvColumn(150 * gUi); ImGui::PushFont(a.mono, 0); ImGui::PushTextWrapPos(0); ImGui::TextUnformatted(tr(v.c_str())); ImGui::PopTextWrapPos(); ImGui::PopFont(); };
     char b[160];
     kv(N_("state"), t.headline);
     snprintf(b, sizeof b, "%llu good, %llu bad", (unsigned long long)t.blocksOk, (unsigned long long)t.blocksBad); kv(N_("frames"), b);
@@ -400,7 +400,7 @@ void freqAccUse(App& a) {
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Writes the measured error, corrected for the setting in use, into this radio's frequency correction. Enabled once the reading has settled."));
     ImGui::EndDisabled();
-    if (ok) { char b[64]; snprintf(b, sizeof b, tr("Sets %+.2f ppm"), np); ImGui::SameLine(); ImGui::TextDisabled("%s", b); }
+    if (ok) { char b[64]; snprintf(b, sizeof b, tr("Sets %+.2f ppm"), np); ImGui::SameLine(); ImGui::TextDisabled("%s", tr(b)); }
 }
 
 // Noise source for the noise figure meter: its ENR (one value in dB, or MHz:dB pairs for a frequency table), saved by name; the meter then lists NF for it at the tuned frequency

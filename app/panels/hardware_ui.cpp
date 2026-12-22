@@ -318,13 +318,13 @@ void mark(Verdict v) {
 
 void wrapped(const std::string& s) {
     ImGui::PushTextWrapPos(0);
-    ImGui::TextUnformatted(s.c_str());
+    ImGui::TextUnformatted(tr(s.c_str()));
     ImGui::PopTextWrapPos();
 }
 
 void wrappedDim(const char* s) {
     ImGui::PushTextWrapPos(0);
-    ImGui::TextDisabled("%s", s);
+    ImGui::TextDisabled("%s", tr(s));
     ImGui::PopTextWrapPos();
 }
 
@@ -336,7 +336,7 @@ void sectionThisComputer(const State& s) {
     const auto row = [](const char* key, const std::string& val) {
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
-        ImGui::TextDisabled("%s", key);
+        ImGui::TextDisabled("%s", tr(key));
         ImGui::TableSetColumnIndex(1);
         wrapped(val);
     };
