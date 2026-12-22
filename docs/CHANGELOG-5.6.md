@@ -48,6 +48,7 @@
 - Marine VHF: the squelch opens on softly spoken stations and stays open through pauses in speech, and one side of a duplex channel feeds the sound.
 - Whole-span modes: the channel filter of each carrier is as sharp at 6 Msps and more as at low rates. It let in up to 7 dB more noise at 10 Msps, and the neighbours.
 - ATSC 3.0: changing the service no longer crashes the AC-4 sound.
+- GOES GRB and GEO-KOMPSAT UHRIT: a crash during live reception is gone (two threads used the same lists).
 - STANAG 4481: a full band of 16 channels is read without errors (most of its text was damaged), and noise no longer shows a channel for a moment.
 - Whole-span and scanning use less CPU: the Auracast receiver, the scanner's sync search, the DC and IQ correction and the level statistics.
 - CMMB service names, and CDR's idle services are told apart from broken ones.
