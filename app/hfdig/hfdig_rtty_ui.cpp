@@ -133,7 +133,7 @@ void hfdigRttyTab(App& a, const dect2::HfdigTelemetry& t) {
     const float q = on ? std::clamp(r.quality, 0.f, 1.f) : 0.f;
     char qt[16];
     snprintf(qt, sizeof qt, "%d%%", (int)(q * 100 + 0.5f));
-    gaugePill(70 * gUi, q, ImGui::ColorConvertFloat4ToU32(q > 0.6f ? pal::okGreen() : (q > 0.3f ? pal::warnAmber() : pal::badRed())), qt);
+    gaugePill(70 * gUi, q, ImGui::ColorConvertFloat4ToU32(q > 0.6f ? pal::okGreen() : (q > 0.3f ? pal::warnAmber() : pal::badRed())), qt, false);
     flowNext(12 * gUi);
     ImGui::TextDisabled(tr("Chars")); ImGui::SameLine(0, 5 * gUi);
     ImGui::PushFont(a.mono, 0); ImGui::Text("%llu", (unsigned long long)r.chars); ImGui::PopFont();

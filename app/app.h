@@ -920,7 +920,7 @@ int subNav(const char* id, int& cur, std::initializer_list<const char*> names);
 void tabsWantRoom();        // a tab with a picture (the TV player) asks the receiver column for height: the list under the tabs shrinks
 bool tabsWantedRoom();      // asked in the last frame
 float tagAt(ImDrawList* dl, ImVec2 pos, const char* text, ImU32 bg, ImU32 fg = IM_COL32(225, 232, 240, 255));
-void gaugePill(float width, float frac, ImU32 fill, const char* text);
+void gaugePill(float width, float frac, ImU32 fill, const char* text, bool level = true);   // level false: a score or progress, no held peak
 void lamp(const char* label, int state /*0 grey 1 green 2 amber 3 red*/, int icon = -1);
 // Lost samples (Engine::sampleLoss()) for the "dropped" read-outs: "0", or where they went (callback gaps, ring overflow) and, when the
 // radio is under about 97% of its set rate, that rate. Red while that is happening or a loss is recent, amber after; the tooltip says

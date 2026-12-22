@@ -261,7 +261,21 @@ void startRecording(App& a) {   // for the remote API
     else S.recErr.clear();
 }
 
-// the S-meter: a bar from -130 to 0 dBFS with the squelch threshold marked
+// the bar of the S-meter: -130 to 0 dBFS, grey up to the noise in the channel, green above it while the squelch is open, the squelch threshold marked
+template <class Tel> void sMeterBar(const Tel& t, bool on, float w, float h, int ticks) {
+    auto at = [](float db) { return std::clamp((db + 130.f) / 130.f, 0.f, 1.f); };
+    kit::LevelSpec sp;
+    sp.dim = !on; sp.ticks = ticks; sp.rowH = ImGui::GetFrameHeight();
+    if (on) {
+        if (t.noiseDb > -199) sp.noiseAt = at(t.noiseDb);
+        if (t.squelchDb > -199) sp.mark = at(t.squelchDb);
+        if (!t.squelchOpen) sp.lowAt = 1.f;
+    }
+    kit::levelItem("##smeter", on ? at(t.levelDb) : 0.f, ImVec2(w, h), sp);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Channel level, -130 to 0 dBFS (after the channel filter).\nGrey up to the noise in the channel, coloured above it; the amber line is the squelch threshold."));
+}
+
+// the S-meter: the bar with its scale, or the large dial, and the readings after it
 void sMeter(const App& a) {
     const auto& t = T(a);
     const bool on = live(a) && t.levelDb > -199;
@@ -279,16 +293,7 @@ void sMeter(const App& a) {
         } else ImGui::TextDisabled("%s", a.engine.running() ? "no level yet" : "stopped");
         return;
     }
-    auto at = [](float db) { return std::clamp((db + 130.f) / 130.f, 0.f, 1.f); };
-    kit::LevelSpec sp;
-    sp.dim = !on; sp.ticks = 13; sp.rowH = ImGui::GetFrameHeight();
-    if (on) {   // what stands above the noise is coloured: green when the squelch is open
-        if (t.noiseDb > -199) sp.noiseAt = at(t.noiseDb);
-        if (t.squelchDb > -199) sp.mark = at(t.squelchDb);
-        if (!t.squelchOpen) sp.lowAt = 1.f;
-    }
-    kit::levelItem("##smeter", on ? at(t.levelDb) : 0.f, ImVec2(std::min(360 * gUi, ImGui::GetContentRegionAvail().x), kit::px(11)), sp);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Channel level, -130 to 0 dBFS (after the channel filter).\nGrey up to the noise in the channel, coloured above it; the amber line is the squelch threshold."));
+    sMeterBar(t, on, std::min(360 * gUi, ImGui::GetContentRegionAvail().x), kit::px(11), 13);
     nxt(8);
     if (on) {
         if (t.dataValid) ImGui::Text("%.1f dBFS  SNR %.1f dB", t.levelDb, t.snrDb);
@@ -1114,19 +1119,7 @@ void bandKeys(App& a) {
 void levelCompact(const App& a, float w) {
     const auto& t = T(a);
     const bool on = live(a) && t.levelDb > -199;
-    const float h = ImGui::GetFrameHeight() * 0.55f;
-    const ImVec2 p0 = ImGui::GetCursorScreenPos();
-    const ImVec2 p(p0.x, p0.y + (ImGui::GetFrameHeight() - h) * 0.5f);
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), IM_COL32(26, 30, 36, 255), 2.f);
-    auto xOf = [&](float db) { return p.x + w * std::clamp((db + 130.f) / 130.f, 0.f, 1.f); };
-    if (on) {
-        dl->AddRectFilled(p, ImVec2(xOf(t.levelDb), p.y + h), t.squelchOpen ? IM_COL32(90, 200, 120, 255) : IM_COL32(110, 130, 150, 255), 2.f);
-        if (t.noiseDb > -199) dl->AddLine(ImVec2(xOf(t.noiseDb), p.y), ImVec2(xOf(t.noiseDb), p.y + h), IM_COL32(200, 200, 200, 140), 1.f);
-        if (t.squelchDb > -199) dl->AddLine(ImVec2(xOf(t.squelchDb), p.y - 2), ImVec2(xOf(t.squelchDb), p.y + h + 2), IM_COL32(240, 170, 60, 255), 2.f);
-    }
-    ImGui::Dummy(ImVec2(w, ImGui::GetFrameHeight()));
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Channel level, -130 to 0 dBFS (after the channel filter).\nGrey up to the noise in the channel, coloured above it; the amber line is the squelch threshold."));
+    sMeterBar(t, on, w, kit::px(9), 0);
     ImGui::SameLine(0, 6 * gUi);
     ImGui::AlignTextToFramePadding();
     if (on) {

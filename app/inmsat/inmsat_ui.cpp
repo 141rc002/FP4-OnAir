@@ -7,6 +7,7 @@
 // What the mode does and does not decode is said on the Voice tab and in docs/INMARSAT.md. See docs/INMARSAT-REVAMP.md.
 #include "../adsb/adsb_map.h"
 #include "../ui/typography.h"
+#include "../ui/kit/kit.h"
 #include "../codec/speech_codec_ui.h"
 #include "../panels/picsave_ui.h"
 #include "app.h"
@@ -561,7 +562,7 @@ void voiceView(App& a) {
             ImGui::TableNextColumn(); if (v.aesId) ImGui::Text("%02X", (unsigned)v.gesId); else ImGui::TextDisabled("-");
             ImGui::TableNextColumn(); if (v.active) ImGui::Text("%.1f dB", v.ebn0Db); else ImGui::TextDisabled("-");
             ImGui::TableNextColumn(); ImGui::Text("%llu / %llu", (unsigned long long)v.decoded, (unsigned long long)v.frames);
-            ImGui::TableNextColumn(); ImGui::ProgressBar(v.level, ImVec2(60 * gUi, 8 * gUi), "");
+            ImGui::TableNextColumn(); { kit::LevelSpec sp; sp.dim = !v.active; sp.rowH = ImGui::GetTextLineHeight(); char lid[24]; snprintf(lid, sizeof lid, "##vl%d", v.id); kit::levelItem(lid, v.level, ImVec2(60 * gUi, 0), sp); }
             ImGui::TableNextColumn(); bool m = v.mute; char id[24]; snprintf(id, sizeof id, "##vm%d", v.id);
             if (ImGui::Checkbox(id, &m)) a.engine.inmsat().voice().setMute(v.id, m);
             ImGui::TableNextColumn(); bool s = v.solo; snprintf(id, sizeof id, "##vs%d", v.id);

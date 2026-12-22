@@ -372,8 +372,9 @@ float tagAt(ImDrawList* dl, ImVec2 pos, const char* text, ImU32 bg, ImU32 fg) {
     return w;
 }
 
-void gaugePill(float width, float frac, ImU32 fill, const char* text) {
+void gaugePill(float width, float frac, ImU32 fill, const char* text, bool level) {
     kit::LevelSpec sp;
+    sp.hold = level;
     sp.colour = ImGui::ColorConvertU32ToFloat4(pal::remap(fill));
     const ImVec2 q = ImGui::GetCursorPos();   // the bar keeps its movement by its place in the window
     char id[40];
@@ -389,7 +390,9 @@ void lamp(const char* label, int state /*0 grey 1 green 2 amber 3 red*/, int ico
     const ImU32 cu = ImGui::ColorConvertFloat4ToU32(c);
     (void)icon;
     const float sq = 7.f, cy = p.y + ImGui::GetTextLineHeight() * 0.5f;
-    const ImU32 fill = ImGui::ColorConvertFloat4ToU32(anim::colour(ImGui::GetID(label), state ? c : ImVec4(c.x, c.y, c.z, 0.f), 0.25f));   // a lamp comes on and goes out softly
+    const ImVec2 at(p.x - ImGui::GetWindowPos().x + ImGui::GetScrollX(), p.y - ImGui::GetWindowPos().y + ImGui::GetScrollY());   // two lamps of one name are two lamps
+    const ImGuiID id = ImHashData(&at, sizeof at, ImGui::GetID(label));
+    const ImU32 fill = ImGui::ColorConvertFloat4ToU32(anim::colour(id, state ? c : ImVec4(c.x, c.y, c.z, 0.f), 0.25f));   // a lamp comes on and goes out softly
     if (fill & IM_COL32_A_MASK) dl->AddRectFilled(ImVec2(p.x + 1, cy - sq * 0.5f), ImVec2(p.x + 1 + sq, cy + sq * 0.5f), fill);
     if (!state) dl->AddRect(ImVec2(p.x + 1, cy - sq * 0.5f), ImVec2(p.x + 1 + sq, cy + sq * 0.5f), cu);
     ImGui::Dummy(ImVec2(sq + 5, ImGui::GetTextLineHeight()));

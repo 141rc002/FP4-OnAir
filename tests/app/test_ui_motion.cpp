@@ -125,6 +125,29 @@ int main() {
         ImGui::GetIO().DeltaTime = 1.f / 60; ImGui::NewFrame(); anim::frameBegin(); ImGui::Render(); anim::afterRender(ImGui::GetDrawData());
     }
     CHECK(!anim::busy(), "nothing on the screen, nothing moves");
+    // a window of its own (app/ui/own_window.cpp) has its own context, opened long after the app started: its frame count is far behind
+    {
+        ImGuiContext* main = ImGui::GetCurrentContext();
+        for (int i = 0; i < 700; i++) frame(u);
+        ImGuiContext* own = ImGui::CreateContext(io.Fonts);
+        ImGui::SetCurrentContext(own);
+        ImGuiIO& o = ImGui::GetIO();
+        o.IniFilename = nullptr; o.DisplaySize = ImVec2(600, 500);
+        o.BackendFlags |= ImGuiBackendFlags_RendererHasTextures | ImGuiBackendFlags_RendererHasVtxOffset;
+        Ui w;
+        auto both = [&] {   // as the app's loop: the main window's frame, then the other's
+            ImGui::SetCurrentContext(main); ImGui::NewFrame(); anim::frameBegin();
+            ImGui::SetCurrentContext(own); o.DeltaTime = 1.f / 60; ImGui::NewFrame(); draw(w); ImGui::Render();
+            ImGui::SetCurrentContext(main); ImGui::Render(); anim::afterRender(ImGui::GetDrawData());
+            ImGui::SetCurrentContext(own);
+        };
+        for (int i = 0; i < 5; i++) both();
+        o.AddMousePosEvent(w.at[0].x, w.at[0].y);
+        for (int i = 0; i < 40; i++) both();
+        CHECK(!anim::busy(), "a window of its own: the hover comes to an end");
+        ImGui::DestroyContext(own);
+        ImGui::SetCurrentContext(main);
+    }
     // Reduce motion
     anim::setReduced(true);
     frame(u);

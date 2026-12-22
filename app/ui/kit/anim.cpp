@@ -25,6 +25,7 @@ namespace anim {
 namespace {
 
 constexpr float kSection = 0.16f, kFadeIn = 0.14f, kFadeOut = 0.12f;
+int gTick = 1000;   // tick(); past every "not seen" date of the maps below
 constexpr float kHotIn = 0.022f, kHotOut = 0.05f;   // a control's fill: time constants
 
 bool gStill = false, gReduced = false;
@@ -93,12 +94,12 @@ bool near(const ImVec4& a, const ImVec4& b) { return std::fabs(a.x - b.x) + std:
 // a list moved up or down as a whole
 void shiftList(ImDrawList* l, float dy) {
     for (ImDrawVert& v : l->VtxBuffer) v.pos.y += dy;
-    for (ImDrawCmd& c : l->CmdBuffer) { c.ClipRect.y += dy; c.ClipRect.w += dy; }
+    for (ImDrawCmd& c : l->CmdBuffer) { c.ClipRect.y = std::max(0.f, c.ClipRect.y + dy); c.ClipRect.w = std::max(c.ClipRect.y, c.ClipRect.w + dy); }
 }
 
 unsigned int fadeHook(ImGuiID id, unsigned int base, unsigned int target, bool hot) { return controlCol(id, base, target, hot); }
 float turnHook(ImGuiID id, bool open, bool toggled) {
-    const int f = ImGui::GetFrameCount();
+    const int f = gTick;
     auto it = gPace.find(id);
     if (it == gPace.end()) {
         if (!toggled) return open ? 1.f : 0.f;   // at rest: nothing kept for it
@@ -132,7 +133,7 @@ void frameBegin() {
     gBusyLast = gBusyNow;
     gBusyNow = false;
     gPending.clear();
-    const int f = ImGui::GetFrameCount();
+    const int f = ++gTick;
     ImGuiFadeHook = on() ? fadeHook : nullptr;
     ImGuiTurnHook = on() ? turnHook : nullptr;
     ImGuiTabLineHook = on() ? tabLineHook : nullptr;
@@ -150,7 +151,7 @@ void frameBegin() {
 }
 
 float glide(ImGuiID id, float target, float tau, float eps) {
-    const int f = ImGui::GetFrameCount();
+    const int f = gTick;
     Glide& g = gGlide[id];
     // first seen, not drawn lately or motion off: the value is the target at once. A glide never marks the frame busy: the values it smooths
     // come with the receiver's own frames, and a few more frames at the idle rate finish it.
@@ -160,6 +161,8 @@ float glide(ImGuiID id, float target, float tau, float eps) {
     return g.v;
 }
 
+int tick() { return gTick; }
+
 float slide(ImGuiID id, float target, float tau, float eps) {
     const float v = glide(id, target, tau, eps);
     if (v != target) gBusyNow = true;
@@ -167,7 +170,7 @@ float slide(ImGuiID id, float target, float tau, float eps) {
 }
 
 ImVec4 colour(ImGuiID id, const ImVec4& target, float seconds) {
-    const int f = ImGui::GetFrameCount();
+    const int f = gTick;
     Shade& s = gShade[id];
     if (!on() || s.frame < f - 30) { s.c = s.from = s.to = target; s.t = 1.f; }
     else if (s.frame != f) {
@@ -187,7 +190,7 @@ ImU32 controlCol(ImGuiID id, ImU32 base, ImU32 target, bool hot) {
         if (!hot) return target;   // at rest: nothing kept for it
         it = gControl.emplace(id, Control{}).first;
     }
-    const int f = ImGui::GetFrameCount();
+    const int f = gTick;
     Control& c = it->second;
     ImVec4 to = ImGui::ColorConvertU32ToFloat4(target);
     if (c.frame < f - 2) {
@@ -210,7 +213,7 @@ ImU32 controlCol(ImGuiID id, ImU32 base, ImU32 target, bool hot) {
 }
 
 float state(ImGuiID id, bool on_, float seconds) {
-    const int f = ImGui::GetFrameCount();
+    const int f = gTick;
     Pace& p = gPace[id];
     const float target = on_ ? 1.f : 0.f;
     if (!on() || p.frame < f - 30) p.t = target;

@@ -14,13 +14,13 @@
 namespace kit {
 namespace {
 
-struct State { level::Follow f; int frame = -1000; };
+struct State { level::Follow f; int frame = -1000; double time = 0; };
 std::unordered_map<ImGuiID, State> gLevels;
 
 ImVec4 mix(const ImVec4& a, const ImVec4& b, float t) { return ImVec4(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t); }
 
 const level::Follow& follow(ImGuiID id, float frac, const LevelSpec& s) {
-    const int f = ImGui::GetFrameCount();
+    const int f = anim::tick();
     static int swept = 0;
     if (f - swept >= 600) {   // forget the bars that have not been drawn for a while
         swept = f;
@@ -30,7 +30,8 @@ const level::Follow& follow(ImGuiID id, float frac, const LevelSpec& s) {
     if (st.frame != f) {
         const bool move = anim::on() && st.frame >= f - 30;   // not drawn lately: at its value at once
         const float target = s.dim ? 0.f : frac;
-        st.f.step(target, s.dim ? -1.f : s.peak, s.clip, ImGui::GetIO().DeltaTime, move);
+        st.f.step(target, s.dim ? -1.f : s.peak, s.clip, (float)(ImGui::GetTime() - st.time), move);
+        st.time = ImGui::GetTime();
         // a large way to go (the receiver started or stopped) gets smooth frames; the small steps of a running level come with its own frames
         if (move && std::fabs(level::clamp01(target) - st.f.v) > 0.05f) anim::moving();
         st.frame = f;
@@ -52,7 +53,7 @@ void levelBar(ImDrawList* dl, ImGuiID id, ImVec2 p, ImVec2 size, float frac, con
     const ImVec4 base = s.colour.w > 0 ? s.colour : k.ok;
     const bool low = s.lowAt > 0 && f.v < s.lowAt;                 // too weak to be of use: no colour yet
     const int noise = s.noiseAt > 0 ? level::at(c.n, s.noiseAt) : 0;   // up to here it is noise, not signal
-    const int peak = !s.dim && f.peak > 0.01f ? level::at(c.n, f.peak) : -1;
+    const int peak = !s.dim && s.hold && f.peak > 0.01f ? level::at(c.n, f.peak) : -1;
     for (int i = 0; i < c.n; i++) {
         const int z = level::zone(i, c.n, s.warnAt, s.errorAt);
         const ImVec4& zc = z == 2 ? k.error : z == 1 ? k.warn : base;

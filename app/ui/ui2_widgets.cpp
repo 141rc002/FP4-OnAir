@@ -140,7 +140,7 @@ float freqDigitsImpl(App& a, double& mhzRef, double lo, double hi, const std::fu
     struct Rolls { animlogic::Roll d[kD]; long long hz = 0; float dir = 1; int frame = -1000; };
     static std::map<ImGuiID, Rolls> rolls;
     Rolls& rl = rolls[myId];
-    const bool freshRoll = rl.frame < ImGui::GetFrameCount() - 2;
+    const bool freshRoll = rl.frame < anim::tick() - 2;
     if (hz != rl.hz) { rl.dir = hz > rl.hz ? 1.f : -1.f; rl.hz = hz; }
     float digitX[kD], digitTop[kD], digitBottom[kD];
     for (int i = 0; i < kD; i++) {
@@ -174,7 +174,7 @@ float freqDigitsImpl(App& a, double& mhzRef, double lo, double hi, const std::fu
         const ImVec4 ink = dim ? faint : T.bright;
         const ImVec2 at(x + (cw - cs.x) * 0.5f, o.y);
         animlogic::Roll& r = rl.d[i];
-        if (rl.frame != ImGui::GetFrameCount()) r.step(buf[i], ImGui::GetIO().DeltaTime, anim::on() && !freshRoll);
+        if (rl.frame != anim::tick()) r.step(buf[i], ImGui::GetIO().DeltaTime, anim::on() && !freshRoll);
         if (r.t < 1.f) {
             const float e = animlogic::easeOut(r.t), run = ch * 0.5f * rl.dir;
             const char old[2] = {r.from, 0};
@@ -187,7 +187,7 @@ float freqDigitsImpl(App& a, double& mhzRef, double lo, double hi, const std::fu
         x += cw;
         if (i < kD - 1 && (kD - 1 - i) % 3 == 0) { dl->AddText(ImVec2(x - cs.x * 0.275f, o.y), u32(dim ? faint : T.dim), "."); x += cs.x * 0.45f; }   // the dot centred in the gap
     }
-    rl.frame = ImGui::GetFrameCount();
+    rl.frame = anim::tick();
     if (hovIdx >= 0) { arrowOwner = myId; arrowCol = hovIdx; }
     else if (arrowOwner == myId) arrowCol = -1;
     ImGui::SetCursorScreenPos(ImVec2(x + 8 * gUi, o.y + ch * 0.5f - ImGui::GetTextLineHeight() * 0.35f));

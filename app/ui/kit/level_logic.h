@@ -22,10 +22,13 @@ struct Follow {
     bool primed = false;
 
     // peakIn: the measured peak on the same scale, below 0 when there is none (the marker then follows the bar). move false: at once.
+    // dt: the seconds since the last step
     void step(float target, float peakIn, bool clipped, float dt, bool move) {
         target = clamp01(target);
         const float top = std::max(target, peakIn < 0.f ? 0.f : clamp01(peakIn));
-        dt = dt > 0.f ? std::min(dt, 0.25f) : 0.f;
+        dt = dt > 0.f ? dt : 0.f;
+        clip = clipped ? kClipHold : std::max(0.f, clip - dt);   // by the clock, also over the time the bar was not drawn
+        dt = std::min(dt, 0.25f);
         if (!primed || !move) { v = target; peak = top; age = 0; primed = true; }
         else {
             const float n = v + (target - v) * (1.f - std::exp(-dt / (target > v ? kAttack : kRelease)));
@@ -33,7 +36,6 @@ struct Follow {
             if (top >= peak) { peak = top; age = 0; }
             else { age += dt; if (age > kHold) peak = std::max(std::max(top, v), peak - kFall * dt); }
         }
-        clip = clipped ? kClipHold : std::max(0.f, clip - dt);
     }
 };
 

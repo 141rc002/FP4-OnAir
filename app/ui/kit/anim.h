@@ -30,6 +30,10 @@ float state(ImGuiID id, bool on, float seconds = 0.14f);
 // right after Begin / BeginChild: this window fades in by itself whenever it was not there the frame before (a view that takes the place of another)
 void fadeThisWindow();
 
+// the frames of the whole app, counted by frameBegin(): what a movement remembers is dated by it. A window of its own (own_window.cpp) has its own
+// Dear ImGui context and frame count, which starts at 0 when it opens and stands still while it is minimised
+int tick();
+
 // typo::collapsingHeader: call sectionGap() just before the header is drawn and sectionOpen() just after with ImGui's open state.
 // sectionOpen() returns whether the section's body is to be drawn: also while it slides shut.
 void sectionGap();

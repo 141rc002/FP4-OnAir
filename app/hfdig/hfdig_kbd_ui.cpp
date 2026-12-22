@@ -401,7 +401,7 @@ void hfdigKbdTab(App& a, const dect2::HfdigTelemetry& t) {
     const float q = on ? std::clamp(k.snr / 30.f, 0.f, 1.f) : 0.f;
     char qt[16];
     snprintf(qt, sizeof qt, "%.0f dB", on ? k.snr : 0.f);
-    gaugePill(70 * gUi, q, ImGui::ColorConvertFloat4ToU32(q > 0.5f ? pal::okGreen() : (q > 0.2f ? pal::warnAmber() : pal::badRed())), qt);
+    gaugePill(70 * gUi, q, ImGui::ColorConvertFloat4ToU32(q > 0.5f ? pal::okGreen() : (q > 0.2f ? pal::warnAmber() : pal::badRed())), qt, false);
     if (fam != KbdHell) {
         flowNext(12 * gUi);
         ImGui::TextDisabled(tr("Chars")); ImGui::SameLine(0, 5 * gUi);

@@ -125,6 +125,7 @@ struct LevelSpec {
     float lowAt = 0;                        // below it the lit part stays grey: too weak to be of use
     float noiseAt = 0;                      // the noise's place on the scale: grey up to it, colour above, so the coloured part is the signal
     float peak = -1;                        // the measured peak on the same scale; < 0: the highest value of the bar itself
+    bool hold = true;                       // show the held peak; false for what is no level (progress, a score)
     float mark = -1;                        // a set level (squelch, target), a line across the bar; < 0 none
     ImVec4 colour = ImVec4(0, 0, 0, 0);     // the lit part below the zones; alpha 0: the ok colour
     ImVec4 markColour = ImVec4(0, 0, 0, 0); // alpha 0: the warning colour
