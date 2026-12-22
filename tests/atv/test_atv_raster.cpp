@@ -8,6 +8,7 @@
 #include "dect2/atv/atv_rx.h"
 #include "dect2/atv/atv_nbtv.h"
 #include "dect2/atv/atv_std.h"
+#include "../common/jobs.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -18,8 +19,9 @@
 
 using namespace dect2;
 
-static int fails = 0;
-#define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
+static std::atomic<int> fails{0};
+using testjobs::jprintf;
+#define CHECK(c, ...) do { if (!(c)) { jprintf("FAIL: " __VA_ARGS__); jprintf("\n"); fails++; } } while (0)
 
 // a picture against the test pattern, cell by cell; the picture is lines x alongLine() cells, each S pixels square
 static double pictureError(const AtvFrame& fr, const NbtvFormat& f, int S, int pattern) {
@@ -81,9 +83,9 @@ static void rf(const RfCase& k) {
     const int along = k.f.alongLine(), w0 = k.f.vertical ? k.f.lines : along;
     const int S = last ? std::max(1, last->width / w0) : 1;
     const double err = last ? pictureError(*last, k.f, S, k.pattern) : 9;
-    printf("%-34s state %d  %-28s line %.2f Hz (%+.0f ppm)  pictures %llu  SNR %.1f dB  BFO lock %.2f  error %.3f  picture %dx%d\n", k.name, t.state,
+    jprintf("%-34s state %d  %-28s line %.2f Hz (%+.0f ppm)  pictures %llu  SNR %.1f dB  BFO lock %.2f  error %.3f  picture %dx%d\n", k.name, t.state,
            t.system.c_str(), t.lineHz, t.lineErrPpm, (unsigned long long)t.frameCount, t.snrDb, t.bfoLock, err, last ? last->width : 0, last ? last->height : 0);
-    if (t.state != 2 || err > k.maxErr) for (const auto& l : log) printf("    log: %s\n", l.c_str());
+    if (t.state != 2 || err > k.maxErr) for (const auto& l : log) jprintf("    log: %s\n", l.c_str());
     CHECK(t.state == 2, "%s: line and picture sync not locked (state %d)", k.name, t.state);
     CHECK(std::fabs(t.lineHz - k.f.lineHz()) < 0.002 * k.f.lineHz(), "%s: line rate %.3f Hz, expected %.3f", k.name, t.lineHz, k.f.lineHz());
     CHECK(err < k.maxErr, "%s: picture error %.3f (limit %.3f)", k.name, err, k.maxErr);
@@ -116,32 +118,33 @@ int main(int argc, char** argv) {
     if (argc > 1) { std::string a = argv[1]; size_t p = 0; while (true) { const size_t q = a.find('|', p); only.push_back(a.substr(p, q - p)); if (q == std::string::npos) break; p = q + 1; } }
     auto want = [&](const char* n) { if (only.empty()) return true; for (const auto& o : only) if (strstr(n, o.c_str())) return true; return false; };
 
+    testjobs::Jobs jobs;
     if (want("raster")) {   // line counts and rates no named system has, scanned across as TV is, in AM and FM
         CHECK(nbtvMechanical(819, 2).lines == 819 && nbtvMechanical(819, 2).valid(), "819 lines is not a valid raster");
         CHECK(nbtvMechanical(5000, 2).lines == kNbtvMaxLines, "the line count is not limited");
-        rf({"raster 120 lines 25/s AM", tvRaster(120, 25), kNbtvAm, 10e6, 20e3, 0, 2.0, 40, 0, 0.07});
-        rf({"raster 200 lines 10/s FM", tvRaster(200, 10), kNbtvFm, 10e6, -20e3, 0, 2.5, 40, 0, 0.07});
-        rf({"raster 120 lines 25/s AM bars", tvRaster(120, 25), kNbtvAm, 10e6, 0, 0, 2.0, 40, 1, 0.07});   // a white left edge on every line is not a signal turned over
-        rf({"raster 405 lines 5/s AM chess", tvRaster(405, 5), kNbtvAm, 10e6, 0, 0, 2.5, 45, 3, 0.08});
+        jobs.add([=] { rf({"raster 120 lines 25/s AM", tvRaster(120, 25), kNbtvAm, 10e6, 20e3, 0, 2.0, 40, 0, 0.07}); });
+        jobs.add([=] { rf({"raster 200 lines 10/s FM", tvRaster(200, 10), kNbtvFm, 10e6, -20e3, 0, 2.5, 40, 0, 0.07}); });
+        jobs.add([=] { rf({"raster 120 lines 25/s AM bars", tvRaster(120, 25), kNbtvAm, 10e6, 0, 0, 2.0, 40, 1, 0.07}); });   // a white left edge on every line is not a signal turned over
+        jobs.add([=] { rf({"raster 405 lines 5/s AM chess", tvRaster(405, 5), kNbtvAm, 10e6, 0, 0, 2.5, 45, 3, 0.08}); });
     }
     if (want("sideband")) {   // USB, LSB and VSB with the carrier sent; the asymmetric AM filter; the BFO brings an offset carrier to the detector
         const NbtvFormat f = tvRaster(60, 12.5);
-        rf({"sideband USB 60 lines", f, kNbtvUsb, 2e6, 0, 0, 3.0, 40, 0, 0.08});
-        rf({"sideband LSB 60 lines", f, kNbtvLsb, 2e6, 0, 0, 3.0, 40, 0, 0.08});
-        rf({"sideband VSB 60 lines", f, kNbtvVsb, 2e6, 0, 0, 3.0, 40, 0, 0.08});
-        rf({"sideband USB 700 Hz off, BFO 700", f, kNbtvUsb, 2e6, 700, 700, 3.0, 40, 0, 0.08});
-        rf({"sideband LSB -400 Hz off, BFO -400", f, kNbtvLsb, 2e6, -400, -400, 3.0, 40, 0, 0.08});
-        rf({"sideband VSB 120 lines 25/s", tvRaster(120, 25), kNbtvVsb, 10e6, 0, 0, 2.0, 40, 0, 0.08});
+        jobs.add([=] { rf({"sideband USB 60 lines", f, kNbtvUsb, 2e6, 0, 0, 3.0, 40, 0, 0.08}); });
+        jobs.add([=] { rf({"sideband LSB 60 lines", f, kNbtvLsb, 2e6, 0, 0, 3.0, 40, 0, 0.08}); });
+        jobs.add([=] { rf({"sideband VSB 60 lines", f, kNbtvVsb, 2e6, 0, 0, 3.0, 40, 0, 0.08}); });
+        jobs.add([=] { rf({"sideband USB 700 Hz off, BFO 700", f, kNbtvUsb, 2e6, 700, 700, 3.0, 40, 0, 0.08}); });
+        jobs.add([=] { rf({"sideband LSB -400 Hz off, BFO -400", f, kNbtvLsb, 2e6, -400, -400, 3.0, 40, 0, 0.08}); });
+        jobs.add([=] { rf({"sideband VSB 120 lines 25/s", tvRaster(120, 25), kNbtvVsb, 10e6, 0, 0, 2.0, 40, 0, 0.08}); });
         // without the BFO the carrier is outside the detector's narrow follower: it says so
-        {
+        jobs.add([f] {
             NbtvRfConfig c; c.fmt = f; c.rate = 2e6; c.mod = kNbtvUsb; c.cfoHz = 700; c.cnrDb = 40;
             AtvNbtvRfGen g(c);
             AtvNbtvRadio r; NbtvRadioOpts o; o.mod = kNbtvUsb; r.configure(c.rate, f, o);
             std::vector<cf32> b(65536);
             for (int i = 0; i < 60; i++) { g.generate(b.data(), b.size()); r.process(b.data(), b.size()); }
-            printf("%-34s BFO lock %.2f\n", "sideband USB 700 Hz off, no BFO", r.bfoLock());
+            jprintf("%-34s BFO lock %.2f\n", "sideband USB 700 Hz off, no BFO", r.bfoLock());
             CHECK(r.bfoLock() < 0.5f, "USB 700 Hz off without the BFO: lock %.2f, expected the indicator low", r.bfoLock());
-        }
+        });
         CHECK(std::fabs(nbtvWidthHz(f, NbtvRadioOpts{kNbtvUsb}) - 1.05 * f.videoBwHz()) < 1, "USB width: %.0f Hz", nbtvWidthHz(f, NbtvRadioOpts{kNbtvUsb}));
     }
     if (want("colour")) {   // the EBU bars in colour; the receiver is only told the raster and finds the colour by itself
@@ -150,7 +153,7 @@ int main(int argc, char** argv) {
         const C cs[] = {{"colour 32 lines AM", n32, kNbtvAm, 1e6, 6, true, 0.09}, {"colour 32 lines USB", n32, kNbtvUsb, 1e6, 6, true, 0.09}, {"colour 60 lines USB", tv60, kNbtvUsb, 2e6, 4, true, 0.09},
                         {"colour 60 lines LSB", tv60, kNbtvLsb, 2e6, 4, true, 0.09}, {"colour 60 lines VSB", tv60, kNbtvVsb, 2e6, 4, true, 0.09}, {"colour 60 lines FM", tv60, kNbtvFm, 4e6, 4, true, 0.09},
                         {"colour 120 lines 25/s AM", tv120, kNbtvAm, 10e6, 2.5, true, 0.09}, {"grey 32 lines USB", n32, kNbtvUsb, 1e6, 6, false, 0.09}};
-        for (const C& k : cs) {
+        for (const C& k : cs) jobs.add([k] {
             NbtvRfConfig c; c.fmt = k.f; c.fmt.colour = k.colour; c.rate = k.rate; c.mod = k.mod; c.fm = k.mod == kNbtvFm; c.cnrDb = 40; c.pattern = 1;
             c.devHz = k.mod == kNbtvFm ? std::max(5000.0, 0.5 * c.fmt.videoBwHz()) : 5000;
             AtvNbtvRfGen g(c);
@@ -176,17 +179,17 @@ int main(int argc, char** argv) {
             }
             const NbtvStatus st = r.decoder().status();
             const double err = cells ? e / cells : 9;
-            printf("%-34s line %d frame %d colour %d  pictures %d  error %.3f\n", k.name, (int)st.lineLocked, (int)st.frameLocked, (int)st.colour, frames, err);
+            jprintf("%-34s line %d frame %d colour %d  pictures %d  error %.3f\n", k.name, (int)st.lineLocked, (int)st.frameLocked, (int)st.colour, frames, err);
             CHECK(st.frameLocked, "%s: no picture sync", k.name);
             CHECK(st.colour == k.colour && last && last->colour == k.colour, "%s: colour %d, sent %d", k.name, (int)st.colour, (int)k.colour);
             CHECK(err < k.maxErr, "%s: colour error %.3f (limit %.3f)", k.name, err, k.maxErr);
             if (!k.colour) CHECK(sat < 1, "%s: a grey picture has colour (%.0f)", k.name, sat);
-        }
+        });
     }
     if (want("fit")) {   // a 16:9 source: its left edge is white, its right edge dark grey, its middle mid grey
         const NbtvFormat f = tvRaster(120, 12.5);
         const char* names[] = {"fit crop", "fit bars", "fit squeeze"};
-        for (int fit = 0; fit < 3; fit++) {
+        for (int fit = 0; fit < 3; fit++) jobs.add([f, fit, name = names[fit]] {
             AtvNbtvGen g(f, 1e6, 0);
             g.setFit(fit);
             g.setSource([](double, int w, int h, float* y, float* u, float* v) {
@@ -199,60 +202,61 @@ int main(int argc, char** argv) {
                 return (x[(size_t)(t * 1e6)] - f.blackLevel) / (1 - f.blackLevel);
             };
             const double left = lum(0.02, 0.5), right = lum(0.98, 0.5), top = lum(0.5, 0.05), mid = lum(0.5, 0.5);
-            printf("%-34s left %.2f right %.2f top %.2f middle %.2f\n", names[fit], left, right, top, mid);
-            CHECK(std::fabs(mid - 0.5) < 0.02, "%s: middle %.2f", names[fit], mid);
-            CHECK(std::fabs(left - (fit ? 1.0 : 0.5)) < 0.02 && std::fabs(right - (fit ? 0.25 : 0.5)) < 0.02, "%s: the sides are %s", names[fit], fit ? "cut off" : "still there");
-            CHECK(std::fabs(top - (fit == 1 ? 0.0 : 0.5)) < 0.02, "%s: top %.2f", names[fit], top);
-        }
+            jprintf("%-34s left %.2f right %.2f top %.2f middle %.2f\n", name, left, right, top, mid);
+            CHECK(std::fabs(mid - 0.5) < 0.02, "%s: middle %.2f", name, mid);
+            CHECK(std::fabs(left - (fit ? 1.0 : 0.5)) < 0.02 && std::fabs(right - (fit ? 0.25 : 0.5)) < 0.02, "%s: the sides are %s", name, fit ? "cut off" : "still there");
+            CHECK(std::fabs(top - (fit == 1 ? 0.0 : 0.5)) < 0.02, "%s: top %.2f", name, top);
+        });
     }
     if (want("manual")) {
         const NbtvFormat f = nbtvMechanical(32, 12.5);
-        {   // invert video by hand: an inverted signal locks without the decoder turning it over itself
+        jobs.add([f] {   // invert video by hand: an inverted signal locks without the decoder turning it over itself
             NbtvManual m; m.polarity = -1;
             const DecRun r = decode(f, f, m, true, 5);
             const double err = r.last ? pictureError(*r.last, f, std::max(1, r.last->width / f.lines), 0) : 9;
-            printf("%-34s line %d frame %d  pictures %llu  error %.3f  flipped %d\n", "manual invert", (int)r.st.lineLocked, (int)r.st.frameLocked, (unsigned long long)r.frames, err, (int)flipped(r));
+            jprintf("%-34s line %d frame %d  pictures %llu  error %.3f  flipped %d\n", "manual invert", (int)r.st.lineLocked, (int)r.st.frameLocked, (unsigned long long)r.frames, err, (int)flipped(r));
             CHECK(r.st.lineLocked && r.st.frameLocked && err < 0.07 && !flipped(r), "invert by hand: line %d frame %d error %.3f flipped %d", (int)r.st.lineLocked, (int)r.st.frameLocked, err, (int)flipped(r));
             // and the wrong way by hand stays wrong: the setting is obeyed
             const DecRun w = decode(f, f, m, false, 5);
             CHECK(!flipped(w), "invert by hand: the decoder turned the signal over by itself");
-        }
-        {   // the line length: 4.5 % fast lines are outside the line loop's range, the trim brings them in
+        });
+        jobs.add([f] {   // the line length: 4.5 % fast lines are outside the line loop's range, the trim brings them in
             NbtvFormat fast = f; fast.frameHz = 12.5 * 1.045;
             const DecRun a = decode(fast, f, NbtvManual(), false, 5);
             NbtvManual m; m.lineTrimPpm = (1 / 1.045 - 1) * 1e6;
             const DecRun b = decode(fast, f, m, false, 5);
             const double err = b.last ? pictureError(*b.last, f, std::max(1, b.last->width / f.lines), 0) : 9;
-            printf("%-34s without: line %d  with: line %d frame %d error %.3f\n", "manual line length", (int)a.st.lineLocked, (int)b.st.lineLocked, (int)b.st.frameLocked, err);
+            jprintf("%-34s without: line %d  with: line %d frame %d error %.3f\n", "manual line length", (int)a.st.lineLocked, (int)b.st.lineLocked, (int)b.st.frameLocked, err);
             CHECK(!a.st.frameLocked, "4.5 %% fast lines locked without the trim: the test proves nothing");
             CHECK(b.st.lineLocked && b.st.frameLocked && err < 0.07, "line length trim: line %d frame %d error %.3f", (int)b.st.lineLocked, (int)b.st.frameLocked, err);
-        }
-        {   // line sync off: the lines run free at the right rate, the picture sync still starts each picture
+        });
+        jobs.add([f] {   // line sync off: the lines run free at the right rate, the picture sync still starts each picture
             NbtvManual m; m.hSync = false;
             const DecRun r = decode(f, f, m, false, 5);
-            printf("%-34s line %d frame %d  line %.3f Hz  pictures %llu\n", "manual line sync off", (int)r.st.lineLocked, (int)r.st.frameLocked, r.st.lineHz, (unsigned long long)r.frames);
+            jprintf("%-34s line %d frame %d  line %.3f Hz  pictures %llu\n", "manual line sync off", (int)r.st.lineLocked, (int)r.st.frameLocked, r.st.lineHz, (unsigned long long)r.frames);
             CHECK(r.st.lineLocked && r.st.frameLocked && std::fabs(r.st.lineHz - f.lineHz()) < 1e-6 * f.lineHz() && r.frames >= 50,
                   "line sync off: line %d frame %d line %.3f Hz pictures %llu", (int)r.st.lineLocked, (int)r.st.frameLocked, r.st.lineHz, (unsigned long long)r.frames);
-        }
-        {   // picture sync off: the picture wraps every `lines` lines
+        });
+        jobs.add([f] {   // picture sync off: the picture wraps every `lines` lines
             NbtvManual m; m.vSync = false;
             const DecRun r = decode(f, f, m, false, 5);
-            printf("%-34s line %d frame %d  pictures %llu\n", "manual picture sync off", (int)r.st.lineLocked, (int)r.st.frameLocked, (unsigned long long)r.frames);
+            jprintf("%-34s line %d frame %d  pictures %llu\n", "manual picture sync off", (int)r.st.lineLocked, (int)r.st.frameLocked, (unsigned long long)r.frames);
             CHECK(r.st.lineLocked && r.st.frameLocked && r.frames >= 50 && r.frames <= 64, "picture sync off: line %d pictures %llu", (int)r.st.lineLocked, (unsigned long long)r.frames);
-        }
-        {   // half frames: every other picture
+        });
+        jobs.add([f] {   // half frames: every other picture
             NbtvManual m; m.halfFrames = true;
             const DecRun h = decode(f, f, m, false, 5), a = decode(f, f, NbtvManual(), false, 5);
-            printf("%-34s pictures %llu (all: %llu)\n", "manual half frames", (unsigned long long)h.frames, (unsigned long long)a.frames);
+            jprintf("%-34s pictures %llu (all: %llu)\n", "manual half frames", (unsigned long long)h.frames, (unsigned long long)a.frames);
             CHECK(a.frames >= 50 && h.frames * 2 >= a.frames - 2 && h.frames * 2 <= a.frames + 2, "half frames: %llu of %llu", (unsigned long long)h.frames, (unsigned long long)a.frames);
-        }
-        {   // the slicer level by hand
+        });
+        jobs.add([f] {   // the slicer level by hand
             NbtvManual m; m.syncLevel = 0.1f;
             const DecRun r = decode(f, f, m, false, 5);
             const double err = r.last ? pictureError(*r.last, f, std::max(1, r.last->width / f.lines), 0) : 9;
             CHECK(r.st.lineLocked && r.st.frameLocked && err < 0.07, "slicer at 10 %%: line %d frame %d error %.3f", (int)r.st.lineLocked, (int)r.st.frameLocked, err);
-        }
+        });
     }
-    printf(fails ? "atv raster: %d FAILED\n" : "atv raster: all passed\n", fails);
+    jobs.run();
+    jprintf(fails ? "atv raster: %d FAILED\n" : "atv raster: all passed\n", fails.load());
     return fails ? 1 : 0;
 }

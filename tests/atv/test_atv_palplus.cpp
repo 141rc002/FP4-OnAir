@@ -7,6 +7,7 @@
 #include "dect2/atv/atv_palplus.h"
 #include "dect2/atv/atv_testkit.h"
 #include "dect2/atv/atv_vbi.h"
+#include "../common/jobs.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -14,8 +15,9 @@
 #include <vector>
 using namespace dect2;
 using namespace dect2::atvkit;
-static int fails = 0;
-#define CHECK(c, ...) do { if (!(c)) { printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); fails++; } } while (0)
+static std::atomic<int> fails{0};
+using testjobs::jprintf;
+#define CHECK(c, ...) do { if (!(c)) { jprintf("FAIL line %d: ", __LINE__); jprintf(__VA_ARGS__); jprintf("\n"); fails++; } } while (0)
 
 static double lum(const AtvFrame& f, int x, int y) { const uint8_t* p = &f.rgba[((size_t)y * (size_t)f.width + (size_t)x) * 4]; return (0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]) / 255; }
 
@@ -93,13 +95,26 @@ int main() {
         printf("  filter bank, %s: %.4f with the helper, %.4f without\n", fm ? "film" : "camera", with, without);
     }
 
-    // ---- the whole chain, film mode
+    // the receiver runs of everything below, side by side: film mode without and with PALplus, the moving card as PALplus and anamorphic, a noisy signal
     const int W = 768;
+    Run runs[5];
+    testjobs::Jobs jobs;
+    for (int k : {0, 1, 2, 3, 4}) jobs.add([k, &runs] {
+        if (k < 2) {
+            AtvGenConfig c = film(60, kAtvAspectPlus); c.cfoHz = 20e3; c.sroPpm = 10;   // little noise: it would count as false colour
+            Options o; o.onTime = [k](AtvReceiver& rx, double) { rx.setPalPlus(k != 0); };
+            runs[k] = run(c, 2.2, o);
+        } else if (k < 4) {
+            AtvGenConfig c; c.cnrDb = 42; c.aspect = k == 2 ? kAtvAspectPlus : kAtvAspect169;
+            runs[k] = run(c, 2.2);
+        } else runs[k] = run(film(24, kAtvAspectPlus), 2.2);
+    });
+    jobs.run();
+
+    // ---- the whole chain, film mode
     double fine[2], wrong[2];
     for (int on = 0; on < 2; on++) {
-        AtvGenConfig c = film(60, kAtvAspectPlus); c.cfoHz = 20e3; c.sroPpm = 10;   // little noise: it would count as false colour
-        Options o; o.onTime = [&](AtvReceiver& rx, double) { rx.setPalPlus(on != 0); };
-        const Run r = run(c, 2.2, o);
+        const Run& r = runs[on];
         CHECK(r.frame && r.tel.colour, "a colour picture");
         if (!r.frame) return 1;
         CHECK(r.tel.wssText == (on ? kAtvPlusText : atvWssAspectName(kAtvWssBox169)) && r.frame->wide == (on != 0), "format '%s', wide %d", r.tel.wssText.c_str(), (int)r.frame->wide);
@@ -126,10 +141,8 @@ int main() {
 
     // ---- camera mode: the moving test card, against the same card in the anamorphic frame
     {
-        AtvGenConfig c; c.cnrDb = 42; c.aspect = kAtvAspectPlus;
-        const Run p = run(c, 2.2);
-        c.aspect = kAtvAspect169;
-        const Run a = run(c, 2.2);
+        const AtvGenConfig c;
+        const Run &p = runs[2], &a = runs[3];
         CHECK(p.frame && a.frame && p.tel.wssText == kAtvPlusText && p.tel.flags.find("film") == std::string::npos, "camera: '%s', '%s'", p.tel.wssText.c_str(), p.tel.flags.c_str());
         if (p.frame && a.frame) {
             AtvFormat f; atvMakeFormat(c.sys, c.colour, f);
@@ -156,10 +169,10 @@ int main() {
     }
     // ---- a noisy signal: the helper steps back, the picture stays
     {
-        const Run r = run(film(24, kAtvAspectPlus), 2.2);
+        const Run& r = runs[4];
         CHECK(r.frame && r.tel.colour, "C/N 24 dB");
         if (r.frame) { const double m = lum(*r.frame, 5 * W / 6, 288); (void)m; double q[3]; meanRgb(*r.frame, 5 * W / 6 - 40, 80, 5 * W / 6 + 40, 240, q); CHECK(std::fabs(q[2] - 0.8) < 0.1 && std::fabs(q[0] - 0.39) < 0.1, "colours in noise %.2f %.2f %.2f", q[0], q[1], q[2]); }
     }
-    if (fails) printf("atv palplus: %d FAILED\n", fails); else printf("atv palplus: all passed\n");
+    if (fails) printf("atv palplus: %d FAILED\n", fails.load()); else printf("atv palplus: all passed\n");
     return fails ? 1 : 0;
 }
