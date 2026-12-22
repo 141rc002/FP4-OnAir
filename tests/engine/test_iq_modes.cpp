@@ -28,6 +28,7 @@
 #include "dect2/marine/marine_gen.h"
 #include "dect2/t2/t2.h"
 #include "dect2/t2/t2gen.h"
+#include "../common/test_env.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -959,6 +960,9 @@ int main(int argc, char** argv) {
         if (!spec.empty()) printf("spectrum part: %s only\n", spec[0]->name.c_str());
     }
     std::vector<SpecResult> sr(spec.size());
+    // at the radio's speed: ctest plays every file as fast as the receiver takes it (DECT2_NOPACE), and a light mode went through this part's 1.3 s of
+    // signal in a few hundredths of a second: the spectrum shown last was still one from before the correction was turned on (run 51005726542)
+    realPace();
     {
         std::atomic<size_t> next{0};
         std::vector<std::thread> th;
