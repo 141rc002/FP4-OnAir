@@ -80,11 +80,8 @@ std::string archName() {
 }
 
 std::string glVersionText() {
-    typedef const unsigned char* (*GetString)(unsigned);
-    if (!glfwGetCurrentContext()) return "";
-    auto gs = (GetString)glfwGetProcAddress("glGetString");
-    const unsigned char* r = gs ? gs(0x1F02) : nullptr;
-    return r ? std::string((const char*)r) : std::string();
+    const char* r = gGfx ? gGfx->glText(0x1F02) : nullptr;
+    return r ? r : "";
 }
 
 Facts readFacts() {

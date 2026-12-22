@@ -137,11 +137,7 @@ std::string cpuName() {
 
 // The OpenGL renderer when the window uses OpenGL; the Metal back end has no such string
 std::string gpuName() {
-    typedef const unsigned char* (*GetString)(unsigned);
-    if (glfwGetCurrentContext()) {
-        auto gs = (GetString)glfwGetProcAddress("glGetString");
-        if (gs) { const unsigned char* r = gs(0x1F01 /* GL_RENDERER */); if (r) return (const char*)r; }
-    }
+    if (const char* r = gGfx ? gGfx->glText(0x1F01 /* GL_RENDERER */) : nullptr) return r;
 #ifdef __APPLE__
     return "Metal";
 #else
