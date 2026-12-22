@@ -15,6 +15,7 @@
 #include "atv_dsp.h"
 #include "atv_front.h"
 #include "atv_fm.h"
+#include "atv_nbtv_sound_rx.h"
 #include "atv_video.h"
 #include "dect2/atv/atv_nbtv.h"
 #include "dect2/audio/audioout.h"
@@ -77,6 +78,12 @@ struct AtvReceiver::Impl {
     double rasterSync = -1, rasterBlack = -1, rasterAspect = -1;   // setRaster (under nbtvMu): < 0 the format's own
     NbtvRadioOpts nbtvOpts;
     std::atomic<bool> nbtvDirty{false};
+    NbtvSoundRxOpts nbtvSndAsk;         // setNbtvSound (under nbtvMu)
+    NbtvSoundRxOpts nbtvSndOpts;
+    std::atomic<bool> nbtvSndDirty{false};
+    NbtvSoundRx nbtvSnd;                // the sound carrier beside the picture
+    double nbtvSndPicHz = 0;            // the picture's width it was set up for
+    bool nbtvSndHeard = false;          // it was there once: the sound goes on, with silence in the gaps
     NbtvFormat nbtvFmt;
     double nbtvDev = 5000;
     int active = 0;                     // the one the receiver is set up for
@@ -275,6 +282,7 @@ struct AtvReceiver::Impl {
         nbtv.decoder().frameReady = [this](std::shared_ptr<const AtvFrame> f) { publishFrame(std::move(f)); };
         nbtv.decoder().log = [this](const std::string& s) { log(s); };
         char b[160];
+        nbtvSndPicHz = 0; nbtvSndHeard = false;
         snprintf(b, sizeof b, "analog TV: %s from %s, video at %.1f kHz", nbtvFmt.name().c_str(), nbtvModName(nbtvOpts.mod), nbtv.audioRate() / 1e3);
         log(b);
     }
@@ -601,12 +609,35 @@ struct AtvReceiver::Impl {
         if (nIn - lastTelAt >= (uint64_t)(fs * 0.25)) { lastTelAt = nIn; publish(); }
     }
 
+    // The sound carrier: its place follows the picture's width, which a colour picture makes larger (as the sender places it, tx.cpp)
+    void nbtvSound(const cf32* x, size_t m) {
+        NbtvRadioOpts o; o.mod = nbtvOpts.mod; o.devHz = nbtvOpts.devHz;
+        const double pic = nbtvWidthHz(nbtv.format(), o);
+        if (nbtvSndDirty.exchange(false) || pic != nbtvSndPicHz) {
+            { std::lock_guard<std::mutex> lk(nbtvMu); nbtvSndOpts = nbtvSndAsk; }
+            nbtvSndPicHz = pic;
+            nbtvSnd.configure(fs, nbtvSndOpts, pic, nbtvOpts.mod);
+        }
+        nbtvSnd.setPictureCarrier(nbtv.carrierHz());
+        audioBuf.clear(); audioR.clear();
+        const bool was = nbtvSnd.present();
+        nbtvSnd.process(x, m, audioBuf);
+        if (nbtvSnd.present() && !was) {
+            char b[120];
+            snprintf(b, sizeof b, "analog TV: %s sound %+.1f kHz from the picture carrier", nbtvSnd.mod() == kNbtvSoundAm ? "AM" : "FM", nbtvSnd.offsetHz() / 1e3);
+            log(b);
+        }
+        nbtvSndHeard |= nbtvSnd.present();
+        if (nbtvSndHeard) emitAudio(); else audioBuf.clear();
+    }
+
     // NBTV: demodulate the carrier at the centre, the picture decoder works on the audio
     void blockNbtv(const cf32* x, size_t m) {
         // no DC removal: the carrier sits at the centre, where the radio's own DC is (a carrier stronger than that spike is needed)
         nIn += m;
         search.feed(x, m);
         nbtv.process(x, m);
+        nbtvSound(x, m);
         if (nIn - lastTelAt >= (uint64_t)(fs * 0.25)) { lastTelAt = nIn; publish(); }
     }
 
@@ -813,7 +844,13 @@ struct AtvReceiver::Impl {
         t.syncQuality = s.syncQuality; t.lineCount = s.lines; t.frameCount = s.frames; t.fieldCount = s.frames;
         t.snrDb = s.snrDb; t.lineWave = s.lineWave;
         t.carrierDbfs = nbtv.carrierDbfs();
-        if (nbtvOpts.mod >= kNbtvUsb) t.bfoLock = nbtv.bfoLock();
+        if (nbtvOpts.mod != kNbtvFm) { t.bfoLock = nbtv.bfoLock(); t.visionHz = nbtv.carrierHz(); }
+        if (nbtvSnd.on()) {
+            t.soundPresent = nbtvSnd.present();
+            t.soundSystem = !nbtvSnd.fits() ? "outside the capture" : !t.soundPresent ? "" : nbtvSnd.mod() == kNbtvSoundAm ? "AM" : "FM";
+            t.soundDevKhz = nbtvSnd.devKhz(); t.soundLevelDb = nbtvSnd.levelDb();
+            if (t.soundPresent) { t.soundHz = t.visionHz + nbtvSnd.offsetHz(); t.soundSpacingMhz = nbtvSnd.offsetHz() / 1e6; }
+        }
         t.state = s.frameLocked ? 2 : s.lineLocked ? 1 : 0;
         t.dataValid = t.state == 2;
         t.blocksOk = s.frames;
@@ -966,6 +1003,7 @@ void AtvReceiver::setRaster(double syncPct, double blackPct, double aspect) {
     setNbtv(f.lines, f.frameHz, p_->nbtvDevAsk / 1e3, f.vertical);   // the format again, with these
 }
 void AtvReceiver::setNbtvRadio(const NbtvRadioOpts& o) { { std::lock_guard<std::mutex> lk(p_->nbtvMu); p_->nbtvOptsAsk = o; } p_->nbtvDirty = true; }
+void AtvReceiver::setNbtvSound(const NbtvSoundRxOpts& o) { { std::lock_guard<std::mutex> lk(p_->nbtvMu); p_->nbtvSndAsk = o; } p_->nbtvSndDirty = true; }
 void AtvReceiver::setNbtvManual(const NbtvManual& m) { { std::lock_guard<std::mutex> lk(p_->nbtvMu); p_->nbtvManAsk = m; } p_->nbtvDirty = true; }
 
 double atvCentreHz(double lowHz, double widthHz, double rateHz) {

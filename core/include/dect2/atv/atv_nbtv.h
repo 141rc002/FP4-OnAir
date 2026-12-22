@@ -57,7 +57,8 @@ struct NbtvManual {
 struct NbtvRadioOpts {
     int mod = kNbtvAm;            // NbtvMod
     double devHz = 5000;          // FM: peak deviation
-    double bfoHz = 0;             // USB, LSB, VSB: the carrier this far from the centre (fine tune, -2000 .. 2000 Hz)
+    bool follow = true;           // AM, USB, LSB, VSB: the carrier is found (within +-50 kHz) and followed; false: it is expected at bfoHz
+    double bfoHz = 0;             // follow off: the carrier this far from the centre (fine tune, -2000 .. 2000 Hz)
     double inBandHz = 0;          // the filter on the kept sideband: <= 0 the video bandwidth of the format
     double oppBandHz = -1;        // the filter on the other sideband: < 0 by modulation (AM, FM: the same as the kept side; USB / LSB 5 % of the
                                   // video bandwidth, VSB 20 %); a smaller value than inBandHz is the asymmetric filter (AM too)
@@ -209,7 +210,9 @@ public:
     ~AtvNbtvRadio();
     void configure(double fs, const NbtvFormat& f, bool fm, double devHz = 5000);
     void configure(double fs, const NbtvFormat& f, const NbtvRadioOpts& o);
-    float bfoLock() const;         // USB, LSB, VSB: 0 .. 1, how steady the carrier the detector follows is (1: locked; below 0.5: tune the BFO)
+    float bfoLock() const;         // AM, USB, LSB, VSB: 0 .. 1, how much of the signal is the carrier standing still at the detector (below 0.5: not held)
+    double carrierHz() const;      // where the picture carrier is, from the centre of the input
+    const NbtvFormat& format() const;   // the format in use, colour as found
     void reset();
     void process(const cf32* x, size_t n);
     AtvNbtvDecoder& decoder();
