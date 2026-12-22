@@ -39,8 +39,8 @@ constexpr int kCodes[] = {23, 25, 26, 31, 32, 43, 47, 51, 54, 65, 71, 72, 73, 74
 constexpr int kNumCodes = (int)(sizeof kCodes / sizeof kCodes[0]);
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.listen = plat::prefs().getB("tonesListen", false);
     S.gateMode = (int)std::max(0L, std::min(2L, (long)plat::prefs().getI("tonesGateMode", 0)));
     S.gateKind = (int)std::max(0L, std::min(1L, (long)plat::prefs().getI("tonesGateKind", 0)));

@@ -31,8 +31,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.alertMin = std::max(1, std::min(120, (int)plat::prefs().getI("bletrkMin", 10)));
     S.nearDb = std::max(-100, std::min(0, (int)plat::prefs().getI("bletrkNear", -60)));
 }

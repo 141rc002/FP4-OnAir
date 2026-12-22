@@ -93,7 +93,7 @@ void makeTexture(Item& it) {
 }
 
 void update(const dect2::HfdigHamdrmTelemetry& t) {
-    if (!S.loaded) { S.loaded = true; S.autoSave = plat::prefs().getB("hfdigHamdrmAutoSave", true); }
+    if (modeset::Load once{S.loaded}) { S.autoSave = plat::prefs().getB("hfdigHamdrmAutoSave", true); }
     for (size_t k = t.history.size(); k-- > 0;) {
         const auto& h = t.history[k];
         if (!h || h->id <= S.lastId) continue;

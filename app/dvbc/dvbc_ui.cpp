@@ -32,8 +32,8 @@ const ImVec4 kDim(0.6f, 0.64f, 0.68f, 1), kGood(0.35f, 0.90f, 0.45f, 1), kWarn(0
 const char* kCableNote = "DVB-C needs a cable feed: connect the radio to the cable TV outlet (through a DC block and an attenuator), not to an antenna.";
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.srMsym = std::max(0.0, d.getD("dvbcSr", 0.0));
     S.qam = (int)std::max(-1L, std::min(4L, d.getI("dvbcQam", -1)));

@@ -35,8 +35,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.scan = plat::prefs().getB("cdScan", false);
     S.dwellSec = std::max(5, std::min(300, (int)plat::prefs().getI("cdDwell", 20)));
 }

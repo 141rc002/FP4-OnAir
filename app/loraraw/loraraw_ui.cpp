@@ -61,8 +61,8 @@ void saveState() {
 }
 
 void loadState(App& a) {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     auto& p = plat::prefs();
     S.cfg.autoSf = p.getB("lrAutoSf", true); S.cfg.sf = (int)p.getI("lrSf", 7); S.cfg.autoBw = p.getB("lrAutoBw", true); S.cfg.autoNarrow = p.getB("lrAutoNarrow", false); S.cfg.bwKhz = (int)p.getI("lrBw", 125);
     S.cfg.autoSfMin = (int)std::clamp(p.getI("lrAutoSfMin", 7), 5L, 12L);

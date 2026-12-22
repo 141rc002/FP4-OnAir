@@ -38,8 +38,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 45; }   // the engine reports its standard code minus one
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.map.zoom = (int)d.getI("orbcommZoom", 2);
     S.maxCh = std::clamp((int)d.getI("orbcommMaxCh", 2), 1, 2);

@@ -30,6 +30,7 @@
 #include "dect2/codec/codec_guard.h"
 #include "input_map.h"
 #include "../ext/extension.h"
+#include "../memory/mode_bookmark.h"
 
 bool gIdentifyDev = false;   // --identify
 void sondePredict40FeedFollow();   // app/sonde/sonde_predict_ui.cpp
@@ -41,7 +42,8 @@ static void tickReceiver(App& a) {
     ingestRx(a);
     dabHistory(a);
     fmHistory(a);
-    if (const ModeUi* mu = modeUi(a.family)) if (mu->tick) mu->tick(a);
+    if (const ModeUi* mu = modeUi(a.family)) if (mu->tick) { modeset::Scope ms(a.family); mu->tick(a); }
+    modeSettingsFrame(a);
     sondePredict40FeedFollow();   // in every mode: the radiosonde network feed drops at once when Offline or its switch goes off
     horusListenLeave(a);
     syncAdsbReference(a);
@@ -271,6 +273,7 @@ void drawUI(App& a, ImVec2 disp, bool draw) {
     else drawShell2(a, disp);
     floatingWindows(a, disp);
     commandPalette(a);   // Ctrl+K (ui/command_palette.h)
+    bookmarkDialogs();   // the bookmark dialog opened from the spectrum
     modePicker(a);       // the Mode Browser: M key and the window (ui/mode_picker.cpp)
     crashNotePopup(disp);
     codecNotePopup(disp);

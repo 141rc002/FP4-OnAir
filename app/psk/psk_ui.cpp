@@ -41,8 +41,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 37; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.mode = std::max(0, std::min(dect2::kPskModes - 1, (int)plat::prefs().getI("pskMode", 0)));
     S.autoOn = plat::prefs().getI("pskAuto", 1) != 0;
     S.thrDb = (float)plat::prefs().getD("pskThreshold", 5);

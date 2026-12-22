@@ -43,8 +43,8 @@ void saveState() {
     p.flush();
 }
 void loadState(App& a) {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     auto& p = plat::prefs();
     S.cfg.plan = (int)p.getI("lwPlan", 0); S.cfg.subBand = (int)p.getI("lwSub", 0); S.cfg.downlinks = p.getB("lwDown", true); S.cfg.defaultsOnly = p.getB("lwDef", false);
     S.cfg.privateSync = p.getB("lwPriv", false); S.cfg.maxChannels = (int)p.getI("lwMax", 24); S.cfg.include250_500 = p.getB("lwWide", true);

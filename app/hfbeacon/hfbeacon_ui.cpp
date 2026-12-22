@@ -99,8 +99,8 @@ void loadList(App& a, bool restoreDefault) {
 }
 
 void load(App& a) {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& p = plat::prefs();
     S.listen = p.getB("hfbListen", false);
     S.view = (int)std::max(0L, std::min(6L, p.getI("hfbView", 0)));

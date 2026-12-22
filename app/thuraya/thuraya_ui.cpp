@@ -39,8 +39,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 912; }   // the engine reports its standard code minus one (engine standard 913)
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.maxCarriers = (int)plat::prefs().getI("thurayaMaxCarriers", 24);
 }
 

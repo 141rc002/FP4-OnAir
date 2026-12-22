@@ -27,8 +27,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.fmt = std::max(0, std::min(2, (int)plat::prefs().getI("dwFmt", 0)));
     // applied by the tick: the engine may not be running yet
 }

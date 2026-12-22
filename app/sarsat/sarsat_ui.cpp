@@ -35,8 +35,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 93; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.map.zoom = (int)plat::prefs().getI("sarsatZoom", 3);
     S.map.lat = 40.0; S.map.lon = 10.0;
     S.view = (int)std::max(0L, std::min(2L, (long)plat::prefs().getI("sarsatView", 0)));
@@ -391,7 +391,7 @@ int gWideCh = 0;   // 0 = every 90 kHz finder the sample rate holds; fewer = les
 bool wideWanted(const App& a) { return gWideSet || (a.freqMhz > 1543.5 && a.freqMhz < 1546.0); }
 
 void tick(App& a) {
-    if (!gWideLoaded) { gWideLoaded = true; gWideSet = plat::prefs().getB("sarsatWide", false); gWideCh = plat::prefs().getI("sarsatWideCh", 0); gExportSet = plat::prefs().getB("sarsatExport", false); }
+    if (modeset::Load once{gWideLoaded}) { gWideSet = plat::prefs().getB("sarsatWide", false); gWideCh = plat::prefs().getI("sarsatWideCh", 0); gExportSet = plat::prefs().getB("sarsatExport", false); }
     if (a.engine.running()) { a.engine.sarsat().setWideMaxChannels(gWideCh); a.engine.sarsat().setWideSearch(wideWanted(a)); a.engine.sarsat().setBurstExport(gExportSet ? plat::dataDir() + "/sarsat" : std::string()); }
 }
 

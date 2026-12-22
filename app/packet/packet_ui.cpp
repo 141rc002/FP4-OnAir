@@ -46,8 +46,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 25; }   // the engine reports its standard code minus one
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.map.zoom = (int)plat::prefs().getI("packetZoom", 9);
     S.listen = plat::prefs().getB("packetListen", false);
     S.tableScale = (int)plat::prefs().getI("packetTableScale", 1); if (S.tableScale != 5 && S.tableScale != 20 && S.tableScale != 100 && S.tableScale != 200) S.tableScale = 1;

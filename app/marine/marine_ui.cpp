@@ -127,8 +127,8 @@ const int kIoc[] = {0, 576, 288};
 bool live(const App& a) { return a.rx.standard == 16; }   // the engine reports its standard code minus one
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.service = std::max(0, std::min(3, (int)d.getI("marineService", 0)));
     S.lpmIdx = std::max(0, std::min(4, (int)d.getI("marineLpm", 0)));

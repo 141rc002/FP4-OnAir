@@ -4293,3 +4293,11 @@ Which of the channel's sounds is played.
 teletext
 PALplus
 Widescreen PAL: the picture's missing lines are taken from the black bars, so a PALplus station shows in 16:9 with all its lines. Off: the letterbox an ordinary set shows.
+Add a bookmark here...
+A name on the spectrum that opens this mode, or another one, with its settings: one click on it later.
+Keep the current settings in it
+Open the bookmark first: its mode is not the one that runs now.
+Open with the mode's settings
+The bookmark keeps %d settings of the mode as they were when it was made, and sets them again when you open it. Off: the mode opens with its last settings.
+Click to open its mode with the settings it keeps
+Right-click to edit or delete it

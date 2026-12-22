@@ -33,8 +33,8 @@ const int kBodyLen = 3780;                            // symbols of the frame bo
 const ImVec4 kDim(0.6f, 0.64f, 0.68f, 1), kGood(0.35f, 0.90f, 0.45f, 1), kWarn(0.95f, 0.60f, 0.25f, 1), kBad(0.95f, 0.45f, 0.30f, 1), kText(0.93f, 0.95f, 0.97f, 1);
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.threads = (int)plat::prefs().getI("dtmbThreads", 0);
     if (S.threads < 0 || S.threads > 4) S.threads = 0;
 }

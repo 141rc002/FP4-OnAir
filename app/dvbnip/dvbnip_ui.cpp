@@ -32,8 +32,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 905; }   // the engine reports its standard code (906) minus one
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.srMsym = std::max(0.0, plat::prefs().getD("dvbnipSr", 0.0));
 }
 

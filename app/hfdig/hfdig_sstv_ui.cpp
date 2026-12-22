@@ -115,7 +115,7 @@ void dropItem(Item& it) { delete it.tex; it.tex = nullptr; }
 
 // takes the pictures that finished since the last frame into the list, updates the live texture
 void update(const dect2::HfdigSstvTelemetry& t) {
-    if (!S.loaded) { S.loaded = true; S.autoSave = plat::prefs().getB("hfdigSstvAutoSave", false); S.noise = plat::prefs().getB("hfdigSstvNoiseFilter", true); S.enh.e.setSource("SSTV"); }
+    if (modeset::Load once{S.loaded}) { S.autoSave = plat::prefs().getB("hfdigSstvAutoSave", false); S.noise = plat::prefs().getB("hfdigSstvNoiseFilter", true); S.enh.e.setSource("SSTV"); }
     for (size_t k = t.history.size(); k-- > 0;) {
         const auto& h = t.history[k];
         if (!h || h->id <= S.lastId) continue;

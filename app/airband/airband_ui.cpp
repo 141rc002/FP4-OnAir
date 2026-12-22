@@ -110,8 +110,8 @@ void save() {
 bool synthetic(const App& a) { return a.devIdx >= 0 && (size_t)a.devIdx < a.devices.size() && a.devices[(size_t)a.devIdx].kind == DeviceInfo::Synthetic; }
 
 void load(const App& a) {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     if (d.has("airChans")) S.chans = dect2::airbandDecode(d.getS("airChans", ""));
     else {   // the test signal's channels only for the test signal: a real radio starts with an empty list (search an airport, or see what is on the air)

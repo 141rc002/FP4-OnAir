@@ -38,8 +38,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 32; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.can = (int)plat::prefs().getI("m17Can", -1);
     S.map.zoom = (int)plat::prefs().getI("m17Zoom", 9);
 }

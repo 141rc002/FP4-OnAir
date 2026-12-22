@@ -57,8 +57,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 209; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.budget = (double)std::max(2L, std::min(24L, plat::prefs().getI("inmsatBudget", 10)));
     S.inmcOn = plat::prefs().getI("inmsatInmc", 1) != 0;
     S.record = plat::prefs().getI("inmsatRecord", 0) != 0;

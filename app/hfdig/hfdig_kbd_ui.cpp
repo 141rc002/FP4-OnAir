@@ -57,8 +57,8 @@ const Band kDomino[] = {{"80m", 3.5830}, {"40m", 7.0385}, {"20m", 14.0715}, {"15
 const Band kHell[] = {{"80m", 3.5810}, {"40m", 7.0430}, {"20m", 14.0630}};
 
 void load(App& a, int fam) {
-    if (S.loaded[fam]) return;
-    S.loaded[fam] = true;
+    modeset::Load once(S.loaded[fam]);
+    if (!once) return;
     (void)a;
     char k[48];
     KbdConfig c;

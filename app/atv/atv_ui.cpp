@@ -80,8 +80,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 9; }
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.deint = (int)plat::prefs().getI("atvDeint", 0) == 1 ? 1 : 0;
     S.snow = plat::prefs().getI("atvSnow", 0) != 0;
     S.palplus = plat::prefs().getI("atvPalPlus", 1) != 0;

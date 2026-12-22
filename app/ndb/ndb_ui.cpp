@@ -49,8 +49,8 @@ bool readStations(const std::string& path) {
 }
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.listen = plat::prefs().getB("ndbListen", false);
     S.tone = (int)plat::prefs().getI("ndbTone", 0);
     if (S.tone < 0 || S.tone > 3) S.tone = 0;

@@ -29,8 +29,8 @@ struct Hop {
 };
 Hop H;
 void load() {
-    if (H.loaded) return;
-    H.loaded = true;
+    modeset::Load once(H.loaded);
+    if (!once) return;
     plat::Prefs& p = plat::prefs();
     H.on = p.getB("hfdigHopOn", false);
     H.plan = p.has("hfdigHopPlan") ? dect2::hopFromText(p.getS("hfdigHopPlan", "")) : dect2::HopPlan::allHours(0x3FF);

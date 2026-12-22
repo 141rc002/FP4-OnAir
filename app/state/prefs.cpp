@@ -12,6 +12,7 @@
 #include "dect2/source/iq_file.h"
 #include "../app.h"
 #include "state_internal.h"
+#include "../memory/mode_bookmark.h"
 #include "../ais/ais_alerts_ui.h"
 #include <algorithm>
 #include <climits>
@@ -294,6 +295,45 @@ void loadKeys(plat::Prefs& d, App& a, bool earlyPhase) {
 void saveKeys(plat::Prefs& d, const App& a, bool sharedKeys) {
     for (const PrefKey& k : keyTable()) if (k.shared == sharedKeys) saveKey(d, a, k);
 }
+
+} // namespace
+
+namespace {
+char typeOf(const PrefKey& k) {
+    switch (k.kind) {
+        case Kind::Flag: return 'b';
+        case Kind::FlagInt: case Kind::Int: case Kind::Scaled: return 'i';
+        case Kind::Float: case Kind::Double: return 'd';
+        default: return 0;   // names, paths and the switches of the engine are not a mode's settings
+    }
+}
+std::string keyText(plat::Prefs& d, const App& a, const PrefKey& k) {
+    saveKey(d, a, k);
+    modeset::Key t; t.type = typeOf(k);
+    return modeset::text(t, t.type == 'b' ? d.getB(k.key, false) : t.type == 'i' ? (double)d.getI(k.key, 0) : d.getD(k.key, 0), std::string());
+}
+bool startsWith(const char* s, const char* p) { return !strncmp(s, p, strlen(p)); }
+}
+void appSettingsCapture(const App& a, const char* prefix, std::map<std::string, std::string>& out) {
+    for (const PrefKey& k : keyTable()) if (startsWith(k.key, prefix) && typeOf(k) && modeset::allowed(k.key, typeOf(k))) out[k.key] = keyText(plat::prefs(), a, k);
+}
+bool appSettingsApply(App& a, const char* prefix, std::map<std::string, std::string>& want) {
+    plat::Prefs& d = plat::prefs();
+    bool changed = false;
+    for (const PrefKey& k : keyTable()) {
+        const auto it = want.find(k.key);
+        if (it == want.end() || !startsWith(k.key, prefix) || !typeOf(k)) continue;
+        double v = 0; std::string s;
+        if (modeset::allowed(k.key, typeOf(k)) && modeset::parse(it->second, typeOf(k), v, s) && keyText(d, a, k) != it->second) {
+            if (typeOf(k) == 'b') d.setB(k.key, v != 0); else if (typeOf(k) == 'i') d.setI(k.key, std::lround(v)); else d.setD(k.key, v);
+            loadKey(d, a, k);   // with the limits a start would apply
+            changed = true;
+        }
+        want.erase(it);
+    }
+    return changed;
+}
+namespace {
 
 // the stations the FM scan found: mhz|name|type|snr|stereo|rds|pi (hex)|tp|radio text|scrolling name, one per line
 void loadFmStations(plat::Prefs& d, App& a) {

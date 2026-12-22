@@ -32,8 +32,8 @@ constexpr size_t kHist = 300;
 bool live(const App& a) { return a.rx.standard == 108; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.mode = std::max(0, std::min(2, (int)plat::prefs().getI("cquamMode", 0)));
     const int w = (int)plat::prefs().getI("cquamWidth", 5000);
     S.widthHz = (w == 4500 || w == 5000 || w == 7500 || w == 10000 || w == 15000) ? w : 5000;

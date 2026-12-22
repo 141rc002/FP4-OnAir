@@ -46,8 +46,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 35; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.sidetone = plat::prefs().getB("cwSidetone", false);
     S.pitch = (float)plat::prefs().getD("cwPitch", 700);
     S.thrDb = (float)plat::prefs().getD("cwThreshold", 10);

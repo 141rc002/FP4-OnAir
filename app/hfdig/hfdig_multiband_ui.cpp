@@ -29,8 +29,8 @@ struct MbUi {
 MbUi M;
 
 void load() {
-    if (M.loaded) return;
-    M.loaded = true;
+    modeset::Load once(M.loaded);
+    if (!once) return;
     auto& p = plat::prefs();
     M.on = p.getB("mbOn", false);
     M.mask = (uint64_t)(uint32_t)p.getI("mbMaskLo", 0) | ((uint64_t)(uint32_t)p.getI("mbMaskHi", 0) << 32);

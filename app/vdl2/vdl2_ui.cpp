@@ -72,8 +72,8 @@ vdl2log::Log gLog;   // every frame of the session, with its UTC date and time (
 bool live(const App& a) { return a.rx.standard == 28; }
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     snprintf(S.chans, sizeof S.chans, "%s", d.getS("vdl2Chans", "").c_str());
     S.map.zoom = (int)d.getI("vdl2Zoom", 7);

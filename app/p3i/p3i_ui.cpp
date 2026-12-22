@@ -36,8 +36,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 910; }   // the engine reports its standard code minus one (engine standard 911)
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     if (d.has("adsbLat") && d.has("adsbLon")) { S.lat = d.getD("adsbLat", S.lat); S.lon = d.getD("adsbLon", S.lon); S.haveRef = true; }
     S.map.zoom = (int)d.getI("p3iZoom", 10);

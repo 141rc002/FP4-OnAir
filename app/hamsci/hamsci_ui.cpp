@@ -63,8 +63,8 @@ void notRunning(const App& a) { ImGui::TextDisabled("%s", a.engine.running() ? t
 
 void load(int K) {
     State& s = gS[K];
-    if (s.loaded) return;
-    s.loaded = true;
+    modeset::Load once(s.loaded);
+    if (!once) return;
     const std::string id = hamsciId(K);
     s.autoOn = plat::prefs().getB(("hsAuto_" + id).c_str(), true);
     s.centreHz = (float)plat::prefs().getD(("hsCentre_" + id).c_str(), 1000.0);

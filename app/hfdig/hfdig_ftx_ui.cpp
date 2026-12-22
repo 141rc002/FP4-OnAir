@@ -480,7 +480,7 @@ void modeOptions(App& a, int only, const dect2::HfdigFtxTelemetry& f) {
 
 void hfdigFtxTab(App& a, const dect2::HfdigTelemetry& t) {
     using namespace dect2;
-    if (!S.loaded) { S.loaded = true; S.map.zoom = (int)plat::prefs().getI("ftxZoom", 3); }
+    if (modeset::Load once{S.loaded}) { S.map.zoom = (int)plat::prefs().getI("ftxZoom", 3); }
     const HfdigFtxTelemetry& f = t.ftx;
     HfdigFtx& dec = a.engine.hfdig().ftx();
     udpPump(f);

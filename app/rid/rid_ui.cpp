@@ -42,8 +42,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.map.zoom = (int)plat::prefs().getI("ridZoom", 14);
 }
 

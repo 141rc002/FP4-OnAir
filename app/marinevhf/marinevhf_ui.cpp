@@ -63,8 +63,8 @@ void save() {
 }
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.region = (int)d.getI("mvRegion", 0); S.squelch = (int)d.getI("mvSquelch", 50);
     S.deemph = d.getB("mvDeemph", true); S.prio = d.getB("mvPrio", true); S.scan = d.getB("mvScan", false); S.rec = d.getB("mvRec", false);

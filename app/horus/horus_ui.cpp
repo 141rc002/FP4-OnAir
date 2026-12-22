@@ -37,8 +37,8 @@ State S;
 bool live(const App& a) { return dect2::horus::matchesMode(a.family, a.rx.standard); }
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.map.zoom = (int)d.getI("horusZoom", 8);
     S.maxCh = (int)d.getI("horusChannels", 6);

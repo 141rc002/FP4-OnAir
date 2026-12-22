@@ -31,8 +31,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 206; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.demod = hfDemodLoad("roshfDemod");
 }
 

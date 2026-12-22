@@ -582,6 +582,7 @@ static void multiChannelTable(App& a) {
 void rightPanel(App& a) {
     if (const ModeUi* mu = modeUi(a.family)) if (mu->list) {
         if (!a.engine.running() && a.rx.standard > 0) ImGui::TextDisabled(tr("stopped - showing saved results"));
+        modeset::Scope ms(a.family);
         mu->list(a); return;
     }
     const bool run = a.engine.running();

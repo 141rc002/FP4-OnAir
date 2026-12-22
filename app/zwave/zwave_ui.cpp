@@ -35,8 +35,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 99; }   // the engine reports its standard code minus one
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.region = plat::prefs().getS("zwRegion", "");
     if (!S.region.empty() && !dect2::zwave::region(S.region)) S.region.clear();
 }

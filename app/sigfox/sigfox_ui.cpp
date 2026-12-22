@@ -30,8 +30,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 154; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.view = (int)std::max(0L, std::min(2L, (long)plat::prefs().getI("sigfoxView", 0)));
 }
 

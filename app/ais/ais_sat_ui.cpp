@@ -50,8 +50,8 @@ struct SatState {
 SatState S;
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.sat = d.getI("aisSatMode", 0) != 0;
     S.norad = (int)d.getI("aisSatNorad", 0);

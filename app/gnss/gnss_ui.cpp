@@ -43,8 +43,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 13; }
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.map.zoom = (int)d.getI("gnssZoom", 10);
     S.elMask = d.getD("gnssElMask", 5.0);

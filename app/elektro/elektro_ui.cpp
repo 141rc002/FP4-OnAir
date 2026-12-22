@@ -52,8 +52,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.autoSave = plat::prefs().getB("elektroAutoSave", true);
     S.filter = std::clamp((int)plat::prefs().getI("elektroFilter", 0), 0, 2);
     S.craft = std::clamp((int)plat::prefs().getI("elektroCraft", 0), 0, 2);

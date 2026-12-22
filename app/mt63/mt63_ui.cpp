@@ -39,8 +39,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 96; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.bw = (int)plat::prefs().getI("mt63Bandwidth", 0);
     if (S.bw != 500 && S.bw != 1000 && S.bw != 2000) S.bw = 0;
     S.intl = std::max(0, std::min(2, (int)plat::prefs().getI("mt63Interleave", 0)));

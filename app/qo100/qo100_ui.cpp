@@ -160,8 +160,8 @@ double loHz() { return dect2::lnbCorrectedLoHz(nominalLoHz(), S.lnbPpm); }
 std::string mhz(double hz, int dec = 3) { char b[40]; snprintf(b, sizeof b, "%.*f MHz", dec, hz / 1e6); return b; }
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     auto& p = plat::prefs();
     int n = 0; q::loPresets(n);
     S.loPreset = (int)std::clamp(p.getI("qo100LoPreset", 0), 0L, (long)n);

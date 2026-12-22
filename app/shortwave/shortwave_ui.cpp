@@ -87,8 +87,8 @@ const std::vector<swbands::Span>& broadcastSpans() {
 swbands::Span hamSpan(const Band& b) { return {std::string("ham.") + b.name, b.loKhz, b.hiKhz, b.tuneKhz}; }
 
 void load() {
-    if (U.loaded) return;
-    U.loaded = true;
+    modeset::Load once(U.loaded);
+    if (!once) return;
     auto& p = plat::prefs();
     U.group = (int)std::clamp(p.getI("sw.group", 0), 0L, 3L);
     for (const auto& b : broadcastSpans()) U.bands.keep(b, p.getD(("sw.last." + b.key).c_str(), 0));

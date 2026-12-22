@@ -52,8 +52,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 17; }
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     snprintf(S.chans, sizeof S.chans, "%s", d.getS("acarsChans", "").c_str());
     S.thrDb = (float)d.getD("acarsThr", 8.0);

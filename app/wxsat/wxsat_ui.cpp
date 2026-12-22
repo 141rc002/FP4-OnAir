@@ -59,8 +59,8 @@ void kvRow(const App& a, const char* k, const char* fmt, ...) {
 
 void loadState(int P) {
     State& s = gS[P];
-    if (s.loaded) return;
-    s.loaded = true;
+    modeset::Load once(s.loaded);
+    if (!once) return;
     s.view = std::max(0, (int)plat::prefs().getI((std::string("wxView") + wxProfile(P).id).c_str(), 0));
     s.autoSave = plat::prefs().getB((std::string("wxAutoSave") + wxProfile(P).id).c_str(), true);
 }

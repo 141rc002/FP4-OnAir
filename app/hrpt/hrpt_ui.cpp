@@ -45,8 +45,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.view = std::clamp((int)plat::prefs().getI("hrptView", 0), 0, kNumViews - 1);
     S.var = std::clamp((int)plat::prefs().getI("hrptVar", 0), 0, 3);
 }

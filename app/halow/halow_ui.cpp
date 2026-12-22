@@ -47,8 +47,8 @@ void saveState() {
 
 // Reads them once (the first version's region key is migrated).
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.scan = plat::prefs().getB("hlScan", false);
     const int old = (int)plat::prefs().getI("hlRegion", 0);   // the first version: 0 EU, 1 US
     S.region = std::max(0, std::min((int)dect2::halow::kNumRegions - 1, (int)plat::prefs().getI("hlReg2", old == 1 ? (int)Region::RegUS : (int)Region::RegEU)));

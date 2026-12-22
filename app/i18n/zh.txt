@@ -16707,3 +16707,11 @@ Radio on the server	服务器上的电台
 The server runs one radio at a time: everyone who listens to it hears the one chosen here.	服务器一次只运行一个电台：所有收听者听到的都是在此选择的电台。
 Which of the channel's sounds is played.	播放该频道的哪一路声音。
 teletext	图文电视
+Add a bookmark here...	在此处添加书签...
+A name on the spectrum that opens this mode, or another one, with its settings: one click on it later.	频谱上的一个名称：以后点一下，就会打开此模式（或另一个模式）及其设置。
+Keep the current settings in it	把当前设置存入此书签
+Open the bookmark first: its mode is not the one that runs now.	请先打开此书签：它的模式不是当前正在运行的模式。
+Open with the mode's settings	连同模式的设置一起打开
+The bookmark keeps %d settings of the mode as they were when it was made, and sets them again when you open it. Off: the mode opens with its last settings.	书签保存了创建时该模式的 %d 项设置，打开书签时会重新应用。关闭：模式以上次的设置打开。
+Click to open its mode with the settings it keeps	点击以打开其模式并应用所保存的设置
+Right-click to edit or delete it	右键点击可编辑或删除

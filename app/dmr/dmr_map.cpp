@@ -53,8 +53,8 @@ const char* speedUnit() { return S.metric ? "km/h" : "mph"; }
 bool live(const App& a) { return a.rx.standard == 10; }
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     receiverLocation(S.map.lat, S.map.lon);
     S.map.zoom = 8;
     S.sideCollapsed = plat::prefs().getB("dmrMapPanel", false);

@@ -128,7 +128,7 @@ void tab(App& a) {
         if (ImGui::Button(tr("Save picture..."))) savePicture(t);
         if (!P.saveMsg.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", P.saveMsg.c_str()); }
     }
-    if (!P.autoLoaded) { P.autoLoaded = true; P.autoSave = plat::prefs().getB("kaitAutoSave", false); }
+    if (modeset::Load once{P.autoLoaded}) { P.autoSave = plat::prefs().getB("kaitAutoSave", false); }
     if (ImGui::Checkbox(tr("Auto-save pictures"), &P.autoSave)) plat::prefs().setB("kaitAutoSave", P.autoSave);
     ImGui::SameLine();
     ImGui::TextDisabled("(?)");

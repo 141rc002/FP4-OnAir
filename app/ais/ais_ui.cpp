@@ -51,8 +51,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 15; }   // the engine reports its standard code minus one
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.map.zoom = (int)d.getI("aisZoom", 9);
     S.labels = std::max(0, std::min(2, (int)d.getI("aisLabels", 0)));

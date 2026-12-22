@@ -38,8 +38,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.chan = std::max(0, std::min(14, (int)plat::prefs().getI("espnowChan", 1)));
     S.dwellMs = std::max(100, std::min(5000, (int)plat::prefs().getI("espnowDwellMs", 300)));
     S.with14 = plat::prefs().getB("espnowCh14", false);

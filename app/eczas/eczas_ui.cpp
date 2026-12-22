@@ -31,8 +31,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.audio = plat::prefs().getB("eczasAudio", false);
     S.tone = (int)std::max(50L, std::min(20000L, (long)plat::prefs().getI("eczasTone", 1000)));
 }

@@ -32,8 +32,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 244; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.thrDb = (float)plat::prefs().getD("sfericsThr", 10.0);
     S.mergeMs = (float)plat::prefs().getD("sfericsMerge", 0.5);
     S.mains = plat::prefs().getB("sfericsMains", true);

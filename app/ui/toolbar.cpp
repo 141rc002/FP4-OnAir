@@ -164,7 +164,7 @@ static void toolbarSource(App& a, bool vertical, bool running) {
 
 // the mode's own tuner controls, or the channel bandwidth / DAB channel / FM station box
 static void toolbarTuner(App& a, bool vertical, bool& retune, const ModeUi* mu) {
-    if (mu) { if (mu->tuner) { if (!vertical) flowNext(10 * gUi); mu->tuner(a, retune); } } else {
+    if (mu) { if (mu->tuner) { if (!vertical) flowNext(10 * gUi); modeset::Scope ms(a.family); mu->tuner(a, retune); } } else {
     if (!vertical) flowNext(10 * gUi);   // one bar: the groups wrap in a narrow window
     ImGui::TextDisabled("%s", tr(a.dabMode ? "CH" : a.fmMode ? "FM" : "BW"));
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr(a.dabMode ? "DAB channel" : a.fmMode ? "FM station" : "Channel bandwidth"));
@@ -475,6 +475,7 @@ void toolbarParts(App& a, int mask, bool vertical) {
 
     if ((mask & TbDecoder) && mu && mu->decoder) {
         if (!vertical) vSeparator();
+        modeset::Scope ms(a.family);
         mu->decoder(a, retune);
     }
     if ((mask & TbDecoder) && captureRowShown(a)) {   // how much spectrum the radio captures, in every mode (state/rx_width.cpp)

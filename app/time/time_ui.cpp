@@ -35,8 +35,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.station = std::max(-1, std::min((int)kNumStations - 1, (int)plat::prefs().getI("timeStation", -1)));
     if (S.station == Chu) S.station = Wwv;   // CHU removed (#150)
     S.pref60 = (int)plat::prefs().getI("timePref60", Msf);

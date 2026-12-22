@@ -62,8 +62,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 20; }   // the engine reports its standard code minus one
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.map.zoom = (int)d.getI("iridiumZoom", 4);
     S.thrDb = (float)d.getD("iridiumThr", 13.0);

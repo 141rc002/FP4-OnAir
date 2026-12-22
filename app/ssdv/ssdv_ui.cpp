@@ -51,8 +51,8 @@ std::string baudName(int b) {   // 115200 and 96000 are the two Wenet links
 bool live(const App& a) { return a.rx.standard == 207; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.baudChoice = (int)std::max(0L, std::min((long)kNumBauds - 1, plat::prefs().getI("ssdvBaud", 0)));
 }
 

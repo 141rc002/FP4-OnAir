@@ -173,7 +173,7 @@ void tick(App& a) {
         a.engine.hfdig().setMuted(a.muted);
         S.pushedVol = a.volume; S.pushedMute = a.muted;
     }
-    if (!S.listenLoaded) { S.listenLoaded = true; S.listen = plat::prefs().getB("hfdigListen", false); }
+    if (modeset::Load once{S.listenLoaded}) { S.listen = plat::prefs().getB("hfdigListen", false); }
     if (run && (!S.wasRunning || (int)S.listen != S.pushedListen)) { a.engine.hfdig().setListen(S.listen); S.pushedListen = S.listen; }
     loadDemod(a);
     if (run) a.engine.hfdig().setDemod(dect2::hfDemodResolveFor(S.demod, a.freqMhz, dect2::hfdigSidebandOnly(decMask(a))));   // Auto follows the dial
@@ -212,7 +212,7 @@ void tab(App& a) {
         return;
     }
     static bool viewLoaded = false;   // the view is remembered
-    if (!viewLoaded) { viewLoaded = true; S.view = (int)std::max(0L, std::min(4L, plat::prefs().getI("hfdigView", 0))); }
+    if (modeset::Load once{viewLoaded}) { S.view = (int)std::max(0L, std::min(4L, plat::prefs().getI("hfdigView", 0))); }
     const int was = S.view;
     subNav("hfdv", S.view, {"RTTY", "SSTV", "FreeDV", "FT8 / WSPR", "HamDRM"});
     if (S.view != was) plat::prefs().setI("hfdigView", S.view);

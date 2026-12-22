@@ -49,8 +49,8 @@ constexpr int kNumSats = (int)(sizeof kSats / sizeof kSats[0]);
 bool live(const App& a) { return a.rx.standard == 18; }
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.search = plat::prefs().getD("inmcSearch", 1.0) != 0.0;
     const long v = plat::prefs().getI("inmcSat", 0);
     S.sat = v >= 1 && v <= kNumSats ? (int)v : 0;

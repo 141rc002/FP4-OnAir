@@ -57,8 +57,8 @@ double nowSec() { return std::chrono::duration<double>(std::chrono::steady_clock
 
 void loadState(int link) {
     State& s = S[link];
-    if (s.loaded) return;
-    s.loaded = true;
+    modeset::Load once(s.loaded);
+    if (!once) return;
     s.autoSave = plat::prefs().getB(key(link, "AutoSave"), true);
     s.saveRaw = plat::prefs().getB(key(link, "SaveRaw"), true);
     s.stretch = plat::prefs().getB(key(link, "Stretch"), true);

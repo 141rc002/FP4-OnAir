@@ -76,8 +76,8 @@ int& typeFilter() { static int v = std::clamp((int)plat::prefs().getI("sondeType
 void pushTypeFilter(App& a) { const int k = typeFilter(); a.engine.sonde().setKindMask(k ? 1u << k : 0u); }   // every frame (an atomic store): each receiver gets it
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.map.zoom = (int)d.getI("sondeZoom", 8);
     S.autoStart = d.getB("sondeAutoStart", false);

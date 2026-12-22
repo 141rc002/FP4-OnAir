@@ -33,8 +33,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 241; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.listen = plat::prefs().getB("selcalListen", false);
     S.demod = (int)std::max(-1L, std::min((long)dect2::TonesDemodCount - 1, (long)plat::prefs().getI("selcalDemod", -1)));
 }

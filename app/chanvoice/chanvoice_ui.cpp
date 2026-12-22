@@ -84,8 +84,8 @@ void save(chv::Service sv) {
     S.dirty = true;
 }
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     for (int i = 0; i < chv::kServiceCount; i++) {
         const chv::Service sv = (chv::Service)i;

@@ -53,8 +53,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.autoSave = plat::prefs().getB("fygeoAutoSave", true);
     S.filter = std::clamp((int)plat::prefs().getI("fygeoFilter", 0), 0, 2);
     S.sat = std::clamp((int)plat::prefs().getI("fygeoSat", 0), 0, 1);

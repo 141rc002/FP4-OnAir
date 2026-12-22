@@ -59,8 +59,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.view = std::clamp((int)plat::prefs().getI("meteorView", 0), 0, kNumViews - 1);
     S.mod = std::clamp((int)plat::prefs().getI("meteorMod", 0), 0, 3);
     S.enh = std::clamp((int)plat::prefs().getI("meteorEnh", 0), 0, 3);

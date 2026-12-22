@@ -36,8 +36,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.band = plat::prefs().getS("wsBand", "");
     if (S.band.empty()) {   // the earlier setting: 1 ANZ, 2 NA
         const int old = (int)plat::prefs().getI("wsRegion", 0);

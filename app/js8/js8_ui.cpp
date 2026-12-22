@@ -43,8 +43,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 38; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     for (int m = 0; m < 3; m++) { char k[24]; snprintf(k, sizeof k, "js8Sub%d", m); S.en[m] = plat::prefs().getB(k, true); }
     S.map.zoom = (int)plat::prefs().getI("js8Zoom", 4);
     S.listen = plat::prefs().getB("js8Listen", false);

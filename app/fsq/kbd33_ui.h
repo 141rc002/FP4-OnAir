@@ -76,8 +76,8 @@ struct Ui {
     static std::string key(const char* k) { return std::string(Tr::key()) + k; }
 
     static void load() {
-        if (S.loaded) return;
-        S.loaded = true;
+        modeset::Load once(S.loaded);
+        if (!once) return;
         S.speed = (int)plat::prefs().getI(key("Speed").c_str(), -1);
         if (S.speed < -1 || S.speed >= dect2::kbd33::speedCount(Tr::ifkp())) S.speed = -1;
         S.listen = plat::prefs().getB(key("Listen").c_str(), false);

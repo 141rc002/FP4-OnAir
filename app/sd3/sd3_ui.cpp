@@ -48,8 +48,8 @@ std::string saveFolder(int P) { return plat::dataDir() + "/sd3/" + sd3Profile(P)
 
 void loadState(App& a, int P) {
     State& s = gS[P];
-    if (s.loaded) return;
-    s.loaded = true;
+    modeset::Load once(s.loaded);
+    if (!once) return;
     const std::string id = sd3Profile(P).id;
     s.link = std::clamp((int)plat::prefs().getI(("sd3Link" + id).c_str(), 0), 0, sd3LinkCount(P) - 1);
     s.autoLink = plat::prefs().getB(("sd3AutoLink" + id).c_str(), true);

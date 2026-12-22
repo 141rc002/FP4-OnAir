@@ -41,8 +41,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 212; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.listen = plat::prefs().getB("atisListen", true);
 }
 

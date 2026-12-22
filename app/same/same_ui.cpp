@@ -41,8 +41,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 77; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.map.zoom = (int)plat::prefs().getI("sameZoom", 4);
     S.map.lat = 39.0; S.map.lon = -96.0;
     S.listen = plat::prefs().getB("sameListen", false);

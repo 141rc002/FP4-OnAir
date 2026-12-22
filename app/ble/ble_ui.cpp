@@ -36,8 +36,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.hop = plat::prefs().getB("bleHop", false);
     S.hopSec = std::max(1, std::min(30, (int)plat::prefs().getI("bleHopSec", 3)));
 }

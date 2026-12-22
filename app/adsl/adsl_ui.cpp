@@ -91,8 +91,8 @@ std::vector<Row> rows(App& a) {
 }
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     if (d.has("adsbLat") && d.has("adsbLon")) { S.lat = d.getD("adsbLat", 0); S.lon = d.getD("adsbLon", 0); S.haveRef = true; }
     S.map.zoom = (int)d.getI("adslZoom", 9);

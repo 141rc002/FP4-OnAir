@@ -65,8 +65,8 @@ const char* keyRs(int p) { return p ? "fy3mRs" : "fy3aRs"; }
 
 void loadState(int p) {
     State& s = S[p];
-    if (s.loaded) return;
-    s.loaded = true;
+    modeset::Load once(s.loaded);
+    if (!once) return;
     int n; dect2::fy3Presets(p, n);
     s.preset = std::clamp((int)plat::prefs().getI(keyPre(p), 0), 0, n);
     s.view = std::max(0, (int)plat::prefs().getI(keyView(p), 0));

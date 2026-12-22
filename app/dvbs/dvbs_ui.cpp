@@ -31,8 +31,8 @@ constexpr size_t kHist = 240;           // reports kept: about a minute
 bool live(const App& a) { return a.rx.standard == 7; }
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     plat::Prefs& d = plat::prefs();
     S.srMsym = std::max(0.0, d.getD("dvbsSr", 0.0));
     S.stdHint = (int)std::max(0L, std::min(2L, d.getI("dvbsStd", 0)));

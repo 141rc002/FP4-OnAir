@@ -40,7 +40,7 @@ void overviewTab(App& a) {
 }
 
 void receiverTab(App& a) {
-    if (const ModeUi* mu = modeUi(a.family)) if (mu->receiver) { mu->receiver(a); return; }
+    if (const ModeUi* mu = modeUi(a.family)) if (mu->receiver) { modeset::Scope ms(a.family); mu->receiver(a); return; }
     if (a.dabMode) { dabEnsembleTab(a); return; }
     if (a.atsc3Mode) { atsc3ReceiverTab(a); return; }
     if (a.isdbtMode) { isdbtReceiverTab(a); return; }
@@ -157,7 +157,7 @@ static void mainTabsInner(App& a) {
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Empty this mode's decoded lists. Clear all, at the right of the menu bar, empties every mode."));
         if (const ModeUi* mu = modeUi(a.family)) {   // a mode added after FM: its own tabs
-            if (mu->tab && tabItem(mu->tabName ? mu->tabName : "Mode", mu->tabIcon)) { adsbmap::FullScope fs(&a, [&a, mu]{ mu->tab(a); }); easeui::codecNotice(a); mu->tab(a); ImGui::EndTabItem(); }
+            if (mu->tab && tabItem(mu->tabName ? mu->tabName : "Mode", mu->tabIcon)) { adsbmap::FullScope fs(&a, [&a, mu]{ mu->tab(a); }); easeui::codecNotice(a); { modeset::Scope ms(a.family); mu->tab(a); } ImGui::EndTabItem(); }
             else if (!mu->tab && mu->stream && tabItem(N_("TV"), Ic::Tv)) { adsbmap::FullScope fs(&a, [&a]{ tvTab(a); }); tvTab(a); ImGui::EndTabItem(); }
             if (mu->receiver && tabItem(N_("Receiver"), Ic::Antenna)) { adsbmap::FullScope fs(&a, [&a]{ receiverTab(a); }); receiverTab(a); ImGui::EndTabItem(); }
             if (mu->stream && tabItem(N_("Stream"), Ic::Layers)) { adsbmap::FullScope fs(&a, [&a]{ streamTab(a); }); streamTab(a); ImGui::EndTabItem(); }

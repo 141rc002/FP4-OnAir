@@ -28,8 +28,8 @@ struct State {
 State S;
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     S.invert = plat::prefs().getI("fbrInvert", 0) != 0;
 }
 

@@ -36,8 +36,8 @@ State S;
 bool live(const App& a) { return a.rx.standard == 203; }   // the engine reports its standard code minus one
 
 void load() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     auto& p = plat::prefs();
     S.cfg.order = (int)p.getI("pskdOrder", 0);
     S.cfg.baud = p.getD("pskdBaud", 0);

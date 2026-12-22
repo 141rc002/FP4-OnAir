@@ -65,8 +65,8 @@ const Sat kSats[] = {
 constexpr int kNumSats = (int)(sizeof kSats / sizeof kSats[0]);
 
 void loadState() {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     const long v = plat::prefs().getI("aeroSat", 0);
     S.sat = v >= 1 && v <= kNumSats ? (int)v : 0;
     S.snrSound = plat::prefs().getI("aeroSnrSound", 0) != 0;

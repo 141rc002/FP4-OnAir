@@ -35,8 +35,8 @@ void saveState() {
     p.flush();
 }
 void loadState(App& a) {
-    if (S.loaded) return;
-    S.loaded = true;
+    modeset::Load once(S.loaded);
+    if (!once) return;
     auto& p = plat::prefs();
     S.cfg.followDial = p.getB("lsFollow", true); S.cfg.autoSf = p.getB("lsAutoSf", true); S.cfg.sf = (int)p.getI("lsSf", 11); S.cfg.autoBw = p.getB("lsAutoBw", false);
     S.cfg.bwKhz = (int)p.getI("lsBw", 125); S.cfg.sync = (int)p.getI("lsSync", -1); S.cfg.track = p.getB("lsTrack", true); S.cfg.dopplerMaxHz = p.getI("lsDopp", 0);
