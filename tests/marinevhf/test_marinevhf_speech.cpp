@@ -23,7 +23,7 @@ static int fails = 0;
 static const double kFs = 6.0e6, kCenter = 158.55e6;
 
 int main() {
-    const double dur = 6.0, t0 = 0.6, t1 = 5.0, wordSec = 0.25, stepSec = 0.70;
+    const double dur = 7.0, t0 = 0.6, t1 = 5.0, wordSec = 0.25, stepSec = 0.70;   // a call is closed 1 s after its signal went
     const size_t n = (size_t)(dur * kFs);
     std::vector<cf32> x(n);
     std::mt19937 rng(614);
@@ -41,16 +41,19 @@ int main() {
         }
         const double ph2 = 2 * M_PI * (156.800e6 - kCenter) * t;   // channel 16: a carrier with nothing on it, all the time
         x[i] += cf32((float)(0.004 * std::cos(ph2)), (float)(0.004 * std::sin(ph2)));
+        const double ph3 = 2 * M_PI * (156.300e6 - kCenter) * t;   // channel 6: a weaker one, 12 dB over the noise, where the discriminator clicks
+        x[i] += cf32((float)(0.0029 * std::cos(ph3)), (float)(0.0029 * std::sin(ph3)));
     }
+    std::mutex mu;   // before the receiver: its last blocks arrive while it is destroyed
+    std::vector<float> a5;
+    size_t open16 = 0, open6 = 0;
     MarineVhfReceiver rx;
     rx.setSilent(true);
-    std::mutex mu;
-    std::vector<float> a5;
-    size_t open16 = 0;
     rx.setChannelTap([&](int number, char suffix, const float* p, size_t k) {
         std::lock_guard<std::mutex> lk(mu);
         if (number == 5 && !suffix) a5.insert(a5.end(), p, p + k);
         if (number == 16 && !suffix) for (size_t i = 0; i < k; i++) open16 += p[i] != 0.f;
+        if (number == 6 && !suffix) for (size_t i = 0; i < k; i++) open6 += p[i] != 0.f;
     });
     rx.setCenterHz(kCenter); rx.setSignalOffset(0); rx.configure(kFs); rx.setSignalOffset(0); rx.setCenterHz(kCenter);
     const size_t chunk = 32768;
@@ -58,7 +61,7 @@ int main() {
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
     MarineVhfTelemetry tel;
     rx.telemetry(tel, 0);
-    std::lock_guard<std::mutex> lk(mu);
+    std::unique_lock<std::mutex> lk(mu);
     // the gated audio is exactly zero while the squelch is closed
     size_t first = a5.size(), last = 0, run = 0, longest = 0;
     for (size_t i = 0; i < a5.size(); i++) if (a5[i] != 0.f) { first = std::min(first, i); last = i; }
@@ -71,6 +74,8 @@ int main() {
     for (const auto& c : tel.calls) calls5 += c.number == 5;
     CHECK(calls5 == 1, "one transmission is one call: %zu", calls5);
     CHECK(open16 == 0, "the bare carrier on 16 opened the squelch (%zu samples)", open16);
+    CHECK(open6 == 0, "the weak bare carrier on 6 opened the squelch (%zu samples)", open6);
+    lk.unlock();
     printf(fails ? "FAILED\n" : "OK\n");
     return fails ? 1 : 0;
 }

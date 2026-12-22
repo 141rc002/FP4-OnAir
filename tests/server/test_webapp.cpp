@@ -675,7 +675,7 @@ int main() {
         // permitted means the request reaches the receiver: where the running test source cannot do it, the answer is the receiver's own, not 401/403
         struct Allowed { const char* path; const char* body; int status; const char* says; };
         const Allowed allowed[] = {{"mode", "{\"id\":\"fm\"}", 200, ""}, {"frequency", "{\"hz\":99500000}", 200, ""}, {"gain", "{\"db\":20}", 400, "no gain control"},
-            {"samplerate", "{\"hz\":0}", 400, "its own rate"}, {"bandwidth", "{\"hz\":0}", 200, ""}, {"demod", "{\"demod\":\"auto\"}", 200, ""},
+            {"samplerate", "{\"hz\":2400000}", 400, "its own rate"}, {"samplerate", "{\"hz\":0}", 200, ""}, {"bandwidth", "{\"hz\":0}", 200, ""}, {"demod", "{\"demod\":\"auto\"}", 200, ""},
             {"start", "{}", 409, "already running"}, {"stop", "{}", 200, ""}, {"start", "{\"device\":-1}", 200, ""}, {"stop", "{}", 200, ""}};
         for (const auto& a : allowed) {
             r = c.post(a.path, a.body);

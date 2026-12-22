@@ -30,6 +30,8 @@ constexpr int kBlock = 480;                       // 10 ms: the squelch is decid
 constexpr int kLookBlocks = 3;                    // the audio runs 30 ms late, so the first syllable is not cut
 constexpr int kHangBlocks = 15;                   // the squelch stays open 150 ms after the signal went
 constexpr int kCarrierHoldBlocks = 1000;          // and through pauses of up to 10 s while the carrier itself is still there
+constexpr int kSoftBlocks = 4;                    // softly spoken: 40 ms of it, a click of a weak carrier is shorter
+constexpr double kSoftDevHz = 60.0;               // and at least this much deviation (rms, 300 to 3000 Hz)
 constexpr double kDevHz = 5000.0;                 // full scale
 constexpr double kDeemphTau = 750e-6;
 constexpr double kDeemphGain = 4.8;               // unity at about 1 kHz
@@ -154,15 +156,19 @@ private:
         const double quiet = 10 * std::log10((qlo_ + 1e-7) / (qhi_ + 1e-7));
         const int sq = ctx_ ? ctx_->squelch.load(std::memory_order_relaxed) : 50;
         const double thr = -8.0 + 0.1 * std::max(0, std::min(100, sq));   // noise alone measures about -8 dB, a clean signal +5 dB
-        // quiet compares the voice band with the noise above it, so it drops in every pause of a softly spoken station however strong its carrier is
-        // (an unmodulated carrier reads -11 dB): speech opens the squelch, the carrier keeps it open (#614)
+        // quiet compares the voice band with the noise above it, so it drops in every pause of a softly spoken station however strong its carrier is:
+        // speech opens the squelch, the carrier keeps it open (#614)
         const bool carrier = qsp_ < 0.12 - 0.0008 * std::max(0, std::min(100, sq));   // 50 %: about 8 dB in the channel
+        // An unmodulated carrier reads -19.7 dB (+-1.2 dB) whatever its strength, soft speech on it 4 to 10 dB more, far below the threshold that keeps
+        // plain noise out. The deviation has to be more than the phase noise of a strong carrier too.
+        const double soft = -15.5 + 0.1 * (std::max(0, std::min(100, sq)) - 50);
+        const bool voiced = carrier && qlo_ > kSoftDevHz * kSoftDevHz / (kDevHz * kDevHz);
         bool rose = false;
         if (!open_) {
-            if (quiet > (carrier ? std::max(-8.0, thr - 3) : thr)) { if (++above_ >= 2) { open_ = true; rose = true; hang_ = kHangBlocks; hold_ = kCarrierHoldBlocks; } }
+            if (quiet > thr || (voiced && quiet > soft)) { if (++above_ >= (quiet > thr ? 2 : kSoftBlocks)) { open_ = true; rose = true; hang_ = kHangBlocks; hold_ = kCarrierHoldBlocks; } }
             else above_ = 0;
         } else {
-            if (quiet > thr - 2) { hang_ = kHangBlocks; hold_ = kCarrierHoldBlocks; }
+            if (quiet > thr - 2 || (voiced && quiet > soft - 1.5)) { hang_ = kHangBlocks; hold_ = kCarrierHoldBlocks; }
             else if (carrier && --hold_ > 0) hang_ = kHangBlocks;
             else if (--hang_ <= 0) { open_ = false; above_ = 0; }
         }
