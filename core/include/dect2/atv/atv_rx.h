@@ -27,7 +27,7 @@ public:
     ~AtvReceiver();
 
     void configure(double inputRateHz);
-    bool ready() const;                                  // false when the input rate is too low (below 8 Msps)
+    bool ready() const;                                  // false when the input rate is too low (below 2 Msps; the picture alone from there, colour and sound from 6 to 8 Msps on)
     void reset();                                        // after a retune: forget the signal, drop queued output
     void feed(const cf32* x, size_t n);
     bool telemetry(AtvTelemetry& out, uint64_t lastSeq);

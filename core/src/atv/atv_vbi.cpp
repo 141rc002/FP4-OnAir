@@ -398,7 +398,7 @@ bool AtvVbi::line525(const Level& v, int line) {
     if (row && row != 21) return row <= 20 && tryVitc(v, true);
     const double T = 1.0 / 0.5034965;
     double best = -1e9, t0 = 0;
-    for (double t = 25.0; t <= 31.0; t += 0.05) {
+    for (double t = 21.5; t <= 25.4; t += 0.05) {   // the first start bit: 23.4 us after the sync
         const double s = -v(t + 0.5 * T) - v(t + 1.5 * T) + v(t + 2.5 * T);
         if (s > best) { best = s; t0 = t; }
     }

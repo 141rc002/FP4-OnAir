@@ -191,9 +191,11 @@ struct AtvGenerator::Impl {
             if (to <= from) { push(0); break; }
             for (size_t i = from - feedBase; i < to - feedBase; i++) push(cfg.sound2 == 2 || cfg.sound2 == 11 ? feedL[i] : 0.5 * (feedL[i] + feedR[i]));   // two languages: the first one here
         }
-        const size_t at = (size_t)std::max(0.0, t * sr), last = liveBase + livePcm.size() - 1;
+        // a straight line from the last sample to this one, the same course and delay as on the second carrier (atv_sound2.cpp): the stereo matrix needs both in step
+        const double p = std::max(0.0, t * sr);
+        const size_t at = (size_t)p, last = liveBase + livePcm.size() - 1;
         const size_t i = std::max(liveBase, std::min(last, at)) - liveBase;
-        const float v = livePcm[i];
+        const double before = i > 0 ? livePcm[i - 1] : 0.0, v = before + (p - (double)at) * (livePcm[i] - before);
         if (i > 48000) { const size_t drop = i - 64; livePcm.erase(livePcm.begin(), livePcm.begin() + (std::ptrdiff_t)drop); liveBase += drop; }   // a long transmission keeps one second
         return v;
     }
@@ -612,8 +614,8 @@ struct AtvGenerator::Impl {
                 const size_t i = (size_t)frame * 2 % cc.size();
                 bits = atvCcBits(cc[i], cc[i + 1]);
             }
-            T = 1.0 / 0.5034965; start = 27.4; amp = 0.5;
-            for (int j = 0; j < count; j++) { const float u = u0 + j * dtUs; if (u > 10.5f && u < 10.5 + 7 * T) lineV[(size_t)j] += (float)(0.25 - 0.25 * std::cos(2 * kPi * (u - 10.5) / T)); }
+            T = 1.0 / 0.5034965; start = 10.5 + 6.5 * T; amp = 0.5;   // run-in 10.5 us after the sync, the third start bit at 27.38 us, the last bit ends at 61.15 us (47 CFR 15.119)
+            for (int j = 0; j < count; j++) { const float u = u0 + j * dtUs; if (u > 10.5f && u < 10.5 + 6.5 * T) lineV[(size_t)j] += (float)(0.25 - 0.25 * std::cos(2 * kPi * (u - 10.5) / T)); }
         } else return;
         if (F.lines == 625 && line == 23) {   // WSS: the first half of line 23 is blanked for it (EN 300 294), the picture would sit under the bits
             const double end = start + (bits.size() + 1) * T;

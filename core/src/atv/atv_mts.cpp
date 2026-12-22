@@ -114,7 +114,7 @@ float AtvMtsTx::at(uint64_t i) {
 struct EiajRx::Impl {
     double rate = 0;
     // the control tone: mixed down from 3.5 fH, its level and the two tones that may modulate it
-    std::complex<double> osc{1, 0}, oscW, ct{0, 0}, tS{1, 0}, tSw, tD{1, 0}, tDw, aS{0, 0}, aD{0, 0};
+    std::complex<double> osc{1, 0}, oscW, ct[3], tS{1, 0}, tSw, tD{1, 0}, tDw, aS{0, 0}, aD{0, 0};
     double env = 0, hold = 0;
     int mode = 0;
     // the sound
@@ -132,20 +132,21 @@ struct EiajRx::Impl {
         rate = r; r2 = r / 2;
         oscW = std::polar(1.0, -2 * kPi * 3.5 * kFh / r); subW = std::polar(1.0, -2 * kPi * 2 * kFh / r);
         tSw = std::polar(1.0, -2 * kPi * kStereoTone / r); tDw = std::polar(1.0, -2 * kPi * kDualTone / r);
-        aCt = 1 - std::exp(-2 * kPi * 2500 / r); aEnv = 1 - std::exp(-1 / (0.05 * r)); aTone = 1 - std::exp(-1 / (0.08 * r));
+        aCt = 1 - std::exp(-2 * kPi * 4000 / r); aEnv = 1 - std::exp(-1 / (0.05 * r)); aTone = 1 - std::exp(-1 / (0.08 * r));
         lpMain = lowpass(17e3 / r, 128); lpSub = lpMain; lpOut = lowpass(14.5e3 / r2, 64);
         dA = 1.0 - std::exp(-1.0 / (75e-6 * r2));
         reset();
     }
     void reset() {
-        osc = tS = tD = sub = 1; ct = aS = aD = 0; env = hold = 0; mode = 0; prev = {1, 0}; odd = 0; dm = ds = pos = 0; pl = pr = 0; n = 0;
+        osc = tS = tD = sub = 1; ct[0] = ct[1] = ct[2] = aS = aD = 0; env = hold = 0; mode = 0; prev = {1, 0}; odd = 0; dm = ds = pos = 0; pl = pr = 0; n = 0;
         hm.init(lpMain.size()); hi.init(lpSub.size()); hq.init(lpSub.size()); om.init(lpOut.size()); os.init(lpOut.size());
     }
     void process(const float* dev, size_t cnt, bool second, std::vector<float>& l, std::vector<float>& r) {
         for (size_t i = 0; i < cnt; i++) {
             const double d = dev[i];
-            ct += aCt * (d * osc - ct); osc *= oscW;
-            const double e = 2 * std::abs(ct);
+            // three poles at 4 kHz: the subcarrier on 2 fH deviates the carrier ten times as much as the control tone does, 24 kHz further down
+            ct[0] += aCt * (d * osc - ct[0]); ct[1] += aCt * (ct[0] - ct[1]); ct[2] += aCt * (ct[1] - ct[2]); osc *= oscW;
+            const double e = 2 * std::abs(ct[2]);
             env += aEnv * (e - env);
             aS += aTone * ((e - env) * tS - aS); aD += aTone * ((e - env) * tD - aD); tS *= tSw; tD *= tDw;
             if ((++n & 1023) == 0) {
