@@ -137,7 +137,7 @@ A worker's check should cost one or a few runners, and the full run happens once
 - **The version number is in `dect2/common/version.h`** (5.3), not in every compile command: a new version compiles only the files that show it.
 - **One shared warm cache, branch deltas only.** Measured 2026-12-01: the 10 GB cache store held ten 0.5 GB branch caches plus 16 compile-part caches per `ci.yml` run, so main's warm caches kept being evicted (macOS 14 MB, Windows 0 MB) and the 4.9 release builds got 0 of 3106 hits. Now:
   - `ccache-warm.yml` on main (and `integ-*`) compiles on 9 runners (Linux 4, macOS 2, Windows 3), is never cancelled, and saves only when every part succeeded; it prunes older copies.
-  - `quick.yml` restores main's warm cache, lays the branch's delta over it and saves only the files that are new (`tools/ci_ccache_delta.sh`): a few MB for an ordinary change.
+  - `quick.yml` restores main's warm cache and lays over it what the branch's last run compiled (`tools/ci_ccache_delta.sh`; since 5.6 a run artifact, see below).
   - `ci.yml`'s compile parts travel as run artifacts (1 day), not cache entries.
 - **Compile errors cancel the run.** `tools/ci_compile_changed.py` compiles the changed sources and the files that include a changed header directly. `quick.yml` runs it first; `ci.yml` runs it in a job next to the lint that cancels the whole run on an error.
 - **macOS and Windows run a subset in wide checks** (owner decision 2026-12-01). `--subset R/i`: tests up to 5 s, platform tests (files, threads, audio, network, devices, UI, timing) and 1/R of the rest by run number (R = 4). Linux runs the whole selection; the full scope runs everything on all three. Shards aim at 5 minutes of tests; Linux up to 12.
@@ -179,7 +179,6 @@ ccache is compressed (`CCACHE_COMPRESS`, zstd) and capped at one full build; the
 | `ccache-release-{linux,macos}-<arch>-`, `ccache-release-windows-` | release.yml nightly (main) | 1G each | 5 (~0.5-1 GB used) |
 | `ccache-soak-`, `ccache-sanitize-*`, `ccache-sens-`, `ccache-full-*`, `ccache-app-*`, `ccache-uidrive-mac-`, `ccache-web-e2e-`, `ccache-android-*` | their own workflows, main/tags only | 1G (ui-drive 800M) | 1 each, saved only when that scheduled job runs on main |
 | `web-ccache-` | web-build.yml, main/tags only | 3G | 1 |
-| `ccache-<os>-delta-<branch>-` | quick.yml, main only (in effect never: quick runs on branches) | 2G | 0 |
 | `debs-Linux-<arch>-<set>-<hash>-<month>` | `.github/actions/linux-deps`, main only, once a month | the package set (~143 MB) | 1 per set |
 | `msys2-pkgs-` | msys2/setup-msys2 itself (every branch, see below) | ~0.55 GB | 1 per package list |
 | `ffmpeg-8.0-shared-*` | ci-full.yml / release.yml | 3 MB | 1 per arch |
@@ -245,3 +244,21 @@ test (files, audio, network, devices, UI, threads, timing, transmit), every test
 quarter each run. Linux runs every test. In run 50600326009 the decoder tests were 746 of the 852 test minutes on macOS and Windows, the
 same maths Linux had checked; the Windows shards ran 34 min each after waiting up to 33 min for a runner.
 | macOS release path (`release.yml`) | the disk image job waited for dsymutil (x86_64: 151 s of "Debug symbols", arm64 42 s) and for notarisation before the start check and the click-throughs could begin; run 50623369038: disk image job 12:52-13:05 (x86_64, 13 min) and click-throughs from 13:07 | disk image job ends after the signed image and a small object bundle are uploaded; `macos-symbols` (dsymutil) and `macos-notarise` (submit, staple) run beside the click-throughs, which use the signed image; `macos-start` checks the stapled one (Gatekeeper path) and `publish` needs all. Critical path (x86_64 disk image job, start to end): run 50623369038 12.9 min (symbols wait 151 s, notarisation inside the 257 s build step) -> rehearsal 50662258830 9.5 min (setup and build as before; packing the object bundle costs 41 s + 40 s upload, symbols wait 0); the click-throughs start with the job end. arm64: 5.9 -> 6.7 min (its symbols wait was only 42 s; the setup was 43 s slower this time). The rehearsal has no notary secrets, so the notarisation saving (the wait for Apple) is not in this number |
+
+## 5.6: the wait after one change
+
+A worker's check spent most of its time compiling the same files again. Measured on fix56-bugs, 2026-12-22 (quick.yml):
+
+| Run | Compiled again | Build | Tests |
+|---|---|---|---|
+| Linux, 50983876733 (every run of the branch) | 385 of 2185 files, the same ones each time | 15 min | 23 tests |
+| Linux arm64, 50983095293 | 2457 of 2457: there is no arm64 warm-up | 29 min | 2 min |
+| Linux with `compare=main`, 50980147965 | and main's whole build: other relative paths than the warm-up's | 15 + 19 min | |
+
+- **A branch's next run starts from its last one.** Since 5.4 a branch saved no cache (GitHub's 10 GB). What a run compiles now travels as the
+  run artifact `ccache-delta-<os>` (3 days; artifacts do not count against the 10 GB), uploaded before the tests, also when a newer run cancels
+  it. The next run compiles only what changed in between. arm64, which has no warm-up, starts from the newest delta of any branch.
+- **`compare=` builds inside its own tree** (`cmp/build`), so its objects have the same relative paths as the warm-up's and come from its cache.
+- **`web_import_gen.cpp`** (52 s, the last file each build waited for) compiles at -O1.
+- For the shortest wait: name the tests of the change, leave `targets=dect2` for the last check before a merge (`app.h` reaches every telemetry
+  header: 500 app files), and go on coding while it runs.

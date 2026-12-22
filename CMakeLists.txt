@@ -475,6 +475,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   # RxTelemetry's copy, move and destroy only (about 200 result structs): at -O3 this one file took 134 s, the slowest of the build; the copies
   # are member by member at any level, and they run a few times a second
   set_source_files_properties(core/src/t2/rx_telemetry.cpp PROPERTIES COMPILE_OPTIONS "-O1" SKIP_PRECOMPILE_HEADERS ON)
+  # 17,000 generated lines that copy JSON members into structs, 52 s at -O3: the last file every build waited for
+  set_source_files_properties(core/src/results/web_import_gen.cpp PROPERTIES COMPILE_OPTIONS "-O1" SKIP_PRECOMPILE_HEADERS ON)
 endif()
 # libacars (szpajder/libacars, MIT, third_party/libacars): the asn1c tables, runtime and text formatter of the FANS-1/A CPDLC messages, see THIRD_PARTY.md
 file(GLOB ONAIR_LA_SRC CONFIGURE_DEPENDS third_party/libacars/libacars/*.c third_party/libacars/libacars/asn1/*.c)
