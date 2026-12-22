@@ -298,6 +298,7 @@ struct AgTrial {
     int n = 0, nMetric = 0, nLocked = 0;
     double metricSum = 0, headroomMin = 120, clipMax = 0, floorSum = 0, snrSum = 0; int nFloor = 0, nSnr = 0;
     std::vector<float> spec;     // a mean spectrum (for the intermodulation comparison)
+    int frames = 0;              // the transforms it averages (0: the caller does not say)
     bool imd = false, done = false;
     double metric() const { return nMetric ? metricSum / nMetric : -1e9; }
     double floor() const { return nFloor ? floorSum / nFloor : -200; }
@@ -414,6 +415,8 @@ private:
     bool hasSignal() const;                      // something to judge a gain by: a locked decoder, messages, or a channel well over the floor
     double clipLimitNow() const;                 // the clipped fraction that counts as overload now: tighter when a weak channel sits far under strong carriers
     double minHead_() const;                     // the headroom floor in force (a radio whose steps are not known yet keeps the safe value)
+    bool blindRoom(const AgInput& in) const;     // no signal seen, but much room above the headroom floor: a look upwards may still lower the radio's own noise
+    bool blindUp_ = true;                        // ... until one of those looks bought nothing
     bool floorFine() const;                      // the floor is high enough over the ADC's own noise that more gain buys nothing on an empty channel
     void settleHere(const AgInput& in);          // the loop rests at this gain: remembers the world it rests in
     bool worldChanged(const AgInput& in, std::string& why);   // settled: the floor or the out-of-band signals moved, so the gain may be wrong now
