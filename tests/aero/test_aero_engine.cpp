@@ -60,7 +60,7 @@ int main() {
     const double wall = signalSecs / pace;
     size_t maxBytes = 0;
     // 24 s of signal: played as fast as the receiver goes for 24 s of wall time it was 400 s of it on a fast machine, and the report's message table full
-    enginetest::SignalClock clock(e, wall, (int)(signalSecs * 2) + 1);
+    enginetest::SignalClock clock(e, signalSecs, (int)(signalSecs * 2) + 1, wall);
     while (clock.on(seq)) {
         if (e.latestRx(rx, seq)) {
             reports++;

@@ -39,15 +39,15 @@ bool waitFor(double timeoutSecs, P pred) {
 }
 
 // How long an engine test plays: on() is true until the receiver has had `secs` of signal, `reports` reports were taken and the last two of them are of
-// the time after that (a report can be older than the signal count). Never longer than `secs` of wall time, which is what these tests used to wait:
+// the time after that (a report can be older than the signal count). Never longer than `wall` seconds of the clock (`secs` without it), which is what these tests used to wait:
 // with DECT2_NOPACE the signal plays many times faster than a radio, and the rest of the wait only decoded it over again.
 class SignalClock {
 public:
-    SignalClock(const Engine& e, double secs, int reports = 21) : e_(e), secs_(secs), need_(reports), t0_(std::chrono::steady_clock::now()), sig0_(signalSecs(e)) {}
+    SignalClock(const Engine& e, double secs, int reports = 21, double wall = 0) : e_(e), secs_(secs), wall_(wall > 0 ? wall : secs), need_(reports), t0_(std::chrono::steady_clock::now()), sig0_(signalSecs(e)) {}
     // seq: the number of the last report the loop took
     bool on(uint64_t seq) {
         if (seq != last_) { last_ = seq; taken_++; }
-        if (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0_).count() >= secs_) return false;
+        if (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0_).count() >= wall_) return false;
         if (after_ < 0) { if (signalSecs(e_) - sig0_ < secs_) return true; after_ = taken_; }
         return taken_ < std::max(need_, after_ + 2);
     }
@@ -55,7 +55,7 @@ public:
     double signal() const { return signalSecs(e_) - sig0_; }
 private:
     const Engine& e_;
-    double secs_;
+    double secs_, wall_;
     int need_, taken_ = 0, after_ = -1;
     std::chrono::steady_clock::time_point t0_;
     double sig0_;
