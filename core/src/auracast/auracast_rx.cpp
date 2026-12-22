@@ -69,7 +69,6 @@ constexpr int kLostEvents = 150;                 // BIG events without a good PD
 
 struct SyncAddr { uint32_t aa, crc; int bc; };   // bc: index into the broadcast table (-1 for the advertising address)
 
-float fastAtan2(float y, float x) { return std::atan2(y, x); }
 }
 
 struct AuracastReceiver::Impl {
