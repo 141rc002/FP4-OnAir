@@ -299,7 +299,7 @@ bool AtvVbi::tryWss(const Level& v) {
     const int a = (bits >> 10) & 15;
     int p = 0; for (int i = 0; i < 4; i++) p += (a >> i) & 1;
     if (!(p & 1)) return false;                     // odd parity over b0..b3
-    st_.wssValid = true; st_.wssAspect = a; st_.wssText = atvWssAspectName(a);
+    st_.wssValid = true; st_.wssAspect = a; st_.wssBits = bits; st_.wssText = atvWssAspectName(a);
     std::string f;
     static const struct { int bit; const char* name; } kFlags[] = {{4, "film"}, {5, "PALplus colour"}, {6, "PALplus helper"}, {8, "teletext subtitles"}, {11, "surround sound"}, {12, "copyright"}, {13, "copying restricted"}};
     for (const auto& k : kFlags) if (bits >> (13 - k.bit) & 1) f += (f.empty() ? "" : ", ") + std::string(k.name);
@@ -417,7 +417,7 @@ bool AtvVbi::line625(const Level& v, int line) {
     const bool wss = !ttx && tryWss(v);
     if (wss) wssMiss_ = 0;
     else if (wssMiss_ <= kWssExpireLines) wssMiss_++;
-    else if (st_.wssValid) { st_.wssValid = false; st_.wssAspect = -1; st_.wssText.clear(); }   // the transmitter stopped sending it: the picture format is unknown again
+    else if (st_.wssValid) { st_.wssValid = false; st_.wssAspect = -1; st_.wssBits = -1; st_.wssText.clear(); }   // the transmitter stopped sending it: the picture format is unknown again
     return ttx || wss;
 }
 

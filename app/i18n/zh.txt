@@ -11094,6 +11094,8 @@ The radio hops over the ranges. A signal that proves its mode is caught: the rad
 11 m / CB band	11 米 / CB 波段
 15 or 144:5.2, 433:5.4	15 或 144:5.2，433:5.4
 283.5 - 325 kHz, 0.5 kHz steps	283.5 - 325 kHz，步长 0.5 kHz
+PALplus	PALplus
+Widescreen PAL: the picture's missing lines are taken from the black bars, so a PALplus station shows in 16:9 with all its lines. Off: the letterbox an ordinary set shows.	宽屏 PAL：从黑边中取回画面缺少的行，PALplus 电台以 16:9 和全部扫描行显示。关闭：显示普通电视机看到的信箱画面。
 3-D comb (still pictures)	三维梳状滤波（静态图像）
 A %s  %.1f dBFS	A %s  %.1f dBFS
 A 10 MHz overview made by scanning in steps. Decoding pauses while it scans; click a signal in it to tune there.	按步进扫描生成的 10 MHz 概览。扫描时解码暂停；点击其中的信号即可调谐到该处。

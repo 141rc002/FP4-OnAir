@@ -734,7 +734,7 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         if (r.pullAudio) extra.pullAudio = r.pullAudio;
         if (r.pullVideo) extra.pullVideo = r.pullVideo;
         if (r.pullAspect) extra.pullAspect = r.pullAspect;
-        extra.aspect = std::max(0, std::min(4, (int)std::lround(r.o("atv.aspect", 0))));   // picture format: Auto, 4:3, 16:9, or 4:3 cut or squeezed (atv_aspect.h)
+        extra.aspect = std::max(0, std::min(5, (int)std::lround(r.o("atv.aspect", 0))));   // picture format: Auto, 4:3, 16:9, 4:3 cut or squeezed, PALplus (atv_aspect.h)
         SynthConfig sv = s;
         auto services = [&] {   // tvServiceRows (tx_params.cpp): the second sound, the data in the blanking lines, the transmitter's filters
             extra.sound2 = std::max(0, std::min(13, (int)std::lround(r.o("atv.stereo", 0))));

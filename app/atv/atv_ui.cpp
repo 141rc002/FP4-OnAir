@@ -38,6 +38,7 @@ struct State {
     int sysHint = -1, colHint = -1;             // -1 automatic
     bool colourOn = true;
     bool comb3d = false, pushedComb3d = false;
+    bool palplus = true, pushedPalplus = false;
     float saturation = 1.f, hue = 0.f;
     int detector = 0;                           // 0 automatic, 1 envelope only
     bool snow = false;                          // show the noise of an empty channel instead of nothing (kept in the settings)
@@ -83,6 +84,7 @@ void loadState() {
     S.loaded = true;
     S.deint = (int)plat::prefs().getI("atvDeint", 0) == 1 ? 1 : 0;
     S.snow = plat::prefs().getI("atvSnow", 0) != 0;
+    S.palplus = plat::prefs().getI("atvPalPlus", 1) != 0;
     S.vLevel = (int)std::clamp(plat::prefs().getI("atvVEnh", 1), 0L, 2L);
     S.vSize = (int)std::clamp(plat::prefs().getI("atvVEnhSize", 0), 0L, 2L);
     S.vTemporal = (float)std::clamp(plat::prefs().getI("atvVEnhT", 100), 0L, 200L) / 100.f;
@@ -119,6 +121,7 @@ void pushControls(App& a) {
     if (S.pushedDeint != S.deint) { rx.setDeinterlace(S.deint); S.pushedDeint = S.deint; }
     if (S.pushedSys != S.sysHint || S.pushedCol != S.colHint) { rx.setStandard(S.sysHint, S.colHint); S.pushedSys = S.sysHint; S.pushedCol = S.colHint; }
     if (S.pushedColourOn != S.colourOn) { rx.setColour(S.colourOn); S.pushedColourOn = S.colourOn; }
+    if (S.pushedPalplus != S.palplus) { rx.setPalPlus(S.palplus); S.pushedPalplus = S.palplus; }
     if (S.pushedComb3d != S.comb3d) { rx.setComb3d(S.comb3d); S.pushedComb3d = S.comb3d; }
     if (S.pushedSat != S.saturation) { rx.setSaturation(S.saturation); S.pushedSat = S.saturation; }
     if (S.pushedHue != S.hue) { rx.setHue(S.hue); S.pushedHue = S.hue; }
@@ -159,7 +162,7 @@ void tick(App& a) {
             S.pushedDeint = -1; S.pushedSys = -2; S.pushedCol = -2; S.pushedDet = -1; S.pushedMod = -1; S.pushedSat = -1.f; S.pushedHue = -999.f; S.pushedVol = -1.f;
             S.pushedLines = -1; S.pushedFps = -1.f; S.pushedRaster.clear(); S.pushedSnow = S.pushedSoundSys = S.pushedDualCh = S.pushedSndGate = S.pushedSndPll = S.pushedFmEmph = -1; S.pushedDenoise = S.pushedFmSnd = -9;
             S.pushedColourOn = !S.colourOn;
-            S.pushedComb3d = !S.comb3d;
+            S.pushedComb3d = !S.comb3d; S.pushedPalplus = !S.palplus;
         }
         pushControls(a);
         if (a.volume != S.pushedVol || a.muted != S.pushedMute) {
@@ -822,6 +825,9 @@ void decoder(App& a, bool&) {
     ImGui::Checkbox(tr("Colour"), &S.colourOn);
     ImGui::Checkbox(tr("3-D comb (still pictures)"), &S.comb3d);
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Takes colour from the frame before where the picture is still, so it is cut cleanly. Moving parts keep the normal comb. Off by default."));
+    nextIf(120);
+    if (ImGui::Checkbox(tr("PALplus"), &S.palplus)) plat::prefs().setI("atvPalPlus", S.palplus ? 1 : 0);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Widescreen PAL: the picture's missing lines are taken from the black bars, so a PALplus station shows in 16:9 with all its lines. Off: the letterbox an ordinary set shows."));
     nextIf(120);
     bool env = S.detector == 1;
     if (ImGui::Checkbox(tr("Envelope detector"), &env)) S.detector = env ? 1 : 0;

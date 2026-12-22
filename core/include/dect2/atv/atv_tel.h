@@ -20,6 +20,7 @@ struct AtvFrame {
     double fieldRate = 50;       // fields per second of the signal
     bool colour = false;         // the picture has colour (burst locked), otherwise it is grey
     bool untuned = false;        // the snow of an empty channel (AtvReceiver::setShowSnow), not a picture of a signal
+    bool wide = false;           // the signal says the picture fills a 16:9 screen (line 23: anamorphic, or PALplus); the size stays 768 x 576
     int field = 0;               // the field that was completed last (0 = first = upper lines)
     std::vector<uint8_t> rgba;   // width * height * 4
 };

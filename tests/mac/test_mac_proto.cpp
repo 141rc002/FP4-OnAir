@@ -93,7 +93,7 @@ int main() {
         SoundFormat f, g; f.stereo = k & 1; f.high = !(k & 2); f.linear = k & 4; f.level2 = k & 8;
         CHECK(SoundFormat::fromAddress(f.address(3), g) && g == f && (f.address(3) & 7) == 3, "address %d", f.address(3));
         CHECK(f.samples() * ((f.linear ? 14 : 10) + (f.level2 ? 5 : 1)) + (f.linear == f.level2 ? (f.linear ? 36 : 16) : 0) == f.blockBytes() * 8, "%s: the block is full", f.text().c_str());
-        CHECK(f.fits() == (k != 13), "%s: %.0f packets a second", f.text().c_str(), f.packetsPerSec());
+        CHECK(f.fits() && f.packetsPerSec() < 82 * 25, "%s: %.0f packets a second", f.text().c_str(), f.packetsPerSec());
         double err = 0, sig = 0; int bad = 0, fixed = 0, wrong = 0;
         for (int blk = 0; blk < 24; blk++) {
             int16_t x[64], y[64], z[64];

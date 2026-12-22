@@ -10,6 +10,7 @@
 #include "dect2/atv/atv_mts.h"
 #include "dect2/atv/atv_gen.h"
 #include "dect2/atv/atv_aspect.h"
+#include "dect2/atv/atv_palplus.h"
 #include "dect2/atv/atv_vbi.h"
 #include "dect2/atv/atv_card.h"
 #include "dect2/atv/atv_nbtv.h"
@@ -202,6 +203,9 @@ struct AtvGenerator::Impl {
     std::vector<float> liveY, liveU, liveV;
     std::vector<float> asY, asU, asV;   // the picture of a field fitted into its frame (atv_aspect.h)
     int aspectWss = -1;                 // the WSS the aspect setting sends (625 lines); -1: the one of the config, if any
+    int plusFlags = 0;                  // PALplus: what line 23 says about it (kPlusFilm ...), 0 for an ordinary picture
+    std::unique_ptr<AtvPlusEncoder> plus;
+    bool plusOn() const { return cfg.aspect == kAtvAspectPlus && fmt.lines == 625 && fmt.pal && std::fabs(fmt.fscHz - 4433618.75) < 1000 && fmt.fieldRows == kPlusRows; }
     std::vector<cf32> ghost;
     size_t ghostPos = 0;
     NoiseSource noise;
@@ -437,6 +441,18 @@ struct AtvGenerator::Impl {
     // ---- the picture of one field
     void ensureField(int fld, uint64_t frame) {
         if (fieldFrame[fld] == (int64_t)frame) return;
+        plusFlags = 0;
+        if (!plusOn()) { renderSource(fld, frame); return; }
+        // PALplus works on both fields at once: a file or a camera frame is one instant (film mode), the card moves from field to field
+        const bool live0 = renderSource(0, frame), live = renderSource(1, frame) && live0;
+        if (!plus) plus = std::make_unique<AtvPlusEncoder>(fmt.picW, fmt.picW / fmt.activeUs * 1e6);
+        float* const y[2] = {fy[0].data(), fy[1].data()}; float* const u[2] = {fu[0].data(), fu[1].data()}; float* const v[2] = {fv[0].data(), fv[1].data()};
+        plus->encode(y, u, v, live);
+        aspectWss = kAtvWssBox169; plusFlags = kPlusColour | kPlusHelper | (live ? kPlusFilm : 0);
+    }
+
+    // the source's picture of one field, fitted into the frame; true: a live source, not the test card
+    bool renderSource(int fld, uint64_t frame) {
         const double tf = 1.0 / fmt.fieldHz;
         const double t = cfg.startSec + (double)frame * fmt.lines * fmt.lineUs * 1e-6 + fld * tf;
         // a live source (camera, file) replaces the whole picture: the test card is drawn only when there is no frame to send
@@ -461,6 +477,7 @@ struct AtvGenerator::Impl {
         if (!live) card->renderField(fld, t, frame, fy[fld].data(), fu[fld].data(), fv[fld].data());
         applyAspect(fld, live);
         fieldFrame[fld] = (int64_t)frame;
+        return live;
     }
 
     // The aspect setting (atv_aspect.h): the source (a camera or file of its own aspect, or the 4:3 test card) is fitted into a 4:3 or an anamorphic 16:9
@@ -546,7 +563,7 @@ struct AtvGenerator::Impl {
             send(atvVitcSignal(l525, (int)(s / 3600 % 24), (int)(s / 60 % 60), (int)(s % 60), (int)(n % (uint64_t)fps), line > half));
             return;
         }
-        if (l525 && L == 20 && cfg.vbiCopy >= 0) { send(atvCgmsSignal(cfg.aspect == kAtvAspect169, false, cfg.vbiCopy)); return; }
+        if (l525 && L == 20 && cfg.vbiCopy >= 0) { send(atvCgmsSignal(cfg.aspect == kAtvAspect169 || cfg.aspect == kAtvAspectPlus, false, cfg.vbiCopy)); return; }
         if (l525 && line == 284 && !cfg.vbiStation.empty()) {
             if (xds.empty()) { xds = atvXdsStream(cfg.vbiStation, cfg.vbiStation); xds.resize((xds.size() + 1) & ~(size_t)1); }
             const size_t i = (size_t)frame * 2 % xds.size();
@@ -578,7 +595,7 @@ struct AtvGenerator::Impl {
             T = 1.0 / 6.9375; start = 12.0 - 12.5 * T; amp = 0.66;
         } else if (F.lines == 625 && (aspectWss >= 0 || cfg.vbiWss >= 0 || cfg.vbiCopy >= 0) && line == 23) {
             static const int kCopy[4] = {0, 0x300, 0x100, 0x300};       // WSS knows copyright (bit 12) and restricted (bit 13)
-            bits = atvWssElements(aspectWss >= 0 ? aspectWss : cfg.vbiWss >= 0 ? cfg.vbiWss : kAtvWssFull43, cfg.vbiCopy > 0 ? kCopy[cfg.vbiCopy & 3] : 0); T = 0.2; start = 11.0; amp = 0.714;
+            bits = atvWssElements(aspectWss >= 0 ? aspectWss : cfg.vbiWss >= 0 ? cfg.vbiWss : kAtvWssFull43, (cfg.vbiCopy > 0 ? kCopy[cfg.vbiCopy & 3] : 0) | plusFlags); T = 0.2; start = 11.0; amp = 0.714;
         } else if (l525 && (!bits.empty() || (!cfg.vbiCaptions.empty() && line == 21))) {
             if (bits.empty()) {
                 if (cc.empty()) { cc = atvCaptionStream(cfg.vbiCaptions); if (cc.empty()) cc = {0, 0}; }
@@ -659,7 +676,7 @@ struct AtvGenerator::Impl {
             const float pxPerUs = (float)(W / F.activeUs), advPx = (float)(F.chromaDelayNs * 1e-3 * pxPerUs);
             const float setup = (float)F.setup, sc = 1.f - setup;
             const int row = 2 * k + fld;
-            const bool mb = card->inMultiburst(row);
+            const bool mb = !plusFlags && card->inMultiburst(row);
             if (!mb) {
                 PicTab& T = picTab[(size_t)rem];
                 if (!T.built) buildPicTab(T, u0, dtUs, aStart, aEnd, trB, teB, pxPerUs, advPx, W, count);
@@ -750,6 +767,11 @@ struct AtvGenerator::Impl {
         }
         if (F.secam && type[0] == 1) secamChroma(line, li, fld, k, nStart, count, u0, dtUs);
         vbiData(line, frame, count, u0, dtUs);
+        if (fld >= 0 && plusFlags) {
+            if (plusHelperIndex(fld, k) >= 0) plus->helperLine(fld, k, phase0, F.fscHz, F.blankEndUs, F.activeUs, F.chromaDelayNs * 1e-3, u0, dtUs, count, lineV.data());
+            else if (line == 23) plus->referenceBurst(phase0, F.fscHz, u0, dtUs, count, lineV.data());
+            else if (line == 623) for (int j = 0; j < count; j++) { const float u = u0 + j * dtUs; lineV[(size_t)j] += edge(u - 20.f, 0.25f) - edge(u - 30.f, 0.25f); }   // the white level
+        }
         if (tap) tap(lineV.data(), (size_t)count);
         if (compositeOnly) { compositeDone += (size_t)count; return; }   // renderComposite(): the caller wants the video only, not the carrier
         // composite -> carrier amplitude

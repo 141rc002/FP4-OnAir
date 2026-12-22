@@ -4,7 +4,9 @@
 // The analog TV picture decoder's private state (Impl), shared by atv_video.cpp and the atv_video_*.cpp files that hold its bigger
 // member functions (line sync, colour, picture output). Not part of the API.
 #pragma once
+#include "dect2/atv/atv_aspect.h"
 #include "dect2/atv/atv_ghost.h"
+#include "dect2/atv/atv_palplus.h"
 #include "dect2/atv/atv_vbi.h"
 #include "atv_video.h"
 #include "atv_dsp.h"
@@ -268,6 +270,7 @@ struct AtvVideo::Impl {
         chromaAvg.reset();
         mainLock = Lock(); cands.clear(); candLines = 0; burstEma = 0; killCount = 0; killer = false; colourLocked = false; compEma = compK = 1; shiftEma = 0;
         prevValid = false; curField = -1; fieldLines = 0;
+        plusFlags = plusCand = 0; plusField = ~0ull; plusSecond = false;
         phErr2 = 1; phGood = 0; phaseLockedFlag = false;
         sLead = sPairs = sAlt = sBottle = 0; lastLeadKind = -1; lastLeadNo = 0; lastBottleKind = -1; rVote = 0; voteField = ~0ull; secRYNo = secBYNo = 0; secamLineOk = false; secAmpEma = 0; secKill = 0;
         carrierAmp = 0; cnVar = 0;
@@ -302,7 +305,7 @@ struct AtvVideo::Impl {
         if (prm.setupMode == 0) f.setup = 0;
         else if (prm.setupMode == 1) f.setup = 0.075;
         if (prm.chromaDelayNs >= 0) f.chromaDelayNs = prm.chromaDelayNs;
-        if (!(fmt.picW == f.picW && fmt.picH == f.picH) || fbuf.size() != (size_t)f.picW * f.picH * 4) { W = f.picW; Hh = f.picH; fbuf.assign((size_t)W * Hh * 4, 0); for (size_t i = 3; i < fbuf.size(); i += 4) fbuf[i] = 255; }
+        if (!(fmt.picW == f.picW && fmt.picH == f.picH) || fbuf.size() != (size_t)f.picW * f.picH * 4) { W = f.picW; Hh = f.picH; plusFlags = plusCand = 0; plusSecond = false; fbuf.assign((size_t)W * Hh * 4, 0); for (size_t i = 3; i < fbuf.size(); i += 4) fbuf[i] = 255; }
         fmt = f;
         fmtKnown = true;
         yRow.assign((size_t)W, 0.f); uRow = yRow; vRow = yRow; prevU = yRow; prevV = yRow;
@@ -599,18 +602,35 @@ struct AtvVideo::Impl {
     AtvChromaAvg chromaAvg;
     double zoff = 0;
 
+    // ---- PALplus: what line 23 says holds from the next frame on, once it was read twice the same
+    int plusFlags = 0, plusCand = 0;            // kPlusFilm ...; 0: an ordinary picture
+    uint64_t plusField = ~0ull;                 // the field the flags were looked at for
+    bool plusSecond = false;                    // bob: the second field of the picture made last is still to be shown
+    std::unique_ptr<AtvPlusDecoder> plusDec;
+    std::vector<float> plusKern, plusRow, plusU, plusV;
+    int plusTaps = 0; double plusKernRate = 0;
+    int plusWanted() const;
+    void plusBegin(int row, int field);
+    void plusHelper(double pos0, double step, size_t len, float scale, int field, int k);
+    bool plusPicture();                         // the decoder's picture into fbuf
+
     void finishField() {
         if (!anyPicture && fieldLines == 0) return;
         fieldCount++;
         const AtvFormat& F = fmt;
         const bool ok = fieldLines >= (int)(0.9 * F.fieldRows);
         if (ok) fieldsOk++; else fieldsBad++;
-        if (curField == 1 || prm.deinterlace == 1) publish(curField);
+        if (plusFlags && curField == 1) {
+            const bool made = plusPicture();
+            plusSecond = made && prm.deinterlace == 1 && !(plusFlags & kPlusFilm);    // film: both fields are one picture, there is nothing to take apart
+            publish(plusSecond ? 0 : 1, plusSecond);
+        } else if (plusFlags) { if (plusSecond) publish(1, true); plusSecond = false; }
+        else if (curField == 1 || prm.deinterlace == 1) publish(curField, prm.deinterlace == 1);
         whitePeakReport = whiteLast; whiteLast = 0;
     }
     float whitePeakReport = 0;
 
-    void publish(int field);
+    void publish(int field, bool bob);
     void temporalFilter(AtvFrame& f);
 
     // ------------------------------------------------------------------------------ scope
@@ -653,7 +673,7 @@ struct AtvVideo::Impl {
         i.fieldNo = curField < 0 ? 0 : curField;
         for (const auto& kv : vitsPub) { i.vitsLineNo.push_back(kv.first); i.vitsLines.push_back(kv.second); }
         i.vitsRate = fv;
-        i.lineWave = lineWave; i.vbiWave = vbiWave; i.ghost = ghost; i.vbi = vbi.status(); i.ttx = vbi.teletext();
+        i.lineWave = lineWave; i.vbiWave = vbiWave; i.ghost = ghost; i.vbi = vbi.status(); if (plusFlags & kPlusHelper) i.vbi.wssText = kAtvPlusText; i.ttx = vbi.teletext();
         return i;
     }
 };

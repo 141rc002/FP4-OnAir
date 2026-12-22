@@ -4291,3 +4291,5 @@ Radio on the server
 The server runs one radio at a time: everyone who listens to it hears the one chosen here.
 Which of the channel's sounds is played.
 teletext
+PALplus
+Widescreen PAL: the picture's missing lines are taken from the black bars, so a PALplus station shows in 16:9 with all its lines. Off: the letterbox an ordinary set shows.

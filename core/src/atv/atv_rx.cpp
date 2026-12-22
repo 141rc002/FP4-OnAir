@@ -928,6 +928,7 @@ void AtvReceiver::setBlackSetup(int mode) { auto p = p_->curPrm(); p.setupMode =
 void AtvReceiver::setChromaDelayNs(double ns) { auto p = p_->curPrm(); p.chromaDelayNs = ns; p_->setPrm(p); }
 void AtvReceiver::setColour(bool on) { auto p = p_->curPrm(); p.colourOn = on; p_->setPrm(p); }
 void AtvReceiver::setComb3d(bool on) { auto p = p_->curPrm(); p.comb3d = on; p_->setPrm(p); }
+void AtvReceiver::setPalPlus(bool on) { auto p = p_->curPrm(); p.palplus = on; p_->setPrm(p); }
 void AtvReceiver::setSaturation(float s) { auto p = p_->curPrm(); p.saturation = s; p_->setPrm(p); }
 void AtvReceiver::setHue(float d) { auto p = p_->curPrm(); p.hueDeg = d; p_->setPrm(p); }
 void AtvReceiver::setShowSnow(bool on) { p_->snowOn = on; }

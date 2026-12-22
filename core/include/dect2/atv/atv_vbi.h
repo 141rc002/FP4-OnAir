@@ -15,6 +15,7 @@ namespace dect2 {
 struct AtvVbiStatus {
     uint64_t ttxPackets = 0;
     bool wssValid = false; int wssAspect = -1;      // the 4 aspect bits b0 (msb here) .. b3
+    int wssBits = -1;                               // all 14 bits, b0 the most significant; -1 none
     std::string wssText;
     std::string captions;                           // the last 200 characters of line 21 field 1
     std::string station;                            // 625 lines: teletext packet 8/30, the station's status line and its clock (UTC)

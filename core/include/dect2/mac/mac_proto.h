@@ -131,7 +131,7 @@ struct SoundFormat {
     // the packet address the format is given on satellite (001, stereo, high quality, second level, linear, number 0..7), and what an address says
     int address(int number = 0) const { return 0x80 | (stereo ? 0x40 : 0) | (high ? 0x20 : 0) | (level2 ? 0x10 : 0) | (linear ? 8 : 0) | (number & 7); }
     static bool fromAddress(int address, SoundFormat& f);
-    bool fits() const { return packetsPerSec() < 1900; }   // in one subframe of 2050 packets a second, beside the service identification: all but one of the sixteen
+    bool fits() const { return packetsPerSec() < 1900; }   // in one subframe of 2050 packets a second, beside the service identification: all sixteen do, the largest with 1778
     std::string text() const;   // "stereo, 32 kHz, companded, first-level protection"
     bool operator==(const SoundFormat& o) const { return stereo == o.stereo && high == o.high && level2 == o.level2 && linear == o.linear; }
 };

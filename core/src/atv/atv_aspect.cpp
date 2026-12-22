@@ -10,7 +10,7 @@
 namespace dect2 {
 
 bool atvWssIsWide(int bits) { return bits >= 0 && (bits & 15) == kAtvWssFull169; }
-bool atvWssTextIsWide(const std::string& t) { return !t.empty() && t == atvWssAspectName(kAtvWssFull169); }
+bool atvWssTextIsWide(const std::string& t) { return !t.empty() && (t == atvWssAspectName(kAtvWssFull169) || t == kAtvPlusText); }
 
 double atvDisplayAspect(int mode, int wss) {
     if (mode == kAtvAspect43) return kAtvAspectValue43;
@@ -25,7 +25,7 @@ double atvDisplayAspect(int mode, const std::string& wssText) {
 
 int atvTxFrame(int mode, double src) {
     if (mode == kAtvAspect43 || mode == kAtvAspectCrop || mode == kAtvAspectSqueeze) return kAtvAspect43;
-    if (mode == kAtvAspect169) return kAtvAspect169;
+    if (mode == kAtvAspect169 || mode == kAtvAspectPlus) return kAtvAspect169;
     return src >= 1.55 ? kAtvAspect169 : kAtvAspect43;   // 1.55 lies between 4:3 (1.33) and 16:9 (1.78)
 }
 int atvTxWss(int mode, int frame) {
