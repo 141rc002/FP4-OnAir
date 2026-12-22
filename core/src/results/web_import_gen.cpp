@@ -291,6 +291,7 @@ void rd(const JN& j, dect2::drm::SdcCa& v, int);
 void rd(const JN& j, dect2::drm::SdcPacketFec& v, int);
 void rd(const JN& j, dect2::drm::SdcOther& v, int);
 void rd(const JN& j, dect2::drm::SdcExtra& v, int);
+void rd(const JN& j, dect2::DrmDataApps& v, int);
 void rd(const JN& j, dect2::DrmService& v, int);
 void rd(const JN& j, dect2::DrmAltFreq& v, int);
 void rd(const JN& j, dect2::DrmTelemetry& v, int);
@@ -1640,6 +1641,15 @@ void rd(const JN& j, dect2::drm::SdcExtra& v, int) {
     if ((x = j.get("packetFec"))) rd(*x, v.packetFec, 0);
     if ((x = j.get("others"))) rd(*x, v.others, 0);
 }
+void rd(const JN& j, dect2::DrmDataApps& v, int) {
+    if (j.k != JN::Obj) return;
+    const JN* x;
+    if ((x = j.get("epg"))) rd(*x, v.epg, 0);
+    if ((x = j.get("slides"))) rd(*x, v.slides, 0);
+    if ((x = j.get("journaline"))) rd(*x, v.journaline, 0);
+    if ((x = j.get("website"))) rd(*x, v.website, 0);
+    if ((x = j.get("tpeg"))) rd(*x, v.tpeg, 0);
+}
 void rd(const JN& j, dect2::DrmService& v, int) {
     if (j.k != JN::Obj) return;
     const JN* x;
@@ -1715,6 +1725,7 @@ void rd(const JN& j, dect2::DrmTelemetry& v, int) {
     if ((x = j.get("identity"))) rd(*x, v.identity, 0);
     if ((x = j.get("reconfiguration"))) rd(*x, v.reconfiguration, 0);
     if ((x = j.get("hierarchicalUnsupported"))) rd(*x, v.hierarchicalUnsupported, 0);
+    if ((x = j.get("announcedApps"))) rd(*x, v.announcedApps, 0);
     if ((x = j.get("services"))) rd(*x, v.services, 0);
     if ((x = j.get("serviceAudioSelected"))) rd(*x, v.serviceAudioSelected, 0);
     if ((x = j.get("timeValid"))) rd(*x, v.timeValid, 0);

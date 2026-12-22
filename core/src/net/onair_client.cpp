@@ -383,6 +383,7 @@ void OnAirClient::cmdLoop() {
             }
             if (!ok) setError(err);
             else if (code != 200) setError(statusText(code, body));
+            if ((!ok || code != 200) && kv.first == 2) sentRate_ = -1;   // the server does not have this rate: the next call sends it again
         }
         if (jobsWatch_ && (jobsTouched || std::chrono::steady_clock::now() >= nextJobs)) {
             int code = 0;

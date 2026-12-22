@@ -67,7 +67,8 @@ struct FakeHost : RemoteApiHost {
     bool stop(std::string&) override { std::lock_guard<std::mutex> lk(mu); running = false; return true; }
     bool setMode(int f, const std::string& s, std::string&) override { std::lock_guard<std::mutex> lk(mu); family = f; sub = s; modeCalls++; return true; }
     bool setFrequencyHz(double hz, std::string&) override { std::lock_guard<std::mutex> lk(mu); freq = hz; return true; }
-    bool setSampleRateHz(double hz, std::string&) override { std::lock_guard<std::mutex> lk(mu); rate = hz; return true; }
+    int rateCalls = 0; bool rateRefuse = false;
+    bool setSampleRateHz(double hz, std::string& e) override { std::lock_guard<std::mutex> lk(mu); rateCalls++; if (rateRefuse) { e = "not now"; return false; } rate = hz; return true; }
     bool setGainDb(double db, std::string&) override { std::lock_guard<std::mutex> lk(mu); gain = db; return true; }
     bool spectrumBinary(int bins, uint64_t& seq, std::string& frame) override {
         std::lock_guard<std::mutex> lk(mu);
@@ -192,6 +193,14 @@ int main() {
         }
         cl.setSampleRate(0);        // Auto goes too: the server holds a rate until it is told otherwise
         CHECK(waitFor([&] { std::lock_guard<std::mutex> lk(host.mu); return host.rate == 0; }));
+        {   // the same rate again is not sent (the radio would restart for it), unless the server did not take it
+            { std::lock_guard<std::mutex> lk(host.mu); host.rateCalls = 0; host.rateRefuse = true; }
+            cl.setSampleRate(1e6); cl.setSampleRate(1e6);
+            CHECK(waitFor([&] { return cl.lastError().find("not now") != std::string::npos; }));
+            { std::lock_guard<std::mutex> lk(host.mu); CHECK(host.rateCalls == 1 && host.rate == 0); host.rateRefuse = false; }
+            CHECK(waitFor([&] { cl.setSampleRate(1e6); std::lock_guard<std::mutex> lk(host.mu); return host.rate == 1e6; }));
+            { std::lock_guard<std::mutex> lk(host.mu); CHECK(host.rateCalls == 2); }
+        }
         cl.setFrequency(7074000);
         cl.setFrequency(7047500);   // the newest value of each is what goes
         CHECK(waitFor([&] { std::lock_guard<std::mutex> lk(host.mu); return host.freq == 7047500; }));

@@ -1271,7 +1271,7 @@ std::string txUnavailableReason(const DeviceInfo& d) {
     if (b == "rtlsdr" || b == "rtltcp") return "RTL-SDR dongles can only receive";
     if (b == "airspy" || b == "airspyhf") return n + " cannot transmit: Airspy radios are receive-only";
     if (b == "sdrplay" || b == "mirics") return n + " cannot transmit: SDRplay radios and Mirics sticks are receive-only";
-    if (b == "spectran") return n + " is the entry that only receives: to transmit, choose the TX or the RX+TX entry of this device";
+    if (b == "spectran") return n + " is the entry that only receives: to transmit, choose the TX or the RX+TX entry of this device (none in the list: update the RTSA-Suite)";
     if (b == "usrp") return n + " cannot transmit in this build: the installed UHD has no transmit functions (UHD 3.15 or newer is needed)";
     if (b == "bladerf" || b == "lime") return n + " cannot transmit through its native driver here: it is receive-only in OnAir SDR; install its SoapySDR module to transmit";
     if (d.kind == DeviceInfo::HackRF) return n + " cannot transmit in this build: no transmit path for this driver";

@@ -493,7 +493,7 @@ bool ServerHost::setFrequencyHz(double hz, std::string& err) {
 
 bool ServerHost::setSampleRateHz(double hz, std::string& err) {
     std::lock_guard<std::mutex> lk(mu_);
-    if (devIdx_ >= 0 && devIdx_ < (int)devices_.size() && !devices_[(size_t)devIdx_].isRadio()) { err = "this source runs at its own rate"; return false; }
+    if (devIdx_ >= 0 && devIdx_ < (int)devices_.size() && !devices_[(size_t)devIdx_].isRadio()) { if (hz == 0) return true; err = "this source runs at its own rate"; return false; }   // 0 (automatic) is what it does
     if (hz == rateHz_) return true;   // the same again (a client that connects sends its setting): the radio is not restarted for it
     rateHz_ = hz;
     const bool was = e_.running();
