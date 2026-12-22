@@ -1156,6 +1156,7 @@ int main(int argc, char** argv) {
         if (knownClean) lens = {longRun ? lens[lens.size() - 2] : lens.front()};
         double actual = e->rate;
         bool done = false;
+        double sized = 0;   // > 0: the next length, from the block rate the last try measured (below the ladder's next step)
         bool txDone = false, genOk = false;   // genOk: the last generator run made the test signal (its transmitter file is made here, once)
         auto txRun = [&]() {
             txDone = true;
@@ -1208,6 +1209,8 @@ int main(int argc, char** argv) {
             r.paced = paced;
             const double rr = e->rate > 0 ? e->rate : 9.142857e6;
             double s = std::min(want, maxSamples / rr);
+            if (sized > 0 && attempt == 0 && !paced && sized < s) { s = sized; firstShort = true; }   // an unexpected failure at it runs the mode again on the plain ladder
+            sized = 0;
             if (li == 0 && attempt == 0 && !paced && !knownClean && s * rr > kFirstSamples) { s = kFirstSamples / rr; firstShort = true; }
             if (!paced && want > secs && s <= r.secs + 0.5) continue;   // no longer run possible
             r.secs = s;
@@ -1286,6 +1289,8 @@ int main(int argc, char** argv) {
             // a mode that must decode: a lock without a checked block does not end the tries while a longer one is left
             const bool lockNoDecode = needsDecode(e->id, e->stdMode) && r.c[0].good == 0 && r.c[0].locked && li + 2 < lens.size() && maxSamples / rr > s + 0.5;
             if (((r.c[0].good > 0 && !few) || r.byRes || (r.c[0].locked && r.c[0].good == 0) || r.c[0].verdict != "-") && !lockShort && !lockNoDecode) done = true;   // a lock alone ends it only for a mode that counts no blocks
+            // some blocks, but too few or too late: long enough for 12 of them (8 are needed), with the first in the first half
+            if (few && !lockNoDecode && r.c[0].first >= 0) sized = std::max({s * 1.5, r.c[0].first + 12.0 * (s - r.c[0].first) / (double)r.c[0].good, 2.0 * r.c[0].first});
             if (!done && !paced) { for (auto& c : r.c) c = CondRes(); continue; }   // the next try starts afresh
             // The other conditions side by side, on the two processors the test has (PROCESSORS 2): as many at once as the clean run left room
             // for. One that keeps its processors busy runs alone or in twos; a real-time try mostly waits for its samples.
