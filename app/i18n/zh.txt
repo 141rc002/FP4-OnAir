@@ -16698,3 +16698,8 @@ Zoom out in time (mouse wheel over a plot; Ctrl + wheel zooms the frequency)	在
 |Gamma| %.4f;  return loss %.2f dB;  mismatch loss %.3f dB;  reflected power %.2f %%	|Gamma| %.4f；  回波损耗 %.2f dB；  失配损耗 %.3f dB；  反射功率 %.2f %%
 ~ %.4f %.4f (fix %.4f %.4f, %s ago)	~ %.4f %.4f（定位 %.4f %.4f，%s 前）
 · dropped	· 已丢弃
+Press Play to connect: the settings of the server's radio\nshow up here then.	按“播放”连接：之后这里会显示\n服务器上电台的设置。
+This server is older than 5.6: the settings of its radio\ncan only be changed on the server.	此服务器早于 5.6 版：其电台的设置\n只能在服务器上更改。
+Loading the settings of the server's radio...	正在加载服务器上电台的设置…
+Radio on the server	服务器上的电台
+The server runs one radio at a time: everyone who listens to it hears the one chosen here.	服务器一次只运行一个电台：所有收听者听到的都是在此选择的电台。

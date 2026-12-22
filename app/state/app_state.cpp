@@ -306,6 +306,23 @@ static std::string radioUnescape(const std::string& s) {
     }
     return r;
 }
+// An OnAir server keeps the settings of its radio: they come from it (remoteSync) and every change goes to it, nothing is saved here
+static dect2::RadioInfo gServerRadio;
+bool serverRadio(const App& a) { return a.devIdx >= 0 && a.devIdx < (int)a.devices.size() && a.devices[a.devIdx].board == "onair-server"; }
+const dect2::RadioInfo& serverRadioInfo() { return gServerRadio; }
+static void sendServerRadio(const App& a) {
+    const auto rc = a.engine.remote();
+    if (!rc || !gServerRadio.valid) return;
+    auto& have = gServerRadio.values;
+    const auto now = a.tune.radio;
+    for (const auto& kv : now) if (dect2::knownRadioKey(gServerRadio.settings, kv.first) && (!have.count(kv.first) || have[kv.first] != kv.second)) rc->setRadio(kv.first, kv.second);
+    for (const auto& kv : have) if (!now.count(kv.first)) rc->setRadio(kv.first, "");
+    have = now;
+    if (gServerRadio.hasBiasTee && gServerRadio.biasTee != a.tune.biasTee) {
+        gServerRadio.biasTee = a.tune.biasTee;
+        rc->setRadio(dect2::radioBiasKey(), a.tune.biasTee ? "1" : "0");
+    }
+}
 void syncRadioSettings(App& a) {
     const bool have = a.devIdx >= 0 && a.devIdx < (int)a.devices.size();
     const std::string key = have ? radioKeyOf(a.devices[a.devIdx]) : std::string();
@@ -315,6 +332,7 @@ void syncRadioSettings(App& a) {
     a.radioKey = key;
     a.tune.radio.clear();   // another radio never inherits these (a correction, a notch filter, a gain mode of the one before)
     if (key.empty()) return;
+    if (serverRadio(a)) { if (gServerRadio.valid) a.tune.radio = gServerRadio.values; return; }
     const std::string v = plat::prefs().getS(key.c_str(), "");
     size_t pos = 0;
     while (pos < v.size()) {
@@ -329,6 +347,7 @@ void syncRadioSettings(App& a) {
 }
 void saveRadioSettings(const App& a) {
     if (a.radioKey.empty()) return;
+    if (serverRadio(a)) { sendServerRadio(a); return; }
     std::string v;
     for (const auto& kv : a.tune.radio)
         if (kv.first != "gainsplit") v += (v.empty() ? "" : ";") + radioEscape(kv.first) + "=" + radioEscape(kv.second);   // Auto gain's split is not saved (#870)
@@ -371,10 +390,12 @@ std::string biasContext(const App& a) {
     return rk.empty() ? "" : "bias." + rk;   // per radio, in every mode: the antenna and its amplifier do not change with the mode
 }
 void loadBiasTee(App& a) {
+    if (serverRadio(a)) { a.tune.biasTee = gServerRadio.valid && gServerRadio.hasBiasTee && gServerRadio.biasTee; return; }
     const std::string k = biasContext(a);
     a.tune.biasTee = !k.empty() && plat::prefs().getI(k.c_str(), 0) != 0;
 }
 void saveBiasTee(const App& a) {
+    if (serverRadio(a)) { sendServerRadio(a); return; }
     const std::string k = biasContext(a);
     if (k.empty()) return;
     plat::prefs().setI(k.c_str(), a.tune.biasTee ? 1 : 0);
@@ -614,8 +635,28 @@ static void remoteSync(App& a) {
     static double sentHz = -1, tF = -10, tM = -10;
     static int sentStd = -1;
     static std::string sentSub;
-    if (!rc) return;
-    if (a.engine.startEpoch() != epoch) { epoch = a.engine.startEpoch(); sentHz = -1; sentStd = -1; sentSub.clear(); }   // a new connection
+    static uint64_t radioSeq = 0;
+    if (!rc) {   // not connected: nothing to show or to change
+        if (gServerRadio.valid && serverRadio(a)) { a.devices[(size_t)a.devIdx].settings.clear(); a.devices[(size_t)a.devIdx].hasBiasTee = false; }
+        gServerRadio.valid = false;
+        return;
+    }
+    if (a.engine.startEpoch() != epoch) { epoch = a.engine.startEpoch(); sentHz = -1; sentStd = -1; sentSub.clear(); radioSeq = 0; gServerRadio = {}; }   // a new connection
+    if (serverRadio(a)) {
+        DeviceInfo& d = a.devices[(size_t)a.devIdx];
+        dect2::RadioInfo ri;
+        const bool fresh = rc->radio(ri, radioSeq, radioSeq);
+        if (fresh) {   // a password stays with the server: it is set there
+            ri.settings.erase(std::remove_if(ri.settings.begin(), ri.settings.end(), [](const RadioSetting& s) { return s.secret; }), ri.settings.end());
+            gServerRadio = std::move(ri);
+            a.tune.radio = gServerRadio.values;
+            a.tune.biasTee = gServerRadio.hasBiasTee && gServerRadio.biasTee;
+        }
+        if (gServerRadio.valid && (fresh || d.settings.size() != gServerRadio.settings.size() || d.hasBiasTee != gServerRadio.hasBiasTee)) {   // also after the radios were listed again
+            d.settings = gServerRadio.settings;
+            d.hasBiasTee = gServerRadio.hasBiasTee;
+        }
+    }
     const double now = glfwGetTime();
     const onairc::Status st = rc->status();
     const int std_ = engineStd(a);

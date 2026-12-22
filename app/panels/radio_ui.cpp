@@ -636,7 +636,26 @@ void radioSettingsUi(App& a, bool vertical) {
     static std::set<std::string> probedTried;   // tried while the panel stayed open; cleared on close so a failed probe retries
     if (!open) { probedTried.clear(); return; }
     bool restart = false, retune = false;
-    for (const auto& r : d.settings) {
+    const bool server = serverRadio(a), known = !server || serverRadioInfo().valid;   // an OnAir server: its radio's settings, shown and changed over the link (#1021)
+    if (!known) {
+        const auto rc = a.engine.remote();
+        ImGui::TextDisabled("%s", !rc ? tr("Press Play to connect: the settings of the server's radio\nshow up here then.")
+                                      : rc->status().valid && rc->status().radioSeq < 0 ? tr("This server is older than 5.6: the settings of its radio\ncan only be changed on the server.")
+                                                                                        : tr("Loading the settings of the server's radio..."));
+    } else if (server) {
+        const dect2::RadioInfo& si = serverRadioInfo();
+        ImGui::SetNextItemWidth(260 * gUi);
+        if (ImGui::BeginCombo(tr("Radio on the server"), si.device.c_str())) {
+            for (const auto& o : si.devices) {
+                ImGui::PushID(o.first);
+                if (ImGui::Selectable(o.second.c_str(), o.first == si.deviceIndex) && o.first != si.deviceIndex) if (const auto rc = a.engine.remote()) rc->setDevice(o.first);
+                ImGui::PopID();
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The server runs one radio at a time: everyone who listens to it hears the one chosen here."));
+    }
+    if (known) for (const auto& r : d.settings) {
         auto it = a.tune.radio.find(r.key);
         std::string v = it != a.tune.radio.end() ? it->second : std::string();
         if (!settingRow(r, v, vertical)) continue;
@@ -645,8 +664,8 @@ void radioSettingsUi(App& a, bool vertical) {
         if (r.restart) restart = true; else retune = true;
     }
     if (d.board == "icr8600") icomFirmwareUi(a);
-    if (converterUi(a, vertical)) { saveRadioSettings(a); retune = true; }
-    if (d.kind == DeviceInfo::HackRF || d.kind == DeviceInfo::Soapy || d.kind == DeviceInfo::Native) {   // #233: decimation in OnAir, for radios that are poor at low sample rates
+    if (known && converterUi(a, vertical)) { saveRadioSettings(a); retune = true; }
+    if (known && (d.kind == DeviceInfo::HackRF || d.kind == DeviceInfo::Soapy || d.kind == DeviceInfo::Native)) {   // #233: decimation in OnAir, for radios that are poor at low sample rates
         static const int kDec[] = {1, 2, 4, 8, 16};
         const int cur = dect2::radioDecimation(a.tune);
         char lb[48];
@@ -672,7 +691,7 @@ void radioSettingsUi(App& a, bool vertical) {
     {
         bool hasPpm = false;
         for (const auto& r : d.settings) if (r.key == "ppm") hasPpm = true;
-        if (hasPpm) {
+        if (hasPpm && !server) {   // the calibration measures the I/Q, which stays on the server
             if (ImGui::SmallButton(tr("Calibrate..."))) cal().open = true;
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Measure this radio's frequency error against an FM station or a carrier of known frequency"));
         }
@@ -701,7 +720,7 @@ void radioSettingsUi(App& a, bool vertical) {
         else ImGui::TextDisabled("%s", tr("The driver's own settings show up here\nonce this radio has been started."));
     }
     if (vertical) ImGui::TreePop(); else ImGui::EndPopup();
-    if (!a.engine.running()) return;   // the next start takes them
+    if (!a.engine.running() || server) return;   // the next start takes them; the server retunes or restarts its radio itself
     if (restart) { a.engine.log("radio setting changed: restarting the radio"); startReceiver(a); }
     else if (retune) { a.tune.centerHz = settingsRetuneCentreHz(a); a.engine.retune(a.tune); }
 }

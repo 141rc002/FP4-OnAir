@@ -1063,6 +1063,8 @@ void saveBiasTee(const App& a);   // toolbar_source.cpp: the "Sample rate" contr
 std::string radioKeyOf(const DeviceInfo& d);
 void syncRadioSettings(App& a);
 void saveRadioSettings(const App& a);
+bool serverRadio(const App& a);                     // the selected radio is an OnAir server: it keeps its radio's settings itself (#1021)
+const dect2::RadioInfo& serverRadioInfo();          // what it told about its radio; not valid while not connected (or the server is older)
 std::string openFileDialog();
 std::string saveFileDialog(const char* name);
 void wfExportRow(App& a, double now);   // gfx/wf_export.cpp: a row the waterfall took, for a running PNG export
