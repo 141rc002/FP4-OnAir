@@ -199,12 +199,14 @@ std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
         // A line a sound spacing above or below that is about as strong and has the picture around it: this one is the sound carrier (an AM
         // sound carrier is a line as clean as a vision carrier, and with nothing but its audio around it stands out more), of a channel the
         // right way round (vision below) or turned round (vision above, systems A and L')
-        auto around = [&](int k) {                          // the mean power 0.25 to 0.9 MHz either side: the video of a vision carrier
-            double sm = 0; int cn = 0;
-            for (int d = bin(0.25e6); d <= bin(0.9e6); d += 2) { sm += pw(k + d) + pw(k - d); cn += 2; }
-            return 10 * std::log10(std::max(sm / cn, 1e-30));
+        // The mean power 0.25 to 0.9 MHz either side: the video of a vision carrier. This line's own is taken on its quieter side: a vision
+        // carrier has video on both, while the colour subcarrier can sit on one side of a sound carrier (0.84 MHz off in NTSC on 405 lines)
+        auto around = [&](int k, bool quieter) {
+            double u = 0, l = 0; int cn = 0;
+            for (int d = bin(0.25e6); d <= bin(0.9e6); d += 2) { u += pw(k + d); l += pw(k - d); cn++; }
+            return 10 * std::log10(std::max((quieter ? std::min(u, l) : 0.5 * (u + l)) / cn, 1e-30));
         };
-        const double myAround = around(c.k);
+        const double myAround = around(c.k, true);
         for (int s = 0; s < nSpc && !soundOfTurned; s++)
             for (int sg = -1; sg <= 1; sg += 2) {
                 const double f2 = r.visionHz + sg * spc(s) * 1e6;
@@ -213,7 +215,7 @@ std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
                 double line = -200;
                 int kl = k2;
                 for (int d = -bin(30e3); d <= bin(30e3); d++) if (at(k2 + d) > line) { line = at(k2 + d); kl = k2 + d; }
-                if (line > at(c.k) - 6 && around(kl) > myAround + 8) { soundOfTurned = true; break; }
+                if (line > at(c.k) - 6 && around(kl, false) > myAround + 8) { soundOfTurned = true; break; }
             }
         // The FM carrier is a strong line (40 dB above its surroundings; the line of the colour subcarrier is 10 to 15 dB, and well below the vision carrier)
         if (bestProm < 16 || r.soundRelDb < -30) { r.spacingMhz = 0; r.soundHz = 0; r.soundDb = 0; r.soundRelDb = -99; }

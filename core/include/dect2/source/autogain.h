@@ -405,6 +405,7 @@ private:
     int probe_ = 0; double probeAt_ = -1e9, probeFrom_ = 0; std::vector<float> probeLo_;
     // the short bracketing search of Auto: br_ 1 = running; wantBracket_ = start it at the next settled tick
     int br_ = 0, brExtra_ = 0; bool wantBracket_ = false, bracketDone_ = false; double brFrom_ = 0;
+    int brSuspect_ = -1;     // the search: a gain with products while there was still much headroom, believed once the gain above it says so too
     std::string expl_;
     std::vector<std::string> reasons_;
     // Auto v2
