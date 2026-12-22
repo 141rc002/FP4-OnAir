@@ -10,7 +10,9 @@
 #include "dect2/atv/atv_rx.h"
 #include "dect2/tx/tx.h"
 #include "dect2/tx/tx_params.h"
+#include "../common/jobs.h"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -22,8 +24,9 @@
 #include <vector>
 using namespace dect2;
 
-static int fails = 0;
-#define CHECK(c, ...) do { if (!(c)) { printf("FAIL: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
+using testjobs::jprintf;
+static std::atomic<int> fails{0};
+#define CHECK(c, ...) do { if (!(c)) { jprintf("FAIL: " __VA_ARGS__); jprintf("\n"); fails++; } } while (0)
 
 struct Case {
     const char* name;
@@ -89,7 +92,7 @@ static void run(const Case& c) {
     int syncLosses = 0;   // every loss of line sync after the lock, from the receiver's log (the state is only seen a few times a second)
     const bool printLog = std::getenv("ONAIR_HOLD_LOG") != nullptr;
     rx.setLogCallback([&](const std::string& m) {
-        if (printLog) printf("    log t=%6.2f  %s\n", logNow, m.c_str());
+        if (printLog) jprintf("    log t=%6.2f  %s\n", logNow, m.c_str());
         if (lockedAt >= 0 && m.find("sync lost") != std::string::npos) syncLosses++;
     });
     c.setup(rx);
@@ -130,7 +133,7 @@ static void run(const Case& c) {
         tseq = t.seq;
         const double now = (double)(done + x.size()) / c.rate;
         if (t.state != last) {
-            printf("  %-24s t=%6.2f s  state %d (lines %d, line lock %s, sync detector %s)\n", c.name, now, t.state, t.lines,
+            jprintf("  %-24s t=%6.2f s  state %d (lines %d, line lock %s, sync detector %s)\n", c.name, now, t.state, t.lines,
                    t.state >= 1 ? "yes" : "no", t.syncDetector ? "on" : "off");
             if (t.state == 2 && lockedAt < 0) lockedAt = now;
             if (lockedAt >= 0 && last == 2 && t.state < 2) { drops++; lostAt = now; }
@@ -145,7 +148,7 @@ static void run(const Case& c) {
                     const int d = rowShift(ref, rowProfile(*f));
                     const bool r = std::abs(d) > 2;
                     if (r != rolling || (r && std::abs(d - curShift) > 20))
-                        printf("  %-24s t=%6.2f s  picture %s (%+d rows)\n", c.name, now, r ? "moved" : "back in place", d);
+                        jprintf("  %-24s t=%6.2f s  picture %s (%+d rows)\n", c.name, now, r ? "moved" : "back in place", d);
                     if (r && !rolling) { rollEvents++; rollFrom = now; }
                     if (!r && rolling) rollFor += now - rollFrom;
                     rolling = r; curShift = d;
@@ -156,19 +159,19 @@ static void run(const Case& c) {
     }
     if (rolling) rollFor += secs - rollFrom;
     if (lostAt >= 0) lostFor += secs - lostAt;
-    printf("%-24s locked at %.2f s, %d drops, %.2f s without a picture after the lock, line sync lost %d times\n", c.name, lockedAt, drops, lostFor, syncLosses);
+    jprintf("%-24s locked at %.2f s, %d drops, %.2f s without a picture after the lock, line sync lost %d times\n", c.name, lockedAt, drops, lostFor, syncLosses);
     CHECK(syncLosses == 0, "%s: line sync was lost %d times after the lock", c.name, syncLosses);
     CHECK(lockedAt >= 0 && lockedAt < 5, "%s: no lock within 5 s (at %.2f s)", c.name, lockedAt);
     CHECK(drops == 0, "%s: the lock was lost %d times after it was found (%.2f s without a picture)", c.name, drops, lostFor);
     if (c.rolls) {
-        printf("%-24s picture moved %d times, %.2f s out of place, at most %d rows\n", c.name, rollEvents, rollFor, worstShift);
+        jprintf("%-24s picture moved %d times, %.2f s out of place, at most %d rows\n", c.name, rollEvents, rollFor, worstShift);
         CHECK(!ref.empty(), "%s: no picture to follow", c.name);
         CHECK(rollEvents == 0, "%s: the picture rolled %d times after the lock (%.2f s, up to %d rows)", c.name, rollEvents, rollFor, worstShift);
     }
 }
 
 int main() {
-    setvbuf(stdout, nullptr, _IONBF, 0);   // each line as it comes: a time-out still shows how far it got
+    setvbuf(stdout, nullptr, _IONBF, 0);
     const bool longRun = std::getenv("ONAIR_TEST_LONG") != nullptr;
     const std::vector<std::pair<double, double>> probes10 = {{2, 6}, {3, 0}, {4, -6}, {5, 0}, {6, 6}, {7, 6}, {8, -12}};   // the probes, closer together
     std::vector<std::pair<double, double>> fade10;   // a step every 0.5 s: 0, -3, -6, -3, 0, +2, -4, -8, -4, 0 dB, from 1 s
@@ -208,8 +211,11 @@ int main() {
         { "PAL B/G quick fading",  "atv",   {{"atv.pattern", 0}},                         10e6, 35e3, 12, 24, none, fade10, true, 10, true },
         { "AM-TV quick 150 ppm",   "hamtv", {{"atv.pattern", 0}, {"hamtv.signal", 1}},    10e6, 35e3, 150, 30, none, {}, true, 10, true },
     };
+    testjobs::Jobs jobs;   // each case has its own transmitter and receiver
     for (const Case& c : cases)
-        if ((c.quick || longRun || only) && (!only || std::string(c.name).find(only) != std::string::npos)) run(c);
-    printf(fails ? "atv holdlock: %d FAILED\n" : "atv holdlock: all passed\n", fails);
+        if ((c.quick || longRun || only) && (!only || std::string(c.name).find(only) != std::string::npos))
+            jobs.add([&c] { run(c); fprintf(stdout, "[%s: done]\n", c.name); });   // at once, so a time-out still shows how far it got
+    jobs.run();
+    printf(fails ? "atv holdlock: %d FAILED\n" : "atv holdlock: all passed\n", fails.load());
     return fails ? 1 : 0;
 }
