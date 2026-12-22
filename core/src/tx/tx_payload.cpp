@@ -3,6 +3,7 @@
 
 // Transmit payload: turn the operator's own strings (callsign, text, a file) into a ModeSynth. Empty fields keep the mode's demo signal.
 #include "dect2/atv/atv_nbtv_sound.h"
+#include "dect2/tx/tx_params.h"
 #include "dect2/tx/tx_station.h"
 #include "dect2/tx/tx.h"
 #include "dect2/acars/acars_gen.h"
@@ -912,23 +913,44 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
 #endif
             tc.year = u.tm_year + 1900; tc.month = u.tm_mon + 1; tc.day = u.tm_mday; tc.hour = u.tm_hour; tc.minute = u.tm_min;
         }
-        if (!r.path.empty() && tc.mode != drm::kModeE) {   // the slide show: one picture as a MOT object, again and again
-            std::ifstream in(std::filesystem::u8path(r.path), std::ios::binary);
-            std::vector<uint8_t> b(50 * 1024 + 1);
-            in.read(reinterpret_cast<char*>(b.data()), (std::streamsize)b.size());
-            b.resize((size_t)in.gcount());
-            const bool png = b.size() > 8 && b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
-            const bool jpeg = b.size() > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
-            if ((png || jpeg) && b.size() <= 50 * 1024) {
-                DrmMotObject o;
-                o.name = png ? "slide.png" : "slide.jpg";
-                o.contentType = 2; o.subtype = png ? 3 : 1;
-                o.body = std::move(b);
-                tc.dataApp = 0x002;
-                tc.dataPackets = 4;   // 4 x 45 bytes every 400 ms: 3.6 kbit/s next to the sound
-                tc.dataLabel = tc.label;
-                tc.dataSource = makeDrmMotSource({o}, 1024, false);
-            } else const_cast<TxRequest&>(r).fileNote = "The slide show picture must be a JPEG or PNG of at most 50 kB: no slide show is sent.";
+        tc.sdcMode = r.o("drm.sdcq", 0) > 0.5 ? 1 : 0;
+        tc.sendTime = r.o("drm.time", 1) > 0.5;
+        if (r.o("drm.textOn", 1) < 0.5) tc.textMessage = false;
+        tc.messages = drmTextMessages(tc.text);
+        tc.country2 = txCountryCode((int)r.o("drm.country", 0));
+        {   // SDC type 3: other frequencies of the same programme, in kHz (above 32767 kHz in steps of 10 kHz)
+            std::vector<uint8_t> e = {0x00};
+            for (const char* k : {"drm.af1", "drm.af2", "drm.af3"}) {
+                const double khz = r.o(k, 0);
+                if (khz < 1) continue;
+                const uint32_t v = khz > 32767 ? 0x8000u | (uint32_t)std::min(32767.0, std::round(khz / 10)) : (uint32_t)std::lround(khz);
+                e.push_back((uint8_t)(v >> 8)); e.push_back((uint8_t)v);
+            }
+            if (e.size() > 1) tc.extraEntities.push_back({3, e});
+        }
+        std::string note;
+        auto addNote = [&note](const std::string& t) { if (!t.empty()) note += (note.empty() ? "" : " ") + t; };
+        {   // the data services: the first file or folder, and the news pages
+            const int rate1 = std::max(1, (int)r.o("drm.dataRate", 4)), rate2 = std::max(1, (int)r.o("drm.newsRate", 2));
+            std::string err;
+            int app = 0;
+            const std::string label = r.network.empty() ? tc.label : r.network.substr(0, 16);
+            if (!r.path.empty()) {
+                if (auto src = makeDrmFileSource(r.path, app, err)) {
+                    tc.dataApp = app; tc.dataPackets = rate1; tc.dataLabel = label; tc.dataSource = src;
+                }
+                addNote(err);
+            }
+            if (!r.logo.empty()) {
+                auto src = makeDrmFileSource(r.logo, app, err);
+                if (src && app == 0x44A) {
+                    DrmMoreData d;
+                    d.app = app; d.packets = rate2; d.label = label; d.source = src;
+                    if (tc.dataApp) tc.moreData.push_back(d);
+                    else { tc.dataApp = app; tc.dataPackets = rate2; tc.dataLabel = label; tc.dataSource = src; }
+                    addNote(err);
+                } else addNote("The news pages must be a text file of at most 256 kB with something in it: they are not sent.");
+            }
         }
         std::unique_ptr<DrmAudioSource> audio;
         TxRequest& rw = const_cast<TxRequest&>(r);
@@ -950,19 +972,34 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
             else if (!audio && r.pullAudio) { err.clear(); audio = makeDrmXheLiveSource(x, r.pullAudio, preset, ch, err); }
             if (audio && DrmTransmitter(x, nullptr).ok()) {
                 tc = x;
-                rw.fileNote = audio->describe() + ", channel " + std::to_string((int)cap) + " kbit/s.";
+                addNote(audio->describe() + ", channel " + std::to_string((int)cap) + " kbit/s.");
             } else {
                 audio.reset();
                 const XheEncoderStatus st = xheEncoderStatus();
-                rw.fileNote = "xHE-AAC: " + (err.empty() ? std::string("the encoder refused") : err) +
-                              (st.any() ? std::string() : std::string(" Get exhale with the button under Audio coding.")) + " Sent as AAC instead.";
+                addNote("xHE-AAC: " + (err.empty() ? std::string("the encoder refused") : err) +
+                        (st.any() ? std::string() : std::string(" Get exhale with the button under Audio coding.")) + " Sent as AAC instead.");
             }
         }
-        if (audio) {}
-        else if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) audio = makeDrmAacPullSource(tc, r.pullAudio);
-        else audio = makeDrmAacSource(tc, r.audioSrc == 3 ? 2 : std::max(0, std::min(2, s.modeOpt[5])));
+        if (!audio) {
+            if (r.o("drm.stereo", 0) > 0.5) {
+                tc.audioMode = 2;
+                if (!DrmTransmitter(tc, nullptr).ok()) { tc.audioMode = 0; addNote("There is no room for stereo in this channel: the sound is mono."); }
+            }
+            const int uep = (int)r.o("drm.uep", 0);
+            if (uep > 0 && tc.mode != drm::kModeE && !drmSetHigherProtection(tc, uep - 1)) addNote("There is no room for the stronger protection of the sound's main part in this channel.");
+            if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) audio = makeDrmAacPullSource(tc, r.pullAudio);
+            else if (r.audioSrc == 2 && s.modeOpt[5] == 1) {   // the test tone: its own pitch and level
+                const double step = 2 * M_PI * (r.toneHz > 0 ? r.toneHz : 1000) / 48000, amp = std::pow(10.0, r.o("drm.toneDb", -6) / 20);
+                audio = makeDrmAacPullSource(tc, [step, amp, ph = 0.0](float* st, int n) mutable {
+                    for (int i = 0; i < n; i++) { st[2 * i] = st[2 * i + 1] = (float)(amp * std::sin(ph)); ph = std::fmod(ph + step, 2 * M_PI); }
+                    return n;
+                });
+            }
+            else audio = makeDrmAacSource(tc, r.audioSrc == 3 ? 2 : std::max(0, std::min(2, s.modeOpt[5])));
+        }
+        rw.fileNote = note;
         if (tc.audioCoding == 0 && !DrmTransmitter(tc, nullptr).ok()) {   // no room for the sound (a narrow channel with strong protection, or the slide show on top)
-            const_cast<TxRequest&>(r).fileNote = "This bandwidth, modulation and protection leave no room for the sound" + std::string(tc.dataApp ? " and the slide show" : "") +
+            const_cast<TxRequest&>(r).fileNote = "This bandwidth, modulation and protection leave no room for the sound" + std::string(tc.dataApp ? " and the data services" : "") +
                                                  ": the usual signal (mode B, 10 kHz, 64-QAM) is sent. Choose a wider channel, 64-QAM or weaker protection.";
             return makeDrmSynth(tc, s, rate);   // DrmSynth falls back to the usual signal with the label and text
         }

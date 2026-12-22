@@ -57,6 +57,44 @@ D pick(const char* key, const char* label, const char* help, double defIdx, std:
     d.type = TxPType::Choice; d.choices = std::move(names); d.base = base; d.values = std::move(values);
     return d;
 }
+// ISO 3166-1 codes and names, by name
+struct CountryRow { const char* code; const char* name; };
+constexpr CountryRow kCountries[] = {
+    {"af", "Afghanistan"}, {"al", "Albania"}, {"dz", "Algeria"}, {"ad", "Andorra"}, {"ao", "Angola"}, {"aq", "Antarctica"}, {"ar", "Argentina"}, {"am", "Armenia"},
+    {"au", "Australia"}, {"at", "Austria"}, {"az", "Azerbaijan"}, {"bs", "Bahamas"}, {"bh", "Bahrain"}, {"bd", "Bangladesh"}, {"bb", "Barbados"}, {"by", "Belarus"},
+    {"be", "Belgium"}, {"bz", "Belize"}, {"bj", "Benin"}, {"bm", "Bermuda"}, {"bt", "Bhutan"}, {"bo", "Bolivia"}, {"ba", "Bosnia and Herzegovina"},
+    {"bw", "Botswana"}, {"br", "Brazil"}, {"bn", "Brunei"}, {"bg", "Bulgaria"}, {"bf", "Burkina Faso"}, {"bi", "Burundi"}, {"kh", "Cambodia"}, {"cm", "Cameroon"},
+    {"ca", "Canada"}, {"cv", "Cape Verde"}, {"cf", "Central African Republic"}, {"td", "Chad"}, {"cl", "Chile"}, {"cn", "China"}, {"co", "Colombia"},
+    {"km", "Comoros"}, {"cg", "Congo"}, {"cd", "Congo (DR)"}, {"cr", "Costa Rica"}, {"hr", "Croatia"}, {"cu", "Cuba"}, {"cy", "Cyprus"}, {"cz", "Czechia"},
+    {"dk", "Denmark"}, {"dj", "Djibouti"}, {"do", "Dominican Republic"}, {"ec", "Ecuador"}, {"eg", "Egypt"}, {"sv", "El Salvador"}, {"gq", "Equatorial Guinea"},
+    {"er", "Eritrea"}, {"ee", "Estonia"}, {"sz", "Eswatini"}, {"et", "Ethiopia"}, {"fj", "Fiji"}, {"fi", "Finland"}, {"fr", "France"}, {"gf", "French Guiana"},
+    {"pf", "French Polynesia"}, {"ga", "Gabon"}, {"gm", "Gambia"}, {"ge", "Georgia"}, {"de", "Germany"}, {"gh", "Ghana"}, {"gi", "Gibraltar"}, {"gr", "Greece"},
+    {"gl", "Greenland"}, {"gu", "Guam"}, {"gt", "Guatemala"}, {"gn", "Guinea"}, {"gw", "Guinea-Bissau"}, {"gy", "Guyana"}, {"ht", "Haiti"}, {"hn", "Honduras"},
+    {"hk", "Hong Kong"}, {"hu", "Hungary"}, {"is", "Iceland"}, {"in", "India"}, {"id", "Indonesia"}, {"ir", "Iran"}, {"iq", "Iraq"}, {"ie", "Ireland"},
+    {"il", "Israel"}, {"it", "Italy"}, {"ci", "Ivory Coast"}, {"jm", "Jamaica"}, {"jp", "Japan"}, {"jo", "Jordan"}, {"kz", "Kazakhstan"}, {"ke", "Kenya"},
+    {"ki", "Kiribati"}, {"kw", "Kuwait"}, {"kg", "Kyrgyzstan"}, {"la", "Laos"}, {"lv", "Latvia"}, {"lb", "Lebanon"}, {"ls", "Lesotho"}, {"lr", "Liberia"},
+    {"ly", "Libya"}, {"li", "Liechtenstein"}, {"lt", "Lithuania"}, {"lu", "Luxembourg"}, {"mo", "Macao"}, {"mg", "Madagascar"}, {"mw", "Malawi"}, {"my", "Malaysia"},
+    {"mv", "Maldives"}, {"ml", "Mali"}, {"mt", "Malta"}, {"mh", "Marshall Islands"}, {"mr", "Mauritania"}, {"mu", "Mauritius"}, {"mx", "Mexico"},
+    {"fm", "Micronesia"}, {"md", "Moldova"}, {"mc", "Monaco"}, {"mn", "Mongolia"}, {"me", "Montenegro"}, {"ma", "Morocco"}, {"mz", "Mozambique"}, {"mm", "Myanmar"},
+    {"na", "Namibia"}, {"nr", "Nauru"}, {"np", "Nepal"}, {"nl", "Netherlands"}, {"nc", "New Caledonia"}, {"nz", "New Zealand"}, {"ni", "Nicaragua"}, {"ne", "Niger"},
+    {"ng", "Nigeria"}, {"kp", "North Korea"}, {"mk", "North Macedonia"}, {"mp", "Northern Mariana Islands"}, {"no", "Norway"}, {"om", "Oman"}, {"pk", "Pakistan"},
+    {"pw", "Palau"}, {"ps", "Palestine"}, {"pa", "Panama"}, {"pg", "Papua New Guinea"}, {"py", "Paraguay"}, {"pe", "Peru"}, {"ph", "Philippines"}, {"pl", "Poland"},
+    {"pt", "Portugal"}, {"pr", "Puerto Rico"}, {"qa", "Qatar"}, {"ro", "Romania"}, {"ru", "Russia"}, {"rw", "Rwanda"}, {"ws", "Samoa"}, {"sm", "San Marino"},
+    {"st", "Sao Tome and Principe"}, {"sa", "Saudi Arabia"}, {"sn", "Senegal"}, {"rs", "Serbia"}, {"sc", "Seychelles"}, {"sl", "Sierra Leone"}, {"sg", "Singapore"},
+    {"sk", "Slovakia"}, {"si", "Slovenia"}, {"sb", "Solomon Islands"}, {"so", "Somalia"}, {"za", "South Africa"}, {"kr", "South Korea"}, {"ss", "South Sudan"},
+    {"es", "Spain"}, {"lk", "Sri Lanka"}, {"sd", "Sudan"}, {"sr", "Suriname"}, {"se", "Sweden"}, {"ch", "Switzerland"}, {"sy", "Syria"}, {"tw", "Taiwan"},
+    {"tj", "Tajikistan"}, {"tz", "Tanzania"}, {"th", "Thailand"}, {"tl", "Timor-Leste"}, {"tg", "Togo"}, {"to", "Tonga"}, {"tt", "Trinidad and Tobago"},
+    {"tn", "Tunisia"}, {"tr", "Turkey"}, {"tm", "Turkmenistan"}, {"tv", "Tuvalu"}, {"ug", "Uganda"}, {"ua", "Ukraine"}, {"ae", "United Arab Emirates"},
+    {"gb", "United Kingdom"}, {"us", "United States"}, {"uy", "Uruguay"}, {"uz", "Uzbekistan"}, {"vu", "Vanuatu"}, {"va", "Vatican City"}, {"ve", "Venezuela"},
+    {"vn", "Vietnam"}, {"ye", "Yemen"}, {"zm", "Zambia"}, {"zw", "Zimbabwe"},
+};
+// The value of the row is the code itself, (first letter) * 26 + (second letter) + 1, so a longer list never changes what a saved preset means
+D country(const char* key, const char* label, const char* help) {
+    std::vector<const char*> names = {"not given"};
+    std::vector<double> values = {0};
+    for (const CountryRow& c : kCountries) { names.push_back(c.name); values.push_back((c.code[0] - 'a') * 26 + (c.code[1] - 'a') + 1); }
+    return pick(key, label, help, 0, std::move(names), 0, std::move(values));
+}
 D text(const char* key, const char* label, const char* help, TxPField f) {
     D d; d.key = key; d.label = label; d.help = help; d.type = TxPType::Text; d.field = f; d.group = TxPGroup::Payload; d.level = TxPLevel::Simple;
     return d;
@@ -599,7 +637,7 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
         else if (id == "drm") {   // a full DRM transmitter: live sound (our own AAC-LC encoder), the whole channel coding, the SDC, a slide show
             add(v, {
                 TT(text("drm.label", "Station label", "The station label in the SDC (up to 16 characters).", TxPField::Name), "ONAIR DRM"),
-                text("drm.text", "Text message", "The text message the receiver shows.", TxPField::Text),
+                text("drm.text", "Text message", "The text message the receiver shows. Several messages, with | between them, take turns.", TxPField::Text),
             });
             audioSource(v);
             D width = SET(pick("drm.width", "Bandwidth", "The channel the signal fills: 9 or 10 kHz are the usual short wave channels, 18 or 20 kHz double ones. DRM+ (mode E) is always 100 kHz.", 3,
@@ -617,21 +655,40 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
                       [](TxRequest& r, double x) { r.synth.modeOpt[2] = (int)x; }), TxPGroup::Modulation),
                 A(SET(pick("drm.prot", "Protection", "The error correction of the data carriers. Usual: level 1 (64-QAM) or 0 (16-QAM). Level 0 is the most robust, level 3 carries the most; 16-QAM has levels 0 and 1 only.", 0,
                            {"usual", "level 0 (most robust)", "level 1", "level 2", "level 3 (most data)"}), [](TxRequest& r, double x) { r.synth.modeOpt[3] = (int)x; }), TxPGroup::Modulation),
+                A(W(TV(pick("drm.uep", "Protection of the sound's main part", "Sends the start of every sound frame with its own, stronger protection, so the sound breaks up later when the signal gets weak (unequal error protection). Pick a lower level than the one above; it costs some bit rate.", 0,
+                       {"same as the rest", "level 0 (most robust)", "level 1", "level 2"}), 1), "drm.mode<4"), TxPGroup::Modulation),
+                A(pick("drm.sdcq", "Modulation of the service data", "The SDC: label, text settings and service list. The second choice is more robust and carries half as much, so names come more slowly.", 0, {"16-QAM (DRM+: 4-QAM)", "4-QAM (DRM+: 4-QAM, stronger code)"}), TxPGroup::Modulation),
                 A(SET(pick("drm.interleave", "Time interleaving", "Long (2 s) rides through the fades of short wave; short (400 ms) starts faster at the receiver.", 0, {"long (2 s)", "short (400 ms)"}),
                       [](TxRequest& r, double x) { r.synth.modeOpt[4] = (int)x; }), TxPGroup::Modulation),
                 META(S(pick("drm.codec", "Audio coding", "AAC: OnAir's own encoder, nothing to install. xHE-AAC: much better sound at the same bit rate, coded by exhale, which you get once with the button below (it is not part of OnAir). xHE-AAC needs about 19 kbit/s: a 10 kHz channel with 64-QAM, or wider.", 0,
                        {"AAC (built in)", "xHE-AAC (exhale)"})), "only with the user-installed exhale encoder and sound from the microphone or a file (tests/drm/test_drm_xhe_enc.cpp)"),
                 W(custom("drm.xhe", "xHE-AAC encoder", "Whether exhale was found, and the button to get it."), "drm.codec>0"),
+                A(W(pick("drm.stereo", "AAC channels", "Stereo needs more bits: use it from 18 kHz of bandwidth on, or in DRM+.", 0, {"mono", "stereo"}), "drm.codec<1"), TxPGroup::Audio),
                 META(A(W(pick("drm.xhech", "xHE-AAC channels", "Auto: stereo when the channel has room for it (about 50 kbit/s), else mono.", 0, {"auto", "mono", "stereo"}), "drm.codec>0"), TxPGroup::Audio), "only with the user-installed exhale encoder (tests/drm/test_drm_xhe_enc.cpp)"),
                 A(pick("drm.rate", "Audio sampling rate", "24 kHz sounds better; 12 kHz needs fewer bits (narrow channels, strong protection). DRM+ always uses 24 kHz.", 0, {"24 kHz", "12 kHz"}), TxPGroup::Audio),
                 A(SET(pick("drm.sound", "Test sound", "What is sent when the audio input is the test tone.", 0, {"melody", "1 kHz tone", "silence"}),
                       [](TxRequest& r, double x) { r.synth.modeOpt[5] = (int)x; }), TxPGroup::Audio),
+                A(W(FLD(num("audio.tone", "Test tone", "The pitch of the test tone.", "Hz", 1000, 50, 10000, "%.0f"), TxPField::ToneHz), "drm.sound=1"), TxPGroup::Audio),
+                A(W(num("drm.toneDb", "Test tone level", "The peak of the test tone against full scale.", "dB", -6, -60, 0, "%.0f"), "drm.sound=1"), TxPGroup::Audio),
                 A(hexr("drm.sid", "Service ID", "The 24 bit service identifier: receivers keep the station under it. Use your own, not a broadcaster's.", 0xE12345, 1, 0xFFFFFF, "%06X"), TxPGroup::Payload),
                 A(pick("drm.lang", "Language", "The language of the programme (SDC).", 5, {"none", "Arabic", "Bengali", "Chinese", "Dutch", "English", "French", "German", "Hindi", "Japanese", "Javanese", "Korean", "Portuguese", "Russian", "Spanish", "other"}), TxPGroup::Payload),
                 A(pick("drm.ptype", "Programme type", "What the station carries (SDC), like the RDS programme type.", 10,
                        {"none", "news", "current affairs", "information", "sport", "education", "drama", "culture", "science", "varied", "pop music", "rock music", "easy listening", "light classical", "serious classical", "other music"}), TxPGroup::Payload),
-                A(META(FLD(file("drm.slides", "Slide show picture", "A JPEG or PNG of at most 50 kB, sent again and again as a MOT slide show next to the sound (modes A to D). Empty: no slide show."), TxPField::Path),
-                       "a file of the test machine; tests/drm/test_drm_txlive.cpp sends one"), TxPGroup::Payload),
+                PROBE(TV(A(country("drm.country", "Country", "The country of the station (SDC)."), TxPGroup::Payload), 5), 3),
+                PROBE(A(flag("drm.time", "Date and time", "Sends the date and time (UTC) of this computer.", true), TxPGroup::Payload), 3),
+                A(flag("drm.textOn", "Send the text message", "Off: no text message, 80 bit/s more for the sound.", true), TxPGroup::Payload),
+                PROBE(A(num("drm.af1", "Other frequency 1", "Another frequency of the same programme: a receiver can change to it by itself. 0: none.", "kHz", 0, 0, 300000, "%.0f"), TxPGroup::Payload), 3),
+                PROBE(A(W(num("drm.af2", "Other frequency 2", "Another frequency of the same programme. 0: none.", "kHz", 0, 0, 300000, "%.0f"), "drm.af1>0"), TxPGroup::Payload), 3),
+                PROBE(A(W(num("drm.af3", "Other frequency 3", "Another frequency of the same programme. 0: none.", "kHz", 0, 0, 300000, "%.0f"), "drm.af2>0"), TxPGroup::Payload), 3),
+                A(META(FLD(file("drm.slides", "Slide show or website", "A JPEG or PNG picture (at most 50 kB) or a folder of them: a slide show next to the sound. The index.html of a website, or its folder: a broadcast website. Empty: neither."), TxPField::Path),
+                       "a file of the test machine; tests/drm/test_drm_txdata.cpp sends them"), TxPGroup::Payload),
+                A(META(FLD(file("drm.news", "News pages (Journaline)", "A text file. The first line is the name of the service; a line that starts with # is the title of a page, the lines below it are its text. Empty: no news pages."), TxPField::Logo),
+                       "a file of the test machine; tests/drm/test_drm_txdata.cpp sends one"), TxPGroup::Payload),
+                A(META(text("drm.dataName", "Name of the data services", "Up to 16 characters. Empty: the station label.", TxPField::Network), "only with a slide show, a website or news pages (tests/drm/test_drm_txdata.cpp)"), TxPGroup::Payload),
+                A(META(pick("drm.dataRate", "Slide show or website: speed", "What the pictures or pages take from the channel, in bit/s (DRM+: four times as much). A 20 kB picture takes 45 s at 3600.", 2, {"900", "1800", "3600", "7200", "10800"}, 0, {1, 2, 4, 8, 12}),
+                       "only with a slide show or a website (tests/drm/test_drm_txdata.cpp)"), TxPGroup::Payload),
+                A(META(pick("drm.newsRate", "News pages: speed", "What the news pages take from the channel, in bit/s (DRM+: four times as much).", 1, {"900", "1800", "3600", "7200"}, 0, {1, 2, 4, 8}),
+                       "only with news pages (tests/drm/test_drm_txdata.cpp)"), TxPGroup::Payload),
             });
         }
         else if (id == "cquam") {   // AM stereo: C-QUAM of the microphone or a file, or plain AM
@@ -1203,6 +1260,11 @@ const std::vector<TxParamDef>& txParams(const TxModeSpec& m, const TxParamCtx& c
     auto it = cache.find(key);
     if (it == cache.end()) it = cache.emplace(key, build(m, ctx)).first;
     return it->second;
+}
+
+std::string txCountryCode(int value) {
+    if (value < 1 || value > 26 * 26) return std::string();
+    return {(char)('a' + (value - 1) / 26), (char)('a' + (value - 1) % 26)};
 }
 
 const TxParamDef* txParamFind(const std::vector<TxParamDef>& rows, const std::string& key) {
