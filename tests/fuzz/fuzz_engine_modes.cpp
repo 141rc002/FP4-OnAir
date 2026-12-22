@@ -290,6 +290,12 @@ size_t heapInUse() {
 #endif
 }
 
+double analysedSecs(const Engine& e) {   // seconds of signal the receiver has taken since the start (steps of 0.01)
+    double rxs = 0, sig = 0;
+    sscanf(e.loadProfile().c_str(), "analysis thread: receiver %lf s for %lf s of signal", &rxs, &sig);
+    return sig;
+}
+
 // runs the engine until it has taken every sample of gFeed, polling the reports (the GUI's poll path) meanwhile; false on a stall
 bool playThrough(Engine& e, const Entry& en, double rate, size_t total, const char* what) {
     RxTelemetry rx;
@@ -303,10 +309,10 @@ bool playThrough(Engine& e, const Entry& en, double rate, size_t total, const ch
         gBeat = nowMs();
         if (e.latestRx(rx, seq)) { seq = rx.seq; (void)modeSummary(rx); }
         const uint64_t sent = gFeed.sent.load();
-        double rxs = 0, sig = 0;
-        sscanf(e.loadProfile().c_str(), "analysis thread: receiver %lf s for %lf s of signal", &rxs, &sig);
+        const double sig = analysedSecs(e);
         if (sent != lastSent || sig != lastSig) { lastSent = sent; lastSig = sig; lastMove = Clock::now(); }
-        if (sent >= total && Clock::now() - lastMove > std::chrono::milliseconds(300)) return true;
+        // every sample taken and analysed: a moment for the reports. Not all analysed (a mode that takes whole blocks leaves a rest): 300 ms without a move
+        if (sent >= total && Clock::now() - lastMove > std::chrono::milliseconds(sig >= secs - 0.006 ? 60 : 300)) return true;
         if (Clock::now() - lastMove > std::chrono::seconds(30)) {
             printf("    HANG in %s: %s: no progress for 30 s (%llu of %zu samples taken, %.2f of %.2f s analysed)\n", en.id.c_str(), what,
                    (unsigned long long)sent, total, sig, secs);
@@ -359,10 +365,19 @@ int child(const Entry& en, const std::vector<Entry>& partners, uint32_t seed, bo
     std::vector<cf32> loopSig = valid.empty() ? segs[0].x : valid;
     { std::lock_guard<std::mutex> lk(gFeed.mu); gFeed.data = loopSig; }
     gFeed.endless = true;
+    // the receiver gets as much signal as a radio gives it in `ms`, or runs for that long when it is slower (DECT2_NOPACE: the signal comes as fast as it
+    // is taken, so the fast modes went through seconds of the same signal in each of these waits: most of the test's time)
     auto runFor = [&](int ms) {
         RxTelemetry rx; uint64_t seq = 0;
-        const auto t1 = Clock::now() + std::chrono::milliseconds(ms);
-        while (Clock::now() < t1) { gBeat = nowMs(); if (e.latestRx(rx, seq)) { seq = rx.seq; (void)modeSummary(rx); } std::this_thread::sleep_for(std::chrono::milliseconds(5)); }
+        const auto t0 = Clock::now(), t1 = t0 + std::chrono::milliseconds(ms);
+        double from = analysedSecs(e);
+        while (Clock::now() < t1) {
+            const double sig = analysedSecs(e);
+            if (sig < from) from = sig;   // started again
+            if (sig - from >= ms * 1e-3 + 0.01 && Clock::now() - t0 > std::chrono::milliseconds(10)) break;
+            gBeat = nowMs(); if (e.latestRx(rx, seq)) { seq = rx.seq; (void)modeSummary(rx); }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
     };
     STAGE("retune");
     if (!startTimed(e, dev, t, fo)) return 3;
