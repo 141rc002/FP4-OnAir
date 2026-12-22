@@ -150,7 +150,8 @@ int main() {
     };
     // the default run: the offset, noise and rate ends, each mode and channel of NICAM and A2, and each second-sound mode once in a whole TV signal
     // (the hardest offset and noise of each); ONAIR_TEST_LONG=1 every case, the other TV systems too
-    for (const auto& k : nc) if (testLong() || k.quick) nicamCase(k);
+    testjobs::Jobs jobs;   // the cases are independent: up to four at once, the output keeps their order
+    for (const auto& k : nc) if (testLong() || k.quick) jobs.add([k] { nicamCase(k); });
     const A2Case ac[] = {
         {"stereo 10 Msps", 10e6, 0, 200, 1},
         {"stereo 10 Msps +2 kHz", 10e6, 2e3, 200, 1, true},
@@ -159,7 +160,7 @@ int main() {
         {"dual 10 Msps", 10e6, 0, 200, 2, true},
         {"mono (pilot, no tone) 10 Msps", 10e6, 0, 200, 0, true},
     };
-    for (const auto& k : ac) if (testLong() || k.quick) a2Case(k);
+    for (const auto& k : ac) if (testLong() || k.quick) jobs.add([k] { a2Case(k); });
 
     // ---- the whole receiver: a PAL B/G signal with A2 and with NICAM
     struct Full { const char* name; int sys, sound2; const char* want; bool stereo; double cfo; double cnr; bool quick = false; int colour = kAtvPal; bool live = false; };
@@ -192,8 +193,7 @@ int main() {
         {"live stereo over BTSC", kAtvM, 6, "BTSC stereo", true, 0, 40, true, kAtvNtsc, true},
         {"live stereo over EIAJ", kAtvM, 8, "EIAJ stereo", true, 0, 40, true, kAtvNtsc, true},
     };
-    for (const auto& f : fl) {
-        if (!testLong() && !f.quick) continue;
+    for (const auto& f : fl) if (testLong() || f.quick) jobs.add([f] {
         AtvGenConfig g; g.sys = f.sys; g.colour = f.colour; g.cnrDb = f.cnr; g.rate = 10e6; g.sound = 4; g.sound2 = f.sound2; g.cfoHz = f.cfo;
         const double fL = f.live ? 700 : 1000, fR = f.live ? 2000 : 1500;
         uint64_t played = 0;
@@ -224,6 +224,7 @@ int main() {
         CHECK(t.state == 2, "%s: picture not locked", f.name);
         CHECK(sys == f.want, "%s: sound system '%s' (want '%s')", f.name, sys.c_str(), f.want);
         if (f.stereo) CHECK(lA > 0.03 && rB > 0.03 && db(lA) - db(lB) > 20 && db(rB) - db(rA) > 20, "%s: stereo tones (L %.1f/%.1f R %.1f/%.1f dB)", f.name, db(lA), db(lB), db(rA), db(rB));
-    }
+    });
+    jobs.run();
     return fails ? 1 : 0;
 }

@@ -255,6 +255,17 @@ A worker's check spent most of its time compiling the same files again. Measured
 | Linux arm64, 50983095293 | 2457 of 2457: there is no arm64 warm-up | 29 min | 2 min |
 | Linux with `compare=main`, 50980147965 | and main's whole build: other relative paths than the warm-up's | 15 + 19 min | |
 
+After (the same branch, same day):
+
+| Run | From the start to the tests | Whole run | Before |
+|---|---|---|---|
+| Linux arm64, 51004675108 (a test changed, 6 tests) | 1.6 min | 2.2 min | 29 min |
+| Linux arm64, 50993535575 (99.1 % from the cache) | 2.6 min | 3.5 min | 29 min |
+| Linux arm64, 51002540848 (headers of the change recompiled, 11 tests) | 5.2 min | 7.1 min | 29 min |
+| Linux x86_64, 50989238548 | 9.5 min | 20 min | 15 min + the tests |
+
+arm64 is the quickest way to check a change of the core: `-f os=linux-arm`.
+
 - **A branch's next run starts from its last one.** Since 5.4 a branch saved no cache (GitHub's 10 GB). What a run compiles now travels as the
   run artifact `ccache-delta-<os>` (3 days; artifacts do not count against the 10 GB), uploaded before the tests, also when a newer run cancels
   it. The next run compiles only what changed in between. arm64, which has no warm-up, starts from the newest delta of any branch.
