@@ -24,12 +24,12 @@ case "${1:-}" in
     runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ccache-delta-$os&per_page=100" --jq \
       '[.artifacts[]|select((.expired|not) and .workflow_run.head_repository_id==.workflow_run.repository_id)]|sort_by(.created_at)|reverse|.[]|"\(.workflow_run.id) \(.workflow_run.head_branch)"' || true)
     run=$(awk -v b="$branch" '$2==b{print $1; exit}' <<< "$runs")
-    from=$branch
+    from=$branch   # the file is called .ccache-delta.tar: a * does not find it
     if [ -z "$run" ] && [ "$warm" -lt 500 ]; then run=$(awk 'NR==1{print $1}' <<< "$runs"); from=$(awk 'NR==1{print $2}' <<< "$runs"); fi
     if [ -z "$run" ]; then echo "no delta for $branch on $os yet"; exit 0; fi
     rm -rf .ccache-fetch
     if gh run download "$run" -R "$GITHUB_REPOSITORY" -n "ccache-delta-$os" -D .ccache-fetch; then
-      mv .ccache-fetch/*.tar "$out"; echo "delta of $from (run $run): $(du -h "$out" | cut -f1)"
+      mv "$(find .ccache-fetch -name '*.tar' | head -n 1)" "$out"; echo "delta of $from (run $run): $(du -h "$out" | cut -f1)"
     else echo "the delta of run $run could not be read: only the warm cache"; fi
     rm -rf .ccache-fetch
     ;;

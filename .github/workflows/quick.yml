@@ -147,6 +147,7 @@ jobs:
           else echo "no warm-up artifact for $BASE yet: main's cache only"; fi
       - name: What this branch's last run compiled (its ccache delta, a run artifact), laid over the warm cache
         shell: bash
+        continue-on-error: true   # without it the run is slower, not wrong
         env: { GH_TOKEN: "${{ github.token }}", BRANCH: "${{ github.ref_name }}", CCACHE_DIR: .ccache }
         run: |
           tools/ci_ccache_delta.sh fetch "${{ inputs.os }}" "$BRANCH" .ccache-delta.tar
@@ -316,6 +317,7 @@ jobs:
             ccache-windows-warm-main-
       - name: What this branch's last run compiled (its ccache delta, a run artifact), laid over the warm cache
         shell: bash
+        continue-on-error: true   # without it the run is slower, not wrong
         env: { GH_TOKEN: "${{ github.token }}", BRANCH: "${{ github.ref_name }}", CCACHE_DIR: .ccache }
         run: |
           tools/ci_ccache_delta.sh fetch "${{ inputs.os }}" "$BRANCH" .ccache-delta.tar
