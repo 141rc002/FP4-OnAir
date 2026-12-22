@@ -44,9 +44,9 @@ struct SvcState {
     std::string ignored;              // #956: frequencies in MHz, comma separated, that never take the sound by themselves
     char recDir[400] = "";
     int micBand = -1;
+    bool loaded = false;
 };
 struct State {
-    bool loaded = false;
     SvcState s[chv::kServiceCount];
     bool dirty = true, wasRunning = false;
     float pushedVol = -1; bool pushedMute = false;
@@ -83,21 +83,18 @@ void save(chv::Service sv) {
     d.flush();
     S.dirty = true;
 }
-void load() {
-    modeset::Load once(S.loaded);
+void load(chv::Service sv) {   // each service has its own settings (a bookmark of one leaves the others alone)
+    SvcState& x = S.s[(int)sv];
+    modeset::Load once(x.loaded);
     if (!once) return;
     plat::Prefs& d = plat::prefs();
-    for (int i = 0; i < chv::kServiceCount; i++) {
-        const chv::Service sv = (chv::Service)i;
-        SvcState& x = S.s[i];
-        x.regionMan = (int)d.getI(pk(sv, "region").c_str(), -1); x.demod = (int)d.getI(pk(sv, "demod").c_str(), -1); x.squelch = (int)d.getI(pk(sv, "squelch").c_str(), 50);
-        x.deemph = d.getB(pk(sv, "deemph").c_str(), true); x.scan = d.getB(pk(sv, "scan").c_str(), false); x.rec = d.getB(pk(sv, "rec").c_str(), false); x.onlyActive = d.getB(pk(sv, "onlyActive").c_str(), false);
-        x.dwell = (float)d.getD(pk(sv, "dwell").c_str(), sv == chv::Service::HfVoice ? 1.5 : 0.4); x.hang = (float)d.getD(pk(sv, "hang").c_str(), 2.0);
-        x.micBand = (int)d.getI(pk(sv, "micband").c_str(), -1); x.scanList = d.getS(pk(sv, "scanList").c_str(), ""); x.listen = d.getS(pk(sv, "listen").c_str(), "");
-        x.ignored = d.getS(pk(sv, "ignored").c_str(), "");
-        const std::string dir = d.getS(pk(sv, "recDir").c_str(), recordingsSub("audio-recordings") + "/" + chv::serviceId(sv));
-        snprintf(x.recDir, sizeof x.recDir, "%s", dir.c_str());
-    }
+    x.regionMan = (int)d.getI(pk(sv, "region").c_str(), -1); x.demod = (int)d.getI(pk(sv, "demod").c_str(), -1); x.squelch = (int)d.getI(pk(sv, "squelch").c_str(), 50);
+    x.deemph = d.getB(pk(sv, "deemph").c_str(), true); x.scan = d.getB(pk(sv, "scan").c_str(), false); x.rec = d.getB(pk(sv, "rec").c_str(), false); x.onlyActive = d.getB(pk(sv, "onlyActive").c_str(), false);
+    x.dwell = (float)d.getD(pk(sv, "dwell").c_str(), sv == chv::Service::HfVoice ? 1.5 : 0.4); x.hang = (float)d.getD(pk(sv, "hang").c_str(), 2.0);
+    x.micBand = (int)d.getI(pk(sv, "micband").c_str(), -1); x.scanList = d.getS(pk(sv, "scanList").c_str(), ""); x.listen = d.getS(pk(sv, "listen").c_str(), "");
+    x.ignored = d.getS(pk(sv, "ignored").c_str(), "");
+    const std::string dir = d.getS(pk(sv, "recDir").c_str(), recordingsSub("audio-recordings") + "/" + chv::serviceId(sv));
+    snprintf(x.recDir, sizeof x.recDir, "%s", dir.c_str());
 }
 
 // The region of the plan: the manual choice, else the setup country, else the receiver position, else the first plan
@@ -590,7 +587,7 @@ void dmrList(App& a) {
 }
 
 void tick(App& a) {
-    load();
+    load(curSvc(a));
     if (!a.engine.running()) { S.wasRunning = false; S.pushedSvc = -1; return; }
     const chv::Service sv = curSvc(a);
     dect2::ChanVoiceReceiver& r = a.engine.chanVoice();
@@ -639,7 +636,7 @@ void tick(App& a) {
 }
 
 void tab(App& a) {
-    load();
+    load(curSvc(a));
     const chv::Service sv = curSvc(a);
     controls(a, sv);
     ImGui::Separator();
@@ -662,7 +659,7 @@ void tab(App& a) {
 }
 
 void list(App& a) {
-    load();
+    load(curSvc(a));
     if (!live(a)) { ImGui::TextDisabled("%s", a.engine.running() ? tr("starting") : tr("stopped")); return; }
     const dect2::ChvTelemetry& t = a.rx.chanvoice;
     if (t.service == (int)chv::Service::Mic) {

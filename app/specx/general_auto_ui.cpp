@@ -110,8 +110,8 @@ void generalAutoFrame(App& a) {
     }
     const double tuned = (S.g.state() == ga::State::Decoding ? a.freqMhz : listenMhz(a)) * 1e6;
     {   // Auto-decode calls decode() inside tick(): remember the General receiver before the radio moves
-        const dect2::Memory before = memoryCapture(a);
         const bool wasGeneral = S.g.state() == ga::State::General;
+        const dect2::Memory before = wasGeneral ? memoryCapture(a) : dect2::Memory();
         const ga::Step st = S.g.tick(now, tuned);
         if (st.act == ga::Action::Decode) {
             std::string n;

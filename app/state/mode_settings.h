@@ -9,13 +9,14 @@
 // Reads of the settings store while the Load lives are written down as this mode's settings (name, type, default). A bookmark then keeps their values,
 // and a recall writes them back and clears the flag, so the screen loads them again as it does at a start. Nothing else can be written by a bookmark:
 // a list of bookmarks from somebody else can only set what the open mode itself reads, and never what allowed() refuses (credentials, positions,
-// addresses, whatever sends data out or answers a question to the user). No ImGui and no App: tests/app/test_mode_settings.cpp drives it directly.
+// addresses, whatever sends data out, starts by itself, writes files or answers a question to the user, and how a screen looks). No ImGui and no App: tests/app/test_mode_settings.cpp drives it directly.
 #pragma once
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -29,7 +30,9 @@ struct Key { char type = 0; double num = 0; std::string str; };   // type: 'b', 
 inline bool textAllowed(const char* k) {
     static const char* const t[] = {"wsBand", "zwRegion", "acarsChans", "hfdlChans", "vdl2Chans", "mvScanList", "mvListen", "airChans", "pskdSync", "inmsatSat", "aleNets"};
     for (const char* x : t) if (!std::strcmp(k, x)) return true;
-    return false;
+    const std::string s = k;   // the channel voice services: chv.<service>.scanList, .listen
+    const auto ends = [&](const std::string& e) { return s.size() > e.size() && s.compare(s.size() - e.size(), e.size(), e) == 0; };
+    return s.compare(0, 4, "chv.") == 0 && (ends(".scanList") || ends(".listen"));
 }
 inline bool allowed(const char* k, char type) {
     if (type == 's') return textAllowed(k);
@@ -37,7 +40,9 @@ inline bool allowed(const char* k, char type) {
     for (const char* p = k; *p; p++) s += (char)(*p >= 'A' && *p <= 'Z' ? *p - 'A' + 'a' : *p);
     static const char* const no[] = {"pass", "token", "secret", "consent", "accept", "notice", "agree", "upload", "feed", "share", "report", "spot", "send", "submit", "remote", "server", "host", "port",
                                      "neton", "nettcp", "udp", "lat", "lon", "locat", "grid", "altm", "myhome", "call", "tx.", "forward", "fwd", "kiss", "seen", "counter", "last", "version", "rotator", "rotor",
-                                     "rec", "bitson", "unkon", "webhook", "mqtt", "decrypt", "license", "licence"};
+                                     "rec", "bitson", "unkon", "webhook", "mqtt", "decrypt", "license", "licence",
+                                     "satarm", "autoarm", "autostart", "fired", "save", "export", "kml", "pngauto", "notify",             // what starts by itself or writes files
+                                     "zoom", "view", "show", "listh", "panel", "tablescale"};                                         // how the screen looks: no reason to start the radio again
     for (const char* x : no) if (s.find(x) != std::string::npos) return false;
     return !s.empty() && s.size() < 64;
 }
@@ -58,38 +63,50 @@ inline bool parse(const std::string& t, char type, double& num, std::string& str
     num = std::strtod(t.c_str() + 1, &e);
     if (e == t.c_str() + 1 || *e || !std::isfinite(num)) return false;
     if (type == 'b') num = num != 0;
-    if (type == 'i' && std::fabs(num) > 2e9) return false;
+    if (type == 'i' && std::fabs(num) > 4294967295.0) return false;
     return true;
 }
 
 class Registry {
 public:
     // the settings of one Load flag; the same flag may serve several families (a screen shared by a group of modes)
-    struct Entry { bool* flag = nullptr; std::map<std::string, Key> keys; std::vector<int> families; };
+    struct Entry { bool* flag = nullptr; std::map<std::string, Key> keys; std::vector<int> families; bool recorded = false; int loads = 0; };
 
     void note(const char* k, char type, double num, const std::string& str) {
+        std::lock_guard<std::mutex> l(m_);
         if (cur_ < 0 || !allowed(k, type)) return;
         Key& e = v_[(size_t)cur_].keys[k];
         e.type = type; e.num = num; e.str = str;
     }
-    // a screen of `family` asks whether its settings are loaded
-    int visit(bool* flag, int family) {
-        for (size_t i = 0; i < v_.size(); i++) if (v_[i].flag == flag) { link(v_[i], family); return (int)i; }
-        v_.push_back({flag, {}, {}});
-        link(v_.back(), family);
-        return (int)v_.size() - 1;
+    // a screen of `family` (-1: something outside every screen) asks whether its settings are loaded; true: it loads them now. Settings that were loaded
+    // outside a screen are loaded once more inside it, as nobody wrote down which they are
+    bool visit(bool* flag, int family, int& idx, bool& first) {
+        std::lock_guard<std::mutex> l(m_);
+        idx = -1;
+        for (size_t i = 0; i < v_.size() && idx < 0; i++) if (v_[i].flag == flag) idx = (int)i;
+        if (idx < 0) { idx = (int)v_.size(); v_.push_back({}); v_.back().flag = flag; }
+        Entry& e = v_[(size_t)idx];
+        link(e, family);
+        if (*flag && (family < 0 || e.recorded)) return false;
+        *flag = true;
+        e.recorded = family >= 0;
+        first = e.loads++ == 0;
+        return true;
     }
-    int begin(int idx) { const int was = cur_; cur_ = idx; if (idx >= 0) v_[(size_t)idx].keys.clear(); return was; }
-    void end(int was) { cur_ = was; }
+    int begin(int idx) { std::lock_guard<std::mutex> l(m_); const int was = cur_; cur_ = idx; v_[(size_t)idx].keys.clear(); stamp_++; return was; }
+    void end(int was) { std::lock_guard<std::mutex> l(m_); cur_ = was; }
+    unsigned stamp() const { std::lock_guard<std::mutex> l(m_); return stamp_; }   // moves when a screen has loaded: there may be settings it did not know before
 
     std::map<std::string, Key> keysOf(int family) const {
+        std::lock_guard<std::mutex> l(m_);
         std::map<std::string, Key> o;
         for (const Entry& e : v_) if (of(e, family)) o.insert(e.keys.begin(), e.keys.end());
         return o;
     }
-    bool known(int family) const { for (const Entry& e : v_) if (of(e, family)) return true; return false; }
+    bool known(int family) const { std::lock_guard<std::mutex> l(m_); for (const Entry& e : v_) if (e.recorded && of(e, family)) return true; return false; }
     // the screens that hold one of these settings load them again
     void reload(int family, const std::vector<std::string>& changed) {
+        std::lock_guard<std::mutex> l(m_);
         for (Entry& e : v_) {
             if (!of(e, family)) continue;
             for (const std::string& k : changed) if (e.keys.count(k)) { *e.flag = false; break; }
@@ -100,6 +117,8 @@ private:
     static void link(Entry& e, int family) { if (family >= 0 && !of(e, family)) e.families.push_back(family); }
     std::vector<Entry> v_;
     int cur_ = -1;
+    unsigned stamp_ = 0;
+    mutable std::mutex m_;
 };
 
 inline Registry& registry() { static Registry r; return r; }
@@ -118,18 +137,19 @@ struct Scope {   // around the calls into a mode's screen
 class Load {   // true once: the caller loads its settings now. The flag must live as long as the program (a mode's static state)
 public:
     explicit Load(bool& flag) {
-        if (family() < 0) { if (!flag) { flag = true; now_ = true; } return; }
-        const int idx = registry().visit(&flag, family());
-        if (flag) return;
-        flag = true; now_ = true; open_ = true;
+        int idx = -1;
+        now_ = registry().visit(&flag, family(), idx, first_);
+        if (!now_ || family() < 0) return;
+        open_ = true;
         was_ = registry().begin(idx); wasLoading_ = loading(); loading() = true;
     }
     ~Load() { if (open_) { registry().end(was_); loading() = wasLoading_; } }
     Load(const Load&) = delete;
     Load& operator=(const Load&) = delete;
     explicit operator bool() const { return now_; }
+    bool first() const { return first_; }   // the first time since the program started: what is not a setting (the centre of a map) is set then only
 private:
-    bool now_ = false, open_ = false, wasLoading_ = false;
+    bool now_ = false, first_ = false, open_ = false, wasLoading_ = false;
     int was_ = -1;
 };
 

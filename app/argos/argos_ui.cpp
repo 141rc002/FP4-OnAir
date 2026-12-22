@@ -32,7 +32,7 @@ bool live(const App& a) { return a.rx.standard == 153; }   // the engine reports
 
 void load(App& a) {
     if (modeset::Load once{S.loaded}) {
-        
+        S.linkSent = false;
         S.view = (int)std::max(0L, std::min(3L, (long)plat::prefs().getI("argosView", 0)));
         S.link = (int)std::max(0L, std::min(2L, (long)plat::prefs().getI("argosLink", 0)));
     }

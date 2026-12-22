@@ -78,7 +78,7 @@ void loadState() {
     snprintf(S.chans, sizeof S.chans, "%s", d.getS("vdl2Chans", "").c_str());
     S.map.zoom = (int)d.getI("vdl2Zoom", 7);
     S.showGs = d.getB("vdl2ShowGs", true); S.showCov = d.getB("vdl2ShowCov", true);
-    S.map.lat = 51.47; S.map.lon = -0.45;
+    if (once.first()) { S.map.lat = 51.47; S.map.lon = -0.45; }
     if (const char* e = getenv("DECT2_VDL2_VIEW")) S.viewMode = std::max(0, std::min(4, atoi(e)));   // dev: open on a view (screenshots)
 }
 

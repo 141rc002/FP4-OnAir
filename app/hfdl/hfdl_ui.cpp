@@ -73,8 +73,8 @@ void loadState() {
     S.hopMode = d.has("hfdlHopMode") ? (int)std::max(0L, std::min(2L, d.getI("hfdlHopMode", 0))) : (d.getB("hfdlHop", false) ? 1 : 0);
     S.onlyPos = d.getB("hfdlOnlyPos", false);
     S.expireMin = hfdlexpire::clampMinutes(d.getI("hfdlExpireMin", 0));
-    S.map.lat = 40; S.map.lon = -30;
-    S.range.plot.configure(5.0, 0.0, 20040.0);   // HF reaches anywhere: the sanity limit is half way round the Earth, not the VHF 1000 km
+    if (once.first()) { S.map.lat = 40; S.map.lon = -30; }
+    if (once.first()) S.range.plot.configure(5.0, 0.0, 20040.0);   // HF reaches anywhere: the sanity limit is half way round the Earth, not the VHF 1000 km
     if (const char* e = getenv("DECT2_HFDL_VIEW")) S.viewMode = std::max(0, std::min(5, atoi(e)));   // dev: open on a view (screenshots)
 }
 

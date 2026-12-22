@@ -37,7 +37,7 @@ that is known, so a genuine recording may differ from it.
 | Format | What it does |
 |---|---|
 | 4:3, 16:9 anamorphic | read from line 23 (WSS, 625 lines) or line 20 (CGMS-A, 525 lines); the player follows |
-| Letterbox | how the picture sits in the window. Automatic: a 16:9 picture fills it, a 4:3 one keeps its bars; On: always bars; Off: never |
+| Letterbox | how the picture sits in the window. Automatic: a 16:9 picture fills it, a 4:3 one keeps its bars; On: the shape is always kept, with bars where the window differs; Off: the window is filled |
 | **PALplus** | the picture's missing lines come back out of the black bars: 16:9 with all 576 lines, and Colour Plus takes the false colours out of fine detail; film and camera mode. **PALplus** in the Decoder settings, on by default. Off: the letterbox an ordinary set shows |
 
 In the TV player the box next to Deinterlace sets how the picture fills its window (also in the pop-out and full screen): **Fit** keeps the shape (black bars),

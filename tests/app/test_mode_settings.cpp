@@ -73,11 +73,35 @@ int main() {
     // a screen two modes share
     screen(17, faxLoad);
     CHECK(modeset::capture(17, st).size() == 4, "the second mode has the settings of the shared screen");
-    // loaded outside every screen, seen in one later: known, without its settings
+    // loaded outside every screen first (a getter another mode calls): loaded once more in its own screen, so that its settings are known
     static bool early = false;
-    { modeset::Load once(early); CHECK((bool)once && early, "a Load works outside a screen"); }
-    { modeset::Scope s(18); modeset::Load once(early); CHECK(!once, "and does not load twice"); }
-    CHECK(modeset::registry().known(18) && modeset::capture(18, st).empty(), "nothing to keep");
+    { modeset::Load once(early); CHECK((bool)once && early && once.first(), "a Load works outside a screen"); st.getI("earlyThing", 3); }
+    { modeset::Load once(early); CHECK(!once, "once"); }
+    CHECK(!modeset::registry().known(18), "nobody knows its settings");
+    { modeset::Scope s(18); modeset::Load once(early); CHECK((bool)once && !once.first(), "again in its screen, not as the first time"); st.getI("earlyThing", 3); }
+    { modeset::Scope s(18); modeset::Load once(early); CHECK(!once, "and that once"); }
+    { modeset::Load once(early); CHECK(!once, "nor outside again"); }
+    CHECK(modeset::registry().known(18) && modeset::capture(18, st).size() == 1, "its setting is kept");
+    // the stamp tells a waiting bookmark that a screen has loaded
+    static bool later = false;
+    const unsigned s0 = modeset::registry().stamp();
+    { modeset::Scope s(18); modeset::Load once(early); }
+    CHECK(modeset::registry().stamp() == s0, "nothing loaded, nothing new");
+    { modeset::Scope s(18); modeset::Load once(later); st.getI("tabThing", 1); }
+    want = {{"tabThing", "i4"}};
+    CHECK(modeset::registry().stamp() != s0 && modeset::apply(18, st, want).size() == 1 && !later && early, "a tab opened later takes its setting");
+
+    // a setting of 32 bits (the FT8 bands of a multi-band run), and what a bookmark never carries
+    static bool wide = false;
+    { modeset::Scope s(19); modeset::Load once(wide); st.getI("mbMaskLo", 0); }
+    st.setI("mbMaskLo", (long)0xC0000001u);
+    want = modeset::capture(19, st);
+    const long bands = st.getI("mbMaskLo", 0);
+    st.setI("mbMaskLo", 0);
+    CHECK(modeset::apply(19, st, want).size() == 1 && st.getI("mbMaskLo", 0) == bands, "32 bits come back");
+    for (const char* k : {"aisSatArm", "sondeAutoStart", "sondeAutoFired", "sondeLiveKmlOn", "goesSaveCadu", "uatSaveRaw", "hfdigSstvAutoSave", "sarsatExport", "aisZoom", "acarsListH", "sarsatView", "vdl2ShowGs", "chv.cb.rec"})
+        CHECK(!modeset::allowed(k, 'i') && !modeset::allowed(k, 'b'), "%s", k);
+    CHECK(modeset::allowed("chv.cb.scanList", 's') && modeset::allowed("chv.cb.listen", 's') && !modeset::allowed("chv.cb.recDir", 's') && !modeset::allowed("x.listen", 's') && modeset::allowed("lrAutoSf", 'b') && modeset::allowed("dvbsAutoSvc", 'b'), "channel lists");
 
     if (failures) std::printf("mode settings: %d FAILED\n", failures); else std::printf("mode settings: all passed\n");
     return failures ? 1 : 0;

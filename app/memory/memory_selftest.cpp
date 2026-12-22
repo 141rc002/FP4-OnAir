@@ -95,6 +95,17 @@ int memorySelfTest(App& a) {
         check(memoryCapture(a).options["set.marineLpm"] == two.options["set.marineLpm"], "WEFAX: its setting is set");
         check(p.getB("mapSend", false) == send0, "a foreign setting in a bookmark is ignored");
         check(memoryRecallApp(a, one, true, note) && memoryCapture(a).options["set.marineLpm"] == one.options["set.marineLpm"], "WEFAX: the first one again, the mode open already");
+        // a setting whose screen has not loaded yet waits for it, and a second receiver in another mode does not take it away
+        dect2::Memory three = one;
+        three.options["set.selfTestTab"] = "i7";
+        check(memoryRecallApp(a, three, true, note), "WEFAX: a bookmark with a setting of a tab nobody opened");
+        static App other;   // an App is large
+        other.rxId = 2; other.family = 23;
+        modeSettingsFrame(other);
+        static bool tabLoaded = false;
+        { modeset::Scope s(15); modeset::Load once(tabLoaded); p.getI("selfTestTab", 0); }
+        modeSettingsFrame(other); modeSettingsFrame(a);
+        check(p.getI("selfTestTab", 0) == 7 && !tabLoaded, "the tab's setting is there when it opens");
         p.setI("marineLpm", lpm0);
     } else check(false, "WEFAX is in the mode list");
     // the settings the App keeps: TETRA's slot choice

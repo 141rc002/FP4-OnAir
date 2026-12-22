@@ -6,13 +6,14 @@
 #include "memory_ui.h"
 #include "mode_bookmark.h"
 #include "../gfx/autolabel_logic.h"
+#include "../state/receivers.h"
 #include <algorithm>
 #include <cstring>
 #include <sstream>
 
 namespace memui {
 
-App* gBookmarkApp = nullptr;   // the receiver the dialog was opened for
+static int gEditRx = 1;   // the receiver the dialog was opened for (by its number: it may be closed meanwhile)
 
 std::string freqReadout(uint64_t hz) {
     std::string d = std::to_string((unsigned long long)hz), o;
@@ -89,7 +90,8 @@ void commit(const dect2::Memory& m, bool update) {
 }
 }  // namespace
 
-void openEdit(const dect2::Memory& m, bool isNew) {
+void openEdit(const App& a, const dect2::Memory& m, bool isNew) {
+    gEditRx = a.rxId;
     e.m = m; e.isNew = isNew; e.id = m.id; e.err.clear(); e.askDup = false; e.modeFilter[0] = 0;
     put(e.name, sizeof e.name, m.name); put(e.group, sizeof e.group, m.group); put(e.tags, sizeof e.tags, m.tags);
     put(e.notes, sizeof e.notes, m.notes); put(e.radio, sizeof e.radio, m.radio); {
@@ -126,7 +128,7 @@ uint64_t editDialogs() {
                     e.m.mode = memoryModeKey(kModes[i]); e.m.family = kModes[i].family; e.m.subId = kModes[i].subId ? kModes[i].subId : "";
                     e.m.stdMode = kModes[i].family >= 6 ? kModes[i].family + 2 : 0;
                     if (i != cur) {   // another mode: its own settings as they are now, and nothing of the mode before
-                        const App* a = gBookmarkApp;
+                        const App* a = receiverById(gEditRx);
                         e.modeSet = a ? modeSettingsOf(*a, kModes[i].family, kModes[i].family == 5) : std::map<std::string, std::string>();
                         e.keepSet = !e.modeSet.empty();
                         e.opts[0] = 0; e.m.hasGain = false; e.rateKhz = 0; e.bwKhz = 0;
@@ -211,12 +213,11 @@ uint64_t editDialogs() {
 
 // ---- the bookmarks on the spectrum
 void bookmarkAddAt(App& a, double mhz) {
-    memui::gBookmarkApp = &a;
     dect2::Memory m = memoryCapture(a);
     m.freqHz = (uint64_t)std::llround(std::max(0.0, mhz) * 1e6);
     const int mi = memoryModeIndex(m.mode);
     m.name = mi >= 0 ? kModes[mi].name : "";
-    memui::openEdit(m, true);
+    memui::openEdit(a, m, true);
     if (!a.specLabels || !((a.specLabelMask >> autolabel::Memories) & 1)) {   // a bookmark put on the spectrum is meant to be seen there
         a.specLabels = true; a.specLabelMask |= 1 << autolabel::Memories;
         savePrefs(a);
@@ -227,7 +228,6 @@ void bookmarkMenu(App& a, uint64_t id) {
     dect2::MemoryBank& b = memoryBank();
     const dect2::Memory* m = b.find(id);
     if (!m) return;
-    memui::gBookmarkApp = &a;
     ImGui::TextDisabled("%s", memui::memoryTitle(*m).c_str());
     if (ImGui::MenuItem(tr("Open"))) {
         std::string note;
@@ -235,7 +235,7 @@ void bookmarkMenu(App& a, uint64_t id) {
         if (memoryRecallApp(a, copy, true, note)) { b.touch(id, 0); memoryChanged(); }
         return;
     }
-    if (ImGui::MenuItem(tr("Edit..."))) memui::openEdit(*m, false);
+    if (ImGui::MenuItem(tr("Edit..."))) memui::openEdit(a, *m, false);
     const bool here = m->mode == memoryCurrentModeKey(a);
     if (ImGui::MenuItem(tr("Keep the current settings in it"), nullptr, false, here)) {
         dect2::Memory n = memoryCapture(a);   // everything the receiver has now, at the bookmark's own place

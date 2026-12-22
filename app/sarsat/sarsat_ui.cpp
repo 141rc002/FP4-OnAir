@@ -38,7 +38,7 @@ void load() {
     modeset::Load once(S.loaded);
     if (!once) return;
     S.map.zoom = (int)plat::prefs().getI("sarsatZoom", 3);
-    S.map.lat = 40.0; S.map.lon = 10.0;
+    if (once.first()) { S.map.lat = 40.0; S.map.lon = 10.0; }
     S.view = (int)std::max(0L, std::min(2L, (long)plat::prefs().getI("sarsatView", 0)));
 }
 

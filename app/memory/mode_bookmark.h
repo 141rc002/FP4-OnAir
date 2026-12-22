@@ -11,6 +11,7 @@ std::map<std::string, std::string> modeSettingsOf(const App& a, int family, bool
 int modeSettingsCount(const std::map<std::string, std::string>& options);               // how many of a bookmark's options are such settings
 void modeSettingsDrop(std::map<std::string, std::string>& options);
 bool modeSettingsRecall(App& a, const std::map<std::string, std::string>& options);     // the mode is set already; true: something changed that a running receiver reads at its start
+void modeSettingsSettle(App& a);                                                        // after a recall with the receiver stopped, before it starts
 void modeSettingsFrame(App& a);                                                         // every frame, after the mode's tick
 
 // prefs.cpp: the settings the App itself keeps, by the start of their names

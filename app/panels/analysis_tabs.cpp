@@ -448,7 +448,7 @@ void atscPanels(App& a) {
 // A compact read-out next to the constellations (new interface): the numbers that say how the receiver is doing
 void receiverGlance(App& a, float w, float h) {
     const RxTelemetry& rx = a.rx;
-    if (const ModeUi* mu = modeUi(a.family)) if (mu->receiver) { mu->receiver(a); return; }
+    if (const ModeUi* mu = modeUi(a.family)) if (mu->receiver) { modeset::Scope f(a.family); mu->receiver(a); return; }
     ImGui::TextDisabled(tr("Receiver"));
     ImGui::BeginChild("##glance", ImVec2(w, std::max(40.f, h - ImGui::GetTextLineHeightWithSpacing())));   // scrolls when the row is short
     auto kv = [&](const char* k, const char* fmt, auto... v) {

@@ -482,7 +482,7 @@ void secondModeTick(App& a) {
     RxTelemetry t;
     if (a.engine.latestRx2(t, a.second.seq)) { a.second.seq = t.seq; a.second.rx = std::move(t); }
     const ModeUi* mu = modeUi(kModes[a.second.modeIdx].family);
-    if (mu && mu->tick) { SecondScope s(a); mu->tick(a); }
+    if (mu && mu->tick) { SecondScope s(a); modeset::Scope f(kModes[a.second.modeIdx].family); mu->tick(a); }
 }
 
 void secondModeTabs(App& a) {
@@ -496,7 +496,7 @@ void secondModeTabs(App& a) {
         const std::string note = a.engine.secondaryNote();
         ImGui::TextDisabled(tr("%s at %.4f MHz is not running%s%s"), m.name, a.second.mhz, note.empty() ? "" : ": ", note.c_str());
     }
-    if (mu && mu->tab) { SecondScope s(a); mu->tab(a); }
+    if (mu && mu->tab) { SecondScope s(a); modeset::Scope f(m.family); mu->tab(a); }
     ImGui::EndTabItem();
 }
 

@@ -24,7 +24,7 @@ namespace {
 
 struct State {
     int view = 0;                 // 0 frames, 1 nodes, 2 networks, 3 channels
-    bool loaded = false;
+    bool loaded = false, applied = false;   // applied: the receiver has the choice
     std::string region;           // "" automatic
     char filter[64] = "";
     std::string selHome;
@@ -37,6 +37,7 @@ bool live(const App& a) { return a.rx.standard == 99; }   // the engine reports 
 void loadState() {
     modeset::Load once(S.loaded);
     if (!once) return;
+    S.applied = false;
     S.region = plat::prefs().getS("zwRegion", "");
     if (!S.region.empty() && !dect2::zwave::region(S.region)) S.region.clear();
 }
@@ -300,8 +301,7 @@ void healthView(App& a) {
 void tick(App& a) {
     loadState();
     if (live(a)) healthFeed(a.rx.zwave);
-    static bool applied = false;
-    if (!applied) { applied = true; applyRegion(a); }
+    if (!S.applied) { S.applied = true; applyRegion(a); }
 }
 
 void tab(App& a) {

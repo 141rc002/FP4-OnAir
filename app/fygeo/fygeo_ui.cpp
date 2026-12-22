@@ -55,6 +55,7 @@ State S;
 void loadState() {
     modeset::Load once(S.loaded);
     if (!once) return;
+    S.satApplied = false;
     S.autoSave = plat::prefs().getB("fygeoAutoSave", true);
     S.filter = std::clamp((int)plat::prefs().getI("fygeoFilter", 0), 0, 2);
     S.sat = std::clamp((int)plat::prefs().getI("fygeoSat", 0), 0, 1);

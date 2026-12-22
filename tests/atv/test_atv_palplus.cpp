@@ -150,11 +150,7 @@ int main() {
                 return n ? e / n : 0.0;
             };
             const double ep = off(*p.frame, 8, W - 8, 8, 568), ea = off(*a.frame, 8, W - 8, 8, 568);
-            printf("  off the card sent: PALplus %.4f, anamorphic %.4f; in blocks of 64 x 48, percent\n", ep, ea);
-            for (int by = 0; by < 12; by++) {
-                for (const AtvFrame* g : {p.frame.get(), a.frame.get()}) { printf("  "); for (int bx = 0; bx < 12; bx++) printf("%5.1f", 100 * off(*g, bx * 64, bx * 64 + 64, by * 48, by * 48 + 48)); }
-                printf("\n");
-            }
+            printf("  off the card sent: PALplus %.4f, anamorphic %.4f\n", ep, ea);
             CHECK(ep < 1.15 * ea, "PALplus is %.4f off the card, the anamorphic frame %.4f", ep, ea);
         }
     }

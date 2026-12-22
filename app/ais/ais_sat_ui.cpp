@@ -58,7 +58,7 @@ void load() {
     S.autoArm = d.getI("aisSatArm", 0) != 0;
     S.hop = d.getI("aisHop", 0) != 0;
     S.minEl = (float)d.getD("aisSatMinEl", 0.0);
-    S.map.zoom = 2; S.map.lat = 20; S.map.lon = 0;
+    if (once.first()) { S.map.zoom = 2; S.map.lat = 20; S.map.lon = 0; }
 }
 
 std::string readText(const std::string& p) {

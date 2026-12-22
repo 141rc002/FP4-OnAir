@@ -40,6 +40,7 @@ struct State {
     bool tapSet = false;
     bool listen = false, listenLoaded = false;   // "Listen": off until switched on
     int pushedListen = -1;
+    bool demodLoaded = false;
     std::string demodKey;                // the prefs key of the demodulator choice: one per protocol entry
     int demod = dect2::HfDemodAuto;
     // the audio spectrum (UI thread): 1024-point frames every 512 samples, four of them averaged into one display row
@@ -144,8 +145,9 @@ void loadDemod(const App& a) {
     const SubMode* sm = curSub(a);
     std::string k = "hfdigDemod";
     if (sm) { k += "."; k += sm->id; }
-    if (k == S.demodKey) return;
-    S.demodKey = k;
+    if (k != S.demodKey) { S.demodKey = k; S.demodLoaded = false; }
+    modeset::Load once(S.demodLoaded);   // a bookmark keeps the choice of its own entry
+    if (!once) return;
     S.demod = hfDemodLoad(k.c_str());
 }
 } // namespace

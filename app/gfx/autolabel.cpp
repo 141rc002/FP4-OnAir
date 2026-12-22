@@ -28,6 +28,7 @@ std::map<std::pair<int, long>, Label> gHeard;   // what was heard on a channel i
 size_t gPerSrc[autolabel::NumSrc] = {};
 bool gHovered = false;
 uint64_t gHoverId = 0;   // the bookmark under the pointer
+uint64_t gMenuId = 0;   // the bookmark whose menu is open on the waterfall
 std::string gTunedText;   // the name in the spectrum's header bar this frame (autoLabelTuned): left out of the names drawn on the spectrum
 double gTunedMhz = 0;
 std::string gNote;
@@ -198,6 +199,7 @@ void activate(App& a, const Label& l) {
         if (!m) return;
         const dect2::Memory copy = *m;
         std::string note;
+        if (!copy.mode.empty() && memoryModeIndex(copy.mode) < 0) { spectrumTune(a, l.mhz); return; }   // a mode this build lacks: its frequency only
         if (memoryRecallApp(a, copy, true, note)) { b.touch(l.id, 0); memoryChanged(); }
         else { gNote = note.empty() ? tr("Could not open this mode.") : note; gNoteT = ImGui::GetTime(); }
         return;
@@ -360,7 +362,9 @@ void autoLabelsDraw(App& a, int plotId, ImVec2 plotMin, ImVec2 plotSize, double 
         ImGui::EndTooltip();
         const ImVec2 d = ImGui::GetMouseDragDelta(0, 0);
         if (clickOk && std::fabs(d.x) < 4 && std::fabs(d.y) < 4) activate(a, l);
+        if (plotId == 1 && l.id && ImGui::IsMouseReleased(1) && ImGui::GetIO().MouseDragMaxDistanceSqr[1] < 16) { gMenuId = l.id; ImGui::OpenPopup("##wfbookmark"); }   // the spectrum has a menu of its own (plots.cpp)
     }
+    if (plotId == 1 && ImGui::BeginPopup("##wfbookmark")) { bookmarkMenu(a, gMenuId); ImGui::EndPopup(); }
     if (gNoteT > ImGui::GetTime() - 4 && plotId == 0) {
         const ImVec2 ts = ImGui::CalcTextSize(gNote.c_str());
         const ImVec2 q(plotMin.x + 8 * gUi, plotMin.y + plotSize.y - ts.y - 8 * gUi);

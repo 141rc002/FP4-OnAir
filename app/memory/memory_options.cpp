@@ -162,7 +162,10 @@ bool memoryRecallApp(App& a, const dect2::Memory& m, bool withMode, std::string&
     const dect2::RecallResult r = dect2::memoryRecall(h, m, withMode);
     note = r.note;
     if (!r.ok) return false;
-    if (withMode && !m.mode.empty() && modeSettingsRecall(a, m.options) && a.engine.running() && !h.restart) { a.engine.stop(); h.restart = true; }   // the mode's own settings: read when the receiver starts
+    if (withMode && !m.mode.empty() && modeSettingsRecall(a, m.options)) {   // the mode's own settings: read when the receiver starts
+        if (a.engine.running() && !h.restart) { a.engine.stop(); h.restart = true; }
+        if (!a.engine.running()) modeSettingsSettle(a);
+    }
     if (h.restart) startReceiver(a);
     else if (h.live) modeSwitchRetune(a);
     else savePrefs(a);

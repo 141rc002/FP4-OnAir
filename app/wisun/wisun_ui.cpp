@@ -24,7 +24,7 @@ namespace {
 
 struct State {
     int view = 0;                        // 0 networks, 1 nodes, 2 links, 3 frames, 4 hops
-    bool loaded = false;
+    bool loaded = false, applied = false;   // applied: the receiver has the choice
     std::string band;                    // the band plan's id (wisun::bandPlans()), "" automatic (by the frequency)
     char filter[64] = "";
     float minRssi = -120;
@@ -38,6 +38,7 @@ State S;
 void loadState() {
     modeset::Load once(S.loaded);
     if (!once) return;
+    S.applied = false;
     S.band = plat::prefs().getS("wsBand", "");
     if (S.band.empty()) {   // the earlier setting: 1 ANZ, 2 NA
         const int old = (int)plat::prefs().getI("wsRegion", 0);
@@ -445,8 +446,7 @@ void tuner(App& a, bool& retune) {
 
 void tick(App& a) {
     loadState();
-    static bool applied = false;
-    if (!applied) { applied = true; applyBand(a); }
+    if (!S.applied) { S.applied = true; applyBand(a); }
 }
 
 void tab(App& a) {

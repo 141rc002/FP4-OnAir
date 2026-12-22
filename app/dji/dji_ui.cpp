@@ -41,6 +41,7 @@ void saveState() { plat::prefs().setB("djiDecode", S.decode); S.pushed = false; 
 void loadState() {
     modeset::Load once(S.loaded);
     if (!once) return;
+    S.pushed = false;
     S.decode = plat::prefs().getB("djiDecode", true);
 }
 
