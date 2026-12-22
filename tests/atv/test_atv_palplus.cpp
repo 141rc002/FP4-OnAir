@@ -97,7 +97,7 @@ int main() {
     const int W = 768;
     double fine[2], wrong[2];
     for (int on = 0; on < 2; on++) {
-        AtvGenConfig c = film(60, kAtvAspectPlus);   // little noise: it would count as false colour c.cfoHz = 20e3; c.sroPpm = 10;
+        AtvGenConfig c = film(60, kAtvAspectPlus); c.cfoHz = 20e3; c.sroPpm = 10;   // little noise: it would count as false colour
         Options o; o.onTime = [&](AtvReceiver& rx, double) { rx.setPalPlus(on != 0); };
         const Run r = run(c, 2.2, o);
         CHECK(r.frame && r.tel.colour, "a colour picture");
@@ -134,12 +134,28 @@ int main() {
         if (p.frame && a.frame) {
             AtvFormat f; atvMakeFormat(c.sys, c.colour, f);
             const AtvCard card(f);
-            double e = 0; int n = 0;
-            for (int y = 8; y < 568; y++) { if (card.inMultiburst(y)) continue; for (int x = 8; x < W - 8; x++, n++) e += std::fabs(lum(*p.frame, x, y) - lum(*a.frame, x, y)); }
-            for (int sh = -2; sh <= 2; sh++) { double q = 0; int m = 0; for (int y = 8; y < 568; y++) for (int x = 8; x < W - 8; x += 3, m++) q += std::fabs(lum(*p.frame, x, y + sh) - lum(*a.frame, x, y)); printf("  shifted by %d lines: %.4f\n", sh, q / m); }
-            for (int by = 0; by < 12; by++) { printf("  "); for (int bx = 0; bx < 12; bx++) { double q = 0; for (int y = by * 48; y < by * 48 + 48; y++) for (int x = bx * 64; x < bx * 64 + 64; x++) q += std::fabs(lum(*p.frame, x, y) - lum(*a.frame, x, y)); printf("%5.1f", 100 * q / (48 * 64)); } printf("\n"); }
-            CHECK(e / n < 0.03, "the card differs by %.4f", e / n);
-            printf("  the card, PALplus against anamorphic: %.4f\n", e / n);
+            // the card as it was sent: 4:3 in the middle of the 16:9 frame. Its moving parts are somewhere else in both, so they count the same
+            const int H = 2 * f.fieldRows;
+            std::vector<float> want((size_t)H * W);
+            for (int fld = 0; fld < 2; fld++) {
+                std::vector<float> y[2], u[2], v[2];
+                for (int k = 0; k < 2; k++) { y[k].resize((size_t)f.fieldRows * W); u[k] = v[k] = y[k]; }
+                card.renderField(fld, 2.0 + fld / f.fieldHz, 50, y[0].data(), u[0].data(), v[0].data());
+                atvFitPlanes(y[0].data(), u[0].data(), v[0].data(), W, f.fieldRows, atvFitSource(kAtvAspectValue43, kAtvAspectValue169), y[1].data(), u[1].data(), v[1].data());
+                for (int k = 0; k < f.fieldRows; k++) std::copy_n(y[1].data() + (size_t)k * W, W, want.data() + (size_t)(2 * k + fld) * W);
+            }
+            const auto off = [&](const AtvFrame& g, int x0, int x1, int y0, int y1) {
+                double e = 0; int n = 0;
+                for (int y = y0; y < y1; y++) { if (card.inMultiburst(y)) continue; for (int x = x0; x < x1; x++, n++) e += std::fabs(lum(g, x, y) - want[(size_t)y * W + x]); }
+                return n ? e / n : 0.0;
+            };
+            const double ep = off(*p.frame, 8, W - 8, 8, 568), ea = off(*a.frame, 8, W - 8, 8, 568);
+            printf("  off the card sent: PALplus %.4f, anamorphic %.4f; in blocks of 64 x 48, percent\n", ep, ea);
+            for (int by = 0; by < 12; by++) {
+                for (const AtvFrame* g : {p.frame.get(), a.frame.get()}) { printf("  "); for (int bx = 0; bx < 12; bx++) printf("%5.1f", 100 * off(*g, bx * 64, bx * 64 + 64, by * 48, by * 48 + 48)); }
+                printf("\n");
+            }
+            CHECK(ep < 1.15 * ea, "PALplus is %.4f off the card, the anamorphic frame %.4f", ep, ea);
         }
     }
     // ---- a noisy signal: the helper steps back, the picture stays
