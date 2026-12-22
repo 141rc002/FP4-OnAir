@@ -230,15 +230,15 @@ struct Stanag4481Rx::Impl {
         const bool on = c.e > 40 * floor && c.e > 0.3 * maxE && (c.info.n == 0 || c.fill > 0.7);   // the single channel comes from the pair search   // 0.3: a neighbour's leakage is about -15 dB
         c.on = on;
         c.seen = std::clamp(c.seen + (on ? 1.0 : -1.0 / 16), 0.0, (double)kHold);
+        const bool was = c.proven;
         if (c.seen >= kHold) c.proven = true;
         else if (c.seen <= 0) c.proven = false;
-        const bool steady = on && c.proven;
-        if (steady != c.info.active) {
-            c.info.active = steady;
+        c.info.active = on && c.proven;
+        if (c.proven != was) {   // in the log it comes and goes once, not with every dip of a fading signal
             if (!(c.info.n && mode == 1)) {   // in single-channel mode the sub-carrier filters next to its tones only see leakage
                 char b[100];
-                if (c.info.n) snprintf(b, sizeof b, "channel %d (%.0f Hz) %s", c.info.n, s4481ChannelHz(c.info.n), steady ? "on" : "off");
-                else snprintf(b, sizeof b, "single channel %s", steady ? "on" : "off");
+                if (c.info.n) snprintf(b, sizeof b, "channel %d (%.0f Hz) %s", c.info.n, s4481ChannelHz(c.info.n), c.proven ? "on" : "off");
+                else snprintf(b, sizeof b, "single channel %s", c.proven ? "on" : "off");
                 event(b);
             }
         }

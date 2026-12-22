@@ -105,6 +105,7 @@ int main() {
     CHECK(t.bbBad == 0, "every baseband packet is good");
     // every frame that is whole between two gaps is found; a frame a gap touches (give or take a block) is not counted. Nor are the ones that start in the
     // first quarter of a second: the first search takes the strongest bootstrap in it, which can be the second or third
+    // (so the up to three frames of that time that are found are a tolerance of this check)
     const double slack = 2.0 * (double)chunk / rate;
     long whole = 0;
     for (long k = (long)std::ceil(0.25 / frameSec); (double)(k + 1) * frameSec + slack <= fed; k++) {

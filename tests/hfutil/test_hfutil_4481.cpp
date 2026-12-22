@@ -128,8 +128,7 @@ int main() {
         std::vector<hfu::S4481Content> c;
         for (int k = multi ? 1 : 0; k <= (multi ? 16 : 0); k++) c.push_back({k, kMsg, 0, (unsigned)k + 1});
         double shown = 0;
-        size_t chars = 0;
-        int right = 0, reports = 0;
+        int right = 0, reports = 0, events = 0, words = 0;
         for (int run = 0; run < 3; run++) {
             auto x = hfu::genStanag4481(g, c, 20.0);
             std::mt19937 rng((unsigned)run + 1);
@@ -140,7 +139,9 @@ int main() {
                 x[i] = x[i] * cf32((float)h.real(), (float)h.imag()) * (multi ? 1.f : 0.5f) + cf32(q(rng), q(rng));
             }
             hfu::Stanag4481Rx rx;
-            rx.setTextSink([&](int, const std::string& t) { chars += t.size(); });
+            std::string text[17];
+            rx.setTextSink([&](int ch, const std::string& t) { text[ch] += t; });
+            rx.setEventSink([&](const std::string&) { events++; });
             for (size_t i = 0; i + 240 <= x.size(); i += 240) {
                 rx.push(&x[i], 240);
                 const hfu::S4481Status st = rx.status();
@@ -148,10 +149,13 @@ int main() {
                 right += st.mode == (multi ? 2 : 1);
                 shown += (double)st.channels.size();
             }
+            for (const std::string& t : text)
+                for (const char* w : {"NAVAL", "BROADCAST", "TEST", "0123456789", "QUICK", "BROWN", "FOX", "JUMPS", "OVER", "LAZY", "DOG", "NNNN"}) words += t.find(w) != std::string::npos;
         }
-        printf("fading, %s: the right kind in %d of %d reports, %.2f channels shown on average, %zu characters\n", multi ? "16 channels" : "one channel", right, reports, shown / reports, chars);
+        printf("fading, %s: the right kind in %d of %d reports, %.2f channels shown on average, %d words, %d events\n", multi ? "16 channels" : "one channel", right, reports, shown / reports, words, events);
         CHECK(right > reports * 3 / 10 && shown / reports > (multi ? 4.5 : 0.3), "fading: %d of %d reports, %.2f channels", right, reports, shown / reports);
-        CHECK(chars > 60, "fading: %zu characters", chars);
+        CHECK(words >= (multi ? 50 : 12), "fading: %d words", words);
+        CHECK(events < (multi ? 250 : 60), "fading: %d events", events);   // each channel comes and goes a few times, not with every dip
     }
     // through the HF utility receiver at 250 ksps
     {
