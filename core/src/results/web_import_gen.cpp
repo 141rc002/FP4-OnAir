@@ -6530,8 +6530,14 @@ void rd(const JN& j, dect2::MacTelemetry& v, int) {
     if ((x = j.get("soundPresent"))) rd(*x, v.soundPresent, 0);
     if ((x = j.get("soundMode"))) rd(*x, v.soundMode, 0);
     if ((x = j.get("soundLevelDb"))) rd(*x, v.soundLevelDb, 0);
+    if ((x = j.get("soundStereo"))) rd(*x, v.soundStereo, 0);
     if ((x = j.get("soundPackets"))) rd(*x, v.soundPackets, 0);
     if ((x = j.get("soundErrors"))) rd(*x, v.soundErrors, 0);
+    if ((x = j.get("soundCorrected"))) rd(*x, v.soundCorrected, 0);
+    if ((x = j.get("ttxPackets"))) rd(*x, v.ttxPackets, 0);
+    if ((x = j.get("ttx"))) rd(*x, v.ttx, 0);
+    if ((x = j.get("clockUtc"))) rd(*x, v.clockUtc, 0);
+    if ((x = j.get("clockOffsetHours"))) rd(*x, v.clockOffsetHours, 0);
     if ((x = j.get("lineWave"))) rd(*x, v.lineWave, 0);
     if ((x = j.get("eye"))) rd(*x, v.eye, 0);
 }

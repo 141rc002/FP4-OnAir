@@ -47,7 +47,7 @@ carrier at the centre), `test_atv_radio_sweep` (radio rates, tuning errors, mirr
 
 | Item | Status |
 |---|---|
-| D / D2-MAC over FM | done (MAC TV mode) |
+| D / D2-MAC over FM | done (MAC TV mode), receive and transmit: all sound formats, stereo, teletext, the clock |
 | A-MAC, B-MAC, C-MAC, E-MAC, D / D2-MAC in AM (cable) | not possible with the MAC code as it is: D and D2 are duobinary in the baseband, which is what the receiver and the generator share (`core/src/mac`, variants `kD2` and `kD`). C-MAC puts its data as 2-PSK in the carrier at 20.25 Mbit/s (more than the radios sample), B-MAC is a different data format (ETS / EBU Tech 3258 family, no free text here), and there is no public recording of any of them to test with |
 | HD-MAC, HDB-MAC | not now: needs the D2-MAC decoder plus the HD assistance and motion decoding of ETS 300 352; no signals to test with |
 | MUSE (E, T, narrow, 9) | not now: sub-Nyquist sampling with motion compensation, no free full specification and no test signals |

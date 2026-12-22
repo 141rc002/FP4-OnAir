@@ -64,6 +64,7 @@
 #include "dect2/ism/ism_rx.h"
 #include "dect2/lrfhss/lrfhss_rx.h"
 #include "dect2/m17/m17_rx.h"
+#include "dect2/mac/mac_rx.h"
 #include "dect2/marine/marine_rx.h"
 #include "dect2/mesh/mesh_rx.h"
 #include "dect2/meteor/meteor_rx.h"
@@ -427,6 +428,12 @@ static bool set_47(Engine& e, const std::string& n, double v) {
     if (n == "setVoiceCarrier") { call(r, &Rx<decltype(r)>::setVoiceCarrier, v); return true; }
     if (n == "setSingleCarrier") { call(r, &Rx<decltype(r)>::setSingleCarrier, v); return true; }
     if (n == "setSearchBand") { call(r, &Rx<decltype(r)>::setSearchBand, v); return true; }
+    return false;
+}
+static const char kOpt_48[] = R"JSON([{"n":"setSound","k":"int","l":"Sound","h":"which of the channel's sounds is played (MacSound::id); -1: the TV programme's","t":"s"}])JSON";
+static bool set_48(Engine& e, const std::string& n, double v) {
+    auto& r = e.mac();
+    if (n == "setSound") { call(r, &Rx<decltype(r)>::setSound, v); return true; }
     return false;
 }
 static const char kOpt_49[] = R"JSON([{"n":"setFftSize","k":"int","l":"Fft Size","h":"1024 .. 16384, a power of two (default 4096); restarts the integration","t":"s"},{"n":"setIntegration","k":"num","l":"Integration","h":"1 .. 3600 s of samples (default 10)","t":"s"}])JSON";
@@ -1526,6 +1533,7 @@ const OptEntry kOpt[] = {
     {45, kOpt_45, set_45},
     {46, kOpt_46, set_46},
     {47, kOpt_47, set_47},
+    {48, kOpt_48, set_48},
     {49, kOpt_49, set_49},
     {50, kOpt_50, set_50},
     {51, kOpt_51, set_51},

@@ -65,6 +65,18 @@ AtvClock atvClock(double unixSec);
 AtvVbiSignal atvVpsSignal(int cni, const AtvClock& start);                      // EN 300 231: the 12-bit station code and the programme's label (its start)
 AtvVbiSignal atvVitcSignal(bool l525, int hour, int minute, int second, int frame, bool secondField);
 AtvVbiSignal atvCgmsSignal(bool wide, bool letterbox, int copy);                 // IEC 61880, line 20; copy: 0 free, 1 no more, 2 once, 3 never
+// a text as teletext pages of 22 rows from page 100 on, packet after packet for ever; an empty text: one test page
+class AtvTtxPager {
+public:
+    AtvTtxPager() = default;
+    AtvTtxPager(const std::string& text, const std::string& station);
+    std::vector<uint8_t> next(double localSec);   // localSec: the time of day the page headers show (Unix time + the local offset)
+private:
+    struct Row { int page = 0, row = 0; std::string text; };
+    std::vector<Row> rows_;
+    std::string station_;
+    uint64_t seq_ = 0;
+};
 std::vector<uint8_t> atvTtxServiceBits(const std::string& status, double utcSec, int offsetHalfHours);   // packet 8/30 format 1
 std::vector<uint8_t> atvCaptionStream(const std::string& text);                 // line 21 field 1: roll-up captions of the text, two bytes a frame
 std::vector<uint8_t> atvXdsStream(const std::string& network, const std::string& programme);   // line 21 field 2

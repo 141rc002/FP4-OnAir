@@ -181,7 +181,7 @@ void testText() {
 void testJournaline() {
     auto feed = [](const std::string& text) {
         JournalineDecoder d;
-        if (auto s = makeDrmJournalineSource(text)) for (int i = 0; i < 60; i++) { const auto u = s->nextUnit(); d.feedDataGroup(u.data(), u.size()); }
+        if (auto s = makeDrmJournalineSource(text)) for (int i = 0; i < 260; i++) { const auto u = s->nextUnit(); d.feedDataGroup(u.data(), u.size()); }
         CHECK(d.stats().badCrc == 0 && d.stats().badObjects == 0 && d.stats().rejected == 0, "every news object parses");
         return d.all();
     };

@@ -1192,12 +1192,29 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
             add(v, {
                 A(SET(pick("mac.variant", "System", "D2-MAC (the duobinary sound and data burst at 10.125 Mbit/s) or D-MAC (20.25 Mbit/s).", 0, {"D2-MAC", "D-MAC"}),
                       [](TxRequest& r, double x) { r.synth.modeOpt[0] = (int)x; r.synth.modeOpt[1] = 0; }), TxPGroup::Modulation),
-                A(SET(pick("mac.aspect", "Aspect", "The picture shape signalled in line 625.", 0, {"4:3", "16:9"}),
-                      [](TxRequest& r, double x) { r.synth.modeOpt[2] = (int)x; }), TxPGroup::Modulation),
-                A(SET(pick("mac.picture", "Picture", "What the vision shows.", 0, {"Test card", "Colour bars", "Grey ramp"}),
+                custom("atv.picture", "Picture source", "The test card, a video file or a camera / capture card.", TxPField::File),
+                TT(text("mac.name", "Channel name", "The name receivers show (up to 32 characters).", TxPField::Name), "MY CHANNEL"),
+                TT(text("mac.network", "Network name", "The name of the network or satellite in the service identification.", TxPField::Network), "MY NETWORK"),
+            });
+            audioSource(v);
+            add(v, {
+                S(G(pick("mac.stereo", "Sound", "One channel or two. A receiver plays either by itself.", 0, {"Mono", "Stereo"}), TxPGroup::Payload)),
+                S(G(flag("mac.textOn", "Teletext", "Sends the text below as teletext from page 100 on, or a test page when it is empty.", false), TxPGroup::Payload)),
+                W(TT(text("mac.text", "Teletext pages", "The text of the pages, 22 lines of 39 characters each.", TxPField::Text), "Hello from OnAir"), "mac.textOn=1"),
+                S(G(flag("mac.clock", "Clock", "Sends this computer's date and time in line 625, as stations do.", false), TxPGroup::Payload)),
+                A(SET(TV(pick("mac.aspect", "Picture format", "The picture shape signalled in line 625. Auto: 16:9 for a wide camera or file, else 4:3. A picture of another shape gets bars.", 0, {"Auto", "4:3", "16:9"}), 2),
+                      [](TxRequest& r, double x) { r.synth.modeOpt[2] = x > 1.5; r.opt["mac.aspect"] = x; }), TxPGroup::Modulation),
+                A(SET(pick("mac.picture", "Test picture", "What the test card source draws.", 0, {"Test card", "Colour bars", "Grey ramp"}),
                       [](TxRequest& r, double x) { r.synth.modeOpt[3] = (int)x; }), TxPGroup::Modulation),
-                A(SET(num("mac.toneHz", "Sound tone", "The tone in the 32 kHz sound channel.", "Hz", 1000, 100, 10000, "%.0f"),
+                A(SET(num("mac.toneHz", "Sound tone", "The test tone, when it is the audio input.", "Hz", 1000, 100, 10000, "%.0f"),
                       [](TxRequest& r, double x) { r.synth.modeVal[0] = x; }), TxPGroup::Modulation),
+                A(pick("mac.quality", "Sound bandwidth", "High: 32 kHz sampling, sound up to 15 kHz. Medium: 16 kHz, up to 7 kHz, for speech.", 0, {"High (15 kHz)", "Medium (7 kHz)"}), TxPGroup::Modulation),
+                A(pick("mac.coding", "Sound coding", "Companded: 14 bits pressed into 10, what most channels used. Linear: all 14 bits.", 0, {"Companded", "Linear"}), TxPGroup::Modulation),
+                A(pick("mac.protection", "Sound protection", "First level: a parity bit finds errors, which are covered up. Second level: a code corrects them, for weak signals. Stereo with linear coding and the high bandwidth always has the first level: more does not fit.",
+                       0, {"First level", "Second level"}), TxPGroup::Modulation),
+                A(pick("mac.language", "Sound language", "The language signalled for the sound.", 0,
+                       {"English", "German", "French", "Spanish", "Italian", "Dutch", "Danish", "Norwegian", "Swedish", "Finnish", "Lithuanian", "Latvian", "Estonian", "Polish", "Czech", "Hungarian", "Portuguese", "Turkish", "Not given"}, 0,
+                       {9, 8, 15, 10, 21, 29, 7, 30, 40, 39, 26, 24, 12, 32, 6, 27, 33, 41, 0}), TxPGroup::Modulation),
             });
             v.push_back(A(custom("video.rate", "Sample rate", "MAC over FM is about 27 MHz wide: run the radio at 20 Msps or more (8 Msps is the least the generator accepts, and the picture is then cut)."), TxPGroup::Output));
             break;

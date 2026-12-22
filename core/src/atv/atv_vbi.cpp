@@ -132,6 +132,36 @@ AtvVbiSignal atvCgmsSignal(bool wide, bool letterbox, int copy) {
     return s;
 }
 
+AtvTtxPager::AtvTtxPager(const std::string& text, const std::string& station) : station_(station) {
+    if (text.empty()) return;
+    std::vector<std::string> lines(1);
+    std::string word;
+    for (size_t i = 0; i <= text.size(); i++) {
+        const char c = i < text.size() ? text[i] : ' ';
+        if (c != ' ' && c != '\n') { word += (uint8_t)c >= 0x20 && (uint8_t)c < 0x7F ? c : '?'; if (word.size() < 39) continue; }
+        if (!lines.back().empty() && lines.back().size() + 1 + word.size() > 39) lines.emplace_back();
+        if (!word.empty()) { if (!lines.back().empty()) lines.back() += ' '; lines.back() += word; word.clear(); }
+        if (c == '\n') lines.emplace_back();
+    }
+    for (size_t p = 0; p * 22 < lines.size() && p < 90; p++) {
+        const int page = (int)(p / 10 << 4 | p % 10);
+        rows_.push_back({page, 0, ""});
+        for (size_t r = 0; r < 22 && p * 22 + r < lines.size(); r++) if (!lines[p * 22 + r].empty()) rows_.push_back({page, (int)r + 2, " " + lines[p * 22 + r]});
+    }
+}
+
+std::vector<uint8_t> AtvTtxPager::next(double local) {
+    if (rows_.empty()) {
+        const int k = (int)(seq_++ % 24);
+        return k == 0 ? atvTtxPacketBits(1, 0, 0x00, "ONAIR TEST PAGE") : atvTtxPacketBits(1, k, 0, "ONAIR TELETEXT TEST ROW " + std::to_string(k));
+    }
+    const Row& r = rows_[(size_t)(seq_++ % rows_.size())];
+    if (r.row) return atvTtxPacketBits(1, r.row, 0, r.text);
+    const AtvClock c = atvClock(local);
+    char h[64]; snprintf(h, sizeof h, "%-14.14s P1%02x %02d.%02d.%02d:%02d:%02d", station_.empty() ? "OnAir" : station_.c_str(), r.page, c.day, c.month, c.hour, c.minute, c.second);
+    return atvTtxPacketBits(1, 0, r.page, h);
+}
+
 std::vector<uint8_t> atvTtxServiceBits(const std::string& status, double utc, int half) {
     const long day = (long)std::floor(utc / 86400), mjd = 40587 + day;
     const int sec = (int)(utc - 86400.0 * (double)day);

@@ -513,27 +513,8 @@ struct AtvGenerator::Impl {
         T.built = true;
     }
 
-    // the user's text as teletext pages of 22 rows from page 100 on
-    struct TtxRow { int page = 0, row = 0; std::string text; };
-    std::vector<TtxRow> ttxRows;
-    uint64_t ttxSeq = 0;                             // teletext lines sent so far
+    std::unique_ptr<AtvTtxPager> ttxPager;           // the teletext pages, made at the first teletext line
     std::vector<uint8_t> cc, xds;                    // the bytes of line 21 and of line 284
-    void ttxLayout() {
-        std::vector<std::string> lines(1);
-        std::string word;
-        for (size_t i = 0; i <= cfg.vbiText.size(); i++) {
-            const char c = i < cfg.vbiText.size() ? cfg.vbiText[i] : ' ';
-            if (c != ' ' && c != '\n') { word += (uint8_t)c >= 0x20 && (uint8_t)c < 0x7F ? c : '?'; if (word.size() < 39) continue; }
-            if (!lines.back().empty() && lines.back().size() + 1 + word.size() > 39) lines.emplace_back();
-            if (!word.empty()) { if (!lines.back().empty()) lines.back() += ' '; lines.back() += word; word.clear(); }
-            if (c == '\n') lines.emplace_back();
-        }
-        for (size_t p = 0; p * 22 < lines.size() && p < 90; p++) {
-            const int page = (int)(p / 10 << 4 | p % 10);
-            ttxRows.push_back({page, 0, ""});
-            for (size_t r = 0; r < 22 && p * 22 + r < lines.size(); r++) if (!lines[p * 22 + r].empty()) ttxRows.push_back({page, (int)r + 2, " " + lines[p * 22 + r]});
-        }
-    }
 
     // Teletext, WSS and line 21 captions in the blanking lines of the test signal: the level (white 1) of the pattern at time u in the line
     void vbiData(int line, uint64_t frame, int count, float u0, float dtUs) {
@@ -589,20 +570,10 @@ struct AtvGenerator::Impl {
         }
         const bool service = F.lines == 625 && !cfg.vbiStation.empty() && line == 7 && frame % 25 == 0;   // packet 8/30, once a second, also without pages
         if (F.lines == 625 && (cfg.vbiTeletext || service) && ((line >= 7 && line <= 22) || (line >= 320 && line <= 335))) {
-            static const char* const body = "ONAIR TELETEXT TEST ROW";
             if (service) bits = atvTtxServiceBits(cfg.vbiStation, std::floor(clock + 0.5), (int)std::lround(cfg.clockOffset / 1800));
-            else if (cfg.vbiText.empty()) {
-                const int k = (int)(ttxSeq++ % 24);
-                bits = k == 0 ? atvTtxPacketBits(1, 0, 0x00, "ONAIR TEST PAGE") : atvTtxPacketBits(1, k, 0, std::string(body) + " " + std::to_string(k));
-            } else {
-                if (ttxRows.empty()) ttxLayout();
-                const auto& r = ttxRows[(size_t)(ttxSeq++ % ttxRows.size())];
-                if (r.row) bits = atvTtxPacketBits(1, r.row, 0, r.text);
-                else {
-                    const AtvClock c = atvClock(clock + cfg.clockOffset);
-                    char h[64]; snprintf(h, sizeof h, "%-14.14s P1%02x %02d.%02d.%02d:%02d:%02d", cfg.vbiStation.empty() ? "OnAir" : cfg.vbiStation.c_str(), r.page, c.day, c.month, c.hour, c.minute, c.second);
-                    bits = atvTtxPacketBits(1, 0, r.page, h);
-                }
+            else {
+                if (!ttxPager) ttxPager = std::make_unique<AtvTtxPager>(cfg.vbiText, cfg.vbiStation);
+                bits = ttxPager->next(clock + cfg.clockOffset);
             }
             T = 1.0 / 6.9375; start = 12.0 - 12.5 * T; amp = 0.66;
         } else if (F.lines == 625 && (aspectWss >= 0 || cfg.vbiWss >= 0 || cfg.vbiCopy >= 0) && line == 23) {

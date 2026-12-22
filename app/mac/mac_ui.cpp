@@ -3,10 +3,12 @@
 
 // MAC television screens: the picture (the analog TV video view), with "scrambled (EuroCrypt)" over it when the service is under conditional
 // access, the line and data-eye scopes, the status lamps, the service identification (channel and network name, aspect, access, sound) and
-// the options of the test signal. The receiver (MacReceiver) makes the pictures; the telemetry carries the waveforms and the numbers.
+// the options of the test signal, the sounds of the channel to choose from and its teletext. The receiver (MacReceiver) makes the pictures; the telemetry carries the waveforms and the numbers.
 #include "app.h"
 #include "dect2/mac/mac_rx.h"
 #include "dect2/mac/mac_tel.h"
+#include "dect2/tv/teletext.h"
+#include <ctime>
 #include <cmath>
 #include <cstring>
 #include <memory>
@@ -37,6 +39,45 @@ std::string access(const dect2::MacTelemetry& t) {
     std::string s = "scrambled";
     if (!t.caSystem.empty()) s += " (" + t.caSystem + ")";
     return s;
+}
+
+std::string clockText(const dect2::MacTelemetry& t) {   // the channel's own local time
+    if (t.clockUtc <= 0) return "-";
+    const time_t s = (time_t)(t.clockUtc + t.clockOffsetHours * 3600);
+    std::tm g{};
+#ifdef _WIN32
+    gmtime_s(&g, &s);
+#else
+    gmtime_r(&s, &g);
+#endif
+    char b[64]; std::strftime(b, sizeof b, "%Y-%m-%d %H:%M:%S", &g);
+    return b;
+}
+
+// the sounds of the channel: which one plays
+void sounds(App& a, const dect2::MacTelemetry& t, float w) {
+    if (t.sounds.size() < 2) return;
+    static int want = -1;
+    auto label = [&](const dect2::MacSound& m) { return std::to_string(m.address) + (m.language.empty() ? "" : "  " + m.language) + (m.format.empty() ? "" : "  " + m.format); };
+    std::string cur = tr("Automatic");
+    for (const auto& m : t.sounds) if (m.id == want) cur = label(m);
+    ImGui::SetNextItemWidth(w);
+    if (ImGui::BeginCombo("##macsnd", cur.c_str())) {
+        if (ImGui::Selectable(trw("Automatic"), want < 0)) { want = -1; a.engine.mac().setSound(-1); }
+        for (const auto& m : t.sounds) if (ImGui::Selectable((label(m) + "##" + std::to_string(m.id)).c_str(), want == m.id)) { want = m.id; a.engine.mac().setSound(m.id); }
+        ImGui::EndCombo();
+    }
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Which of the channel's sounds is played."));
+}
+
+void teletext(const dect2::MacTelemetry& t) {
+    if (!t.ttx || t.ttxPackets == 0 || !ImGui::TreeNode(trw("Teletext"))) return;
+    static int page = 100;
+    ImGui::SetNextItemWidth(90 * gUi); ImGui::InputInt("##macttx", &page, 1, 10);
+    ImGui::SameLine(); ImGui::TextDisabled("%zu %s", t.ttx->pages().size(), tr("pages"));
+    TtxPage pg; TtxGrid grid;
+    if (t.ttx->page(page, pg)) { ttxRender(pg, grid); for (int r = 0; r < 25; r++) if (pg.rowMask & (1u << r)) ImGui::TextUnformatted(ttxRowText(grid, r).c_str()); }
+    ImGui::TreePop();
 }
 
 void tick(App& a) {
@@ -159,6 +200,7 @@ void tab(App& a) {
         kv(a, N_("data SNR"), on && t.state ? fmt("%.1f dB", t.snrDb) : "-", 96);
         kv(a, "video SNR", on && t.state == 2 ? fmt("%.1f dB", t.videoSnrDb) : "-", 96);
         kv(a, "sound", on && t.soundPresent ? fmt("%.0f dBFS", t.soundLevelDb) : on && t.soundScrambled ? "scrambled" : "-", 96);
+        if (on) { sounds(a, t, sw); teletext(t); }
         ImGui::EndGroup();
     } else {
         const float scopeH = std::min(120.f * gUi, rest * 0.25f);
@@ -258,6 +300,8 @@ void receiver(App& a) {
         kv(a, N_("aspect"), t.aspectKnown ? (t.wide ? "16:9" : "4:3") : "-");
         kv(a, N_("access"), access(t));
         if (t.scrambled) kv(a, N_("ECM packets"), std::to_string(t.ecmPackets));
+        if (t.clockUtc > 0) kv(a, N_("clock"), clockText(t));
+        if (t.ttxPackets) kv(a, N_("teletext"), std::to_string(t.ttxPackets) + " packets");
         ImGui::Spacing();
         ImGui::TextDisabled(tr("Packets"));
         snprintf(b, sizeof b, "%llu (%llu corrected, %llu dummy)", (unsigned long long)t.packets, (unsigned long long)t.packetsCorrected, (unsigned long long)t.dummyPackets); kv(a, N_("headers"), b);
@@ -267,6 +311,8 @@ void receiver(App& a) {
         kv(a, "address", t.soundAddress >= 0 ? std::to_string(t.soundAddress) : "-");
         kv(a, N_("coding"), t.soundMode.empty() ? "-" : t.soundMode);
         snprintf(b, sizeof b, "%llu packets, %llu errors", (unsigned long long)t.soundPackets, (unsigned long long)t.soundErrors); kv(a, "packets", b);
+        if (t.soundCorrected) kv(a, N_("corrected"), std::to_string(t.soundCorrected));
+        sounds(a, t, ImGui::GetContentRegionAvail().x);
         kv(a, "level", t.soundPresent ? fmt("%.1f dBFS", t.soundLevelDb) : "-");
         ImGui::EndTable();
     }
@@ -281,7 +327,7 @@ void list(App& a) {
     kv(a, "system", t.variantName, 90);
     kv(a, "aspect", t.aspectKnown ? (t.wide ? "16:9" : "4:3") : "-", 90);
     kv(a, "access", access(t), 90);
-    kv(a, "sound", t.soundPresent ? "digital, 32 kHz" : t.soundScrambled ? "scrambled" : "-", 90);
+    kv(a, "sound", t.soundPresent ? t.soundMode : t.soundScrambled ? "scrambled" : "-", 90);
     ImGui::Spacing();
     ImGui::PushTextWrapPos(0);
     ImGui::TextDisabled(tr("Tune the centre of the FM channel (satellite IF behind an LNB). EuroCrypt and other conditional access are detected, not descrambled. B-MAC and C-MAC are not decoded."));
@@ -319,6 +365,12 @@ void synth(App& a, bool& changed) {
     sameLineIf(200 * gUi, 8 * gUi);
     ImGui::TextDisabled(tr("picture")); ImGui::SameLine(0, 5 * gUi);
     combo("##macpat", sc.modeOpt[3], {"test card", "colour bars", "grey ramp"}, 110);
+    sameLineIf(100 * gUi, 8 * gUi);
+    bool stereo = (sc.modeOpt[4] & 1) != 0;
+    if (ImGui::Checkbox(trw("stereo"), &stereo)) { sc.modeOpt[4] = (sc.modeOpt[4] & ~1) | (stereo ? 1 : 0); changed = true; }
+    sameLineIf(100 * gUi, 8 * gUi);
+    bool ttx = sc.modeOpt[5] != 0;
+    if (ImGui::Checkbox(trw("Teletext"), &ttx)) { sc.modeOpt[5] = ttx; changed = true; }
 }
 
 void meters(const App& a, std::vector<ModeMeter>& out) {

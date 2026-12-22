@@ -16703,3 +16703,5 @@ This server is older than 5.6: the settings of its radio\ncan only be changed on
 Loading the settings of the server's radio...	正在加载服务器上电台的设置…
 Radio on the server	服务器上的电台
 The server runs one radio at a time: everyone who listens to it hears the one chosen here.	服务器一次只运行一个电台：所有收听者听到的都是在此选择的电台。
+Which of the channel's sounds is played.	播放该频道的哪一路声音。
+teletext	图文电视

@@ -11,6 +11,7 @@
 #include "dect2/adsb/adsb_gen.h"
 #include "dect2/ais/ais_gen.h"
 #include "dect2/atv/atv_gen.h"
+#include "dect2/mac/mac_gen.h"
 #include "dect2/dab/dab_gen.h"
 #include "dect2/drm/drm_gen.h"
 #include "dect2/drm/drm_xhe_enc.h"
@@ -102,6 +103,22 @@ std::unique_ptr<ModeSynth> makeTxMixSynth(std::unique_ptr<ModeSynth> a, std::uni
 void txPullPcm8k(const TxRequest& r, int16_t* pcm, int n);
 
 namespace {
+
+double utcNow() { return (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() / 1000.0; }
+
+// how far the computer's local time is from UTC, seconds
+double localOffset(double utc) {
+    const time_t now = (time_t)utc;
+    std::tm g{};
+#ifdef _WIN32
+    gmtime_s(&g, &now);
+#else
+    gmtime_r(&now, &g);
+#endif
+    g.tm_isdst = -1;
+    const time_t asLocal = std::mktime(&g);   // the UTC time read as local time: as far off as the clocks differ
+    return asLocal == (time_t)-1 ? 0 : std::round((double)(now - asLocal) / 900) * 900;
+}
 using dect2::math::kPi;
 
 std::string upper(std::string s) { return dect2::str::upper(std::move(s)); }
@@ -731,17 +748,8 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
             if (r.o("atv.vits", 0) > 0.5) extra.vbiTestLine = 17;
             extra.soundDevKhz = r.o("atv.sndDev", 0); extra.soundLevelDb = r.o("atv.sndDb", 0);
             sv.modeOpt[6] = r.o("atv.nyquist", 0) > 0.5; sv.modeOpt[5] = r.o("atv.noGd", 0) > 0.5;
-            extra.clockUtc = (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() / 1000.0;
-            const time_t now = (time_t)extra.clockUtc;
-            std::tm g{};
-#ifdef _WIN32
-            gmtime_s(&g, &now);
-#else
-            gmtime_r(&now, &g);
-#endif
-            g.tm_isdst = -1;
-            const time_t asLocal = std::mktime(&g);   // the UTC time read as local time: as far off as the clocks differ
-            if (asLocal != (time_t)-1) extra.clockOffset = std::round((double)(now - asLocal) / 900) * 900;
+            extra.clockUtc = utcNow();
+            extra.clockOffset = localOffset(extra.clockUtc);
         };
         if (m.id && !strcmp(m.id, "hamtv")) {   // amateur television: FM with a sound subcarrier, AM in a broadcast channel layout, or NBTV
             const int sig = std::max(0, std::min(6, (int)std::lround(r.o("hamtv.signal", 0))));
@@ -792,6 +800,29 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         auto vid = makeAtvSynth(sv, rate, extra);
         if (vid) return vid;
         return nullptr;
+    }
+
+    if (m.stdMode == 49) {   // D2-MAC / D-MAC: the picture and sound sources of analog TV, the sound's format, names, teletext and the clock
+        MacGenConfig c;
+        c.rate = rate; c.snrDb = 100;
+        c.variant = s.modeOpt[0] ? 1 : 0;
+        c.pattern = std::max(0, std::min(2, s.modeOpt[3]));
+        c.wide = s.modeOpt[2] != 0;
+        c.autoWide = r.o("mac.aspect", 0) < 0.5 && !c.wide;
+        if (s.modeVal[0] > 0) c.toneHz = s.modeVal[0];
+        if (r.audioSrc == 3) c.toneDbfs = -300;   // silence
+        if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) c.pullAudio = r.pullAudio;
+        if (r.pullVideo) { c.pullVideo = r.pullVideo; c.pullAspect = r.pullAspect; c.fit = true; }
+        c.sound.stereo = r.o("mac.stereo", 0) > 0.5; c.sound.high = r.o("mac.quality", 0) < 0.5;
+        c.sound.linear = r.o("mac.coding", 0) > 0.5; c.sound.level2 = r.o("mac.protection", 0) > 0.5;
+        c.language = std::max(0, std::min(127, (int)std::lround(r.o("mac.language", 9))));
+        c.name = !r.name.empty() ? r.name : !r.callsign.empty() ? r.callsign : "OnAir TV";
+        c.network = r.network.empty() ? "OnAir" : r.network;
+        c.country.clear();
+        c.name.resize(std::min<size_t>(c.name.size(), 32)); c.network.resize(std::min<size_t>(c.network.size(), 32));
+        c.teletext = r.o("mac.textOn", 0) > 0.5; c.text = r.text;
+        if (c.teletext || r.o("mac.clock", 0) > 0.5) { c.clockUtc = utcNow(); c.clockOffset = localOffset(c.clockUtc); }
+        return makeMacTxSynth(c);
     }
 
     if (m.stdMode == 4) {   // DAB: the ensemble and up to four services, each with its own sound, coding and protection (tx_params.cpp dabRows)

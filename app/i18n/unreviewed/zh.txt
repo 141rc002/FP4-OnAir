@@ -4289,3 +4289,5 @@ This server is older than 5.6: the settings of its radio\ncan only be changed on
 Loading the settings of the server's radio...
 Radio on the server
 The server runs one radio at a time: everyone who listens to it hears the one chosen here.
+Which of the channel's sounds is played.
+teletext
