@@ -247,7 +247,7 @@ void sectionGap() {
 bool sectionOpen(ImGuiID id, bool open) {
     ImGuiContext& g = *GImGui;
     ImGuiWindow* w = g.CurrentWindow;
-    const int f = g.FrameCount;
+    const int f = gTick;
     Section& s = gSection[id];
     const float target = open ? 1.f : 0.f;
     const bool fresh = s.frame < f - 2;   // first drawn, or not drawn lately (a window that opens with its sections open): no slide
@@ -273,16 +273,16 @@ void afterRender(ImDrawData* dd) {
         for (Ghost& gh : gGhosts) freeLists(gh.lists);
         gGhosts.clear();
         for (auto& [id, fd] : gFade) freeLists(fd.keep);
-        for (ImGuiWindow* w : g.Windows) if (w->LastFrameActive == g.FrameCount && !w->Hidden) gFade[w->ID].last = g.FrameCount;   // on the screen already when the movement comes back
+        for (ImGuiWindow* w : g.Windows) if (w->LastFrameActive == g.FrameCount && !w->Hidden) gFade[w->ID].last = gTick;   // on the screen already when the movement comes back
         return;
     }
     const double now = g.Time;
-    const int f = g.FrameCount;
+    const int f = gTick;   // what is remembered is dated by it, as the clean-up in frameBegin() expects; the windows' own dates are ImGui's
     ImTextureData* font = g.IO.Fonts ? g.IO.Fonts->TexData : nullptr;
     std::unordered_map<ImGuiWindow*, float> alpha;   // the windows fading in, by their owner
     std::vector<ImGuiWindow*> popups;
     for (ImGuiWindow* w : g.Windows) {
-        if (w->LastFrameActive != f || w->Hidden || fadeOwner(w) != w) continue;
+        if (w->LastFrameActive != g.FrameCount || w->Hidden || fadeOwner(w) != w) continue;
         Fade& fd = gFade[w->ID];
         if (fd.last < f - 2) fd.t0 = now;   // it was not there: it comes up
         fd.last = f;
@@ -304,7 +304,7 @@ void afterRender(ImDrawData* dd) {
     // the windows fading in: every list of the window and its child windows
     if (!alpha.empty())
         for (ImGuiWindow* w : g.Windows) {
-            if (w->LastFrameActive != f || w->Hidden) continue;
+            if (w->LastFrameActive != g.FrameCount || w->Hidden) continue;
             auto a = alpha.find(fadeOwner(w));
             if (a == alpha.end()) continue;
             scaleAlpha(w->DrawList, a->second);
@@ -320,7 +320,7 @@ void afterRender(ImDrawData* dd) {
         freeLists(fd.keep);
         fd.tex = font;
         for (ImGuiWindow* w : g.Windows)
-            if (w->LastFrameActive == f && !w->Hidden && fadeOwner(w) == p && w->DrawList->VtxBuffer.Size > 0) fd.keep.push_back(copyList(w->DrawList, font));
+            if (w->LastFrameActive == g.FrameCount && !w->Hidden && fadeOwner(w) == p && w->DrawList->VtxBuffer.Size > 0) fd.keep.push_back(copyList(w->DrawList, font));
     }
     for (size_t i = 0; i < gGhosts.size();) {
         Ghost& gh = gGhosts[i];

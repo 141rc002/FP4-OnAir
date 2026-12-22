@@ -125,6 +125,15 @@ int main() {
         ImGui::GetIO().DeltaTime = 1.f / 60; ImGui::NewFrame(); anim::frameBegin(); ImGui::Render(); anim::afterRender(ImGui::GetDrawData());
     }
     CHECK(!anim::busy(), "nothing on the screen, nothing moves");
+    // left alone for a long time nothing ever moves again: the clean-up every 600 frames once forgot the windows on the screen, and all of
+    // them faded in anew, a blink of the whole interface every ten seconds (5.6)
+    {
+        settle(u); frame(u);
+        const std::vector<float> still = picture();
+        int blinks = 0;
+        for (int i = 0; i < 2500; i++) { frame(u); if (anim::busy() || picture() != still) blinks++; }
+        CHECK(blinks == 0, "the interface left alone: %d of 2500 frames moved", blinks);
+    }
     // a window of its own (app/ui/own_window.cpp) has its own context, opened long after the app started: its frame count is far behind
     {
         ImGuiContext* main = ImGui::GetCurrentContext();
