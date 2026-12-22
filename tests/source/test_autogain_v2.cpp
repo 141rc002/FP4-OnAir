@@ -157,6 +157,7 @@ static void testWeakBesideFmBand() {
         const double best = bestOf(sc, &bg), got = fin.snrDb();
         printf("weak FM station, start %.0f dB: gain %.1f, SNR %.1f dB (best %.1f at %.1f)\n", start, c.current().totalDb, got, best, bg);
         CHECK(got > best - 1.5, "start %.0f seed %u: SNR %.1f dB, %.1f dB is there at %.0f dB of gain; %s", start, seed, got, best, bg, c.status().c_str());
+        if (!(got > best - 1.5)) for (const auto& ev : c.log()) printf("    %6.1f s: %.1f -> %.1f dB: %s\n", ev.t, ev.fromDb, ev.toDb, ev.why.c_str());
     }
 }
 

@@ -340,7 +340,7 @@ static void testBatches() {
         CHECK(m.offer(tetraFrame(4001, 2345678, true)) == Verdict::Play, "a pause inside the call passes");
         gT += 2.3;
     }
-    CHECK(m.calls().size() == 1 && m.history().empty(), "three captures of one call are one call (%zu active, %zu over)", m.calls().size(), m.history().size());
+    CHECK(m.calls().size() == 1 && m.history().size() == 1, "three captures of one call are one call (%zu active, %zu in the history, the active one with them)", m.calls().size(), m.history().size());
     const CallEntry e = m.calls().empty() ? CallEntry() : m.calls()[0];
     CHECK(e.info.dst == 4001 && e.info.src == 2345678 && targetText(e.info) == "TG 4001" && sourceText(e.info) == "2345678", "talkgroup and ISSI are shown");
     CHECK(e.seconds() > 4.5 && e.seconds() < 6.0, "its length is air time: %.2f s", e.seconds());

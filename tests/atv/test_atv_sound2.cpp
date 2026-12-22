@@ -162,7 +162,7 @@ int main() {
     for (const auto& k : ac) if (testLong() || k.quick) a2Case(k);
 
     // ---- the whole receiver: a PAL B/G signal with A2 and with NICAM
-    struct Full { const char* name; int sys, sound2; const char* want; bool stereo; double cfo; double cnr; bool quick = false; };
+    struct Full { const char* name; int sys, sound2; const char* want; bool stereo; double cfo; double cnr; bool quick = false; int colour = kAtvPal; bool live = false; };
     const Full fl[] = {
         {"PAL B/G with A2 stereo", kAtvG, 1, "A2 stereo", true, 0, 40},
         {"PAL B/G with A2 stereo, carrier +40 kHz", kAtvG, 1, "A2 stereo", true, 40e3, 40, true},
@@ -174,10 +174,28 @@ int main() {
         {"PAL I with NICAM stereo", kAtvI, 4, "NICAM stereo", true, 0, 40},
         {"PAL B/G with NICAM dual", kAtvG, 5, "NICAM dual mono, channel 1", false, 0, 40, true},
         {"PAL D/K with A2 stereo", kAtvDK, 1, "A2 stereo", true, 0, 40},
+        {"SECAM L with NICAM stereo", kAtvL, 4, "NICAM stereo", true, 0, 40, true, kAtvSecam},
+        {"NTSC M with BTSC stereo", kAtvM, 6, "BTSC stereo", true, 0, 40, true, kAtvNtsc},
+        {"NTSC M with BTSC stereo, C/N 32 dB, +20 kHz", kAtvM, 6, "BTSC stereo", true, 20e3, 32, false, kAtvNtsc},
+        {"NTSC M with a second programme", kAtvM, 7, "FM mono + SAP", false, 0, 40, true, kAtvNtsc},
+        {"NTSC M with EIAJ stereo", kAtvM, 8, "EIAJ stereo", true, 0, 40, true, kAtvNtsc},
+        {"NTSC M with EIAJ stereo, C/N 32 dB, -20 kHz", kAtvM, 8, "EIAJ stereo", true, -20e3, 32, true, kAtvNtsc},
+        {"NTSC M with EIAJ two languages", kAtvM, 9, "EIAJ two languages, first", false, 0, 40, true, kAtvNtsc},
+        // the sound of a file or a microphone in stereo: other tones than the built-in ones, 700 Hz left and 2 kHz right
+        {"live stereo over A2", kAtvG, 1, "A2 stereo", true, 0, 40, true, kAtvPal, true},
+        {"live stereo over NICAM", kAtvG, 4, "NICAM stereo", true, 0, 40, true, kAtvPal, true},
+        {"live stereo over BTSC", kAtvM, 6, "BTSC stereo", true, 0, 40, true, kAtvNtsc, true},
+        {"live stereo over EIAJ", kAtvM, 8, "EIAJ stereo", true, 0, 40, true, kAtvNtsc, true},
     };
     for (const auto& f : fl) {
         if (!testLong() && !f.quick) continue;
-        AtvGenConfig g; g.sys = f.sys; g.colour = kAtvPal; g.cnrDb = f.cnr; g.rate = 10e6; g.sound = 4; g.sound2 = f.sound2; g.cfoHz = f.cfo;
+        AtvGenConfig g; g.sys = f.sys; g.colour = f.colour; g.cnrDb = f.cnr; g.rate = 10e6; g.sound = 4; g.sound2 = f.sound2; g.cfoHz = f.cfo;
+        const double fL = f.live ? 700 : 1000, fR = f.live ? 2000 : 1500;
+        uint64_t played = 0;
+        if (f.live) g.pullAudio = [&](float* s, int n) {
+            for (int i = 0; i < n; i++, played++) { s[2 * i] = 0.4f * (float)std::sin(2 * M_PI * 700 * (double)played / 48000); s[2 * i + 1] = 0.4f * (float)std::sin(2 * M_PI * 2000 * (double)played / 48000); }
+            return n;
+        };
         AtvGenerator gen(g);
         AtvReceiver rx;
         rx.setSilent(true);
@@ -196,8 +214,8 @@ int main() {
             if (rx.telemetry(t, seq)) { seq = t.seq; if (done > (size_t)(3.5 * g.rate)) sys = t.soundSystem; }
         }
         const std::vector<float> l2(l.begin() + (long)std::min<size_t>(l.size(), 48000 * 3), l.end()), r2(r.begin() + (long)std::min<size_t>(r.size(), 48000 * 3), r.end());
-        const double lA = toneAmp(l2, 1000, 0), lB = toneAmp(l2, 1500, 0), rA = toneAmp(r2, 1000, 0), rB = toneAmp(r2, 1500, 0);
-        jprintf("TV %-48s state %d sound '%s'  L 1k %.1f 1.5k %.1f dB  R 1k %.1f 1.5k %.1f dB\n", f.name, t.state, sys.c_str(), db(lA), db(lB), db(rA), db(rB));
+        const double lA = toneAmp(l2, fL, 0), lB = toneAmp(l2, fR, 0), rA = toneAmp(r2, fL, 0), rB = toneAmp(r2, fR, 0);
+        jprintf("TV %-48s state %d sound '%s'  left tone L %.1f, right tone L %.1f dB, left tone R %.1f, right tone R %.1f dB\n", f.name, t.state, sys.c_str(), db(lA), db(lB), db(rA), db(rB));
         CHECK(t.state == 2, "%s: picture not locked", f.name);
         CHECK(sys == f.want, "%s: sound system '%s' (want '%s')", f.name, sys.c_str(), f.want);
         if (f.stereo) CHECK(lA > 0.03 && rB > 0.03 && db(lA) - db(lB) > 20 && db(rB) - db(rA) > 20, "%s: stereo tones (L %.1f/%.1f R %.1f/%.1f dB)", f.name, db(lA), db(lB), db(rA), db(rB));

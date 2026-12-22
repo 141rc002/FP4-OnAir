@@ -571,7 +571,7 @@ std::vector<CallEntry> Monitor::calls() const {
     std::lock_guard<std::mutex> lk(mu_);
     const double t = now();
     std::vector<CallEntry> v;
-    for (const auto& kv : live_) if (t - kv.second.e.lastSec <= set_.hangSec) v.push_back(kv.second.e);
+    for (const auto& kv : live_) if (t - kv.second.e.lastSec <= hangLocked(kv.second)) v.push_back(kv.second.e);
     std::stable_sort(v.begin(), v.end(), [&](const CallEntry& a, const CallEntry& b) {
         const bool pa = a.key == cur_, pb = b.key == cur_;
         if (pa != pb) return pa;
@@ -583,7 +583,7 @@ std::vector<CallEntry> Monitor::calls() const {
 bool Monitor::nowTalking(CallEntry& out) const {
     std::lock_guard<std::mutex> lk(mu_);
     auto it = live_.find(cur_);
-    if (cur_.empty() || it == live_.end() || now() - curLast_ > set_.hangSec) return false;
+    if (cur_.empty() || it == live_.end() || now() - curLast_ > hangLocked(it->second)) return false;
     out = it->second.e;
     return true;
 }

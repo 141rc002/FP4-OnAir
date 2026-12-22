@@ -143,6 +143,15 @@ int main() {
         const Run e = run(liveCfg(4.0 / 3, kAtvAspectAuto, 38), 2.5);
         CHECK(e.frame && e.tel.wssText.empty(), "4:3 source, auto: no WSS ('%s')", e.tel.wssText.c_str());
     }
+    {   // 4:3 without bars from a 16:9 source: cut off at the sides, or squeezed as it is
+        const AtvFit cut = atvCropSource(16.0 / 9, 4.0 / 3), none = atvCropSource(4.0 / 3, 4.0 / 3);
+        CHECK(none.identity() && !cut.identity(), "crop: a 4:3 source stays, a 16:9 one is cut");
+        for (int how : {(int)kAtvAspectCrop, (int)kAtvAspectSqueeze}) {
+            const Run e = run(liveCfg(16.0 / 9, how, 38), 2.5);
+            CHECK(e.frame && e.tel.wssText == "full format 4:3", "%d: WSS '%s'", how, e.tel.wssText.c_str());
+            if (e.frame) CHECK(lumaOf(*e.frame, 0.3, 0.7, 0.03, 0.08) > 0.3 && lumaOf(*e.frame, 0.3, 0.7, 0.92, 0.97) > 0.3 && lumaOf(*e.frame, 0.02, 0.09, 0.3, 0.7) > 0.3, "%d: bars", how);
+        }
+    }
     {   // a 525-line system has no WSS: the picture is still fitted
         AtvGenConfig c = liveCfg(16.0 / 9, kAtvAspect43, 40); c.sys = kAtvM;
         const Run m = run(c, 2.5);

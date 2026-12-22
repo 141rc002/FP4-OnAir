@@ -583,9 +583,10 @@ struct AtvGenerator::Impl {
                 return;
             }
         }
-        if (F.lines == 625 && cfg.vbiTeletext && ((line >= 7 && line <= 22) || (line >= 320 && line <= 335))) {
+        const bool service = F.lines == 625 && !cfg.vbiStation.empty() && line == 7 && frame % 25 == 0;   // packet 8/30, once a second, also without pages
+        if (F.lines == 625 && (cfg.vbiTeletext || service) && ((line >= 7 && line <= 22) || (line >= 320 && line <= 335))) {
             static const char* const body = "ONAIR TELETEXT TEST ROW";
-            if (!cfg.vbiStation.empty() && line == 7 && frame % 25 == 0) bits = atvTtxServiceBits(cfg.vbiStation, std::floor(clock + 0.5), (int)std::lround(cfg.clockOffset / 1800));
+            if (service) bits = atvTtxServiceBits(cfg.vbiStation, std::floor(clock + 0.5), (int)std::lround(cfg.clockOffset / 1800));
             else if (cfg.vbiText.empty()) {
                 const int k = (int)(ttxSeq++ % 24);
                 bits = k == 0 ? atvTtxPacketBits(1, 0, 0x00, "ONAIR TEST PAGE") : atvTtxPacketBits(1, k, 0, std::string(body) + " " + std::to_string(k));
