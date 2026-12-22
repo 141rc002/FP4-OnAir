@@ -5,6 +5,7 @@ package io.github.adswill.onair.ui
 
 import io.github.adswill.onair.Modes
 import io.github.adswill.onair.model.SourceKind
+import io.github.adswill.onair.netradio.NetRadioType
 import io.github.adswill.onair.ui.about.Credits
 import io.github.adswill.onair.ui.modes.ModeFilter
 import io.github.adswill.onair.ui.modes.PickerFilter
@@ -160,6 +161,19 @@ class PrefsAndCreditsTest {
         assertTrue(r.id != NetworkRadio(SourceKind.NETWORK, "Attic", "10.0.0.5", 5259, "kiwisdr").id)
         assertEquals(null, NetworkRadio.decode("5|n|h|5259"))        // a network-kind radio needs its type key
         assertEquals(null, NetworkRadio.decode("2|n|h|1234|sdrpp"))  // rtl_tcp has none
+    }
+
+    // #968: the dialog listed three fixed types, so the Hermes Lite 2 of the core's list never showed
+    @Test fun dialogListsEveryUsableType() {
+        val t = NetworkRadio.dialogTypes
+        assertTrue(NetRadioType.HERMES_LITE2 in t && NetRadioType.SDRPP in t && NetRadioType.RTL_TCP in t && NetRadioType.SPYSERVER in t)
+        assertTrue(t.none { it.hasRemote || !it.availableOnAndroid })
+        for (x in t) {
+            val (kind, key) = NetworkRadio.kindOf(x)
+            assertEquals(x, NetworkRadio.typeOf(kind, key))
+            val r = NetworkRadio(kind, "Shack", "10.0.0.7", x.defaultPort, key)
+            assertEquals(r, NetworkRadio.decode(r.encode()))
+        }
     }
 
     @Test fun creditsParsers() {

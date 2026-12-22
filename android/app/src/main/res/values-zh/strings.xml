@@ -30,6 +30,8 @@
     <string name="open_driver">打开驱动</string>
     <string name="driver_missing">未安装驱动应用。</string>
     <string name="sdrpp_hint">以服务器方式运行的 SDR++（sdrpp --server，默认端口 5259）。一次只接受一个客户端：请先关闭其他客户端。</string>
+    <string name="hl2_hint">本网络中的 Hermes Lite 2（HPSDR 协议 1，UDP 端口 1024）。请填写电台自身的 IP 地址，并关闭正在使用它的其他程序。</string>
+    <string name="tci_hint">电脑上的 TCI 服务器（ExpertSDR3 等，默认端口 50001）。仅接收。</string>
     <string name="choose_file">选择 IQ 文件</string>
     <string name="no_file">未选择文件</string>
     <string name="file_format">格式</string>

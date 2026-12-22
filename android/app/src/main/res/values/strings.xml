@@ -35,6 +35,8 @@
     <string name="open_driver">Open driver</string>
     <string name="driver_missing">The driver app is not installed.</string>
     <string name="sdrpp_hint">SDR++ running as a server (sdrpp --server, default port 5259). It takes one client at a time: close other clients first.</string>
+    <string name="hl2_hint">A Hermes Lite 2 on this network (HPSDR Protocol 1, UDP port 1024). Give the radio\'s own IP address; close other programs that use it.</string>
+    <string name="tci_hint">A TCI server on a computer (ExpertSDR3 and others, default port 50001). Receive only.</string>
     <string name="choose_file">Choose IQ file</string>
     <string name="no_file">No file chosen</string>
     <string name="file_format">Format</string>
