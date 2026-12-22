@@ -409,6 +409,8 @@ struct AtvNbtvDecoder::Impl {
     bool levE = false;
     uint64_t lineCount = 0, frameCount = 0, frameSeq = 0;
     uint64_t lastFrameSyncAt = 0;
+    int sinceFrame = 0;           // lines since the last picture sync pulse
+    bool syncOnTime = false;      // the last one came exactly one picture after the one before, with the length it should have
     std::vector<float> lineWave;
     int waveSkip = 0;
 
@@ -439,7 +441,7 @@ struct AtvNbtvDecoder::Impl {
     }
 
     void unlock() {
-        locked = false; good = 0; miss = 0; lastT0 = -1e18; syncQ = 0; q.clear(); P = P0;
+        locked = false; good = 0; miss = 0; sinceFrame = 0; syncOnTime = false; lastT0 = -1e18; syncQ = 0; q.clear(); P = P0;
     }
 
     void doLog(const std::string& s) { if (owner && owner->log) owner->log(s); }
@@ -546,6 +548,12 @@ struct AtvNbtvDecoder::Impl {
         P += 0.03 * e;
         P = std::min(std::max(P, 0.97 * P0), 1.03 * P0);
         q.push_back({tl, frameSync, true});
+        sinceFrame++;
+        if (frameSync) {
+            const double m = w / syncW;
+            syncOnTime = sinceFrame == f.lines && std::min(std::fabs(m - f.frameSyncTimes(false)), std::fabs(m - f.frameSyncTimes(true))) < 0.3;
+            sinceFrame = 0;
+        } else if (sinceFrame > f.lines) syncOnTime = false;
         tNext = tl + P;
         miss = 0;
         syncQ += (1.f - syncQ) * 0.05f;
@@ -563,6 +571,7 @@ struct AtvNbtvDecoder::Impl {
         }
         if (now <= tNext + 0.12 * P || inPulse) return;
         q.push_back({tNext, false, false});
+        sinceFrame++;
         tNext += P;
         syncQ += (0.f - syncQ) * 0.05f;
         if (++miss > 2 * f.lines + 8 || syncQ < 0.2f) { DIAG_DEBUG(733779, "The NBTV line sync was lost after %d missed lines, so the decoder searches for sync pulses again.", miss); doLog("NBTV: line sync lost"); unlock(); }
@@ -585,16 +594,16 @@ struct AtvNbtvDecoder::Impl {
         }
     }
 
-    // The top that follows a pulse is short, as a sync pulse is. A line of one brightness from end to end stays at the top: a white one, or a
+    // The top that follows a pulse is as short as a sync pulse (at most a sync pulse and a half, in half pulses). A line of one brightness from end to end stays at the top: a white one, or a
     // black one once hi has come down to black. Counted as well, a picture with such lines was turned over (half of it white: from 60 lines
-    // up, all of it white or black: at 32 lines too).
+    // up, all of it white or black: at 32 lines too), and so was one with a white left edge on every line, such as the colour bars.
     bool shortTop(double t, double sw) const {
         const double w = std::max(1.0, std::floor(0.5 * sw)), tip = meanAt(t + 0.25 * sw, t + 0.8 * sw);
         double top = -1e30;
         for (double a = t + sw; a < t + sw + 0.15 * P; a += w) top = std::max(top, meanAt(a, a + w - 1));
-        int high = 0, all = 0;
-        for (double a = t + sw; a + w <= t + 0.97 * P; a += w, all++) high += meanAt(a, a + w - 1) > top - 0.15 * (top - tip) ? 1 : 0;
-        return high < 0.35 * all;
+        int high = 0;
+        for (double a = t + sw; a + w <= t + 0.97 * P; a += w) high += meanAt(a, a + w - 1) > top - 0.15 * (top - tip) ? 1 : 0;
+        return high * w <= 1.6 * std::max(sw, 2.0);
     }
 
     void oneLine(const LineRec& r) {
@@ -643,7 +652,7 @@ struct AtvNbtvDecoder::Impl {
                 for (uint64_t k = (uint64_t)std::ceil(t + sw); k <= (uint64_t)std::floor(t + sw + 0.15 * P); k++) mx = std::max(mx, (double)at(k));
                 topAfter += mx > hi - 0.06 * (hi - lo) && shortTop(t, sw) ? 1 : 0;
                 if (++topLines >= 2 * f.lines) {
-                    const bool wrong = topAfter > 0.85 * topLines;
+                    const bool wrong = topAfter > 0.85 * topLines && !syncOnTime;   // a picture sync of the right length, once a picture: the right way up
                     topAfter = topLines = 0;
                     if (wrong) { flip("the pulses found are not the sync"); return; }
                 }

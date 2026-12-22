@@ -121,6 +121,7 @@ int main(int argc, char** argv) {
         CHECK(nbtvMechanical(5000, 2).lines == kNbtvMaxLines, "the line count is not limited");
         rf({"raster 120 lines 25/s AM", tvRaster(120, 25), kNbtvAm, 10e6, 20e3, 0, 2.0, 40, 0, 0.07});
         rf({"raster 200 lines 10/s FM", tvRaster(200, 10), kNbtvFm, 10e6, -20e3, 0, 2.5, 40, 0, 0.07});
+        rf({"raster 120 lines 25/s AM bars", tvRaster(120, 25), kNbtvAm, 10e6, 0, 0, 2.0, 40, 1, 0.07});   // a white left edge on every line is not a signal turned over
         rf({"raster 405 lines 5/s AM chess", tvRaster(405, 5), kNbtvAm, 10e6, 0, 0, 2.5, 45, 3, 0.08});
     }
     if (want("sideband")) {   // USB, LSB and VSB with the carrier sent; the asymmetric AM filter; the BFO brings an offset carrier to the detector
