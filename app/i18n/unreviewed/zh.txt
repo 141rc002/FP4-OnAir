@@ -4301,3 +4301,6 @@ Open with the mode's settings
 The bookmark keeps %d settings of the mode as they were when it was made, and sets them again when you open it. Off: the mode opens with its last settings.
 Click to open its mode with the settings it keeps
 Right-click to edit or delete it
+Channel level, -130 to 0 dBFS (after the channel filter).\nGrey up to the noise in the channel, coloured above it; the amber line is the squelch threshold.
+The bright mark holds the highest level for a second. ADC: grey is weak, amber is hot, a red end means it clipped.
+%.0f dBFS, peak %.0f dBFS

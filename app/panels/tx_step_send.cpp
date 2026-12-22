@@ -19,12 +19,12 @@ namespace {
 // a level bar in dBFS (-60 .. 0) with the value; `hot` paints it red
 void meter(const char* label, float lin, bool hot) {
     const float db = lin > 1e-6f ? 20.f * std::log10(lin) : -120.f;
-    const float frac = std::max(0.f, std::min(1.f, (db + 60.f) / 60.f));
+    auto at = [](float v) { return std::max(0.f, std::min(1.f, (v + 60.f) / 60.f)); };
+    const float frac = at(db);
     const float lw = 64 * gUi;
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("%s", tr(label));
     ImGui::SameLine(lw);
-    const ImVec4 col = hot ? kRed : db > -6 ? pal::warnAmber() : pal::okGreen();
     char txt[32];
     snprintf(txt, sizeof txt, "%.1f dBFS", (double)std::max(-99.f, db));
     if (kit::dialsOn()) {
@@ -34,9 +34,9 @@ void meter(const char* label, float lin, bool hot) {
     }
     // the value beside the bar, not on it: the bar's fill drew over it
     const float tw = ImGui::CalcTextSize("-99.9 dBFS").x + 8 * gUi;
-    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, col);
-    ImGui::ProgressBar(frac, ImVec2(std::max(40.f * gUi, ImGui::GetContentRegionAvail().x - tw), ImGui::GetFrameHeight() * 0.8f), "");
-    ImGui::PopStyleColor();
+    kit::LevelSpec sp;
+    sp.warnAt = 0.9f; sp.errorAt = at(-0.5f); sp.clip = hot; sp.ticks = 6; sp.rowH = ImGui::GetFrameHeight();   // -60 .. 0 dBFS, amber above -6
+    kit::levelItem(label, frac, ImVec2(std::max(40.f * gUi, ImGui::GetContentRegionAvail().x - tw), 0), sp);
     ImGui::SameLine();
     ImGui::TextUnformatted(tr(txt));
 }

@@ -13713,7 +13713,6 @@ Channel IQ	信道 IQ
 Channel keys	信道密钥
 channel kHz	信道 kHz
 Channel level, -130 to 0 dBFS (after the channel filter).\nAmber mark: the squelch threshold.	信道电平，-130 到 0 dBFS（信道滤波器之后）。\n琥珀色标记：静噪阈值。
-Channel level, -130 to 0 dBFS (after the channel filter).\nGrey line: the noise in the channel; amber: the squelch threshold.	信道电平，-130 至 0 dBFS（经过信道滤波器之后）。\n灰线：信道内的噪声；琥珀色：静噪阈值。
 channel name	信道名称
 Channel name as dialled (118.025 is a 25 kHz channel; 118.030 / .035 / .040 are the 8.33 kHz channels of that block),\nor a frequency in MHz on the 8.33 kHz raster (118.0083).\nMilitary UHF air band: 225.000 - 399.975 MHz on the 25 kHz raster (243.000).	按拨号方式给出的信道名（118.025 是 25 kHz 信道；118.030 / .035 / .040 是该块的 8.33 kHz 信道），\n或以 MHz 为单位、位于 8.33 kHz 栅格上的频率（118.0083）。\n军用 UHF 航空频段：225.000 - 399.975 MHz，25 kHz 栅格（243.000）。
 Channel number of the control channel you are tuned to (from the network's channel plan; -1 unknown). Traffic channel = this frequency + (granted number - this number) x channel spacing.	当前调谐的控制信道编号（来自网络的信道规划；-1 表示未知）。业务信道 = 此频率 + (分配到的编号 - 此编号) x 信道间隔。
@@ -16715,3 +16714,6 @@ Open with the mode's settings	连同模式的设置一起打开
 The bookmark keeps %d settings of the mode as they were when it was made, and sets them again when you open it. Off: the mode opens with its last settings.	书签保存了创建时该模式的 %d 项设置，打开书签时会重新应用。关闭：模式以上次的设置打开。
 Click to open its mode with the settings it keeps	点击以打开其模式并应用所保存的设置
 Right-click to edit or delete it	右键点击可编辑或删除
+Channel level, -130 to 0 dBFS (after the channel filter).\nGrey up to the noise in the channel, coloured above it; the amber line is the squelch threshold.	信道电平，-130 至 0 dBFS（经过信道滤波器之后）。\n灰色部分到信道内的噪声为止，其上为彩色；琥珀色线是静噪阈值。
+The bright mark holds the highest level for a second. ADC: grey is weak, amber is hot, a red end means it clipped.	亮色标记会把最高电平保持一秒。ADC：灰色表示信号弱，琥珀色表示偏高，末端变红表示已削波。
+%.0f dBFS, peak %.0f dBFS	%.0f dBFS，峰值 %.0f dBFS

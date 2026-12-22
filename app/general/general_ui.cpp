@@ -279,26 +279,22 @@ void sMeter(const App& a) {
         } else ImGui::TextDisabled("%s", a.engine.running() ? "no level yet" : "stopped");
         return;
     }
-    const float w = std::min(360 * gUi, ImGui::GetContentRegionAvail().x), h = ImGui::GetFrameHeight() * 0.7f;
-    const ImVec2 p = ImGui::GetCursorScreenPos();
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), IM_COL32(26, 30, 36, 255), 3.f);
-    auto xOf = [&](float db) { return p.x + w * std::clamp((db + 130.f) / 130.f, 0.f, 1.f); };
-    if (on) {
-        const ImU32 col = t.squelchOpen ? IM_COL32(90, 200, 120, 255) : IM_COL32(110, 130, 150, 255);
-        dl->AddRectFilled(p, ImVec2(xOf(t.levelDb), p.y + h), col, 3.f);
-        if (t.noiseDb > -199) dl->AddLine(ImVec2(xOf(t.noiseDb), p.y), ImVec2(xOf(t.noiseDb), p.y + h), IM_COL32(200, 200, 200, 140), 1.f);
-        if (t.squelchDb > -199) dl->AddLine(ImVec2(xOf(t.squelchDb), p.y - 2), ImVec2(xOf(t.squelchDb), p.y + h + 2), IM_COL32(240, 170, 60, 255), 2.f);
+    auto at = [](float db) { return std::clamp((db + 130.f) / 130.f, 0.f, 1.f); };
+    kit::LevelSpec sp;
+    sp.dim = !on; sp.ticks = 13; sp.rowH = ImGui::GetFrameHeight();
+    if (on) {   // what stands above the noise is coloured: green when the squelch is open
+        if (t.noiseDb > -199) sp.noiseAt = at(t.noiseDb);
+        if (t.squelchDb > -199) sp.mark = at(t.squelchDb);
+        if (!t.squelchOpen) sp.lowAt = 1.f;
     }
-    for (int db = -120; db <= -10; db += 10) dl->AddLine(ImVec2(xOf((float)db), p.y + h * 0.65f), ImVec2(xOf((float)db), p.y + h), IM_COL32(0, 0, 0, 120), 1.f);
-    ImGui::Dummy(ImVec2(w, h));
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Channel level, -130 to 0 dBFS (after the channel filter).\nGrey line: the noise in the channel; amber: the squelch threshold."));
+    kit::levelItem("##smeter", on ? at(t.levelDb) : 0.f, ImVec2(std::min(360 * gUi, ImGui::GetContentRegionAvail().x), kit::px(11)), sp);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Channel level, -130 to 0 dBFS (after the channel filter).\nGrey up to the noise in the channel, coloured above it; the amber line is the squelch threshold."));
     nxt(8);
     if (on) {
         if (t.dataValid) ImGui::Text("%.1f dBFS  SNR %.1f dB", t.levelDb, t.snrDb);
         else ImGui::Text("%.1f dBFS", t.levelDb);
         nxt(8);
-        ImGui::TextColored(t.squelchOpen ? ImVec4(0.45f, 0.85f, 0.55f, 1) : ImVec4(0.6f, 0.6f, 0.6f, 1), "%s", t.squelchOpen ? "open" : "closed");
+        ImGui::TextColored(t.squelchOpen ? pal::okGreen() : pal::grey(), "%s", t.squelchOpen ? "open" : "closed");
     } else ImGui::TextDisabled("%s", a.engine.running() ? "no level yet" : "stopped");
 }
 
@@ -1130,7 +1126,7 @@ void levelCompact(const App& a, float w) {
         if (t.squelchDb > -199) dl->AddLine(ImVec2(xOf(t.squelchDb), p.y - 2), ImVec2(xOf(t.squelchDb), p.y + h + 2), IM_COL32(240, 170, 60, 255), 2.f);
     }
     ImGui::Dummy(ImVec2(w, ImGui::GetFrameHeight()));
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Channel level, -130 to 0 dBFS (after the channel filter).\nGrey line: the noise in the channel; amber: the squelch threshold."));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Channel level, -130 to 0 dBFS (after the channel filter).\nGrey up to the noise in the channel, coloured above it; the amber line is the squelch threshold."));
     ImGui::SameLine(0, 6 * gUi);
     ImGui::AlignTextToFramePadding();
     if (on) {

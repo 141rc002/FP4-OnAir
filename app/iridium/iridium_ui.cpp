@@ -348,7 +348,7 @@ void callsView(App& a) {
         ImGui::TableNextColumn(); if (it->sat >= 0) ImGui::Text("%d", it->sat); else ImGui::TextDisabled("-");
         ImGui::TableNextColumn(); if (it->beam >= 0) ImGui::Text("%d", it->beam); else ImGui::TextDisabled("-");
         ImGui::TableNextColumn(); ImGui::Text("%u/%u", it->readable, it->frames);
-        ImGui::TableNextColumn(); ImGui::ProgressBar(it->audible ? it->level : 0.f, ImVec2(50 * gUi, 0), "");
+        ImGui::TableNextColumn(); { kit::LevelSpec sp; sp.dim = !it->audible; sp.rowH = ImGui::GetTextLineHeight(); char lid[24]; snprintf(lid, sizeof lid, "##irl%d", it->id); kit::levelItem(lid, it->level, ImVec2(50 * gUi, 0), sp); }
         {
             char id[24]; bool m = it->mute, so = it->solo;
             ImGui::TableNextColumn(); snprintf(id, sizeof id, "##irm%d", it->id);

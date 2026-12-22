@@ -723,13 +723,18 @@ void recordButton(App& a) {
     const bool hit = ImGui::InvisibleButton("##recbtn", ImVec2(w, h));
     const bool hov = ImGui::IsItemHovered(), menu = ImGui::IsItemClicked(ImGuiMouseButton_Right);
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), on ? ImGui::GetColorU32(pal::onAirFill()) : ImGui::GetColorU32(hov ? ImGuiCol_ButtonHovered : ImGuiCol_Button));
+    const ImGuiID id = ImGui::GetItemID();
+    const ImU32 rest = ImGui::GetColorU32(anim::colour(id, on ? pal::onAirFill() : ImGui::GetStyleColorVec4(ImGuiCol_Button)));
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), anim::controlCol(id, rest, hov && !on ? ImGui::GetColorU32(ImGuiCol_ButtonHovered) : rest, hov));
     dl->AddRect(p, ImVec2(p.x + w, p.y + h), ImGui::GetColorU32(ImGuiCol_Border));
     const float r = std::floor(ImGui::GetFontSize() * 0.36f);
     const ImVec2 c(std::floor(p.x + 9 * gUi + r), std::floor(p.y + h * 0.5f));
-    const ImU32 red = ImGui::GetColorU32(pal::badRed());
-    if (on) dl->AddRectFilled(ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r), red);
-    else dl->AddCircleFilled(c, r, red);
+    // the dot turns into the square of "stop"; while it records the square breathes
+    const float square = anim::state(id, on);
+    ImVec4 red = pal::badRed();
+    if (on && anim::on()) red.w *= pal::pulse(ImGui::GetTime(), 3.2f, 0.55f);
+    if (square <= 0.f) dl->AddCircleFilled(c, r, ImGui::GetColorU32(red));
+    else dl->AddRectFilled(ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r), ImGui::GetColorU32(red), r * (1.f - square));
     dl->AddText(ImVec2(c.x + r + 6 * gUi, p.y + std::floor((h - ImGui::GetFontSize()) * 0.5f)), ImGui::GetColorU32(ImGuiCol_Text), on ? t.c_str() : tr("Record"));
     if (hit && on) {
         if (a.engine.recordingStats().active) a.engine.stopRecording();

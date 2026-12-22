@@ -5,6 +5,7 @@
 #include "app.h"
 #include "../panels/automation_internal.h"
 #include "dect2/common/diag.h"
+#include "ui/kit/kit.h"
 #include "ui/kit/mode_export_ui.h"
 #include "dect2/export/mode_exports.h"
 #include "dect2/x40/x40_rx.h"
@@ -287,8 +288,12 @@ void stlControls() {
     const float pk = c.peakDbfs.load(), rms = c.rmsDbfs.load();
     ImGui::TextDisabled("%s", tr("Sound level"));
     char b[48];
-    snprintf(b, sizeof b, "%.0f dBFS", pk); ImGui::ProgressBar(std::min(1.f, std::max(0.f, (pk + 60.f) / 60.f)), ImVec2(-1, 0), b);
-    snprintf(b, sizeof b, "%.0f dBFS", rms); ImGui::ProgressBar(std::min(1.f, std::max(0.f, (rms + 60.f) / 60.f)), ImVec2(-1, 0), b);
+    kit::LevelSpec sp;   // -60 .. 0 dBFS: the bar is the loudness, the bright mark the peak
+    sp.warnAt = 54.f / 60.f; sp.errorAt = 59.f / 60.f; sp.peak = std::min(1.f, std::max(0.f, (pk + 60.f) / 60.f)); sp.ticks = 6;
+    snprintf(b, sizeof b, tr("%.0f dBFS, peak %.0f dBFS"), rms, pk);
+    ImGui::SameLine(); ImGui::TextUnformatted(b);
+    kit::levelItem("##stllevel", (rms + 60.f) / 60.f, ImVec2(0, 0), sp);
+    ImGui::Dummy(ImVec2(0, kit::px(2)));
     float vol = c.volume.load(); bool mute = c.muted.load();
     ImGui::SetNextItemWidth(140 * gUi);
     if (ImGui::SliderFloat("##stlvol", &vol, 0.f, 1.f, "%.2f")) c.volume = vol;

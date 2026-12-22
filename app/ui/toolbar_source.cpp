@@ -647,11 +647,7 @@ static void audioSourceOptions(App& a, bool running) {
         flowNext();
         const float lv = audioSourceLevel();
         if (kit::dialsOn()) { kit::DialSpec d; d.warnAt = 0.7f; d.errorAt = 0.95f; kit::dial("##srclevel", lv, ImVec2(70 * gUi, 0), d); }
-        else {
-        ImGui::PushStyleColor(ImGuiCol_PlotHistogram, lv > 0.95f ? ImVec4(0.9f, 0.25f, 0.2f, 1) : ImVec4(0.3f, 0.7f, 0.4f, 1));
-        ImGui::ProgressBar(anim::glide(ImGui::GetID("##srclevelbar"), std::min(1.f, lv)), ImVec2(70 * gUi, 0), "");   // glides (kit/anim.h)
-        ImGui::PopStyleColor();
-        }
+        else { kit::LevelSpec sp; sp.warnAt = 0.7f; sp.errorAt = 0.95f; sp.clip = audioSourceClipping(); sp.rowH = ImGui::GetFrameHeight(); kit::levelItem("##srclevelbar", lv, ImVec2(110 * gUi, 0), sp); }
         ImGui::SameLine();
         if (audioSourceClipping()) ImGui::TextColored(ImVec4(0.95f, 0.35f, 0.3f, 1), "%s", tr("Clipping: lower the input level"));
         else ImGui::TextDisabled("%s", tr("Level"));

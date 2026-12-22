@@ -280,7 +280,7 @@ void audioSourceRow(TxUi& s, bool running) {
     if (running) {
         const float pk = s.session.stats().audioPeak;
         if (kit::dialsOn()) { kit::DialSpec d; d.warnAt = 0.7f; d.errorAt = 0.95f; d.text = tr("Mic level"); kit::dial("##miclevel", pk, ImVec2(220 * gUi, 0), d); }
-        else ImGui::ProgressBar(pk, ImVec2(220 * gUi, 0), tr("Mic level"));
+        else { kit::LevelSpec sp; sp.warnAt = 0.7f; sp.errorAt = 0.95f; sp.clip = pk >= 0.99f; kit::levelText("##miclevel", pk, ImVec2(220 * gUi, 0), tr("Mic level"), sp); }
     }
     // the keypad where the audio goes out as analog voice (NFM / AM / SSB); broadcast FM and the vocoders do not carry it
     if (s.modeId != "fm" && (s.analogVoice || s.modeId == "airband" || s.modeId == "qo100")) dtmfKeypadRow(running);

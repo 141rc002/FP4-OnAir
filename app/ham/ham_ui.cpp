@@ -264,14 +264,8 @@ std::string hhmmss(double utc) {
 void meter(const char* label, float v, bool on, const char* text) {
     ImGui::TextUnformatted(tr(label)); ImGui::SameLine();
     if (kit::dialsOn()) { kit::DialSpec d; d.dim = !on; d.warnAt = 0.75f; d.errorAt = 0.9f; d.text = text; kit::dial(label, v, ImVec2(110 * gUi, 0), d); return; }
-    const ImVec2 p = ImGui::GetCursorScreenPos(), sz(110 * gUi, ImGui::GetTextLineHeight());
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddRectFilled(p, ImVec2(p.x + sz.x, p.y + sz.y), IM_COL32(40, 40, 40, 255), 2);
-    v = std::max(0.f, std::min(1.f, v));
-    const ImU32 c = !on ? IM_COL32(90, 90, 90, 255) : v > 0.9f ? IM_COL32(230, 70, 60, 255) : v > 0.75f ? IM_COL32(230, 200, 60, 255) : IM_COL32(80, 200, 100, 255);
-    if (v > 0) dl->AddRectFilled(p, ImVec2(p.x + sz.x * v, p.y + sz.y), c, 2);
-    dl->AddText(ImVec2(p.x + 4 * gUi, p.y), IM_COL32(255, 255, 255, 230), text);
-    ImGui::Dummy(sz);
+    kit::LevelSpec sp; sp.dim = !on; sp.warnAt = 0.75f; sp.errorAt = 0.9f;
+    kit::levelText(label, v, ImVec2(110 * gUi, 0), text, sp);
 }
 
 // the slot timeline: the last 8 slots and the next 4 (blue heard, red sent, orange not sent, outline: own TX slots while a QSO runs)
