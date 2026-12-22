@@ -92,9 +92,11 @@ int main() {
     CHECK(t.droppedSec < 0.5 * fed, "most of the signal is kept");
     CHECK(t.framesFailed == 0, "no frame cut by a gap is decoded");
     CHECK(t.bbBad == 0, "every baseband packet is good");
-    // every overflow (0.75 s dropped) cuts one frame: 6 of them in the stalls alone, 8 on the Windows runners
+    // every overflow (0.75 s dropped) cuts the frame it begins in and the one it ends in, one frame's time on average (0 to 2, by where it falls): 6 of
+    // them in the stalls alone, 8 on the Windows runners. The spread of 6 to 8 of them is a little over one frame, so three are allowed on top (107 of
+    // 108 were found in CI run 51015858598)
     const long gaps = std::max(6L, std::lround(t.droppedSec / 0.75));
-    CHECK(t.frames >= (long)(kept / frameSec) - gaps, "the frames after each gap are found");
+    CHECK(t.frames >= (long)(kept / frameSec) - gaps - 3, "the frames after each gap are found (%ld of %ld)", t.frames, (long)(kept / frameSec) - gaps);
     CHECK(ts1end - ts1 > 100000 && ts2end - ts2 > 100000, "the transport stream carries on after each stall");
     CHECK(opened && video >= (long)((kept - 6.0) * 25), "video frames");
     printf("atsc3 rx queue: %s\n", fails ? "FAILED" : "ok");
