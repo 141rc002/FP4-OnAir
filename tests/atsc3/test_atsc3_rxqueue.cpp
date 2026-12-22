@@ -103,10 +103,11 @@ int main() {
     CHECK(t.droppedSec < 0.5 * fed, "most of the signal is kept");
     CHECK(t.framesFailed == 0, "no frame cut by a gap is decoded");
     CHECK(t.bbBad == 0, "every baseband packet is good");
-    // every frame that is whole between two gaps is found; a frame a gap touches (give or take a block) is not counted
+    // every frame that is whole between two gaps is found; a frame a gap touches (give or take a block) is not counted. Nor are the ones that start in the
+    // first quarter of a second: the first search takes the strongest bootstrap in it, which can be the second or third
     const double slack = 2.0 * (double)chunk / rate;
     long whole = 0;
-    for (long k = 0; (double)(k + 1) * frameSec + slack <= fed; k++) {
+    for (long k = (long)std::ceil(0.25 / frameSec); (double)(k + 1) * frameSec + slack <= fed; k++) {
         bool cut = false;
         for (const auto& g : gaps) cut |= (double)(k + 1) * frameSec + slack > g.first && (double)k * frameSec - slack < g.second;
         whole += !cut;
