@@ -85,5 +85,9 @@ private:
 };
 
 ModeTuning atvTuning();
+constexpr double kAtvFullRateHz = 8e6;   // from this rate the whole channel is received: picture, colour and sound
+// Where to tune a radio for the channel that starts at lowHz: its centre, or for a radio that cannot show all of it the place that keeps the
+// vision carrier in view with as much of the picture above it as fits
+double atvCentreHz(double lowHz, double widthHz, double rateHz);
 
 } // namespace dect2

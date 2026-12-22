@@ -96,6 +96,8 @@ std::string rateWarning(const App& a) {
     if (a.family == 8 && (a.atvFm || a.atvWide) && !a.atvNbtv) need = std::max(need, 16e6);   // FM video: a link is about 17 MHz wide; system E 14 MHz
     // a PlutoSDR on its USB cable run above what the cable carries (linkRateFor): why it may break up, and the fix
     if (run && linkCapHz(d, a.tune) > 0 && rate >= need - 1) return linkNote(d, a.tune, rate);
+    if (a.family == 8 && !a.atvFm && !a.atvWide && !a.atvNbtv && rate >= need - 1 && rate < 5.9e6)
+        return tr("This radio shows only a part of the TV channel: the picture comes in black and white and less sharp, without sound. Colour and sound need 6 to 8 Msps.");
     if (rate <= 0 || need <= 0 || rate >= need - 1) return "";
     char what[64];
     if (a.family == 0) snprintf(what, sizeof what, "the %g MHz DVB-T2 / DVB-T channel", bw);

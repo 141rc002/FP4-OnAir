@@ -8,6 +8,7 @@
 #include "../app.h"
 #include "../platform/platform.h"
 #include "../ui/ui_common.h"
+#include "dect2/atv/atv_rx.h"
 #include "dect2/channels/tvplan.h"
 #include <algorithm>
 #include <cmath>
@@ -68,6 +69,11 @@ void setShowLegacy(bool on) { gLegacy = on ? 1 : 0; plat::prefs().setB("tvShowLe
 // tune the channel: the centre frequency and the plan's width
 void pick(App& a, const tp::Channel& c, unsigned m) {
     a.freqMhz = c.centreHz / 1e6;
+    if (a.family == 8) {   // analog TV on a slow radio: beside the vision carrier, not in the middle of the channel
+        const DeviceInfo& d = a.devices[a.devIdx];
+        const double rate = !d.isRadio() ? 0 : a.engine.running() ? a.engine.sampleRate() : d.isGeneric() ? std::min(d.maxRateHz, 10e6) : 0;
+        a.freqMhz = atvCentreHz(c.lowHz(), c.bwHz, rate) / 1e6;
+    }
     const double bw = c.bwHz / 1e6;
     if (m & tp::DvbAny) {
         if (!a.atscMode && !a.isdbtMode && !a.atsc3Mode)

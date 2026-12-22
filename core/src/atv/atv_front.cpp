@@ -142,6 +142,7 @@ std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
     if (count_ < 4) return out;
     const int n = (int)nfft_;
     const double binHz = fs_ / n;
+    const double edge = (band_ > 0 ? std::min(band_, fs_ / 2) : fs_ / 2) - 150e3;
     std::vector<float> db((size_t)n);
     for (int k = 0; k < n; k++) db[(size_t)k] = 10 * std::log10(std::max(acc_[(size_t)k] / (float)count_, 1e-20f));
     auto at = [&](int k) { return db[(size_t)((k % n + n) % n)]; };
@@ -154,7 +155,7 @@ std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
     const int nearBy = bin(24e3), farBy = bin(90e3);
     for (int k = 0; k < n; k++) {
         const double f = freqOf(k);
-        if (std::fabs(f) < exclHz_ || std::fabs(f) > fs_ / 2 - 150e3) continue;
+        if (std::fabs(f) < exclHz_ || std::fabs(f) > edge) continue;
         const float v = at(k);
         bool top = true;
         for (int d = -8; d <= 8 && top; d++) if (d != 0 && at(k + d) > v) top = false;
@@ -178,7 +179,7 @@ std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
         bool soundOfTurned = false;                                          // a stronger carrier sits a sound spacing away: this is a sound carrier
         for (int s = 0; s < nSpc; s++) {
             const double fsnd = r.visionHz + spc(s) * 1e6;
-            if (std::fabs(fsnd) > fs_ / 2 - 150e3) continue;
+            if (std::fabs(fsnd) > edge) continue;
             const int kc = bin(fsnd < 0 ? fsnd + fs_ : fsnd);
             double peak = -200, line = -200;
             for (int d = -bin(30e3); d <= bin(30e3); d++) {                  // the carrier moves a little with the modulation
@@ -207,7 +208,7 @@ std::vector<AtvCarrier> AtvCarrierSearch::candidates() const {
         for (int s = 0; s < nSpc && !soundOfTurned; s++)
             for (int sg = -1; sg <= 1; sg += 2) {
                 const double f2 = r.visionHz + sg * spc(s) * 1e6;
-                if (std::fabs(f2) > fs_ / 2 - 150e3) continue;
+                if (std::fabs(f2) > edge) continue;
                 const int k2 = bin(f2 < 0 ? f2 + fs_ : f2);
                 double line = -200;
                 int kl = k2;

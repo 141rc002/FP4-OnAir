@@ -882,6 +882,7 @@ Std	标准
 First seen	首次发现
 Channels	信道
 This radio is specified up to %.0f MHz: %.0f MHz is out of its range	该无线电的规格上限为 %.0f MHz：%.0f MHz 超出其范围
+This radio shows only a part of the TV channel: the picture comes in black and white and less sharp, without sound. Colour and sound need 6 to 8 Msps.	此接收机只能看到电视频道的一部分：图像为黑白且清晰度较低，没有伴音。彩色和伴音需要 6 至 8 Msps。
 This radio is specified from %.0f MHz: %.0f MHz is out of its range	该无线电的规格下限为 %.0f MHz：%.0f MHz 超出其范围
 A 20 MHz channel needs 20 Msps; this radio reaches only %.1f Msps	20 MHz 信道需要 20 Msps；该无线电仅达到 %.1f Msps
 2.4 GHz: channels 1 - 14. 5 GHz: 36 - 177 (with DFS). 6 GHz: 1 - 233 (Wi-Fi 6E / 7).	2.4 GHz：信道 1 - 14。5 GHz：36 - 177（含 DFS）。6 GHz：1 - 233（Wi-Fi 6E / 7）。

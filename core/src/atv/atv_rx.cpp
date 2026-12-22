@@ -6,6 +6,7 @@
 //   input -> DC removal -> [searching: spectrum -> vision carrier + sound carrier]
 //                       -> [running: vision channel -> picture decoder -> pictures]
 //                                    sound channel  -> 48 kHz mono -> sound device
+#include "dect2/dsp/resampler.h"
 #include "dect2/atv/atv_sound2.h"
 #include "dect2/atv/atv_btsc.h"
 #include "dect2/atv/atv_mts.h"
@@ -30,7 +31,11 @@ namespace dect2 {
 using atvdsp::kPi;
 
 struct AtvReceiver::Impl {
-    double fs = 0;
+    double fs = 0;               // the rate the receiver works at
+    double inRate = 0;           // the rate of the samples it is given
+    bool upOn = false;           // broadcast TV on a radio slower than the receiver: the samples are interpolated by a whole number first
+    RationalResampler up;
+    std::vector<cf32> upBuf;
     bool ready = false;
     bool tv = false;              // the input is wide enough for broadcast and FM video; a narrower one carries NBTV only
     std::mutex mu;
@@ -191,13 +196,23 @@ struct AtvReceiver::Impl {
         snowFeed(snowBuf.data(), m, fs);
     }
 
+    // An RTL-SDR and other slow radios: what they show of the channel is enough for the picture (2 Msps: 1.5 MHz of it), with the vision carrier
+    // in view. Colour and sound come with the width (6 Msps holds a whole system M channel).
+    static bool interpolates(double rate, int mod) { return mod == 0 && rate >= atvTuning().minSampleRate - 1 && rate < 7.9e6; }
     void configure(double rate) {
+        inRate = rate;
+        upOn = interpolates(rate, modulation.load());
+        if (upOn) {
+            const double wide = rate * std::ceil(7.9e6 / rate);
+            if (up.configure(rate, wide)) { up.reset(); rate = wide; } else upOn = false;
+        }
+        for (AtvCarrierSearch* s : {&search, &searchInv, &searchRaw, &searchRawInv}) s->setBand(upOn ? inRate / 2 : 0);
         fs = rate;
         ready = false;
         active = 0;
         tv = rate >= 7.9e6;
         if (!tv && modulation.load() < 2)
-            DIAG(118542, "Analog TV was given an input rate of %.2f Msps, below the 7.9 Msps it needs, so the analog TV receiver stays off.", rate / 1e6);
+            DIAG(118542, "Analog TV was given an input rate of %.2f Msps, below what it needs (2 Msps for broadcast TV, 16 for FM video), so the analog TV receiver stays off.", rate / 1e6);
         if (!tv) {   // the first block starts NBTV when that is the modulation asked for
             if (!(rate > 0)) return;
             search.configure(rate);
@@ -444,6 +459,8 @@ struct AtvReceiver::Impl {
                 if (haveCarrier && active == 0) { front.setPlan(planSpacing(carrier.spacingMhz), vsbFor(carrier.spacingMhz)); syncVideoRate(); }
             }
         }
+        // NBTV takes a slow radio's samples as they are
+        if (interpolates(inRate, modulation.load()) != upOn) { configure(inRate); prmDirty = true; }
         if (modulation.load() != active) switchModulation(modulation.load());
         else if (active >= 2 && nbtvDirty.exchange(false)) { startNbtv(); resetAll(); }
         // a NaN or infinite sample (a broken file) would stay for good in the DC estimate and the loops: such samples count as silence
@@ -454,6 +471,7 @@ struct AtvReceiver::Impl {
             x = clean.data();
             break;
         }
+        if (upOn) { upBuf.clear(); up.process(x, n, upBuf); x = upBuf.data(); n = upBuf.size(); }
         size_t i = 0;
         while (i < n) {
             const size_t m = std::min(n - i, AtvFront::kMaxBlock);
@@ -850,7 +868,7 @@ struct AtvReceiver::Impl {
                 best = w == 7 ? kLay[1] : w == 6 ? kLay[2] : kLay[0];
             }
             if (newSys) best = atvVisionOffsetHz(vf);
-            t.cfoHz = t.visionHz - best;
+            t.cfoHz = upOn && inRate < 6e6 ? 0 : t.visionHz - best;   // a radio that shows a part of the channel is tuned beside its centre
             search.display(front.carrierHz(), t.specLoMhz, t.specHiMhz, 170, t.specDb);
         }
         t.modulation = active; t.fmSyncLow = fmSyncLow;
@@ -877,11 +895,12 @@ void AtvReceiver::configure(double inputRateHz) { p_->configure(inputRateHz); }
 bool AtvReceiver::ready() const {
     if (!p_->ready) return false;
     const int m = p_->modulation.load();
-    if (m < 2) return p_->fs >= atvTuning().minSampleRate - 1;
+    if (m == 0) return p_->inRate >= atvTuning().minSampleRate - 1;
+    if (m == 1) return p_->inRate >= kAtvFullRateHz - 1;
     std::lock_guard<std::mutex> lk(p_->nbtvMu);
     NbtvRadioOpts o = p_->nbtvOptsAsk;
     o.mod = m == 3 ? kNbtvFm : o.mod == kNbtvFm ? kNbtvAm : o.mod; o.devHz = p_->nbtvDevAsk;
-    return p_->fs >= nbtvWidthHz(p_->nbtvAsk, o);
+    return p_->inRate >= nbtvWidthHz(p_->nbtvAsk, o);
 }
 void AtvReceiver::reset() { p_->resetAll(); }
 void AtvReceiver::feed(const cf32* x, size_t n) { p_->feed(x, n); }
@@ -948,12 +967,18 @@ void AtvReceiver::setRaster(double syncPct, double blackPct, double aspect) {
 void AtvReceiver::setNbtvRadio(const NbtvRadioOpts& o) { { std::lock_guard<std::mutex> lk(p_->nbtvMu); p_->nbtvOptsAsk = o; } p_->nbtvDirty = true; }
 void AtvReceiver::setNbtvManual(const NbtvManual& m) { { std::lock_guard<std::mutex> lk(p_->nbtvMu); p_->nbtvManAsk = m; } p_->nbtvDirty = true; }
 
+double atvCentreHz(double lowHz, double widthHz, double rateHz) {
+    const double centre = lowHz + widthHz / 2;
+    if (rateHz <= 0 || rateHz >= (widthHz <= 6.5e6 ? 6.0e6 : 7.3e6)) return centre;
+    return lowHz + 1.25e6 - 0.6e6 + 0.46 * rateHz;   // the vision carrier is 1.25 MHz above the lower edge; 0.6 MHz of the vestige stays in view
+}
+
 ModeTuning atvTuning() {
     ModeTuning t;
     t.stdMode = 10; t.id = "atv"; t.name = "Analog TV";
     t.minMhz = 45; t.maxMhz = 6000; t.defMhz = 600.0;
     t.sampleRate = 10000000.0; t.basebandHz = 9000000.0; t.bandwidthMhz = 8;
-    t.minSampleRate = 8000000.0;
+    t.minSampleRate = 2000000.0;   // the picture alone, in black and white; the whole channel from kAtvFullRateHz
     // in system B/G the sound carrier (+2.75 MHz) is the mirror image of the vision carrier (-2.75 MHz) around the channel centre: the pair is
     // not circular, the blind IQ estimate reads it as an imbalance and its correction put the vision carrier's image on the sound (S/N 53 -> 40 dB)
     t.notCircular = true;

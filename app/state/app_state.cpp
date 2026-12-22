@@ -5,6 +5,7 @@
 #include "mode_slot.h"
 #include "freq_remember.h"
 #include "rx_width.h"
+#include "dect2/atv/atv_rx.h"
 #include "dect2/engine/widespan.h"
 #include "dect2/source/hamlib_rig.h"
 #include "../rooms/rooms.h"
@@ -464,7 +465,10 @@ void applyBandwidth(App& a) {
         }
         const DeviceInfo& dv = a.devices[a.devIdx];
         const double minRate = mt->stdMode == 23 ? hdrMinSampleRate(a.freqMhz) : mt->stdMode == 12 && a.freqMhz >= 30.0 ? kDrmPlusMinRateHz : mt->minSampleRate;
-        if (dv.isGeneric()) a.tune.sampleRate = linkRateFor(dv, a.tune, a.tune.sampleRate, minRate);
+        // analog TV works from 2 Msps (black and white, no sound), but a link that is too slow for the whole channel still gets the rate for all of it
+        const bool wholeTv = mt->stdMode == 10 && !a.atvNbtv;
+        if (dv.isGeneric()) a.tune.sampleRate = linkRateFor(dv, a.tune, a.tune.sampleRate, wholeTv ? kAtvFullRateHz : minRate);
+        if (wholeTv && a.tune.sampleRate < 7.9e6) a.tune.basebandFilterHz = 0;
         if (const SubMode* sm = curSub(a)) { applySubModeSynth(a.tune.synth, *sm); applySubMode(a.engine, sm); }   // one protocol: only its decoder, only its test signal
     } else if (a.dabMode) {   // a DAB ensemble is 1.536 MHz wide: 2.048 Msps is the natural rate (RTL-SDR dongles do it too)
         a.tune.bandwidthMhz = 1.7; a.tune.sampleRate = 2.048e6; a.tune.basebandFilterHz = 1.75e6;

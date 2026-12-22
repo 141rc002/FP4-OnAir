@@ -4283,3 +4283,4 @@ Automatic: the picture sync pulse says whether the picture is in colour
 recorder data
 signal flags
 time code
+This radio shows only a part of the TV channel: the picture comes in black and white and less sharp, without sound. Colour and sound need 6 to 8 Msps.
