@@ -425,7 +425,7 @@ static void testUploader() {
         if (r.path == "/sondes/telemetry") {
             telem++;
             CHECK(r.method == "PUT" && r.header("content-encoding") == "gzip" && r.header("content-type") == "application/json", "telemetry: PUT gzip JSON");
-            CHECK(r.header("user-agent") == sondehub::userAgent() && has(r.header("user-agent"), "OnAir/"), "user agent %s", r.header("user-agent").c_str());
+            CHECK(r.header("user-agent") == sondehub::userAgent() && has(r.header("user-agent"), "OnAir-SDR/"), "user agent %s", r.header("user-agent").c_str());
             const std::string d = r.header("date");
             CHECK(d.size() == 29 && d.compare(d.size() - 4, 4, " GMT") == 0 && d[3] == ',', "Date header RFC 7231: '%s'", d.c_str());
             bool ok = false;
