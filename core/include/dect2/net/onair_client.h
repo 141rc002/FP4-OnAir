@@ -41,6 +41,8 @@ struct Status {
     std::string sub, mode, device, error;
 };
 bool parseStatus(const std::string& json, Status& out);
+// The ADC level of GET /api/v1/spectrum (rmsDbfs, peak, clipFraction); false when the answer has none
+bool parseLevel(const std::string& json, float& rmsDbfs, float& peak, float& clipFraction);
 
 // 16-bit little-endian mono at rateHz (up to 48 kHz) to interleaved float stereo at 48 kHz (linear interpolation). `prev` carries the
 // last sample and `phase` the position between calls (start both at 0), so consecutive blocks join without a click.
@@ -101,6 +103,7 @@ private:
     int port_;
     std::atomic<bool> quit_{false}, wsUp_{false}, audioOn_{true};
     std::atomic<float> volume_{1.0f};
+    std::atomic<double> sentRate_{-1.0};   // the sample rate last sent (-1: none yet)
     std::atomic<double> kbps_{0};
     std::atomic<long long> wsSock_{-1};
     std::thread ws_, cmd_;

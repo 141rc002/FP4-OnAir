@@ -533,6 +533,7 @@ void setWideFam(App& a, int f, bool on) {
 }
 
 bool wideActive(const App& a) {
+    if (a.engine.remote()) return false;   // an OnAir server decodes the tuned channel only: no carriers, no Frequency column of "-"
     return (a.wideDecode || a.wideFollow) && modeSupportsWide(a.family) && a.engine.running() &&
            Engine::wideSupported(a.family + 1) && a.rx.standard == a.family + 1;
 }

@@ -62,7 +62,7 @@ struct FakeHost : RemoteApiHost {
     std::string devicesJson() override { return "[]"; }
     std::string modesJson() override { return "[]"; }
     std::string telemetryJson(uint64_t& seq) override { seq = 1; return "{}"; }
-    std::string spectrumJson(int, uint64_t& seq) override { seq = 1; return "{}"; }
+    std::string spectrumJson(int, uint64_t& seq) override { seq = 1; return "{\"running\":true,\"seq\":1,\"rmsDbfs\":-1.3,\"peak\":1,\"clipFraction\":0.034,\"bins\":0,\"dbfs\":[]}"; }
     bool start(int, std::string&) override { std::lock_guard<std::mutex> lk(mu); running = true; return true; }
     bool stop(std::string&) override { std::lock_guard<std::mutex> lk(mu); running = false; return true; }
     bool setMode(int f, const std::string& s, std::string&) override { std::lock_guard<std::mutex> lk(mu); family = f; sub = s; modeCalls++; return true; }
@@ -182,6 +182,16 @@ int main() {
         CHECK(waitFor([&] { std::lock_guard<std::mutex> lk(host.mu); return host.running && host.freq == 14074000 && host.gain == 20 && host.rate == 250000 && host.family == 43 && host.sub == "ft8"; }));
         CHECK(waitFor([&] { const onairc::Status s = cl.status(); return s.valid && s.running && s.family == 43 && s.sub == "ft8" && s.freqHz == 14074000; }));
         CHECK(waitFor([&] { return cl.latestSpectrum(f, 0, centre, rate) && std::fabs(centre - 14074000) < 2; }));   // the spectrum follows the server
+        {   // the level at the server's ADC reaches the app's meter (the stream's spectrum frames carry none)
+            float r = 0, p = 0, c = 0;
+            CHECK(onairc::parseLevel("{\"rmsDbfs\":-12.5,\"peak\":0.5,\"clipFraction\":0,\"dbfs\":[]}", r, p, c) && std::fabs(r + 12.5f) < 1e-4f && std::fabs(p - 0.5f) < 1e-6f && c == 0);
+            CHECK(!onairc::parseLevel("{\"rmsDbfs\":null,\"peak\":null,\"clipFraction\":null}", r, p, c) && !onairc::parseLevel("{}", r, p, c));
+            dect2::SpectrumFrame lf;
+            double lc = 0, lr = 0;
+            CHECK(waitFor([&] { return cl.latestSpectrum(lf, 0, lc, lr) && std::fabs(lf.stats.rmsDbfs + 1.3f) < 1e-3f && lf.stats.peak == 1.0f && std::fabs(lf.stats.clipFraction - 0.034f) < 1e-5f; }));
+        }
+        cl.setSampleRate(0);        // Auto goes too: the server holds a rate until it is told otherwise
+        CHECK(waitFor([&] { std::lock_guard<std::mutex> lk(host.mu); return host.rate == 0; }));
         cl.setFrequency(7074000);
         cl.setFrequency(7047500);   // the newest value of each is what goes
         CHECK(waitFor([&] { std::lock_guard<std::mutex> lk(host.mu); return host.freq == 7047500; }));

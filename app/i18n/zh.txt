@@ -12496,11 +12496,6 @@ this build has no HTTPS support	此版本不支持 HTTPS
 this build has no TLS	此版本不支持 TLS
 this server cannot be used; enter a server you run	无法使用此服务器；请输入您自己运行的服务器
 waiting for a sonde	正在等待探空仪
-Copies the number, to paste into SimTX's Bandwidth field.	复制该数值，以粘贴到 SimTX 的带宽字段中。
-In SimTX: Bandwidth %.0f Hz, IQ port %d	在 SimTX 中：带宽 %.0f Hz，IQ 端口 %d
-Sends at this mode's rate again instead of the number typed below.	改回按此模式的速率发送，而不是下面输入的数值。
-SimTX Bandwidth for this mode:	此模式的 SimTX 带宽：
-Use it	使用它
 SondeHub asks for an upload every 15 s or longer. While a DFM or Meisei sonde is heard the wait is at least 30 s, so SondeHub's checks get enough points.	SondeHub 要求上传间隔为 15 秒或更长。收到 DFM 或 Meisei 探空仪时，间隔至少为 30 秒，以便 SondeHub 的检查有足够的数据点。
 Keep a validation log##sondehublog	保存验证日志##sondehublog
 Writes every frame sent to SondeHub, exactly as sent (one JSON per line), to sondehub-validation.jsonl in the recordings folder. SondeHub checks such logs of whole flights, per sonde type, before OnAir's uploads appear on the tracker.	将发送到 SondeHub 的每一帧按原样（每行一个 JSON）写入录音文件夹中的 sondehub-validation.jsonl。在 OnAir 的上传出现在跟踪地图上之前，SondeHub 会按探空仪类型检查此类完整飞行的日志。
@@ -12555,3 +12550,4 @@ GPS L1 C/A, Galileo E1, BeiDou B1C, QZSS and SBAS, all at once on the same band.
 GPS, Galileo, BeiDou B1C, QZSS and SBAS on 1575.42 MHz, BeiDou B1I on 1561.098 MHz, GLONASS on 1602 MHz. Galileo and BeiDou B1C need 4 Msps or more.\nAn active antenna is needed: switch on the antenna power of the radio (HackRF: the antenna port power)\nand give the antenna a view of the sky. Indoors there is usually nothing to receive.	GPS、Galileo、北斗 B1C、QZSS 和 SBAS 位于 1575.42 MHz，北斗 B1I 位于 1561.098 MHz，GLONASS 位于 1602 MHz。Galileo 和北斗 B1C 需要 4 Msps 或更高。\n需要有源天线：打开无线电设备的天线供电（HackRF：天线端口供电），\n并让天线看到天空。在室内通常收不到任何信号。
 Track one satellite system only, or every system the tune covers. BeiDou B1C shares the L1 band; GLONASS and BeiDou B1I need their own tune (Band above).	只跟踪一个卫星系统，或跟踪当前调谐覆盖的所有系统。北斗 B1C 与 L1 共用频段；GLONASS 和北斗 B1I 需要单独调谐（见上方的频段）。
 %.0f MHz/s, the radio sweeps by itself, %d averages, %.2f ms per sweep	%.0f MHz/s，电台自行扫描，%d 次平均，每次扫描 %.2f ms
+The OnAir server plays the signal itself. This switch is for a radio on this computer.	OnAir 服务器自行播放信号。此开关用于连接在本机上的设备。

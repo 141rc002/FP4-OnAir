@@ -1258,7 +1258,7 @@ static void ev_dect2__DvbsTelemetry(std::string& s, const dect2::DvbsTelemetry& 
     o.key("psdSpanHz"); detail::vnum(s, (double)(v.psdSpanHz));
     o.key("carrierLoHz"); detail::vnum(s, (double)(v.carrierLoHz));
     o.key("carrierHiHz"); detail::vnum(s, (double)(v.carrierHiHz));
-    o.key("merHistory"); { detail::Arr a(s); const size_t n = (v.merHistory).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.merHistory)[i])); } a.end(); }
+    o.key("merHistory"); { detail::Arr a(s); const size_t n = (v.merHistory).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.merHistory)[i])); } a.end(); }
     o.key("ip"); ev_dect2__DvbsIpTel(s, v.ip);
     o.key("superframe"); detail::vstr(s, v.superframe, 4096);
     o.key("streams"); { detail::Arr a(s); const size_t n = (v.streams).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DvbsStream(s, (v.streams)[i]); } a.end(); }
@@ -1587,9 +1587,9 @@ static void ev_dect2__DmrTelemetry(std::string& s, const dect2::DmrTelemetry& v)
     o.key("cachInfo"); detail::vstr(s, v.cachInfo, 4096);
     o.key("eye"); { detail::Arr a(s); const size_t n = (v.eye).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.eye)[i])); } a.end(); }
     o.key("spectrumDb"); { detail::Arr a(s); const size_t n = (v.spectrumDb).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.spectrumDb)[i])); } a.end(); }
-    o.key("callLog"); { detail::Arr a(s); const size_t n = (v.callLog).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DmrCall(s, (v.callLog)[i]); } a.end(); }
-    o.key("messages"); { detail::Arr a(s); const size_t n = (v.messages).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DmrMessage(s, (v.messages)[i]); } a.end(); }
-    o.key("locations"); { detail::Arr a(s); const size_t n = (v.locations).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DmrLocation(s, (v.locations)[i]); } a.end(); }
+    o.key("callLog"); { detail::Arr a(s); const size_t n = (v.callLog).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__DmrCall(s, (v.callLog)[i]); } a.end(); }
+    o.key("messages"); { detail::Arr a(s); const size_t n = (v.messages).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__DmrMessage(s, (v.messages)[i]); } a.end(); }
+    o.key("locations"); { detail::Arr a(s); const size_t n = (v.locations).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__DmrLocation(s, (v.locations)[i]); } a.end(); }
     o.key("xpt"); ev_dect2__XptState(s, v.xpt);
     o.key("trunk"); ev_dect2__DmrTrunkState(s, v.trunk);
     o.end();
@@ -1938,7 +1938,7 @@ static void ev_dect2__AdsbAircraft(std::string& s, const dect2::AdsbAircraft& v)
     o.key("spi"); detail::vbool(s, v.spi);
     o.key("modeSOnly"); detail::vbool(s, v.modeSOnly);
     o.key("tisb"); detail::vbool(s, v.tisb);
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AdsbTrackPoint(s, (v.track)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AdsbTrackPoint(s, (v.track)[i]); } a.end(); }
     o.key("cprHave"); detail::vnum(s, (double)(v.cprHave));
     o.key("trust"); detail::vnum(s, (double)(v.trust));
     o.key("trustFlags"); detail::vnum(s, (double)(v.trustFlags));
@@ -2029,7 +2029,7 @@ static void ev_dect2__AdsbTelemetry(std::string& s, const dect2::AdsbTelemetry& 
     o.key("maxRangeNm"); detail::vnum(s, (double)(v.maxRangeNm));
     o.key("aircraft"); { detail::Arr a(s); const size_t n = (v.aircraft).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AdsbAircraft(s, (v.aircraft)[i]); } a.end(); }
     o.key("frames"); { detail::Arr a(s); const size_t n = (v.frames).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AdsbFrameInfo(s, (v.frames)[i]); } a.end(); }
-    o.key("raEvents"); { detail::Arr a(s); const size_t n = (v.raEvents).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AdsbRaEvent(s, (v.raEvents)[i]); } a.end(); }
+    o.key("raEvents"); { detail::Arr a(s); const size_t n = (v.raEvents).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AdsbRaEvent(s, (v.raEvents)[i]); } a.end(); }
     o.key("trustCalibrated"); detail::vbool(s, v.trustCalibrated);
     o.key("trustDoubtful"); detail::vnum(s, (double)(v.trustDoubtful));
     o.key("stats"); ev_dect2__AdsbRangeStats(s, v.stats);
@@ -2055,7 +2055,7 @@ static void ev_dect2__GnssChannel(std::string& s, const dect2::GnssChannel& v) {
     o.key("framesBad"); detail::vnum(s, (double)(v.framesBad));
     o.key("residualM"); detail::vnum(s, (double)(v.residualM));
     o.key("lockSecs"); detail::vnum(s, (double)(v.lockSecs));
-    o.key("cn0Hist"); { detail::Arr a(s); const size_t n = (v.cn0Hist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.cn0Hist)[i])); } a.end(); }
+    o.key("cn0Hist"); { detail::Arr a(s); const size_t n = (v.cn0Hist).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.cn0Hist)[i])); } a.end(); }
     o.end();
 }
 
@@ -2254,7 +2254,7 @@ static void ev_dect2__GnssInterference(std::string& s, const dect2::GnssInterfer
     o.key("avgFixes"); detail::vnum(s, (double)(v.avgFixes));
     o.key("history"); { detail::Arr a(s); const size_t n = (v.history).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__GnssInterfPoint(s, (v.history)[i]); } a.end(); }
     o.key("historyStepS"); detail::vnum(s, (double)(v.historyStepS));
-    o.key("events"); { detail::Arr a(s); const size_t n = (v.events).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__GnssInterfEvent(s, (v.events)[i]); } a.end(); }
+    o.key("events"); { detail::Arr a(s); const size_t n = (v.events).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__GnssInterfEvent(s, (v.events)[i]); } a.end(); }
     o.end();
 }
 
@@ -2289,9 +2289,9 @@ static void ev_dect2__GnssTelemetry(std::string& s, const dect2::GnssTelemetry& 
     o.key("clockValid"); detail::vbool(s, v.clockValid);
     o.key("clockOffsetMs"); detail::vnum(s, (double)(v.clockOffsetMs));
     o.key("clockOffsetAvgMs"); detail::vnum(s, (double)(v.clockOffsetAvgMs));
-    o.key("levelHist"); { detail::Arr a(s); const size_t n = (v.levelHist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.levelHist)[i])); } a.end(); }
-    o.key("snrHist"); { detail::Arr a(s); const size_t n = (v.snrHist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.snrHist)[i])); } a.end(); }
-    o.key("offsetHist"); { detail::Arr a(s); const size_t n = (v.offsetHist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.offsetHist)[i])); } a.end(); }
+    o.key("levelHist"); { detail::Arr a(s); const size_t n = (v.levelHist).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.levelHist)[i])); } a.end(); }
+    o.key("snrHist"); { detail::Arr a(s); const size_t n = (v.snrHist).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.snrHist)[i])); } a.end(); }
+    o.key("offsetHist"); { detail::Arr a(s); const size_t n = (v.offsetHist).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.offsetHist)[i])); } a.end(); }
     o.key("almanacGps"); detail::vnum(s, (double)(v.almanacGps));
     o.key("sbasMessages"); detail::vu64(s, (unsigned long long)(v.sbasMessages));
     o.key("searching"); detail::vbool(s, v.searching);
@@ -2376,7 +2376,7 @@ static void ev_dect2__SondeInfo(std::string& s, const dect2::SondeInfo& v) {
     o.key("maxAltM"); detail::vnum(s, (double)(v.maxAltM));
     o.key("active"); detail::vbool(s, v.active);
     o.key("trackIncluded"); detail::vbool(s, v.trackIncluded);
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__SondeTrackPoint(s, (v.track)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__SondeTrackPoint(s, (v.track)[i]); } a.end(); }
     o.end();
 }
 
@@ -2509,7 +2509,7 @@ static void ev_dect2__AisVessel(std::string& s, const dect2::AisVessel& v) {
     o.key("lastUtc"); detail::vnum(s, (double)(v.lastUtc));
     o.key("messages"); detail::vnum(s, (double)(v.messages));
     o.key("ageSec"); detail::vnum(s, (double)(v.ageSec));
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AisTrackPoint(s, (v.track)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AisTrackPoint(s, (v.track)[i]); } a.end(); }
     o.end();
 }
 
@@ -2573,9 +2573,9 @@ static void ev_dect2__AisTelemetry(std::string& s, const dect2::AisTelemetry& v)
     o.key("recovered"); detail::vu64(s, (unsigned long long)(v.recovered));
     o.key("cancelled"); detail::vu64(s, (unsigned long long)(v.cancelled));
     o.key("longRangeVessels"); detail::vnum(s, (double)(v.longRangeVessels));
-    o.key("recent"); { detail::Arr a(s); const size_t n = (v.recent).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AisRxRecord(s, (v.recent)[i]); } a.end(); }
-    o.key("alerts"); { detail::Arr a(s); const size_t n = (v.alerts).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AisAlertRecord(s, (v.alerts)[i]); } a.end(); }
-    o.key("anomalies"); { detail::Arr a(s); const size_t n = (v.anomalies).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AisAnomalyRecord(s, (v.anomalies)[i]); } a.end(); }
+    o.key("recent"); { detail::Arr a(s); const size_t n = (v.recent).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AisRxRecord(s, (v.recent)[i]); } a.end(); }
+    o.key("alerts"); { detail::Arr a(s); const size_t n = (v.alerts).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AisAlertRecord(s, (v.alerts)[i]); } a.end(); }
+    o.key("anomalies"); { detail::Arr a(s); const size_t n = (v.anomalies).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AisAnomalyRecord(s, (v.anomalies)[i]); } a.end(); }
     o.key("anomalyTracked"); detail::vnum(s, (double)(v.anomalyTracked));
     o.key("anomalySectors"); detail::vnum(s, (double)(v.anomalySectors));
     o.key("anomalyRangeNm"); detail::vnum(s, (double)(v.anomalyRangeNm));
@@ -2782,7 +2782,7 @@ static void ev_dect2__AcarsAircraft(std::string& s, const dect2::AcarsAircraft& 
     o.key("reportSecPastHour"); detail::vnum(s, (double)(v.reportSecPastHour));
     o.key("reportSecOfDay"); detail::vnum(s, (double)(v.reportSecOfDay));
     o.key("positions"); detail::vnum(s, (double)(v.positions));
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AcarsTrackPoint(s, (v.track)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AcarsTrackPoint(s, (v.track)[i]); } a.end(); }
     o.key("route"); { detail::Arr a(s); const size_t n = (v.route).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.route)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.route)[i]).second)); } s += ']'; } a.end(); }
     o.end();
 }
@@ -3023,7 +3023,7 @@ static void ev_dect2__AeroAircraft(std::string& s, const dect2::AeroAircraft& v)
     o.key("reportSecPastHour"); detail::vnum(s, (double)(v.reportSecPastHour));
     o.key("reportSecOfDay"); detail::vnum(s, (double)(v.reportSecOfDay));
     o.key("positions"); detail::vu64(s, (unsigned long long)(v.positions));
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AeroTrackPoint(s, (v.track)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AeroTrackPoint(s, (v.track)[i]); } a.end(); }
     o.key("route"); { detail::Arr a(s); const size_t n = (v.route).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.route)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.route)[i]).second)); } s += ']'; } a.end(); }
     o.key("heardBitRate"); detail::vnum(s, (double)(v.heardBitRate));
     o.key("heardOffsetHz"); detail::vnum(s, (double)(v.heardOffsetHz));
@@ -3226,7 +3226,7 @@ static void ev_dect2__IridiumAircraft(std::string& s, const dect2::IridiumAircra
     o.key("posTime"); detail::vnum(s, (double)(v.posTime));
     o.key("posWall"); detail::vi64(s, (long long)(v.posWall));
     o.key("positions"); detail::vnum(s, (double)(v.positions));
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.track)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.track)[i]).second)); } s += ']'; } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.track)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.track)[i]).second)); } s += ']'; } a.end(); }
     o.end();
 }
 
@@ -3789,7 +3789,7 @@ static void ev_dect2__MeshTelemetry(std::string& s, const dect2::MeshTelemetry& 
     o.key("packets"); { detail::Arr a(s); const size_t n = (v.packets).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__MeshPacket(s, (v.packets)[i]); } a.end(); }
     o.key("nodes"); { detail::Arr a(s); const size_t n = (v.nodes).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__MeshNode(s, (v.nodes)[i]); } a.end(); }
     o.key("messages"); { detail::Arr a(s); const size_t n = (v.messages).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__MeshMessage(s, (v.messages)[i]); } a.end(); }
-    o.key("readings"); { detail::Arr a(s); const size_t n = (v.readings).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__MeshReading(s, (v.readings)[i]); } a.end(); }
+    o.key("readings"); { detail::Arr a(s); const size_t n = (v.readings).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__MeshReading(s, (v.readings)[i]); } a.end(); }
     o.key("counts"); { detail::Arr a(s); const size_t n = (v.counts).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__MeshTypeCount(s, (v.counts)[i]); } a.end(); }
     o.key("preambles"); detail::vu64(s, (unsigned long long)(v.preambles));
     o.key("headerBad"); detail::vu64(s, (unsigned long long)(v.headerBad));
@@ -4245,7 +4245,7 @@ static void ev_dect2__PacketTelemetry(std::string& s, const dect2::PacketTelemet
     o.key("frames"); { detail::Arr a(s); const size_t n = (v.frames).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__PacketFrameInfo(s, (v.frames)[i]); } a.end(); }
     o.key("stations"); { detail::Arr a(s); const size_t n = (v.stations).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__PacketStation(s, (v.stations)[i]); } a.end(); }
     o.key("telTrends"); ev_dect2__AprsTrendStore(s, v.telTrends);
-    o.key("messages"); { detail::Arr a(s); const size_t n = (v.messages).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AprsMessage(s, (v.messages)[i]); } a.end(); }
+    o.key("messages"); { detail::Arr a(s); const size_t n = (v.messages).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AprsMessage(s, (v.messages)[i]); } a.end(); }
     o.key("myCall"); detail::vstr(s, v.myCall, 4096);
     o.end();
 }
@@ -4342,7 +4342,7 @@ static void ev_dect2__FtxDecode(std::string& s, const dect2::FtxDecode& v) {
 static void ev_dect2__HfdigFtxTelemetry(std::string& s, const dect2::HfdigFtxTelemetry& v) {
     detail::J o(s);
     o.key("audioSamples"); detail::vu64(s, (unsigned long long)(v.audioSamples));
-    o.key("decodes"); { detail::Arr a(s); const size_t n = (v.decodes).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__FtxDecode(s, (v.decodes)[i]); } a.end(); }
+    o.key("decodes"); { detail::Arr a(s); const size_t n = (v.decodes).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__FtxDecode(s, (v.decodes)[i]); } a.end(); }
     o.key("total"); detail::vu64(s, (unsigned long long)(v.total));
     o.key("timeMode"); detail::vnum(s, (double)(v.timeMode));
     o.key("nowUtc"); detail::vnum(s, (double)(v.nowUtc));
@@ -4667,8 +4667,8 @@ static void ev_dect2__Vdl2Aircraft(std::string& s, const dect2::Vdl2Aircraft& v)
     o.key("groundKt"); detail::vnum(s, (double)(v.groundKt));
     o.key("vsFpm"); detail::vnum(s, (double)(v.vsFpm));
     o.key("kinTime"); detail::vnum(s, (double)(v.kinTime));
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Vdl2TrackPoint(s, (v.track)[i]); } a.end(); }
-    o.key("hops"); { detail::Arr a(s); const size_t n = (v.hops).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Vdl2Aircraft__StationHop(s, (v.hops)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__Vdl2TrackPoint(s, (v.track)[i]); } a.end(); }
+    o.key("hops"); { detail::Arr a(s); const size_t n = (v.hops).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__Vdl2Aircraft__StationHop(s, (v.hops)[i]); } a.end(); }
     o.end();
 }
 
@@ -4776,7 +4776,7 @@ static void ev_dect2__IsmDevice(std::string& s, const dect2::IsmDevice& v) {
     o.key("count"); detail::vu64(s, (unsigned long long)(v.count));
     o.key("histName"); detail::vstr(s, v.histName, 4096);
     o.key("histUnit"); detail::vstr(s, v.histUnit, 4096);
-    o.key("hist"); { detail::Arr a(s); const size_t n = (v.hist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.hist)[i])); } a.end(); }
+    o.key("hist"); { detail::Arr a(s); const size_t n = (v.hist).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.hist)[i])); } a.end(); }
     o.end();
 }
 
@@ -4920,7 +4920,7 @@ static void ev_dect2__NdbTelemetry(std::string& s, const dect2::NdbTelemetry& v)
     o.key("ident"); detail::vstr(s, v.ident, 4096);
     o.key("text"); detail::vstr(s, v.text, 4096);
     o.key("partial"); detail::vstr(s, v.partial, 4096);
-    o.key("history"); { detail::Arr a(s); const size_t n = (v.history).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vstr(s, (v.history)[i], 4096); } a.end(); }
+    o.key("history"); { detail::Arr a(s); const size_t n = (v.history).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vstr(s, (v.history)[i], 4096); } a.end(); }
     o.key("census"); { detail::Arr a(s); const size_t n = (v.census).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__NdbCensusRow(s, (v.census)[i]); } a.end(); }
     o.end();
 }
@@ -5493,7 +5493,7 @@ static void ev_dect2__HfdlAircraft(std::string& s, const dect2::HfdlAircraft& v)
     o.key("altFt"); detail::vnum(s, (double)(v.altFt));
     o.key("posKind"); detail::vstr(s, v.posKind, 4096);
     o.key("posTime"); detail::vnum(s, (double)(v.posTime));
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__HfdlTrackPoint(s, (v.track)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__HfdlTrackPoint(s, (v.track)[i]); } a.end(); }
     o.end();
 }
 
@@ -5583,7 +5583,7 @@ static void ev_dect2__PskSignal(std::string& s, const dect2::PskSignal& v) {
     o.key("firstSec"); detail::vnum(s, (double)(v.firstSec));
     o.key("chars"); detail::vu64(s, (unsigned long long)(v.chars));
     o.key("text"); detail::vstr(s, v.text, 4096);
-    o.key("lines"); { detail::Arr a(s); const size_t n = (v.lines).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__PskLine(s, (v.lines)[i]); } a.end(); }
+    o.key("lines"); { detail::Arr a(s); const size_t n = (v.lines).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__PskLine(s, (v.lines)[i]); } a.end(); }
     o.key("calls"); { detail::Arr a(s); const size_t n = (v.calls).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vstr(s, (v.calls)[i], 4096); } a.end(); }
     o.end();
 }
@@ -5683,8 +5683,8 @@ static void ev_dect2__Js8Telemetry(std::string& s, const dect2::Js8Telemetry& v)
     o.key("timeMode"); detail::vnum(s, (double)(v.timeMode));
     o.key("clockErr"); detail::vnum(s, (double)(v.clockErr));
     o.key("clockTrim"); detail::vnum(s, (double)(v.clockTrim));
-    o.key("decodes"); { detail::Arr a(s); const size_t n = (v.decodes).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Js8Decode(s, (v.decodes)[i]); } a.end(); }
-    o.key("messages"); { detail::Arr a(s); const size_t n = (v.messages).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Js8Message(s, (v.messages)[i]); } a.end(); }
+    o.key("decodes"); { detail::Arr a(s); const size_t n = (v.decodes).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__Js8Decode(s, (v.decodes)[i]); } a.end(); }
+    o.key("messages"); { detail::Arr a(s); const size_t n = (v.messages).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__Js8Message(s, (v.messages)[i]); } a.end(); }
     o.key("stations"); { detail::Arr a(s); const size_t n = (v.stations).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Js8Station(s, (v.stations)[i]); } a.end(); }
     o.key("spectrum"); { detail::Arr a(s); const size_t n = (v.spectrum).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.spectrum)[i])); } a.end(); }
     o.key("loHz"); detail::vnum(s, (double)(v.loHz));
@@ -6297,7 +6297,7 @@ static void ev_dect2__UplinkBandStat(std::string& s, const dect2::UplinkBandStat
     o.key("peakDb"); detail::vnum(s, (double)(v.peakDb));
     o.key("avgDb"); detail::vnum(s, (double)(v.avgDb));
     o.key("floorDb"); detail::vnum(s, (double)(v.floorDb));
-    o.key("history"); { detail::Arr a(s); const size_t n = (v.history).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.history)[i])); } a.end(); }
+    o.key("history"); { detail::Arr a(s); const size_t n = (v.history).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.history)[i])); } a.end(); }
     o.key("windows"); detail::vu64(s, (unsigned long long)(v.windows));
     o.end();
 }
@@ -6421,8 +6421,8 @@ static void ev_dect2__UplinkTelemetry(std::string& s, const dect2::UplinkTelemet
     o.key("modeSSidelobe"); detail::vu64(s, (unsigned long long)(v.modeSSidelobe));
     o.key("interrogators"); { detail::Arr a(s); const size_t n = (v.interrogators).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__UplinkInterrogator(s, (v.interrogators)[i]); } a.end(); }
     o.key("aircraft"); { detail::Arr a(s); const size_t n = (v.aircraft).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__UplinkAircraft(s, (v.aircraft)[i]); } a.end(); }
-    o.key("tcas"); { detail::Arr a(s); const size_t n = (v.tcas).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__UplinkTcas(s, (v.tcas)[i]); } a.end(); }
-    o.key("log"); { detail::Arr a(s); const size_t n = (v.log).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__UplinkLogLine(s, (v.log)[i]); } a.end(); }
+    o.key("tcas"); { detail::Arr a(s); const size_t n = (v.tcas).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__UplinkTcas(s, (v.tcas)[i]); } a.end(); }
+    o.key("log"); { detail::Arr a(s); const size_t n = (v.log).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__UplinkLogLine(s, (v.log)[i]); } a.end(); }
     o.end();
 }
 
@@ -6500,7 +6500,7 @@ static void ev_dect2__OrbcommTelemetry(std::string& s, const dect2::OrbcommTelem
     o.key("maxChannels"); detail::vnum(s, (double)(v.maxChannels));
     o.key("ch"); { detail::Arr a(s); const size_t n = (size_t)(kOrbcommChannels); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__OrbcommChannel(s, (v.ch)[i]); } a.end(); }
     o.key("sats"); { detail::Arr a(s); const size_t n = (v.sats).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__OrbcommSat(s, (v.sats)[i]); } a.end(); }
-    o.key("log"); { detail::Arr a(s); const size_t n = (v.log).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__OrbcommPacket(s, (v.log)[i]); } a.end(); }
+    o.key("log"); { detail::Arr a(s); const size_t n = (v.log).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__OrbcommPacket(s, (v.log)[i]); } a.end(); }
     o.key("messages"); detail::vu64(s, (unsigned long long)(v.messages));
     o.key("note"); detail::vstr(s, v.note, 4096);
     o.end();
@@ -6749,7 +6749,7 @@ static void ev_dect2__TetraTelemetry(std::string& s, const dect2::TetraTelemetry
     o.key("cells"); { detail::Arr a(s); const size_t n = (v.cells).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__TetraCell(s, (v.cells)[i]); } a.end(); }
     o.key("events"); { detail::Arr a(s); const size_t n = (v.events).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__TetraEvent(s, (v.events)[i]); } a.end(); }
     o.key("sds"); { detail::Arr a(s); const size_t n = (v.sds).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__TetraSdsRec(s, (v.sds)[i]); } a.end(); }
-    o.key("positions"); { detail::Arr a(s); const size_t n = (v.positions).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__TetraPos(s, (v.positions)[i]); } a.end(); }
+    o.key("positions"); { detail::Arr a(s); const size_t n = (v.positions).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__TetraPos(s, (v.positions)[i]); } a.end(); }
     o.end();
 }
 
@@ -6886,8 +6886,8 @@ static void ev_dect2__AleTelemetry(std::string& s, const dect2::AleTelemetry& v)
     o.key("timeMode"); detail::vnum(s, (double)(v.timeMode));
     o.key("dialHz"); detail::vnum(s, (double)(v.dialHz));
     o.key("ber"); detail::vnum(s, (double)(v.ber));
-    o.key("words"); { detail::Arr a(s); const size_t n = (v.words).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AleWordLog(s, (v.words)[i]); } a.end(); }
-    o.key("events"); { detail::Arr a(s); const size_t n = (v.events).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AleEvent(s, (v.events)[i]); } a.end(); }
+    o.key("words"); { detail::Arr a(s); const size_t n = (v.words).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AleWordLog(s, (v.words)[i]); } a.end(); }
+    o.key("events"); { detail::Arr a(s); const size_t n = (v.events).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AleEvent(s, (v.events)[i]); } a.end(); }
     o.key("stations"); { detail::Arr a(s); const size_t n = (v.stations).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AleStation(s, (v.stations)[i]); } a.end(); }
     o.end();
 }
@@ -7040,7 +7040,7 @@ static void ev_dect2__P25Telemetry(std::string& s, const dect2::P25Telemetry& v)
     o.key("events"); { detail::Arr a(s); const size_t n = (v.events).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vstr(s, (v.events)[i], 4096); } a.end(); }
     o.key("patches"); { detail::Arr a(s); const size_t n = (v.patches).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__P25Telemetry__Patch(s, (v.patches)[i]); } a.end(); }
     o.key("affiliations"); { detail::Arr a(s); const size_t n = (v.affiliations).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__P25Telemetry__Affiliation(s, (v.affiliations)[i]); } a.end(); }
-    o.key("tsbks"); { detail::Arr a(s); const size_t n = (v.tsbks).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__P25TsbkRec(s, (v.tsbks)[i]); } a.end(); }
+    o.key("tsbks"); { detail::Arr a(s); const size_t n = (v.tsbks).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__P25TsbkRec(s, (v.tsbks)[i]); } a.end(); }
     o.end();
 }
 
@@ -7229,7 +7229,7 @@ static void ev_dect2__IonoTelemetry(std::string& s, const dect2::IonoTelemetry& 
     o.key("ionoDb"); { detail::Arr a(s); const size_t n = (v.ionoDb).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.ionoDb)[i])); } a.end(); }
     o.key("swept"); { detail::Arr a(s); const size_t n = (v.swept).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.swept)[i])); } a.end(); }
     o.key("traces"); { detail::Arr a(s); const size_t n = (v.traces).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__IonoTrace(s, (v.traces)[i]); } a.end(); }
-    o.key("history"); { detail::Arr a(s); const size_t n = (v.history).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__IonoHistPt(s, (v.history)[i]); } a.end(); }
+    o.key("history"); { detail::Arr a(s); const size_t n = (v.history).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__IonoHistPt(s, (v.history)[i]); } a.end(); }
     o.key("haveObserver"); detail::vbool(s, v.haveObserver);
     o.key("obsLat"); detail::vnum(s, (double)(v.obsLat));
     o.key("obsLon"); detail::vnum(s, (double)(v.obsLon));
@@ -7363,7 +7363,7 @@ static void ev_dect2__Qo100AutoTelemetry(std::string& s, const dect2::Qo100AutoT
     o.key("dropped"); detail::vnum(s, (double)(v.dropped));
     o.key("tracks"); { detail::Arr a(s); const size_t n = (v.tracks).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Qo100Track(s, (v.tracks)[i]); } a.end(); }
     o.key("slots"); { detail::Arr a(s); const size_t n = (v.slots).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Qo100Slot(s, (v.slots)[i]); } a.end(); }
-    o.key("decodes"); { detail::Arr a(s); const size_t n = (v.decodes).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Qo100Decode(s, (v.decodes)[i]); } a.end(); }
+    o.key("decodes"); { detail::Arr a(s); const size_t n = (v.decodes).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__Qo100Decode(s, (v.decodes)[i]); } a.end(); }
     o.key("texts"); { detail::Arr a(s); const size_t n = (v.texts).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Qo100Text(s, (v.texts)[i]); } a.end(); }
     o.key("decodeTotal"); detail::vu64(s, (unsigned long long)(v.decodeTotal));
     o.key("images"); { detail::Arr a(s); const size_t n = (v.images).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); if ((v.images)[i]) { ev_dect2__HfdigSstvImage(s, (*((v.images)[i]))); } else s += "null"; } a.end(); }
@@ -8157,7 +8157,7 @@ static void ev_dect2__GlobalstarTelemetry(std::string& s, const dect2::Globalsta
     o.key("dialMhz"); detail::vnum(s, (double)(v.dialMhz));
     o.key("activeNow"); detail::vnum(s, (double)(v.activeNow));
     o.key("chan"); { detail::Arr a(s); const size_t n = (v.chan).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__GsChannel(s, (v.chan)[i]); } a.end(); }
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__GsDopplerPoint(s, (v.track)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__GsDopplerPoint(s, (v.track)[i]); } a.end(); }
     o.key("events"); { detail::Arr a(s); const size_t n = (v.events).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__GsEvent(s, (v.events)[i]); } a.end(); }
     o.end();
 }
@@ -8345,7 +8345,7 @@ static void ev_dect2__ZigbeeTelemetry(std::string& s, const dect2::ZigbeeTelemet
     o.key("preambles"); detail::vu64(s, (unsigned long long)(v.preambles));
     o.key("encryptedFrames"); detail::vu64(s, (unsigned long long)(v.encryptedFrames));
     o.key("pps"); detail::vnum(s, (double)(v.pps));
-    o.key("ppsHist"); { detail::Arr a(s); const size_t n = (v.ppsHist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.ppsHist)[i])); } a.end(); }
+    o.key("ppsHist"); { detail::Arr a(s); const size_t n = (v.ppsHist).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.ppsHist)[i])); } a.end(); }
     o.key("pans"); { detail::Arr a(s); const size_t n = (v.pans).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ZbPan(s, (v.pans)[i]); } a.end(); }
     o.key("devices"); { detail::Arr a(s); const size_t n = (v.devices).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ZbDevice(s, (v.devices)[i]); } a.end(); }
     o.key("log"); { detail::Arr a(s); const size_t n = (v.log).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ZbFrame(s, (v.log)[i]); } a.end(); }
@@ -8380,7 +8380,7 @@ static void ev_dect2__FlarmAircraft(std::string& s, const dect2::FlarmAircraft& 
     o.key("levelDb"); detail::vnum(s, (double)(v.levelDb));
     o.key("packets"); detail::vnum(s, (double)(v.packets));
     o.key("ageSec"); detail::vnum(s, (double)(v.ageSec));
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__FlarmTrackPoint(s, (v.track)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__FlarmTrackPoint(s, (v.track)[i]); } a.end(); }
     o.end();
 }
 
@@ -8427,7 +8427,7 @@ static void ev_dect2__HfbState(std::string& s, const dect2::HfbState& v) {
     o.key("steps"); detail::vnum(s, (double)(v.steps));
     o.key("distKm"); detail::vnum(s, (double)(v.distKm));
     o.key("bearing"); detail::vnum(s, (double)(v.bearing));
-    o.key("spark"); { detail::Arr a(s); const size_t n = (v.spark).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.spark)[i])); } a.end(); }
+    o.key("spark"); { detail::Arr a(s); const size_t n = (v.spark).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.spark)[i])); } a.end(); }
     o.key("note"); detail::vstr(s, v.note, 4096);
     o.end();
 }
@@ -8500,7 +8500,7 @@ static void ev_dect2__DjiTrack(std::string& s, const dect2::DjiTrack& v) {
     o.key("failed"); detail::vnum(s, (double)(v.failed));
     o.key("band"); detail::vstr(s, v.band, 4096);
     o.key("note"); detail::vstr(s, v.note, 4096);
-    o.key("rssi"); { detail::Arr a(s); const size_t n = (v.rssi).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.rssi)[i])); } a.end(); }
+    o.key("rssi"); { detail::Arr a(s); const size_t n = (v.rssi).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.rssi)[i])); } a.end(); }
     o.key("rssiT"); { detail::Arr a(s); const size_t n = (v.rssiT).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.rssiT)[i])); } a.end(); }
     o.end();
 }
@@ -8592,7 +8592,7 @@ static void ev_dect2__DjiTelemetry(std::string& s, const dect2::DjiTelemetry& v)
     o.key("tracks"); { detail::Arr a(s); const size_t n = (v.tracks).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DjiTrack(s, (v.tracks)[i]); } a.end(); }
     o.key("bursts"); { detail::Arr a(s); const size_t n = (v.bursts).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DjiBurst(s, (v.bursts)[i]); } a.end(); }
     o.key("drones"); { detail::Arr a(s); const size_t n = (v.drones).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DjiDrone(s, (v.drones)[i]); } a.end(); }
-    o.key("levelHist"); { detail::Arr a(s); const size_t n = (v.levelHist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.levelHist)[i])); } a.end(); }
+    o.key("levelHist"); { detail::Arr a(s); const size_t n = (v.levelHist).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.levelHist)[i])); } a.end(); }
     o.end();
 }
 
@@ -8859,7 +8859,7 @@ static void ev_dect2__CdStation(std::string& s, const dect2::CdStation& v) {
     o.key("snrDb"); detail::vnum(s, (double)(v.snrDb));
     o.key("snrMax"); detail::vnum(s, (double)(v.snrMax));
     o.key("levelDb"); detail::vnum(s, (double)(v.levelDb));
-    o.key("snrHist"); { detail::Arr a(s); const size_t n = (v.snrHist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.snrHist)[i])); } a.end(); }
+    o.key("snrHist"); { detail::Arr a(s); const size_t n = (v.snrHist).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.snrHist)[i])); } a.end(); }
     o.key("firstSec"); detail::vnum(s, (double)(v.firstSec));
     o.key("lastSec"); detail::vnum(s, (double)(v.lastSec));
     o.key("firstWall"); detail::vi64(s, (long long)(v.firstWall));
@@ -9034,7 +9034,7 @@ static void ev_dect2__DatawellTelemetry(std::string& s, const dect2::DatawellTel
     o.key("hxvRepaired"); detail::vu64(s, (unsigned long long)(v.hxvRepaired));
     o.key("hxvLost"); detail::vu64(s, (unsigned long long)(v.hxvLost));
     o.key("hxvBlocks"); detail::vu64(s, (unsigned long long)(v.hxvBlocks));
-    o.key("disp"); { detail::Arr a(s); const size_t n = (v.disp).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DwDisp(s, (v.disp)[i]); } a.end(); }
+    o.key("disp"); { detail::Arr a(s); const size_t n = (v.disp).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__DwDisp(s, (v.disp)[i]); } a.end(); }
     o.key("sys"); ev_dect2__DwSystem(s, v.sys);
     o.key("spec"); { detail::Arr a(s); const size_t n = (size_t)(64); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__DwSpec(s, (v.spec)[i]); } a.end(); }
     o.key("specCount"); detail::vnum(s, (double)(v.specCount));
@@ -9945,7 +9945,7 @@ static void ev_dect2__WisunTelemetry(std::string& s, const dect2::WisunTelemetry
     o.key("nodes"); { detail::Arr a(s); const size_t n = (v.nodes).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__WsNode(s, (v.nodes)[i]); } a.end(); }
     o.key("links"); { detail::Arr a(s); const size_t n = (v.links).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__WsLink(s, (v.links)[i]); } a.end(); }
     o.key("log"); { detail::Arr a(s); const size_t n = (v.log).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__WsFrame(s, (v.log)[i]); } a.end(); }
-    o.key("hops"); { detail::Arr a(s); const size_t n = (v.hops).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__WsHop(s, (v.hops)[i]); } a.end(); }
+    o.key("hops"); { detail::Arr a(s); const size_t n = (v.hops).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__WsHop(s, (v.hops)[i]); } a.end(); }
     o.end();
 }
 
@@ -10006,7 +10006,7 @@ static void ev_dect2__EczasTelemetry(std::string& s, const dect2::EczasTelemetry
     o.key("syncQuality"); detail::vnum(s, (double)(v.syncQuality));
     o.key("levelHist"); { detail::Arr a(s); const size_t n = (v.levelHist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.levelHist)[i])); } a.end(); }
     o.key("snrHist"); { detail::Arr a(s); const size_t n = (v.snrHist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.snrHist)[i])); } a.end(); }
-    o.key("offsetHist"); { detail::Arr a(s); const size_t n = (v.offsetHist).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.offsetHist)[i])); } a.end(); }
+    o.key("offsetHist"); { detail::Arr a(s); const size_t n = (v.offsetHist).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.offsetHist)[i])); } a.end(); }
     o.key("constelI"); { detail::Arr a(s); const size_t n = (v.constelI).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.constelI)[i])); } a.end(); }
     o.key("constelQ"); { detail::Arr a(s); const size_t n = (v.constelQ).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.constelQ)[i])); } a.end(); }
     o.key("trace"); { detail::Arr a(s); const size_t n = (v.trace).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.trace)[i])); } a.end(); }
@@ -10247,7 +10247,7 @@ static void ev_dect2__Mt63Telemetry(std::string& s, const dect2::Mt63Telemetry& 
     o.key("syncs"); detail::vnum(s, (double)(v.syncs));
     o.key("chars"); detail::vu64(s, (unsigned long long)(v.chars));
     o.key("text"); detail::vstr(s, v.text, 4096);
-    o.key("lines"); { detail::Arr a(s); const size_t n = (v.lines).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__Mt63Line(s, (v.lines)[i]); } a.end(); }
+    o.key("lines"); { detail::Arr a(s); const size_t n = (v.lines).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__Mt63Line(s, (v.lines)[i]); } a.end(); }
     o.key("calls"); { detail::Arr a(s); const size_t n = (v.calls).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vstr(s, (v.calls)[i], 4096); } a.end(); }
     o.key("carrierDb"); { detail::Arr a(s); const size_t n = (v.carrierDb).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.carrierDb)[i])); } a.end(); }
     o.key("spectrum"); { detail::Arr a(s); const size_t n = (v.spectrum).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.spectrum)[i])); } a.end(); }
@@ -10978,7 +10978,7 @@ static void ev_dect2__MptTelemetry(std::string& s, const dect2::MptTelemetry& v)
     o.key("bad"); detail::vu64(s, (unsigned long long)(v.bad));
     o.key("messages"); detail::vu64(s, (unsigned long long)(v.messages));
     o.key("sysId"); detail::vnum(s, (double)(v.sysId));
-    o.key("rows"); { detail::Arr a(s); const size_t n = (v.rows).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__MptMessageRow(s, (v.rows)[i]); } a.end(); }
+    o.key("rows"); { detail::Arr a(s); const size_t n = (v.rows).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__MptMessageRow(s, (v.rows)[i]); } a.end(); }
     o.key("channels"); { detail::Arr a(s); const size_t n = (v.channels).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__MptChannelRow(s, (v.channels)[i]); } a.end(); }
     o.key("inputRate"); detail::vnum(s, (double)(v.inputRate));
     o.key("centerHz"); detail::vnum(s, (double)(v.centerHz));
@@ -11983,7 +11983,7 @@ static void ev_dect2__SbasTelemetry(std::string& s, const dect2::SbasTelemetry& 
     o.key("searchRounds"); detail::vnum(s, (double)(v.searchRounds));
     o.key("sats"); { detail::Arr a(s); const size_t n = (v.sats).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__SbasSat(s, (v.sats)[i]); } a.end(); }
     o.key("geos"); { detail::Arr a(s); const size_t n = (v.geos).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__sbas__GeoState(s, (v.geos)[i]); } a.end(); }
-    o.key("log"); { detail::Arr a(s); const size_t n = (v.log).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__sbas__LogEntry(s, (v.log)[i]); } a.end(); }
+    o.key("log"); { detail::Arr a(s); const size_t n = (v.log).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__sbas__LogEntry(s, (v.log)[i]); } a.end(); }
     o.key("total"); detail::vu64(s, (unsigned long long)(v.total));
     o.key("status"); detail::vstr(s, v.status, 4096);
     o.end();
@@ -12026,7 +12026,7 @@ static void ev_dect2__ArgosPtt(std::string& s, const dect2::ArgosPtt& v) {
     o.key("firstWall"); detail::vi64(s, (long long)(v.firstWall));
     o.key("lastWall"); detail::vi64(s, (long long)(v.lastWall));
     o.key("lastData"); detail::vstr(s, v.lastData, 4096);
-    o.key("freq"); { detail::Arr a(s); const size_t n = (v.freq).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.freq)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.freq)[i]).second)); } s += ']'; } a.end(); }
+    o.key("freq"); { detail::Arr a(s); const size_t n = (v.freq).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.freq)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.freq)[i]).second)); } s += ']'; } a.end(); }
     o.key("driftHzPerMin"); detail::vnum(s, (double)(v.driftHzPerMin));
     o.end();
 }
@@ -12064,7 +12064,7 @@ static void ev_dect2__ArgosTelemetry(std::string& s, const dect2::ArgosTelemetry
     o.key("dlLocked"); detail::vbool(s, v.dlLocked);
     o.key("dlCarrierHz"); detail::vnum(s, (double)(v.dlCarrierHz));
     o.key("dlCnrDb"); detail::vnum(s, (double)(v.dlCnrDb));
-    o.key("doppler"); { detail::Arr a(s); const size_t n = (v.doppler).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.doppler)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.doppler)[i]).second)); } s += ']'; } a.end(); }
+    o.key("doppler"); { detail::Arr a(s); const size_t n = (v.doppler).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); s += '['; { detail::vnum(s, (double)(((v.doppler)[i]).first)); } s += ','; { detail::vnum(s, (double)(((v.doppler)[i]).second)); } s += ']'; } a.end(); }
     o.key("dlCoding"); detail::vnum(s, (double)(v.dlCoding));
     o.key("frames"); { detail::Arr a(s); const size_t n = (v.frames).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ArgosDlFrame(s, (v.frames)[i]); } a.end(); }
     o.end();
@@ -12246,7 +12246,7 @@ static void ev_dect2__HorusPayload(std::string& s, const dect2::HorusPayload& v)
     o.key("callsign"); detail::vstr(s, v.callsign, 4096);
     o.key("payloadId"); detail::vnum(s, (double)(v.payloadId));
     o.key("last"); ev_dect2__horus__Packet(s, v.last);
-    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__HorusTrackPoint(s, (v.track)[i]); } a.end(); }
+    o.key("track"); { detail::Arr a(s); const size_t n = (v.track).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__HorusTrackPoint(s, (v.track)[i]); } a.end(); }
     o.key("packets"); detail::vu64(s, (unsigned long long)(v.packets));
     o.key("firstHeard"); detail::vnum(s, (double)(v.firstHeard));
     o.key("lastHeard"); detail::vnum(s, (double)(v.lastHeard));
@@ -12592,7 +12592,7 @@ static void ev_dect2__LoraSatTelemetry(std::string& s, const dect2::LoraSatTelem
     o.key("trackedNorad"); detail::vnum(s, (double)(v.trackedNorad));
     o.key("decoders"); { detail::Arr a(s); const size_t n = (v.decoders).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__LsDecoderInfo(s, (v.decoders)[i]); } a.end(); }
     o.key("log"); { detail::Arr a(s); const size_t n = (v.log).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__LsFrame(s, (v.log)[i]); } a.end(); }
-    o.key("doppler"); { detail::Arr a(s); const size_t n = (v.doppler).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__LsDopplerPoint(s, (v.doppler)[i]); } a.end(); }
+    o.key("doppler"); { detail::Arr a(s); const size_t n = (v.doppler).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__LsDopplerPoint(s, (v.doppler)[i]); } a.end(); }
     o.end();
 }
 
@@ -12686,7 +12686,7 @@ static void ev_dect2__PskdTelemetry(std::string& s, const dect2::PskdTelemetry& 
     o.key("ambiguityResolved"); detail::vbool(s, v.ambiguityResolved);
     o.key("constellation"); detail::vconst(s, (const float*)(v.constellation).data(), (size_t)(v.constellation).size(), 512);
     o.key("eye"); { detail::Arr a(s); const size_t n = (v.eye).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.eye)[i])); } a.end(); }
-    o.key("bits"); { detail::Arr a(s); const size_t n = (v.bits).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.bits)[i])); } a.end(); }
+    o.key("bits"); { detail::Arr a(s); const size_t n = (v.bits).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.bits)[i])); } a.end(); }
     o.key("bitsBase"); detail::vu64(s, (unsigned long long)(v.bitsBase));
     o.key("syncAt"); { detail::Arr a(s); const size_t n = (v.syncAt).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vu64(s, (unsigned long long)((v.syncAt)[i])); } a.end(); }
     o.key("savingTo"); detail::vstr(s, v.savingTo, 4096);
@@ -12816,7 +12816,7 @@ static void ev_dect2__EsubghzTelemetry(std::string& s, const dect2::EsubghzTelem
     o.key("replays"); detail::vu64(s, (unsigned long long)(v.replays));
     o.key("sent"); detail::vu64(s, (unsigned long long)(v.sent));
     o.key("keyOn"); detail::vbool(s, v.keyOn);
-    o.key("chat"); { detail::Arr a(s); const size_t n = (v.chat).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__EsgChatLine(s, (v.chat)[i]); } a.end(); }
+    o.key("chat"); { detail::Arr a(s); const size_t n = (v.chat).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__EsgChatLine(s, (v.chat)[i]); } a.end(); }
     o.key("packets"); { detail::Arr a(s); const size_t n = (v.packets).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__EsgPacket(s, (v.packets)[i]); } a.end(); }
     o.end();
 }
@@ -13805,7 +13805,7 @@ static void ev_dect2__SfericsTelemetry(std::string& s, const dect2::SfericsTelem
     o.key("perMin1"); detail::vnum(s, (double)(v.perMin1));
     o.key("perMin10"); detail::vnum(s, (double)(v.perMin10));
     o.key("lastAgoSec"); detail::vnum(s, (double)(v.lastAgoSec));
-    o.key("perMinute"); { detail::Arr a(s); const size_t n = (v.perMinute).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.perMinute)[i])); } a.end(); }
+    o.key("perMinute"); { detail::Arr a(s); const size_t n = (v.perMinute).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.perMinute)[i])); } a.end(); }
     o.key("recent"); { detail::Arr a(s); const size_t n = (v.recent).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__SfericsStrike(s, (v.recent)[i]); } a.end(); }
     o.key("stormPhase"); detail::vnum(s, (double)(v.stormPhase));
     o.key("stormDbChange"); detail::vnum(s, (double)(v.stormDbChange));
@@ -14622,7 +14622,7 @@ static void ev_dect2__RcTelemetry(std::string& s, const dect2::RcTelemetry& v) {
     o.key("devices"); { detail::Arr a(s); const size_t n = (v.devices).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__RcDevice(s, (v.devices)[i]); } a.end(); }
     o.key("elrsValid"); detail::vu64(s, (unsigned long long)(v.elrsValid));
     o.key("elrsInvalid"); detail::vu64(s, (unsigned long long)(v.elrsInvalid));
-    o.key("elrsPerSec"); { detail::Arr a(s); const size_t n = (v.elrsPerSec).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)((v.elrsPerSec)[i])); } a.end(); }
+    o.key("elrsPerSec"); { detail::Arr a(s); const size_t n = (v.elrsPerSec).size(); for (size_t i = n > 2048 ? n - 2048 : 0; i < n; i++) { a.next(); detail::vnum(s, (double)((v.elrsPerSec)[i])); } a.end(); }
     o.key("mavVoltN"); detail::vu64(s, (unsigned long long)(v.mavVoltN));
     o.key("mavAltN"); detail::vu64(s, (unsigned long long)(v.mavAltN));
     o.key("mavVoltV"); detail::vnum(s, (double)(v.mavVoltV));
@@ -14730,7 +14730,7 @@ static void ev_dect2__AvRoadTelemetry(std::string& s, const dect2::AvRoadTelemet
     o.key("headline"); detail::vstr(s, v.headline, 4096);
     o.key("facts"); { detail::Arr a(s); const size_t n = (v.facts).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); s += '['; { detail::vstr(s, ((v.facts)[i]).first, 4096); } s += ','; { detail::vstr(s, ((v.facts)[i]).second, 4096); } s += ']'; } a.end(); }
     o.key("rows"); { detail::Arr a(s); const size_t n = (v.rows).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AvRoadRow(s, (v.rows)[i]); } a.end(); }
-    o.key("sweeps"); { detail::Arr a(s); const size_t n = (v.sweeps).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__AvRoadSweep(s, (v.sweeps)[i]); } a.end(); }
+    o.key("sweeps"); { detail::Arr a(s); const size_t n = (v.sweeps).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__AvRoadSweep(s, (v.sweeps)[i]); } a.end(); }
     o.end();
 }
 
@@ -16702,8 +16702,8 @@ static void ev_dect2__ThurayaTelemetry(std::string& s, const dect2::ThurayaTelem
     o.key("unknowns"); { detail::Arr a(s); const size_t n = (v.unknowns).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ThurayaUnknown(s, (v.unknowns)[i]); } a.end(); }
     o.key("gpsChecks"); { detail::Arr a(s); const size_t n = (v.gpsChecks).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ThurayaGpsCheck(s, (v.gpsChecks)[i]); } a.end(); }
     o.key("satTracks"); { detail::Arr a(s); const size_t n = (v.satTracks).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ThurayaSatTrack(s, (v.satTracks)[i]); } a.end(); }
-    o.key("siChanges"); { detail::Arr a(s); const size_t n = (v.siChanges).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ThurayaSiChange(s, (v.siChanges)[i]); } a.end(); }
-    o.key("activity"); { detail::Arr a(s); const size_t n = (v.activity).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ThurayaMinute(s, (v.activity)[i]); } a.end(); }
+    o.key("siChanges"); { detail::Arr a(s); const size_t n = (v.siChanges).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__ThurayaSiChange(s, (v.siChanges)[i]); } a.end(); }
+    o.key("activity"); { detail::Arr a(s); const size_t n = (v.activity).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); ev_dect2__ThurayaMinute(s, (v.activity)[i]); } a.end(); }
     o.key("almanac"); ev_dect2__gmr1__GpsAlmanac(s, v.almanac);
     o.key("carriers"); { detail::Arr a(s); const size_t n = (v.carriers).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ThurayaCarrier(s, (v.carriers)[i]); } a.end(); }
     o.key("beams"); { detail::Arr a(s); const size_t n = (v.beams).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); ev_dect2__ThurayaBeam(s, (v.beams)[i]); } a.end(); }
@@ -18189,7 +18189,7 @@ static void ev_RxTop(std::string& s, const RxTelemetry& v) {
     o.key("t2Layer"); detail::vnum(s, (double)(v.t2Layer));
     o.key("t2OtherLayerP1"); detail::vu64(s, (unsigned long long)(v.t2OtherLayerP1));
     o.key("unsupported"); { detail::Arr a(s); const size_t n = (v.unsupported).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vstr(s, (v.unsupported)[i], 4096); } a.end(); }
-    o.key("blockMap"); { detail::Arr a(s); const size_t n = (v.blockMap).size(); for (size_t i = 0; i < n && i < 200; i++) { a.next(); { detail::Arr a(s); const size_t n = ((v.blockMap)[i]).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)(((v.blockMap)[i])[i])); } a.end(); } } a.end(); }
+    o.key("blockMap"); { detail::Arr a(s); const size_t n = (v.blockMap).size(); for (size_t i = n > 200 ? n - 200 : 0; i < n; i++) { a.next(); { detail::Arr a(s); const size_t n = ((v.blockMap)[i]).size(); for (size_t i = 0; i < n && i < 2048; i++) { a.next(); detail::vnum(s, (double)(((v.blockMap)[i])[i])); } a.end(); } } a.end(); }
     o.end();
 }
 struct StdEntry { int standard; const char* member; const char* structName; const char* schema; bool (*put)(const RxTelemetry&, std::string&); };
