@@ -1163,11 +1163,7 @@ double txNarrowTvSoundOffsetHz(const TxRequest& r) {
     if (sw <= 0) return 0;
     const double k = r.o("hamtv.nbSndKhz", 0);
     if (std::fabs(k) >= 0.05) return 1e3 * k;
-    // automatic: just above the picture's upper edge, with a guard of a tenth of the picture (at least 2 kHz)
-    const double w = txNarrowTvPictureHz(r);
-    const int mod = txNarrowTvMod(r.o("hamtv.signal", 0));
-    const double upper = mod == kNbtvUsb || mod == kNbtvVsb ? w : mod == kNbtvLsb ? 0.1 * w : 0.5 * w;
-    return upper + std::max(2e3, 0.1 * w) + 0.5 * sw;
+    return nbtvSoundAutoOffsetHz(txNarrowTvPictureHz(r), txNarrowTvMod(r.o("hamtv.signal", 0)), sw);   // automatic: just above the picture
 }
 
 double txNarrowTvWidthHz(const TxRequest& r) {

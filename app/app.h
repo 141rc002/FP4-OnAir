@@ -335,10 +335,14 @@ struct App {
     float atvRasterAspect = 0.f;    // picture width / height; 0: 2:3 down, 4:3 across
     float atvRasterSyncPct = 6.f;   // the line sync pulse, % of the line
     float atvRasterBlackPct = 30.f; // black, % of the way from the sync tip to white
-    float atvRasterBfoHz = 0.f;     // USB, LSB, VSB: the carrier this far from the centre (-2000 .. 2000)
+    bool atvRasterFollow = true;    // AM, USB, LSB, VSB: the carrier is found and followed; false: it is at atvRasterBfoHz
+    float atvRasterBfoHz = 0.f;     // follow off: the carrier this far from the centre (-2000 .. 2000)
     float atvRasterInKhz = 0.f;     // the filter on the kept sideband, kHz; 0 the video bandwidth
     float atvRasterOppKhz = -1.f;   // the filter on the other sideband, kHz; < 0 by modulation
     float atvRasterDevKhz = 5.f;    // FM: peak deviation
+    int atvRasterSnd = 0;           // the sound carrier beside the picture: dect2::NbtvSoundRxMode (0 automatic, 1 off, 2 WFM, 3 AM)
+    float atvRasterSndKhz = 0.f;    // its place from the picture carrier; 0 automatic
+    float atvRasterSndBwKhz = 5.f, atvRasterSndDevKhz = 25.f;   // audio bandwidth; WFM: peak deviation
     bool atvManHSync = true, atvManVSync = true, atvManHalf = false;
     int atvManColour = 0;           // any raster: 0 found by itself, 1 colour, -1 black and white
     int atvManPol = 0;              // 0 automatic, 1 as received, -1 inverted
@@ -1001,10 +1005,11 @@ void netRadioWindow(App& a);
 void synthGroupWindow(App& a);   // the "Group radios" window: define, save and watch synthetic wideband groups (synth_group_ui.cpp)   // the "Add network radio" window (toolbar_rig.cpp)
 void hamlibRigWindow(App& a);  // the "Add Hamlib rig" window (toolbar_rig.cpp)
 void applyBandwidth(App& a);
-namespace dect2 { struct NbtvFormat; struct NbtvRadioOpts; struct NbtvManual; }
+namespace dect2 { struct NbtvFormat; struct NbtvRadioOpts; struct NbtvManual; struct NbtvSoundRxOpts; }
 dect2::NbtvFormat atvRasterFormat(const App& a);     // any raster: the format, radio settings and manual settings the panel sets (atv/atv_ui.cpp)
 dect2::NbtvRadioOpts atvRasterOpts(const App& a);
 dect2::NbtvManual atvRasterManual(const App& a);
+dect2::NbtvSoundRxOpts atvRasterSound(const App& a);
 void atvFollowSynth(App& a);      // analog TV on the test signal: the receiver's modulation, line count and system E follow the signal's system (atv/atv_ui.cpp)
 double halowWantedRateHz();       // Wi-Fi HaLow (halow/halow_ui.cpp): the radio rate the chosen receive width needs (4 / 20 Msps for Auto, else the width's own)
 double halowWantedWidthMhz();     // and the widest channel it means, for the spectrum's channel marker

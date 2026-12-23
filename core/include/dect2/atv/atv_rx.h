@@ -19,7 +19,7 @@
 #include <string>
 
 namespace dect2 {
-struct NbtvRadioOpts; struct NbtvManual;   // atv_nbtv.h
+struct NbtvRadioOpts; struct NbtvManual; struct NbtvSoundRxOpts;   // atv_nbtv.h
 
 class AtvReceiver {
 public:
@@ -79,6 +79,7 @@ public:
     void setRaster(double syncPct, double blackPct, double aspect);   // the sync pulse as a share of the line (%), black (% of sync to white), width / height
     void setNbtvRadio(const NbtvRadioOpts& o);
     void setNbtvManual(const NbtvManual& m);
+    void setNbtvSound(const NbtvSoundRxOpts& o);   // the sound carrier beside the picture (modulation 2 and 3); on by itself unless it is switched off
 
 private:
     struct Impl;

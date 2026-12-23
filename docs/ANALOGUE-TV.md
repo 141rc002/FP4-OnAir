@@ -68,7 +68,12 @@ Under **Modulation** in the tuner:
 
 - **FM video**: amateur television on 23 cm and above and FPV; sound subcarriers and CCIR 405 de-emphasis can be chosen.
 - **NBTV / any raster** in AM, FM, USB, LSB and VSB: any line count and picture rate, from 24-line mechanical pictures to several MHz, in colour too. The line and
-  picture sync, the polarity, the filter of each sideband and the carrier (BFO, with a lock reading) can be set by hand.
+  picture sync, the polarity, the filter of each sideband and the carrier (BFO) can be set by hand.
+  - **Carrier:** in AM, USB, LSB and VSB it is found by itself within 50 kHz of the centre and followed when it drifts; **Raster and sync** shows where it is
+    and how well it is held.
+  - **Sound:** a sound carrier beside the picture is played with it. *Automatic* looks just above the picture, where OnAir sends it, then for the nearest
+    carrier there, and tells WFM from AM. The offset, the audio bandwidth and the deviation can be set under **Raster and sync**. The radio's bandwidth must
+    reach it: 32 lines with WFM sound need about 150 kHz, 120 lines in colour about 700 kHz.
 
 ## No picture: snow
 

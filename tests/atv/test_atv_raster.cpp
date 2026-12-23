@@ -8,6 +8,7 @@
 #include "dect2/atv/atv_rx.h"
 #include "dect2/atv/atv_nbtv.h"
 #include "dect2/atv/atv_std.h"
+#include "dect2/dsp/gen_util.h"
 #include "../common/jobs.h"
 #include <cmath>
 #include <cstdio>
@@ -65,7 +66,7 @@ static void rf(const RfCase& k) {
     rx.setLogCallback([&](const std::string& m) { log.push_back(m); });
     rx.setRaster(k.f.syncFrac * 100, k.f.blackLevel * 100, k.f.aspect);
     rx.setNbtv(k.f.lines, k.f.frameHz, c.devHz / 1e3, k.f.vertical);
-    NbtvRadioOpts o; o.mod = k.mod; o.bfoHz = k.bfo; o.devHz = c.devHz;
+    NbtvRadioOpts o; o.mod = k.mod; o.bfoHz = k.bfo; o.follow = k.bfo == 0; o.devHz = c.devHz;   // bfo: by hand; 0: the receiver finds the carrier
     rx.setNbtvRadio(o);
     rx.setModulation(k.mod == kNbtvFm ? 3 : 2);
     rx.configure(c.rate);
@@ -89,7 +90,8 @@ static void rf(const RfCase& k) {
     CHECK(t.state == 2, "%s: line and picture sync not locked (state %d)", k.name, t.state);
     CHECK(std::fabs(t.lineHz - k.f.lineHz()) < 0.002 * k.f.lineHz(), "%s: line rate %.3f Hz, expected %.3f", k.name, t.lineHz, k.f.lineHz());
     CHECK(err < k.maxErr, "%s: picture error %.3f (limit %.3f)", k.name, err, k.maxErr);
-    if (k.mod >= kNbtvUsb) CHECK(t.bfoLock > 0.5f, "%s: the detector did not hold the carrier (lock %.2f)", k.name, t.bfoLock);
+    if (k.mod != kNbtvFm && k.cnr >= 30) CHECK(std::fabs(t.visionHz - k.cfo) < 3, "%s: the carrier reads %.1f Hz, it is at %.1f", k.name, t.visionHz, k.cfo);
+    if (k.mod != kNbtvFm) CHECK(t.bfoLock > 0.5f, "%s: the detector did not hold the carrier (lock %.2f)", k.name, t.bfoLock);
 }
 
 // the decoder alone on the video (48 kHz or faster), with settings by hand
@@ -135,11 +137,22 @@ int main(int argc, char** argv) {
         jobs.add([=] { rf({"sideband USB 700 Hz off, BFO 700", f, kNbtvUsb, 2e6, 700, 700, 3.0, 40, 0, 0.08}); });
         jobs.add([=] { rf({"sideband LSB -400 Hz off, BFO -400", f, kNbtvLsb, 2e6, -400, -400, 3.0, 40, 0, 0.08}); });
         jobs.add([=] { rf({"sideband VSB 120 lines 25/s", tvRaster(120, 25), kNbtvVsb, 10e6, 0, 0, 2.0, 40, 0, 0.08}); });
-        // without the BFO the carrier is outside the detector's narrow follower: it says so
+        // the carrier is found by itself, however far off (within 50 kHz)
+        jobs.add([=] { rf({"sideband USB 12.3 kHz off", f, kNbtvUsb, 2e6, 12345, 0, 3.0, 40, 0, 0.08}); });
+        jobs.add([=] { rf({"sideband LSB -31 kHz off", f, kNbtvLsb, 2e6, -31017, 0, 3.0, 40, 0, 0.08}); });
+        jobs.add([=] { rf({"sideband VSB 47 kHz off", f, kNbtvVsb, 2e6, 47003, 0, 3.0, 40, 0, 0.08}); });
+        jobs.add([] {   // and noise alone is no carrier
+            AtvNbtvRadio r; NbtvRadioOpts o; o.mod = kNbtvUsb; r.configure(2e6, nbtvMechanical(60, 12.5), o);
+            genutil::NoiseSource noise(7);
+            std::vector<cf32> b(65536); float worst = 0;
+            for (int i = 0; i < 90; i++) { std::fill(b.begin(), b.end(), cf32(0, 0)); noise.add(b.data(), b.size(), 0.05f); r.process(b.data(), b.size()); worst = std::max(worst, r.bfoLock()); }
+            CHECK(worst < 0.5f && !r.decoder().status().lineLocked, "noise alone: lock %.2f, line %d", worst, (int)r.decoder().status().lineLocked);
+        });
+        // by hand and 700 Hz beside it the carrier is outside the detector's narrow follower: it says so
         jobs.add([f] {
             NbtvRfConfig c; c.fmt = f; c.rate = 2e6; c.mod = kNbtvUsb; c.cfoHz = 700; c.cnrDb = 40;
             AtvNbtvRfGen g(c);
-            AtvNbtvRadio r; NbtvRadioOpts o; o.mod = kNbtvUsb; r.configure(c.rate, f, o);
+            AtvNbtvRadio r; NbtvRadioOpts o; o.mod = kNbtvUsb; o.follow = false; r.configure(c.rate, f, o);
             std::vector<cf32> b(65536);
             for (int i = 0; i < 60; i++) { g.generate(b.data(), b.size()); r.process(b.data(), b.size()); }
             jprintf("%-34s BFO lock %.2f\n", "sideband USB 700 Hz off, no BFO", r.bfoLock());
@@ -184,6 +197,44 @@ int main(int argc, char** argv) {
             CHECK(st.colour == k.colour && last && last->colour == k.colour, "%s: colour %d, sent %d", k.name, (int)st.colour, (int)k.colour);
             CHECK(err < k.maxErr, "%s: colour error %.3f (limit %.3f)", k.name, err, k.maxErr);
             if (!k.colour) CHECK(sat < 1, "%s: a grey picture has colour (%.0f)", k.name, sat);
+        });
+    }
+    if (want("weak")) {   // the picture stands on signals the sync used to be lost on (5.6: 17 dB in AM, 20 dB in USB)
+        const NbtvFormat f = tvRaster(120, 12.5);
+        jobs.add([=] { rf({"weak AM 17 dB", f, kNbtvAm, 2e6, 300, 0, 4.0, 17, 0, 0.17}); });
+        jobs.add([=] { rf({"weak USB 20 dB", f, kNbtvUsb, 2e6, 300, 0, 4.0, 20, 0, 0.17}); });
+        jobs.add([=] { rf({"weak FM 10 dB", f, kNbtvFm, 2e6, 300, 0, 4.0, 10, 0, 0.17}); });
+    }
+    if (want("tint")) {   // a transmitter that compresses its peaks moves the levels: a grey picture sent in colour stays grey (5.6 turned it green)
+        for (int mod : {kNbtvAm, kNbtvUsb}) for (double comp : {0.0, 0.8}) jobs.add([mod, comp] {
+            NbtvRfConfig c; c.fmt = tvRaster(120, 12.5); c.fmt.colour = true; c.rate = 2e6; c.mod = mod; c.cnrDb = 40; c.cfoHz = 5;
+            c.pullVideo = [](double, int w, int h, float* y, float* u, float* v) {
+                for (int i = 0; i < w * h; i++) { y[i] = 0.25f + 0.5f * (float)(i % w) / (float)w; u[i] = v[i] = 0; }
+                return true;
+            };
+            c.pullAspect = [] { return 4.0 / 3; };
+            AtvNbtvRfGen g(c);
+            NbtvFormat f = c.fmt; f.colour = false;
+            AtvNbtvRadio r; NbtvRadioOpts o; o.mod = mod; r.configure(c.rate, f, o);
+            std::shared_ptr<const AtvFrame> last;
+            r.decoder().frameReady = [&](std::shared_ptr<const AtvFrame> fr) { last = fr; };
+            std::vector<cf32> b(65536);
+            for (double done = 0; done < 4 * c.rate; done += (double)b.size()) {
+                g.generate(b.data(), b.size());
+                if (comp > 0) for (auto& z : b) { const float a = std::abs(z); if (a > 1e-9f) z *= (float)(std::tanh(comp * a / c.level) / comp * c.level / a); }
+                r.process(b.data(), b.size());
+            }
+            double m[3] = {9, 9, 9}; size_t n = 0;
+            if (last && last->colour) {
+                m[0] = m[1] = m[2] = 0;
+                for (int y = last->height / 10; y < last->height * 9 / 10; y++) for (int x = last->width / 10; x < last->width * 9 / 10; x++, n++)
+                    for (int i = 0; i < 3; i++) m[i] += last->rgba[((size_t)y * last->width + (size_t)x) * 4 + (size_t)i] / 255.0;
+                for (double& q : m) q /= (double)n;
+            }
+            const double green = m[1] - 0.5 * (m[0] + m[2]);
+            jprintf("tint %-4s compression %.1f          red %.3f green %.3f blue %.3f\n", nbtvModName(mod), comp, m[0], m[1], m[2]);
+            CHECK(n > 0, "tint %s %.1f: no colour picture", nbtvModName(mod), comp);
+            CHECK(std::fabs(green) < 0.03 && std::fabs(m[0] - m[2]) < 0.05, "tint %s %.1f: grey came out red %.3f green %.3f blue %.3f", nbtvModName(mod), comp, m[0], m[1], m[2]);
         });
     }
     if (want("fit")) {   // a 16:9 source: its left edge is white, its right edge dark grey, its middle mid grey

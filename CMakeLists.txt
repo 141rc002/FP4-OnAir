@@ -3800,6 +3800,9 @@ if(DECT2_BUILD_TESTS)
   add_executable(test_t2_miso tests/t2/test_t2_miso.cpp)   # MISO, two transmitter groups
   target_link_libraries(test_t2_miso PRIVATE dect2core)
   add_test(NAME t2_miso COMMAND test_t2_miso)
+  add_executable(test_t2_plp_stop tests/t2/test_t2_plp_stop.cpp)   # closing a receiver never waits forever for its decoder thread
+  target_link_libraries(test_t2_plp_stop PRIVATE dect2core)
+  add_test(NAME t2_plp_stop COMMAND test_t2_plp_stop)
   add_executable(test_t2_plps tests/t2/test_t2_plps.cpp)   # common PLP, type 2 sub-slices, annex D merge
   target_link_libraries(test_t2_plps PRIVATE dect2core)
   add_test(NAME t2_plps COMMAND test_t2_plps)
@@ -4753,8 +4756,9 @@ if(DECT2_BUILD_TESTS)
   endforeach()
   # CPU-budget checks that a loaded runner fails (sonde_all_rf: 2.7x real time against a limit of 3 next to a test of 777 s on Windows,
   # run 46026040650; hfdl_speed: 0.33/0.48/0.68 x real time alone, 1.36 at 16 Msps beside other tests, run 46178054008): the timing
-  # tier, two at a time, a failure tried once more
-  foreach(_t sonde_all_rf hfdl_speed)
+  # tier, two at a time, a failure tried once more. specan_stepped and spectran play a radio in real time: beside three other tests on
+  # Windows a retune took 184-195 ms and the sweeps ran out of time (run 51187658973), alone all pass
+  foreach(_t sonde_all_rf hfdl_speed specan_stepped spectran)
     if(TEST ${_t})
       set_property(TEST ${_t} APPEND PROPERTY LABELS timing)
     endif()
@@ -4933,6 +4937,7 @@ if(DECT2_BUILD_TESTS)
   # every platform when played faster (CI run 50617904313)
   set(_onair_realtime_tests scan_handover acars_engine mesh_engine iono_engine multitone_engine zwave_engine sarsat_engine engine_mode_switch_stall
       iridium_engine ais_engine pskdsp_engine
+      inmc_engine     # its lock must come within 14 s of signal: played flat out it gets a report only every 4 s of signal (failed at 15.0 s, run 51221713410)
       eczas_engine    # its test signal carries the computer's clock; the test turns pacing off itself (noPace) for the recordings after it
       marine_engine dvbc_engine)   # played faster, the macOS runners fall behind and drop reports and packets (they pass at real time, as in 5.3)
   get_property(_onair_tests DIRECTORY PROPERTY TESTS)
