@@ -4937,6 +4937,7 @@ if(DECT2_BUILD_TESTS)
   # every platform when played faster (CI run 50617904313)
   set(_onair_realtime_tests scan_handover acars_engine mesh_engine iono_engine multitone_engine zwave_engine sarsat_engine engine_mode_switch_stall
       iridium_engine ais_engine pskdsp_engine
+      inmc_engine     # its lock must come within 14 s of signal: played flat out it gets a report only every 4 s of signal (failed at 15.0 s, run 51221713410)
       eczas_engine    # its test signal carries the computer's clock; the test turns pacing off itself (noPace) for the recordings after it
       marine_engine dvbc_engine)   # played faster, the macOS runners fall behind and drop reports and packets (they pass at real time, as in 5.3)
   get_property(_onair_tests DIRECTORY PROPERTY TESTS)
