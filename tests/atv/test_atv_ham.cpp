@@ -62,7 +62,7 @@ static double luma(const AtvFrame& f, double x, double y) {
     return n ? s / n : 0;
 }
 
-static void sound(const char* name, const Got& g, double hz, double amp, double tol) {
+static void sound(const char* name, const Got& g, double hz, double amp, double tol, double minSnr = 25) {
     const size_t b = g.audio.size();
     CHECK(b > 48000, "%s: only %zu samples of sound", name, b);
     if (b <= 48000) return;
@@ -75,7 +75,7 @@ static void sound(const char* name, const Got& g, double hz, double amp, double 
     jprintf("%s: tone %.1f Hz, amplitude %.3f (sent %.2f), %.1f dB above the rest\n", name, f, v, amp, snr);
     CHECK(std::fabs(f - hz) < 2.5, "%s: the tone is at %.1f Hz", name, f);
     CHECK(std::fabs(v - amp) < tol, "%s: the tone's amplitude is %.3f", name, v);
-    CHECK(snr > 25, "%s: the tone is only %.1f dB above the rest", name, snr);
+    CHECK(snr > minSnr, "%s: the tone is only %.1f dB above the rest", name, snr);
 }
 
 static void picture(const char* name, const Got& g, int lines) {
@@ -233,6 +233,30 @@ int main() {
         jprintf("NBTV, all %s: state %d, brightness %.0f\n", level > 0 ? "white" : "black", g.tel.state, a);
         CHECK(level > 0 ? a > 220 : a < 30, "NBTV, all %s: brightness %.0f", level > 0 ? "white" : "black", a);
     });
+    // narrow band TV with its sound carrier: the microphone, a file or the video's own sound is opened (as TxSession does, by txModeNeedsAudio) and is what
+    // the receiver plays, not the generator's own 1 kHz tone
+    for (const int snd : {1, 2}) for (const int src : {0, 1}) jobs.add([=] {
+        const TxModeSpec& m = *txModeById("hamtv");
+        const std::map<std::string, double> opt = {{"hamtv.signal", src ? 3 : 2}, {"hamtv.nbSound", snd}};
+        TxRequest l = r;
+        l.audioSrc = src; l.modeId = "hamtv";
+        TxRequest q = l;
+        txParamsApplyNumbers(txParams(m, {}), opt, q);
+        CHECK(txModeNeedsAudio(m, q), "narrow band TV, sound carrier %d, audio source %d: the sound is not opened", snd, src);
+        if (txModeNeedsAudio(m, q)) l.pullAudio = [ph = 0.0](float* st, int n) mutable {
+            for (int i = 0; i < n; i++) { st[2 * i] = st[2 * i + 1] = 0.5f * (float)std::sin(ph); ph += 2 * 3.14159265358979 * 1700 / 48000; }
+            return n;
+        };
+        const Got g = pass(opt, l, 2e6, 5, [=](AtvReceiver& rx) { rx.setModulation(src ? 3 : 2); });
+        char name[64]; std::snprintf(name, sizeof name, "narrow band TV, %s sound, source %d", snd == 2 ? "AM" : "WFM", src);
+        CHECK(g.tel.soundPresent && g.tel.soundSystem == (snd == 2 ? "AM" : "FM"), "%s: the receiver says '%s'", name, g.tel.soundSystem.c_str());
+        sound(name, g, 1700, 0.5, 0.08, snd == 2 ? 15 : 25);   // AM hears more of the picture beside it
+    });
+    {   // without its sound carrier it opens nothing
+        TxRequest q = r; q.modeId = "hamtv"; q.audioSrc = 0;
+        txParamsApplyNumbers(txParams(*txModeById("hamtv"), {}), {{"hamtv.signal", 2}}, q);
+        CHECK(!txModeNeedsAudio(*txModeById("hamtv"), q), "narrow band TV without a sound carrier opens the microphone");
+    }
     {   // the width shown, and the sample rates that follow from it
         const TxModeSpec& m = *txModeById("hamtv");
         const auto width = [&](double sig, double lines, double fps, TxRequest& q) {

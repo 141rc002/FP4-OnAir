@@ -795,6 +795,7 @@ void tuner(App& a, bool& retune) {
         const char* sndn[] = {tr("Automatic"), tr("Off"), "WFM", "AM"};
         if (ImGui::Combo("##nbtvsnd", &a.atvRasterSnd, sndn, 4)) savePrefs(a);
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The sound carrier beside the picture. Automatic finds it and tells WFM from AM; its settings are under Raster and sync."));
+        if (live(a) && a.rx.atv.soundSystem == "outside the capture") ImGui::TextDisabled("%s", tr("The sound carrier is outside the capture: choose a higher sample rate."));
         nextIf(150);
         if (ImGui::Button(tr("Raster and sync..."))) S.rasterPopup = true;
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("The shape of the lines, the filters, the fine tune of USB / LSB / VSB, and the sync by hand for a signal the automatic sync cannot hold."));
@@ -1014,8 +1015,10 @@ void list(App& a) {
     kv(a, "colour", t.colour ? t.colourSystem : t.colourKiller ? "burst too weak" : "none", 90);
     char b[96];
     snprintf(b, sizeof b, "%.1f dB", t.snrDb); kv(a, "video SNR", b, 90);
-    if (t.modulation >= 2) kv(a, "sound", "none (the audio is the picture)", 90);
-    else if (!t.soundSystem.empty() && t.soundSystem != "FM" && t.soundSystem.compare(0, 2, "FM") != 0) kv(a, "sound", t.soundSystem, 90);
+    if (t.modulation >= 2) {   // narrow band TV: the sound carrier beside the picture, WFM or AM
+        if (t.soundPresent) snprintf(b, sizeof b, "%s, %+.1f kHz", t.soundSystem.c_str(), t.soundSpacingMhz * 1e3);
+        kv(a, "sound", t.soundPresent ? b : t.soundSystem.empty() ? "none found" : t.soundSystem.c_str(), 90);
+    } else if (!t.soundSystem.empty() && t.soundSystem != "FM" && t.soundSystem.compare(0, 2, "FM") != 0) kv(a, "sound", t.soundSystem, 90);
     else if (t.soundHz != 0 && t.soundDevKhz <= 0.01f && t.soundPresent) kv(a, "sound", "AM", 90);
     else if (t.soundHz != 0) { snprintf(b, sizeof b, "FM, %.1f kHz dev.", t.soundDevKhz); kv(a, "sound", t.soundPresent ? b : "carrier only", 90); }
     else kv(a, "sound", "none found", 90);

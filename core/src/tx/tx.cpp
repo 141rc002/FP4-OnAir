@@ -396,7 +396,8 @@ bool txModeNeedsAudio(const TxModeSpec& m, const TxRequest& r) {
     if (r.analogVoice) return true;
     if (id == "qo100" && r.variant == 1) return false;
     if (id == "fm" || id == "airband" || id == "qo100") return true;
-    if (id == "atv" || (id == "hamtv" && r.o("hamtv.signal", 0) < 2)) return r.audioSrc == 0 || r.audioSrc == 1;
+    if (id == "hamtv" && r.o("hamtv.signal", 0) > 1.5 && r.o("hamtv.nbSound", 0) < 0.5) return false;   // narrow band TV without its sound carrier
+    if (id == "atv" || id == "hamtv") return r.audioSrc == 0 || r.audioSrc == 1;
     if (id == "mac" || id == "fpv") return r.audioSrc == 0 || r.audioSrc == 1;
     if (id == "drm") return r.audioSrc == 0 || r.audioSrc == 1;   // live sound, coded by the DRM AAC encoder
     if (id == "hdr") return r.audioSrc == 0 || r.audioSrc == 1;
