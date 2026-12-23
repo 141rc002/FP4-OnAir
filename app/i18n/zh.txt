@@ -13863,7 +13863,7 @@ Conditional access is flagged: the stream may be scrambled.	已标记条件访�
 Conditional access is only listed: the CA systems named in the CAT and which streams are scrambled. Nothing is descrambled.	条件接收仅作列出：CAT 中指定的 CA 系统以及哪些流已被加扰。不会进行解扰。
 conductor	导体
 Conf.	置信度
-Configure the latitude/longitude grid.	配置纬度/经度网格。
+The latitude and longitude grid, and the range rings around your location.	经纬度网格，以及你的位置周围的距离圈。
 Constellation guess at that clock: %s (rough)	按该时钟推测的星座图：%s（粗略估计）
 Contacts the internet (api.meshcore.nz), only when you click, and nothing about you is sent. Saves the list of presets and uses it instead of the built-in one.	仅当你点击时才联网（api.meshcore.nz），不会发送任何与你有关的信息。会保存预设列表，并用它代替内置列表。
 continued in file %d	在文件 %d 中继续

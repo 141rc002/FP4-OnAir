@@ -974,7 +974,7 @@ void tileControls(const char* privacy, bool fullBtn) {
     ImGui::PushStyleColor(ImGuiCol_Button, showCoordinateGrid ? ImVec4(0.15f, 0.35f, 0.43f, 0.90f) : ImVec4(0.06f, 0.07f, 0.08f, 0.85f));
     if (ImGui::Button(tr("grid"))) ImGui::OpenPopup("##mapgrid");
     ImGui::PopStyleColor();
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Configure the latitude/longitude grid."));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("The latitude and longitude grid, and the range rings around your location."));
     if (ImGui::BeginPopup("##mapgrid")) {
         ImGui::TextUnformatted(tr("Coordinate grid"));
         ImGui::Separator();
@@ -1009,6 +1009,7 @@ void tileControls(const char* privacy, bool fullBtn) {
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("Line thickness: 0.5 to 3.0 pixels."));
         ImGui::TextDisabled(tr("Thickness: %.1f px"), gridThicknessTenths / 10.0f);
+        mylocmap::ringSettings();
         ImGui::EndPopup();
     }
     place(onlineW + 4 * gUi, false);

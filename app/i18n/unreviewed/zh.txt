@@ -1550,7 +1550,7 @@ Conditional access is flagged: the stream may be scrambled.
 Conditional access is only listed: the CA systems named in the CAT and which streams are scrambled. Nothing is descrambled.
 conductor
 Conf.
-Configure the latitude/longitude grid.
+The latitude and longitude grid, and the range rings around your location.
 Constellation guess at that clock: %s (rough)
 Contacts the internet (api.meshcore.nz), only when you click, and nothing about you is sent. Saves the list of presets and uses it instead of the built-in one.
 continued in file %d
