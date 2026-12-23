@@ -145,6 +145,9 @@ ImU32 stateColour(int st) {
     }
 }
 
+#ifndef N_
+#define N_(s) s   // marks a text for the translation catalogs (as ui/learn_logic.h)
+#endif
 // DmrSlot::keyNote in the user's language (the texts dmr_rx.cpp sets, listed here for the translation catalogs)
 static const char* keyNoteText(const char* note) {
     static const char* const kNotes[] = {
