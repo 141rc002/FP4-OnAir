@@ -81,6 +81,8 @@ private fun statusText(r: UsbRadio): String = when (r.status) {
     UsbRadioStatus.DENIED -> "Not allowed: tap to ask again"
     UsbRadioStatus.FAILED -> "Could not be opened: tap to try again"
     UsbRadioStatus.NO_DRIVER -> "Not available in this build"
+    UsbRadioStatus.PORTAPACK -> "Tap to switch it to HackRF mode"
+    UsbRadioStatus.SWITCHING -> "Switching to HackRF mode"
 }
 
 /** "24 - 1766 MHz · up to 2.4 Msps · bias tee" from the driver's report, else from the catalog. */

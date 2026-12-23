@@ -63,6 +63,7 @@ std::string usbFdKindForId(int vid, int pid) {
         {0x1d50, 0x60a1, "airspy"},      // Airspy R2 and Mini
         {0x03eb, 0x800c, "airspyhf"},    // Airspy HF+ (Dual, Discovery)
         {0x1df7, 0x2500, "mirics"},      // SDRplay RSP1 and its clones (Mirics MSi2500 + MSi001; OnAir's own driver, mirics_usb.cpp)
+        {0x1df7, 0x3000, "mirics"},      // SDRplay RSP1A and its clones
         {0x2040, 0xd300, "mirics"},      // Hauppauge WinTV 133559 LF (MSi2500 + MSi001)
         {0x07ca, 0x8591, "mirics"},      // AverMedia A859 Pure DVBT
         {0x04bb, 0x0537, "mirics"},      // IO-DATA GV-TV100

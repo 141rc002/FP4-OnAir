@@ -1,0 +1,12 @@
+# OnAir 5.8
+
+## New
+
+- **PortaPack**: a HackRF with a PortaPack screen is recognised while it runs its own menu. One button (a tap on Android) switches it to HackRF mode, and OnAir uses it as a radio.
+- **SDRplay RSP1A clones**: listed and driven by OnAir's own driver, also on Android. Not tested on the hardware yet: please tell us how it goes.
+
+## Fixed
+
+- TETRAPOL: the sound no longer breaks up when a call carries signalling between the speech, and no longer jumps to full loudness after a pause.
+- Every mode: the sound comes back at the same level after a pause.
+- The mouse wheel changes number boxes without a fixed range by a sensible step.

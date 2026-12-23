@@ -2846,7 +2846,8 @@ static bool WheelAdjustScalar(ImGuiID id, bool hovered, ImGuiDataType dt, void* 
     const bool isInt = dt == ImGuiDataType_S32;
     const bool hasRange = hasR && hi > lo;
     double step;
-    if (hasRange) step = (hi - lo) / ((flags & ImGuiSliderFlags_Vertical) ? 200.0 : 50.0); else   // a tall vertical bar (spectrum Zoom / Max / Min) moves in finer steps step = drag_speed > 0 ? drag_speed * 10.0 : (isInt ? 1.0 : 0.1);
+    if (hasRange) step = (hi - lo) / ((flags & ImGuiSliderFlags_Vertical) ? 200.0 : 50.0);   // a tall vertical bar (spectrum Zoom / Max / Min) moves in finer steps
+    else step = drag_speed > 0 ? drag_speed * 10.0 : (isInt ? 1.0 : 0.1);
     if (isInt) step = ImMax(1.0, (double)(int)(step * mul + 0.5)); else step *= mul;
     double nv;
     if ((flags & ImGuiSliderFlags_Logarithmic) && !isInt && v > 0) nv = v * ImPow(1.0 + 0.05 * mul, dir);

@@ -172,7 +172,7 @@ void AudioOut::Impl::render(float* out, uint32_t nFrames) {
         } else for (uint32_t i = 0; i < (uint32_t)C * n; i++) out[i] *= vol;
         r.store(rd + n, std::memory_order_release);
         played.fetch_add(n);
-        if (n < nFrames) { underruns++; playing = false; leveler.reset(); }
+        if (n < nFrames) { underruns++; playing = false; }   // the level found stays: starting over let the first syllable after every pause through at full loudness (#1048)
     }
     if (n < nFrames) memset(out + (size_t)C * n, 0, (size_t)(nFrames - n) * (size_t)C * sizeof(float));
 }

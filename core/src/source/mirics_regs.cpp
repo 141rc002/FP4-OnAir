@@ -252,9 +252,11 @@ size_t Unpacker::feed(const uint8_t* p, size_t n, std::vector<cf32>& out, bool p
 }
 
 const std::vector<UsbModel>& usbModels() {
-    // libmirisdr's list without the RSP1A / RSP2 ids (1df7:3000, 3010): those radios are not an MSi2500 + MSi001 pair driven this way
+    // libmirisdr's list without the RSP2 (1df7:3010). The RSP1A id is here for the many RSP1A clones (#1049), driven as libmirisdr drives it: the
+    // plain front end. A real RSP1A's extra filters and bias tee are not switched.
     static const std::vector<UsbModel> m = {
         {0x1df7, 0x2500, "SDRplay RSP1 / Mirics MSi2500", Flavour::Rsp1},
+        {0x1df7, 0x3000, "SDRplay RSP1A / clone", Flavour::Generic},
         {0x2040, 0xd300, "Hauppauge WinTV 133559 LF", Flavour::Generic},
         {0x07ca, 0x8591, "AverMedia A859 Pure DVBT", Flavour::Generic},
         {0x04bb, 0x0537, "IO-DATA GV-TV100", Flavour::Generic},

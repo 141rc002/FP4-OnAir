@@ -5,6 +5,7 @@
 // render() is called directly, no sound card is opened.
 #include "../../core/src/audio/audioout_impl.h"
 #include "dect2/audio/bursty_input.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <memory>
@@ -42,6 +43,19 @@ int main() {
         p->w = 4800; p->render(out.data(), 480);
         CHECK(p->playing.load(), "starts at the mode's own level");
         CHECK(p->startThreshold.load() == 38400, "restart level %d, want 38400", p->startThreshold.load());
+    }
+    {   // loud sound with a pause (#1048): the level found before the pause holds after it
+        auto p = card(true, 4800);
+        std::fill(p->ring.begin(), p->ring.end(), 0.9f);
+        auto peak = [&] { float m = 0; for (float v : out) m = std::max(m, std::fabs(v)); return m; };
+        p->w = 48000;
+        for (int i = 0; i < 100; i++) p->render(out.data(), 480);
+        const float settled = peak();
+        p->render(out.data(), 480);   // runs dry
+        CHECK(!p->playing.load(), "a pause");
+        p->w = p->r.load() + 38400;
+        p->render(out.data(), 480);
+        CHECK(p->playing.load() && settled > 0 && peak() < 1.2f * settled, "after a pause %.3f, before %.3f", peak(), settled);
     }
     const int before = [] { auto p = card(true, 4800); return dropouts(*p, 300, 3); }();
     CHECK(before > 0, "the small buffer should run dry on a 300 ms gap (%d)", before);

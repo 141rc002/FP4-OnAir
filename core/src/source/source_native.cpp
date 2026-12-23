@@ -112,6 +112,11 @@ std::vector<DeviceInfo> listNativeDevices(std::string& err) {
         out.erase(std::remove_if(out.begin(), out.end(), [](const DeviceInfo& d) {
             return d.board == "mirics" && d.nativeArgs.size() >= 9 && d.nativeArgs.compare(d.nativeArgs.size() - 9, 9, "1df7:2500") == 0;
         }), out.end());
+    const bool apiRsp1a = std::any_of(out.begin(), out.end(), [](const DeviceInfo& d) { return d.board == "sdrplay" && d.name.rfind("SDRplay RSP1A", 0) == 0; });
+    if (apiRsp1a)
+        out.erase(std::remove_if(out.begin(), out.end(), [](const DeviceInfo& d) {
+            return d.board == "mirics" && d.nativeArgs.size() >= 9 && d.nativeArgs.compare(d.nativeArgs.size() - 9, 9, "1df7:3000") == 0;
+        }), out.end());
     return out;
 }
 
