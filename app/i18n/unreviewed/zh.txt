@@ -4312,3 +4312,8 @@ How far the sound carrier is from the picture carrier; Automatic: just above the
 Sound deviation
 The sound carrier beside the picture. Automatic finds it and tells WFM from AM; its settings are under Raster and sync.
 WFM: the transmitter's peak deviation of the sound; too low here is too loud
+Encrypted: your DMR keys have another key ID
+Encrypted: no RC4 key of yours fits this call
+Encrypted: waiting for the key ID, several of your keys fit
+Encrypted: OnAir cannot decrypt this method
+Encrypted: waiting for the start value of the call

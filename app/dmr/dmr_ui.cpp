@@ -162,6 +162,7 @@ void slotCard(const App& a, int idx, float w, float h) {
         ImGui::Dummy(ImVec2(tw, ImGui::GetTextLineHeight() + 4));
     }
     if (act && !s.lastBurst.empty()) { sameLineIf(ImGui::CalcTextSize(s.lastBurst.c_str()).x, 10 * gUi); ImGui::TextDisabled("%s", s.lastBurst.c_str()); }
+    if (act && *s.keyNote) ImGui::TextColored(pal::warnAmber(), "%s", tr(s.keyNote));   // an encrypted call: why it is not decrypted
     if (act && s.inCall) {
         // the identities and the length come from the call being logged for this slot
         const DmrCall* cur = nullptr;

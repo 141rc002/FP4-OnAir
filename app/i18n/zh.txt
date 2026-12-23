@@ -16725,3 +16725,8 @@ How far the sound carrier is from the picture carrier; Automatic: just above the
 Sound deviation	伴音频偏
 The sound carrier beside the picture. Automatic finds it and tells WFM from AM; its settings are under Raster and sync.	图像旁边的伴音载波。自动模式会找到它并区分 WFM 与 AM；其设置位于“光栅和同步”中。
 WFM: the transmitter's peak deviation of the sound; too low here is too loud	WFM：发射机伴音的峰值频偏；此处设得过低，声音会过大
+Encrypted: your DMR keys have another key ID	已加密：您的 DMR 密钥的密钥 ID 不同
+Encrypted: no RC4 key of yours fits this call	已加密：您没有适合此通话的 RC4 密钥
+Encrypted: waiting for the key ID, several of your keys fit	已加密：正在等待密钥 ID，您有多个密钥适用
+Encrypted: OnAir cannot decrypt this method	已加密：OnAir 无法解密此加密方式
+Encrypted: waiting for the start value of the call	已加密：正在等待此通话的起始值

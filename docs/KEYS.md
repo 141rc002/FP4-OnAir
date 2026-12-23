@@ -31,7 +31,7 @@ Open **Decode > Voice keys** (or press **Add key...** next to "encrypted: add yo
 - a **protocol** (DMR / P25 / NXDN / dPMR, or *any*),
 - an **algorithm** (RC4, DES-OFB, AES-128-OFB, AES-256-OFB, scrambler),
 - the **key** itself, entered as hex and validated for the algorithm's length (RC4 any length; DES 8 bytes; AES-128 16; AES-256 32; scrambler a 15-bit seed, so the first hex digit is 0–7),
-- optional **associations** — key id, algorithm id, talkgroup, unit id, NAC (P25), colour code (DMR) — used to pick the key for a call automatically.
+- optional **associations** — key id, algorithm id, talkgroup, unit id, NAC (P25), colour code (DMR) — used to pick the key for a call automatically. On DMR a key without a key id is used when no key names the id of the call; a call joined in the middle, or whose PI header was missed, starts as soon as its voice has carried the message indicator (about a second).
 
 ### How a key is chosen for a call
 
