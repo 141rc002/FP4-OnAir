@@ -74,7 +74,7 @@ void drawerTabs(App& a) {
     if (kit::beginTabs("##gdrawer")) {
         gMainTabBar = ImGui::GetCurrentTabBar();
         const ModeUi* mu = modeUi(a.family);
-        if (mu && mu->receiver && tabItem(N_("Receiver"), Ic::Antenna)) { mu->receiver(a); ImGui::EndTabItem(); }
+        if (mu && mu->receiver && tabItem(N_("Receiver"), Ic::Antenna)) { { modeset::Scope ms(a.family); mu->receiver(a); } ImGui::EndTabItem(); }
         if (tabItem(N_("History"), Ic::Chart)) { historyLogTab(a); ImGui::EndTabItem(); }
         memoryTabItem(a);
         secondModeTabs(a);

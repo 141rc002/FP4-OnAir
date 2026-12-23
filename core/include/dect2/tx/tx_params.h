@@ -61,6 +61,8 @@ struct TxParamCtx {
     std::string subId;             // the mode list's protocol entry ("wefax", "navtex", ...)
 };
 
+// The two letters (ISO 3166-1, small) of a country row's value; empty for "not given"
+std::string txCountryCode(int value);
 // The rows of a mode, in drawing order. The same pointer for the same mode and context.
 const std::vector<TxParamDef>& txParams(const TxModeSpec& m, const TxParamCtx& ctx);
 // A row by key, or nullptr

@@ -81,8 +81,9 @@ static int pullTone(float* st, int n) {   // the "microphone": a 700 Hz tone wit
 }
 
 // the samples the mode makes with these values; keys: every opt key the generator asked for
+// `ref`: the samples to compare with; the run ends at the first block that proves the difference (`differs` below, whose sum only grows)
 static bool make(const TxModeSpec& m, const TxParamCtx& c, const std::vector<TxParamDef>& rows, const Values& v, bool audio, double sec,
-                 std::vector<cf32>& out, std::vector<std::string>& keys, std::string& err) {
+                 std::vector<cf32>& out, std::vector<std::string>& keys, std::string& err, const std::vector<cf32>* ref = nullptr) {
     TxRequest r;
     r.modeId = m.id;
     r.analogVoice = c.analogVoice;
@@ -106,10 +107,17 @@ static bool make(const TxModeSpec& m, const TxParamCtx& c, const std::vector<TxP
     const double fs = g->sampleRate();
     const size_t n = (size_t)std::min(6e6, std::max(20000.0, sec * fs));
     out.assign(n, cf32(0, 0));
+    double e = 0, d = 0;
+    const bool cmp = ref && ref->size() == n;
+    if (cmp) for (const cf32& x : *ref) e += std::norm(x);
     for (size_t done = 0; done < n;) {
         const size_t k = std::min<size_t>(65536, n - done);
         g->generate(out.data() + done, k);
         txOutputStage(r, out.data() + done, k, done, fs);
+        if (cmp) {
+            for (size_t i = done; i < done + k; i++) d += std::norm(out[i] - (*ref)[i]);
+            if (d > 1.01e-9 * std::max(e, 1e-12) && d > 1.01e-12) break;   // the rest of `out` stays silent: it only adds to the difference
+        }
         done += k;
         if (g->finished()) break;
     }
@@ -195,7 +203,7 @@ static void checkMode(const TxModeSpec& m, const TxParamCtx& c) {
         const bool same = !d.needsAudio && sec == probe && off.num == base.num && off.txt == base.txt;
         if (same) x = a;
         else if (!make(m, c, rows, off, d.needsAudio, sec, x, keys, err)) { FAIL("%s: no generator with %s revealed: %s", tag.c_str(), d.key, err.c_str()); continue; }
-        if (!make(m, c, rows, on, d.needsAudio, sec, y, keys, err)) { FAIL("%s: no generator with %s changed: %s", tag.c_str(), d.key, err.c_str()); continue; }
+        if (!make(m, c, rows, on, d.needsAudio, sec, y, keys, err, &x)) { FAIL("%s: no generator with %s changed: %s", tag.c_str(), d.key, err.c_str()); continue; }
         checkKeys(d.key);
         rowsChecked++;
         if (!differs(x, y)) FAIL("%s: \"%s\" (%s) changes nothing in the first %.2f s of the signal", tag.c_str(), d.label, d.key, sec);
@@ -204,8 +212,12 @@ static void checkMode(const TxModeSpec& m, const TxParamCtx& c) {
 
 int main(int argc, char** argv) {
     const char* only = argc > 1 ? argv[1] : nullptr;   // one mode id: only that one
+    // TX_PARAM_PART=k/N: every N-th mode (the CI runs four parts side by side: one test took 9 min on one core)
+    int part = 1, parts = 1, at = 0;
+    if (const char* e = getenv("TX_PARAM_PART")) if (sscanf(e, "%d/%d", &part, &parts) != 2 || parts < 1 || part < 1 || part > parts) { printf("TX_PARAM_PART=%s: not k/N\n", e); return 2; }
     for (const auto& m : txModes()) {
         if (only && strcmp(only, m.id)) continue;
+        if (at++ % parts != part - 1) continue;
         std::vector<TxParamCtx> ctxs(1);
         const auto& rows = txParams(m, ctxs[0]);
         if (txParamFind(rows, "analog.voice")) { TxParamCtx a; a.analogVoice = true; ctxs.push_back(a); }
@@ -214,7 +226,7 @@ int main(int argc, char** argv) {
         fflush(stdout);
     }
     // the sub-mode that has its own table
-    if (!only || !strcmp(only, "marine")) { TxParamCtx w; w.subId = "wefax"; checkMode(*txModeById("marine"), w); }
+    if (part == 1 && (!only || !strcmp(only, "marine"))) { TxParamCtx w; w.subId = "wefax"; checkMode(*txModeById("marine"), w); }
     printf("modes and sub-modes checked: %d, rows that change the signal: %d, rows marked as not changing the samples: %d\n", modesChecked, rowsChecked, rowsMeta);
     if (!nondet.empty()) {
         printf("clock-dependent signals (rows not compared): %zu:", nondet.size());

@@ -417,7 +417,7 @@ void plots(Studio& s, float height) {
 void measureTab(Studio& s) {
     const StudioMeasure& m = s.shown.m;
     if (!m.valid) { ImGui::TextDisabled("%s", tr("No signal yet.")); return; }
-    auto row = [](const char* k, const std::string& v) { ImGui::TextDisabled("%s", k); ImGui::SameLine(210 * gUi); ImGui::TextUnformatted(v.c_str()); };
+    auto row = [](const char* k, const std::string& v) { ImGui::TextDisabled("%s", tr(k)); ImGui::SameLine(210 * gUi); ImGui::TextUnformatted(tr(v.c_str())); };
     char b[160];
     row(tr("Sample rate"), hzText(m.rateHz));
     snprintf(b, sizeof b, "%.3f s (%llu samples)", m.seconds, (unsigned long long)m.samples);

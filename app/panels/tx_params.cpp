@@ -201,11 +201,16 @@ bool paramRow(TxUi& s, const PDef& d, bool running) {
     }
     if (isText) {
         const bool isFile = d.type == TxPType::File;
-        ImGui::SetNextItemWidth(isFile ? std::max(80.f * gUi, ImGui::GetContentRegionAvail().x - 80 * gUi) : -1);
+        const bool orFolder = !strcmp(d.key, "drm.slides");   // a folder of pictures, or a website's
+        ImGui::SetNextItemWidth(isFile ? std::max(80.f * gUi, ImGui::GetContentRegionAvail().x - (orFolder ? 170 : 80) * gUi) : -1);
         if (ImGui::InputText("##t", buf, cap)) { ch = true; if (const char* k = prefKey(d.field)) saveStr(k, buf); }
         if (isFile) {
             ImGui::SameLine();
             if (ImGui::Button(tr("Browse…"))) { const std::string f = openFileDialog(); if (!f.empty()) { snprintf(buf, cap, "%s", f.c_str()); ch = true; } }
+            if (orFolder) {
+                ImGui::SameLine();
+                if (ImGui::Button(tr("Folder..."))) { const std::string f = plat::openFolderDialog(); if (!f.empty()) { snprintf(buf, cap, "%s", f.c_str()); ch = true; } }
+            }
         }
         ImGui::PopID();
         return ch;

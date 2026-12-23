@@ -3,6 +3,7 @@
 
 // Transmit payload: turn the operator's own strings (callsign, text, a file) into a ModeSynth. Empty fields keep the mode's demo signal.
 #include "dect2/atv/atv_nbtv_sound.h"
+#include "dect2/tx/tx_params.h"
 #include "dect2/tx/tx_station.h"
 #include "dect2/tx/tx.h"
 #include "dect2/acars/acars_gen.h"
@@ -10,6 +11,8 @@
 #include "dect2/adsb/adsb_gen.h"
 #include "dect2/ais/ais_gen.h"
 #include "dect2/atv/atv_gen.h"
+#include "dect2/mac/mac_gen.h"
+#include "dect2/fpv/fpv_gen.h"
 #include "dect2/dab/dab_gen.h"
 #include "dect2/drm/drm_gen.h"
 #include "dect2/drm/drm_xhe_enc.h"
@@ -101,6 +104,22 @@ std::unique_ptr<ModeSynth> makeTxMixSynth(std::unique_ptr<ModeSynth> a, std::uni
 void txPullPcm8k(const TxRequest& r, int16_t* pcm, int n);
 
 namespace {
+
+double utcNow() { return (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() / 1000.0; }
+
+// how far the computer's local time is from UTC, seconds
+double localOffset(double utc) {
+    const time_t now = (time_t)utc;
+    std::tm g{};
+#ifdef _WIN32
+    gmtime_s(&g, &now);
+#else
+    gmtime_r(&now, &g);
+#endif
+    g.tm_isdst = -1;
+    const time_t asLocal = std::mktime(&g);   // the UTC time read as local time: as far off as the clocks differ
+    return asLocal == (time_t)-1 ? 0 : std::round((double)(now - asLocal) / 900) * 900;
+}
 using dect2::math::kPi;
 
 std::string upper(std::string s) { return dect2::str::upper(std::move(s)); }
@@ -716,8 +735,23 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         if (r.pullAudio) extra.pullAudio = r.pullAudio;
         if (r.pullVideo) extra.pullVideo = r.pullVideo;
         if (r.pullAspect) extra.pullAspect = r.pullAspect;
-        extra.aspect = std::max(0, std::min(2, (int)std::lround(r.o("atv.aspect", 0))));   // picture format: Auto, 4:3, 16:9 (atv_aspect.h)
+        extra.aspect = std::max(0, std::min(5, (int)std::lround(r.o("atv.aspect", 0))));   // picture format: Auto, 4:3, 16:9, 4:3 cut or squeezed, PALplus (atv_aspect.h)
         SynthConfig sv = s;
+        auto services = [&] {   // tvServiceRows (tx_params.cpp): the second sound, the data in the blanking lines, the transmitter's filters
+            extra.sound2 = std::max(0, std::min(13, (int)std::lround(r.o("atv.stereo", 0))));
+            if (r.o("atv.textOn", 0) > 0.5) {
+                extra.vbiTeletext = true; extra.vbiText = r.text;
+                extra.vbiCaptions = r.text.empty() ? "OnAir SDR closed captions test" : r.text;
+            }
+            if (r.o("atv.station", 0) > 0.5) { extra.vbiStation = extra.ident.empty() ? "OnAir" : extra.ident; extra.vbiCni = (int)r.o("atv.cni", 0xEEE) & 0xFFF; }
+            extra.vbiVitc = r.o("atv.vitc", 0) > 0.5;
+            extra.vbiCopy = std::max(0, std::min(4, (int)std::lround(r.o("atv.copy", 0)))) - 1;
+            if (r.o("atv.vits", 0) > 0.5) extra.vbiTestLine = 17;
+            extra.soundDevKhz = r.o("atv.sndDev", 0); extra.soundLevelDb = r.o("atv.sndDb", 0);
+            sv.modeOpt[6] = r.o("atv.nyquist", 0) > 0.5; sv.modeOpt[5] = r.o("atv.noGd", 0) > 0.5;
+            extra.clockUtc = utcNow();
+            extra.clockOffset = localOffset(extra.clockUtc);
+        };
         if (m.id && !strcmp(m.id, "hamtv")) {   // amateur television: FM with a sound subcarrier, AM in a broadcast channel layout, or NBTV
             const int sig = std::max(0, std::min(6, (int)std::lround(r.o("hamtv.signal", 0))));
             const bool l525 = r.o("hamtv.lines", 0) > 0.5, colour = r.o("hamtv.colour", 1) > 0.5;
@@ -728,6 +762,8 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
                 sv.modeOpt[2] = std::max(0, std::min(5, (int)std::lround(r.o("hamtv.nbPicture", 0))));
                 sv.modeOpt[8] = sig >= 4 ? sig - 2 : 0;   // NbtvMod: USB 2, LSB 3, VSB 4
                 sv.modeOpt[9] = f.vertical ? 0 : 1;
+                sv.modeOpt[10] = f.colour ? 1 : 0;
+                extra.nbtvFit = std::max(0, std::min(2, (int)std::lround(r.o("hamtv.nbFit", 0))));
                 if (r.o("hamtv.nbText", 1) < 0.5) extra.ident.clear();
                 extra.nbtvOppKhz = r.o("hamtv.nbOppKhz", -1);
                 extra.nbtvDevKhz = r.o("hamtv.nbDevKhz", 5);
@@ -752,14 +788,52 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
                 sv.modeOpt[0] = sig == 0 ? 15 : l525 ? 4 : 0;
                 sv.modeOpt[1] = !colour ? 4 : l525 ? 2 : 1;
                 if (sig == 0 && l525) sv.modeOpt[6] = 2;
+                if (sig == 1) services();
             }
             extra.fmDevMhz = r.o("hamtv.devMhz", 7);
             extra.fmSoundMhz = r.o("hamtv.soundMhz", 6.5);
             extra.fmEmphasis = r.o("hamtv.emph", 1) > 0.5;
+        } else {
+            services();
+            const bool secam = sv.modeOpt[1] == 3;
+            sv.modeOpt[7] = secam ? std::max(0, std::min(2, (int)std::lround(r.o("atv.secam", 0)))) : r.o("atv.setup", 0) > 0.5;
         }
         auto vid = makeAtvSynth(sv, rate, extra);
         if (vid) return vid;
         return nullptr;
+    }
+
+    if (m.stdMode == 103) {   // analog FPV video: the picture and sound sources of analog TV on an FM video link
+        FpvGenConfig c;
+        c.ident = r.name.empty() ? r.callsign : r.name;
+        c.pullVideo = r.pullVideo; c.pullAspect = r.pullAspect;
+        c.aspect = std::max(0, std::min(4, (int)std::lround(r.o("fpv.aspect", 0))));
+        if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) c.pullAudio = r.pullAudio;
+        else if (r.audioSrc == 3) c.soundDevHz = 0;   // silence: the subcarrier alone
+        return makeFpvSynth(s, rate, c);
+    }
+
+    if (m.stdMode == 49) {   // D2-MAC / D-MAC: the picture and sound sources of analog TV, the sound's format, names, teletext and the clock
+        MacGenConfig c;
+        c.rate = rate; c.snrDb = 100;
+        c.variant = s.modeOpt[0] ? 1 : 0;
+        c.pattern = std::max(0, std::min(2, s.modeOpt[3]));
+        c.wide = s.modeOpt[2] != 0;
+        c.autoWide = r.o("mac.aspect", 0) < 0.5 && !c.wide;
+        if (s.modeVal[0] > 0) c.toneHz = s.modeVal[0];
+        if (r.audioSrc == 3) c.toneDbfs = -300;   // silence
+        if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) c.pullAudio = r.pullAudio;
+        if (r.pullVideo) { c.pullVideo = r.pullVideo; c.pullAspect = r.pullAspect; c.fit = true; }
+        c.sound.stereo = r.o("mac.stereo", 0) > 0.5; c.sound.high = r.o("mac.quality", 0) < 0.5;
+        c.sound.linear = r.o("mac.coding", 0) > 0.5; c.sound.level2 = r.o("mac.protection", 0) > 0.5;
+        c.language = std::max(0, std::min(127, (int)std::lround(r.o("mac.language", 9))));
+        c.name = !r.name.empty() ? r.name : !r.callsign.empty() ? r.callsign : "OnAir TV";
+        c.network = r.network.empty() ? "OnAir" : r.network;
+        c.country.clear();
+        c.name.resize(std::min<size_t>(c.name.size(), 32)); c.network.resize(std::min<size_t>(c.network.size(), 32));
+        c.teletext = r.o("mac.textOn", 0) > 0.5; c.text = r.text;
+        if (c.teletext || r.o("mac.clock", 0) > 0.5) { c.clockUtc = utcNow(); c.clockOffset = localOffset(c.clockUtc); }
+        return makeMacTxSynth(c);
     }
 
     if (m.stdMode == 4) {   // DAB: the ensemble and up to four services, each with its own sound, coding and protection (tx_params.cpp dabRows)
@@ -881,23 +955,44 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
 #endif
             tc.year = u.tm_year + 1900; tc.month = u.tm_mon + 1; tc.day = u.tm_mday; tc.hour = u.tm_hour; tc.minute = u.tm_min;
         }
-        if (!r.path.empty() && tc.mode != drm::kModeE) {   // the slide show: one picture as a MOT object, again and again
-            std::ifstream in(std::filesystem::u8path(r.path), std::ios::binary);
-            std::vector<uint8_t> b(50 * 1024 + 1);
-            in.read(reinterpret_cast<char*>(b.data()), (std::streamsize)b.size());
-            b.resize((size_t)in.gcount());
-            const bool png = b.size() > 8 && b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
-            const bool jpeg = b.size() > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
-            if ((png || jpeg) && b.size() <= 50 * 1024) {
-                DrmMotObject o;
-                o.name = png ? "slide.png" : "slide.jpg";
-                o.contentType = 2; o.subtype = png ? 3 : 1;
-                o.body = std::move(b);
-                tc.dataApp = 0x002;
-                tc.dataPackets = 4;   // 4 x 45 bytes every 400 ms: 3.6 kbit/s next to the sound
-                tc.dataLabel = tc.label;
-                tc.dataSource = makeDrmMotSource({o}, 1024, false);
-            } else const_cast<TxRequest&>(r).fileNote = "The slide show picture must be a JPEG or PNG of at most 50 kB: no slide show is sent.";
+        tc.sdcMode = r.o("drm.sdcq", 0) > 0.5 ? 1 : 0;
+        tc.sendTime = r.o("drm.time", 1) > 0.5;
+        if (r.o("drm.textOn", 1) < 0.5) tc.textMessage = false;
+        tc.messages = drmTextMessages(tc.text);
+        tc.country2 = txCountryCode((int)r.o("drm.country", 0));
+        {   // SDC type 3: other frequencies of the same programme, in kHz (above 32767 kHz in steps of 10 kHz)
+            std::vector<uint8_t> e = {0x00};
+            for (const char* k : {"drm.af1", "drm.af2", "drm.af3"}) {
+                const double khz = r.o(k, 0);
+                if (khz < 1) continue;
+                const uint32_t v = khz > 32767 ? 0x8000u | (uint32_t)std::min(32767.0, std::round(khz / 10)) : (uint32_t)std::lround(khz);
+                e.push_back((uint8_t)(v >> 8)); e.push_back((uint8_t)v);
+            }
+            if (e.size() > 1) tc.extraEntities.push_back({3, e});
+        }
+        std::string note;
+        auto addNote = [&note](const std::string& t) { if (!t.empty()) note += (note.empty() ? "" : " ") + t; };
+        {   // the data services: the first file or folder, and the news pages
+            const int rate1 = std::max(1, (int)r.o("drm.dataRate", 4)), rate2 = std::max(1, (int)r.o("drm.newsRate", 2));
+            std::string err;
+            int app = 0;
+            const std::string label = r.network.empty() ? tc.label : r.network.substr(0, 16);
+            if (!r.path.empty()) {
+                if (auto src = makeDrmFileSource(r.path, app, err)) {
+                    tc.dataApp = app; tc.dataPackets = rate1; tc.dataLabel = label; tc.dataSource = src;
+                }
+                addNote(err);
+            }
+            if (!r.logo.empty()) {
+                auto src = makeDrmFileSource(r.logo, app, err);
+                if (src && app == 0x44A) {
+                    DrmMoreData d;
+                    d.app = app; d.packets = rate2; d.label = label; d.source = src;
+                    if (tc.dataApp) tc.moreData.push_back(d);
+                    else { tc.dataApp = app; tc.dataPackets = rate2; tc.dataLabel = label; tc.dataSource = src; }
+                    addNote(err);
+                } else addNote("The news pages must be a text file of at most 256 kB with something in it: they are not sent.");
+            }
         }
         std::unique_ptr<DrmAudioSource> audio;
         TxRequest& rw = const_cast<TxRequest&>(r);
@@ -919,19 +1014,34 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
             else if (!audio && r.pullAudio) { err.clear(); audio = makeDrmXheLiveSource(x, r.pullAudio, preset, ch, err); }
             if (audio && DrmTransmitter(x, nullptr).ok()) {
                 tc = x;
-                rw.fileNote = audio->describe() + ", channel " + std::to_string((int)cap) + " kbit/s.";
+                addNote(audio->describe() + ", channel " + std::to_string((int)cap) + " kbit/s.");
             } else {
                 audio.reset();
                 const XheEncoderStatus st = xheEncoderStatus();
-                rw.fileNote = "xHE-AAC: " + (err.empty() ? std::string("the encoder refused") : err) +
-                              (st.any() ? std::string() : std::string(" Get exhale with the button under Audio coding.")) + " Sent as AAC instead.";
+                addNote("xHE-AAC: " + (err.empty() ? std::string("the encoder refused") : err) +
+                        (st.any() ? std::string() : std::string(" Get exhale with the button under Audio coding.")) + " Sent as AAC instead.");
             }
         }
-        if (audio) {}
-        else if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) audio = makeDrmAacPullSource(tc, r.pullAudio);
-        else audio = makeDrmAacSource(tc, r.audioSrc == 3 ? 2 : std::max(0, std::min(2, s.modeOpt[5])));
+        if (!audio) {
+            if (r.o("drm.stereo", 0) > 0.5) {
+                tc.audioMode = 2;
+                if (!DrmTransmitter(tc, nullptr).ok()) { tc.audioMode = 0; addNote("There is no room for stereo in this channel: the sound is mono."); }
+            }
+            const int uep = (int)r.o("drm.uep", 0);
+            if (uep > 0 && tc.mode != drm::kModeE && !drmSetHigherProtection(tc, uep - 1)) addNote("There is no room for the stronger protection of the sound's main part in this channel.");
+            if (r.pullAudio && (r.audioSrc == 0 || r.audioSrc == 1)) audio = makeDrmAacPullSource(tc, r.pullAudio);
+            else if (r.audioSrc == 2 && s.modeOpt[5] == 1) {   // the test tone: its own pitch and level
+                const double step = 2 * M_PI * (r.toneHz > 0 ? r.toneHz : 1000) / 48000, amp = std::pow(10.0, r.o("drm.toneDb", -6) / 20);
+                audio = makeDrmAacPullSource(tc, [step, amp, ph = 0.0](float* st, int n) mutable {
+                    for (int i = 0; i < n; i++) { st[2 * i] = st[2 * i + 1] = (float)(amp * std::sin(ph)); ph = std::fmod(ph + step, 2 * M_PI); }
+                    return n;
+                });
+            }
+            else audio = makeDrmAacSource(tc, r.audioSrc == 3 ? 2 : std::max(0, std::min(2, s.modeOpt[5])));
+        }
+        rw.fileNote = note;
         if (tc.audioCoding == 0 && !DrmTransmitter(tc, nullptr).ok()) {   // no room for the sound (a narrow channel with strong protection, or the slide show on top)
-            const_cast<TxRequest&>(r).fileNote = "This bandwidth, modulation and protection leave no room for the sound" + std::string(tc.dataApp ? " and the slide show" : "") +
+            const_cast<TxRequest&>(r).fileNote = "This bandwidth, modulation and protection leave no room for the sound" + std::string(tc.dataApp ? " and the data services" : "") +
                                                  ": the usual signal (mode B, 10 kHz, 64-QAM) is sent. Choose a wider channel, 64-QAM or weaker protection.";
             return makeDrmSynth(tc, s, rate);   // DrmSynth falls back to the usual signal with the label and text
         }
