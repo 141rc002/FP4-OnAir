@@ -811,6 +811,15 @@ void synthOptions(App& a, bool& changed) {
     float cfo = (float)(sc.cfoHz / 1e3); if (ImGui::SliderFloat("##tcfo", &cfo, -20, 20, "%.2f kHz")) { sc.cfoHz = cfo * 1e3; changed = true; }
 }
 
+// the cell on the tuned frequency, else the strongest one (#1028); nothing until a cell was heard in the last 30 s
+void meters(const App& a, std::vector<ModeMeter>& out) {
+    const dect2::TetraTelemetry& t = a.rx.tetra;
+    float snr = t.snrDb;
+    for (const auto& c : t.cells) if (t.timeSec - c.lastSec < 30 && std::fabs(c.freqHz - a.freqMhz * 1e6) < 12.5e3) snr = c.snrDb;
+    out.push_back({"SNR  dB", "%.1f", snr, 0, 40, !t.dataValid || snr < -50 ? 0 : snr >= 15 ? 1 : snr >= 8 ? 2 : 3});
+    out.push_back({"LEVEL  dBFS", "%.1f", t.levelDb, -100, 0, 0});
+}
+
 } // namespace
 
 extern const ModeUi kTetraUi;
@@ -825,6 +834,7 @@ const ModeUi kTetraUi = {
     .summary = summary,
     .synth = synthOptions,
     .tick = tick,
+    .meters = meters,
 };
 
 // #800: the program's end. gVoice (the user's codec plug-in) and gVoiceOut (a sound-card thread) are globals: left to the static destructors
