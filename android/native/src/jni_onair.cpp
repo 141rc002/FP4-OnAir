@@ -196,8 +196,26 @@ std::string tunerCaps(const DeviceInfo& d, const SpyServerStatus& spy) {
     return out;
 }
 
+// The spike a zero-IF radio leaves in the middle of its band (its own oscillator). In FM it sits on the station's carrier and the station
+// cannot be heard (#1037), so Auto tunes such a radio beside the station; the engine moves the channel back.
+bool hasDcSpike(const DeviceInfo& d) { return d.isRadio() && !d.tunesAtDial() && d.board != "kiwisdr"; }
+RadioSetting dcSpikeSetting() {
+    return choiceSetting("dcspike", "Spike in the middle", "The radio's own oscillator leaks into the middle of the spectrum. Auto tunes a HackRF or a Mirics stick beside an FM station, "
+                         "so the spike falls outside it.", {"auto", "leave", "remove", "beside"}, {"Auto", "Leave", "Remove", "Tune beside it"}, "auto");
+}
+// true when the change needs the radio opened again (offset tuning is set up at the start)
+bool applyDcSpike(Bridge& b) {
+    std::string v = hasDcSpike(b.dev) ? radioOption(b.tune, "dcspike", "auto") : "leave";
+    if (v == "auto") v = b.std == 7 && (b.dev.kind == DeviceInfo::HackRF || b.dev.board == "mirics") ? "beside" : "leave";
+    b.eng.iqFix().dc = v == "remove";
+    const bool was = b.eng.autoOffset(), beside = v == "beside";
+    b.eng.setAutoOffset(beside);
+    return was != beside;
+}
+
 std::string deviceJson(const DeviceInfo& d0) {
     DeviceInfo d = d0;
+    if (hasDcSpike(d)) d.settings.push_back(dcSpikeSetting());
     if (d.kind == DeviceInfo::HackRF) {
         for (auto& r : hackrfStageSettings()) d.settings.push_back(r);
         d.gainMinDb = 0; d.gainMaxDb = 116;   // the slider is the total of the three stages (startSource does the same)
@@ -362,6 +380,7 @@ FN(jstring, nativeStart)(JNIEnv* e, jobject, jint kind, jstring host, jint port,
     applySubMode(b.eng, b.sub);
     b.specSeq = 0; b.rxSeq = 0;
     if (b.std == 4) b.eng.dabSelect(DabReceiver::kAutoDabPlus);
+    applyDcSpike(b);
     const bool ok = b.eng.start(b.dev, b.tune, b.file);
     if (ok && b.dev.board == "spyserver") {   // its gain steps are known now that it answered (#962): the gain and the AGC go over all of them
         applyRadioOptionCaps(b.dev, b.tune);
@@ -420,7 +439,10 @@ FN(void, nativeSetRadio)(JNIEnv* e, jobject, jstring radio, jboolean bias) {
     parseRadio(jstr(e, radio), b.tune.radio);
     b.tune.biasTee = bias && b.dev.hasBiasTee;
     pushGain(b);   // the HackRF's stages set by hand are radio settings
-    if (b.eng.running()) b.eng.retune(b.tune);
+    const bool reopen = applyDcSpike(b);
+    if (!b.eng.running()) return;
+    if (!reopen) { b.eng.retune(b.tune); return; }
+    if (!b.eng.start(b.dev, b.tune, b.file)) b.lastError = b.eng.sourceNote().empty() ? "could not start the source" : b.eng.sourceNote();
 }
 
 // meta: [centreHz, spanHz, rmsDbfs, clipFraction]. true when a new line was copied into out (max-decimated to out.size() bins)
