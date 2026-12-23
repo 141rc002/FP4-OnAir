@@ -191,6 +191,16 @@ struct Live {
     std::string msg;
 };
 Live L;
+std::map<int, std::vector<dect2::DsmccFile>> carouselFilesOf(App& a) {
+    std::map<int, std::vector<dect2::DsmccFile>> out;
+    if (tvRecCarouselFiles(out)) return out;
+    return a.engine.carouselFiles();
+}
+size_t saveCarouselFilesOf(App& a, const std::string& dir) {
+    bool active = false;
+    const size_t n = tvRecSaveCarouselFiles(dir, active);
+    return active ? n : a.engine.saveCarouselFiles(dir);
+}
 bool liveFetch(const std::string& path, std::vector<uint8_t>& out) {
     for (const std::string& pre : {std::string(), std::string("/"), std::string("~/")}) {
         auto it = L.files.find(pre + path);
@@ -208,7 +218,7 @@ void redButton(App& a) {
     if (!L.eng || !L.eng->running()) {
         if (ImGui::Button(tr("Start Red Button"))) {
             L.files.clear(); L.img.clear();
-            for (const auto& kv : a.engine.carouselFiles()) for (const auto& f : kv.second) L.files[f.path] = f;
+            for (const auto& kv : carouselFilesOf(a)) for (const auto& f : kv.second) L.files[f.path] = f;
             L.eng.reset(new dect2::MhegEngine(liveFetch));
             bool ok = false;
             for (const char* e : {"a", "startup", "//startup", "~//a"}) if (L.eng->start(e, (uint64_t)(nowS() * 1000))) { ok = true; break; }
@@ -224,12 +234,12 @@ void redButton(App& a) {
         if (t - last > 1.0) {
             last = t;
             size_t have = 0, bytes = 0;
-            for (const auto& kv : a.engine.carouselFiles()) for (const auto& f : kv.second) { have++; bytes += f.data.size(); }
+            for (const auto& kv : carouselFilesOf(a)) for (const auto& f : kv.second) { have++; bytes += f.data.size(); }
             size_t was = 0, wasBytes = 0;
             for (const auto& kv : L.files) { was++; wasBytes += kv.second.data.size(); }
             if (have != was || bytes != wasBytes) {
                 L.files.clear();
-                for (const auto& kv : a.engine.carouselFiles()) for (const auto& f : kv.second) L.files[f.path] = f;
+                for (const auto& kv : carouselFilesOf(a)) for (const auto& f : kv.second) L.files[f.path] = f;
                 L.eng->invalidateFiles();
                 L.img.clear();
             }
@@ -343,7 +353,7 @@ void carouselView(App& a, const std::vector<int>* pids) {
     redButton(a);
     if (ImGui::Button(tr("Save all files"))) {
         const std::string dir = plat::dataDir() + "/carousels";
-        S.saved = std::to_string(a.engine.saveCarouselFiles(dir)) + tr(" files saved to ") + dir + tr("  (open index.html there for a gallery)");
+        S.saved = std::to_string(saveCarouselFilesOf(a, dir)) + tr(" files saved to ") + dir + tr("  (open index.html there for a gallery)");
     }
     if (!S.saved.empty()) { ImGui::SameLine(); ImGui::TextDisabled("%s", S.saved.c_str()); }
     // the signature of what is complete, to refetch the file bodies when something new arrived (a copy of the files is taken under the engine's lock)
@@ -351,7 +361,7 @@ void carouselView(App& a, const std::vector<int>* pids) {
     for (const auto& c : *ts.carousels) { size_t done = 0; for (const auto& f : c.files) done += f.complete; sig += std::to_string(c.pid) + ":" + std::to_string(done) + ":" + std::to_string(c.files.size()) + ";"; }
     ImGui::SameLine();
     const bool manual = ImGui::SmallButton(tr("Refresh preview"));
-    if (manual || (sig != S.sig && nowS() - S.lastFetch > 2.0)) { S.files = a.engine.carouselFiles(); S.sig = sig; S.lastFetch = nowS(); S.pv.key.clear(); }
+    if (manual || (sig != S.sig && nowS() - S.lastFetch > 2.0)) { S.files = carouselFilesOf(a); S.sig = sig; S.lastFetch = nowS(); S.pv.key.clear(); }
     for (const auto& c : *ts.carousels) {
         if (!shown(c.pid)) continue;
         const float frac = c.bytesTotal ? (float)((double)c.bytesDone / (double)c.bytesTotal) : 0.f;
@@ -432,7 +442,7 @@ void carouselView(App& a, const std::vector<int>* pids) {
             const std::string dir = plat::dataDir() + "/carousels";
             char sub[16];
             snprintf(sub, sizeof sub, "pid_%04X", S.pid);
-            a.engine.saveCarouselFiles(dir);
+            saveCarouselFilesOf(a, dir);
             dect2::openUrl(dir + "/" + sub + "/" + safe);
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tr("Saves the carousel files and opens this page in your web browser. The page comes from the broadcast: it is not checked."));
