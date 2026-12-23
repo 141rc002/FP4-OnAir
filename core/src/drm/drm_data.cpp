@@ -98,18 +98,18 @@ void DrmDataService::feed(const uint8_t* d, size_t n) {
 
 void DrmDataService::unit(const uint8_t* g, size_t n) {
     view_.unitBytes += n;
-    if (view_.userApp == 0x004) {                                // TPEG: transport frames, a sync byte 0xFF, a 16 bit length, the frame
+    if (view_.userApp == 0x004) {                                // TPEG: transport frames (ISO/TS 18234-2): sync word FF 0F, 16 bit field length, 16 bit header CRC, 8 bit frame type, the service frame
         size_t len = 0;
         const uint8_t* p = groupPayload(g, n, len);
         if (!p) { DIAG_DEBUG_EVERY(808699, 10, "A DRM TPEG data group is damaged (its headers or CRC do not match), so it is dropped."); view_.mot.groupsBad++; return; }
         view_.mot.groups++;
         view_.tpegBytes += len;
-        for (size_t i = 0; i + 3 <= len;) {
-            if (p[i] != 0xFF) { i++; continue; }
-            const size_t fl = ((size_t)p[i + 1] << 8) | p[i + 2];
-            if (i + 3 + fl > len || fl == 0) { i++; continue; }
+        for (size_t i = 0; i + 7 <= len;) {
+            if (p[i] != 0xFF || p[i + 1] != 0x0F) { i++; continue; }
+            const size_t fl = ((size_t)p[i + 2] << 8) | p[i + 3];
+            if (i + 7 + fl > len || fl == 0) { i++; continue; }
             view_.tpegFrames++;
-            i += 3 + fl;
+            i += 7 + fl;
         }
         return;
     }
