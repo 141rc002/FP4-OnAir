@@ -7,6 +7,7 @@
 #include "dect2/dab/dab.h"
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -346,6 +347,139 @@ std::shared_ptr<DrmDataSource> makeDrmFileSource(const std::string& path, int& a
     }
     if (left) err = std::to_string(left) + " pictures of the folder are not sent (JPEG or PNG of at most 50 kB each, 32 at most).";
     return makeDrmMotSource(objs, 1024, false);
+}
+
+// ---------------------------------------------------------------- programme guide (TS 102 371) and TPEG
+
+namespace {
+void element(std::vector<uint8_t>& out, uint8_t tag, const std::vector<uint8_t>& body) {   // tag, length (0xFE: 16 bits, 0xFF: 24 bits follow), content
+    out.push_back(tag);
+    const size_t n = body.size();
+    if (n < 0xFE) out.push_back((uint8_t)n);
+    else if (n < 0x10000) { out.push_back(0xFE); out.push_back((uint8_t)(n >> 8)); out.push_back((uint8_t)n); }
+    else { out.push_back(0xFF); out.push_back((uint8_t)(n >> 16)); out.push_back((uint8_t)(n >> 8)); out.push_back((uint8_t)n); }
+    out.insert(out.end(), body.begin(), body.end());
+}
+void textElement(std::vector<uint8_t>& out, uint8_t tag, const std::string& s) {
+    std::vector<uint8_t> cdata, b;   // bytes below 0x20 stand for tokens
+    for (const char ch : s) cdata.push_back((uint8_t)ch < 0x20 ? (uint8_t)' ' : (uint8_t)ch);
+    element(b, 0x01, cdata);
+    element(out, tag, b);
+}
+void nameElement(std::vector<uint8_t>& out, const std::string& s) {   // mediumName holds 16 characters, longName 128
+    if (s.size() <= 16) textElement(out, 0x11, s); else textElement(out, 0x12, s.substr(0, cutAt(s, 128)));
+}
+std::vector<uint8_t> idAttr(uint32_t sid) { return {0x80, 3, (uint8_t)(sid >> 16), (uint8_t)(sid >> 8), (uint8_t)sid}; }
+
+class TpegSource : public DrmDataSource {
+public:
+    explicit TpegSource(std::vector<std::vector<uint8_t>> pieces) : p_(std::move(pieces)) {}
+    std::vector<uint8_t> nextUnit() override {
+        std::vector<uint8_t> g = {0x40, (uint8_t)((cont_++ & 15) << 4)};   // CRC flag, data group type 0
+        g.insert(g.end(), p_[at_].begin(), p_[at_].end());
+        at_ = (at_ + 1) % p_.size();
+        const uint16_t c = dab::crc16(g.data(), (int)g.size());
+        g.push_back((uint8_t)(c >> 8)); g.push_back((uint8_t)c);
+        return g;
+    }
+private:
+    std::vector<std::vector<uint8_t>> p_;
+    size_t at_ = 0;
+    uint32_t cont_ = 0;
+};
+} // namespace
+
+std::vector<DrmGuideProgramme> drmParseGuide(const std::string& text, int mjdToday, std::vector<int>& bad) {
+    std::vector<DrmGuideProgramme> out;
+    bad.clear();
+    int day = mjdToday, line = 0;
+    for (size_t at = 0; at < text.size();) {
+        size_t e = text.find('\n', at);
+        if (e == std::string::npos) e = text.size();
+        const std::string l = trimmed(text.substr(at, e - at));
+        at = e + 1; line++;
+        if (l.empty()) continue;
+        int y = 0, mo = 0, d = 0, h = 0, m = 0, len = 0, used = 0;
+        if (std::sscanf(l.c_str(), "%4d-%2d-%2d%n", &y, &mo, &d, &used) == 3 && (size_t)used == l.size() && y >= 2000 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) { day = drm::dateToMjd(y, mo, d); continue; }
+        used = 0;
+        if (std::sscanf(l.c_str(), "%2d:%2d %5d %n", &h, &m, &len, &used) != 3 || !used || h < 0 || h > 23 || m < 0 || m > 59 || len < 1 || len > 1092) { bad.push_back(line); continue; }
+        const std::string rest = l.substr((size_t)used);   // 1092 minutes: the length is sent as 16 bits of seconds
+        const size_t bar = rest.find('|');
+        DrmGuideProgramme p;
+        p.mjd = day; p.startMin = h * 60 + m; p.durationMin = len;
+        p.title = trimmed(rest.substr(0, bar));
+        if (bar != std::string::npos) p.description = trimmed(rest.substr(bar + 1));
+        if (p.title.empty()) bad.push_back(line); else out.push_back(std::move(p));
+    }
+    return out;
+}
+
+std::shared_ptr<DrmDataSource> makeDrmEpgSource(const std::vector<DrmGuideService>& services) {
+    std::vector<uint8_t> ensemble;
+    std::vector<DrmMotObject> objs(1);
+    uint32_t n = 0;   // the short id of a programme: a receiver tells programmes apart by it, so no two services share one
+    for (const DrmGuideService& s : services) {
+        std::vector<uint8_t> sv, scope, schedule, id = idAttr(s.serviceId);
+        element(sv, 0x29, id);
+        nameElement(sv, s.name);
+        element(ensemble, 0x28, sv);
+        if (s.programmes.empty()) continue;
+        element(scope, 0x25, id);
+        element(schedule, 0x24, scope);
+        for (const DrmGuideProgramme& p : s.programmes) {
+            std::vector<uint8_t> pr, time, loc, desc;
+            n++;
+            pr = {0x81, 3, (uint8_t)(n >> 16), (uint8_t)(n >> 8), (uint8_t)n};   // shortId
+            nameElement(pr, p.title);
+            const uint32_t t = ((uint32_t)p.mjd & 0x1FFFF) << 14 | (uint32_t)(p.startMin / 60) << 6 | (uint32_t)(p.startMin % 60);
+            const int sec = p.durationMin * 60;
+            time = {0x80, 4, (uint8_t)(t >> 24), (uint8_t)(t >> 16), (uint8_t)(t >> 8), (uint8_t)t, 0x81, 2, (uint8_t)(sec >> 8), (uint8_t)sec};
+            element(loc, 0x2C, time);
+            element(pr, 0x19, loc);
+            if (!p.description.empty()) { textElement(desc, 0x1A, p.description.substr(0, cutAt(p.description, 180))); element(pr, 0x13, desc); }
+            element(schedule, 0x1C, pr);
+        }
+        std::vector<uint8_t> epg;
+        element(epg, 0x21, schedule);
+        DrmMotObject o;
+        char name[24];
+        std::snprintf(name, sizeof name, "%06x.EHB", (unsigned)(s.serviceId & 0xFFFFFF));
+        o.name = name; o.contentType = 7; o.subtype = 1;
+        element(o.body, 0x02, epg);
+        objs.push_back(std::move(o));
+    }
+    if (objs.size() < 2) return nullptr;
+    std::vector<uint8_t> si;
+    element(si, 0x26, ensemble);
+    objs[0].name = "service.EIB"; objs[0].contentType = 7; objs[0].subtype = 0;
+    element(objs[0].body, 0x03, si);
+    return makeDrmMotSource(objs, 1024, true);
+}
+
+std::shared_ptr<DrmDataSource> makeDrmTpegSource(const std::vector<uint8_t>& b) {
+    constexpr size_t kPiece = 1024, kMost = 8000;   // a data unit holds at most 8191 bytes
+    if (b.empty()) return nullptr;
+    std::vector<std::vector<uint8_t>> pieces;
+    bool frames = true;
+    for (size_t i = 0; i < b.size() && frames;) {
+        const size_t n = i + 7 <= b.size() && b[i] == 0xFF && b[i + 1] == 0x0F ? 7 + ((size_t)b[i + 2] << 8 | b[i + 3]) : 0;
+        if (!n || n > kMost || i + n > b.size()) { frames = false; break; }
+        if (pieces.empty() || pieces.back().size() + n > kPiece) pieces.emplace_back();
+        pieces.back().insert(pieces.back().end(), b.begin() + (ptrdiff_t)i, b.begin() + (ptrdiff_t)(i + n));
+        i += n;
+    }
+    if (!frames) {
+        pieces.clear();
+        for (size_t i = 0; i < b.size(); i += kPiece) pieces.emplace_back(b.begin() + (ptrdiff_t)i, b.begin() + (ptrdiff_t)std::min(b.size(), i + kPiece));
+    }
+    return std::make_shared<TpegSource>(std::move(pieces));
+}
+std::shared_ptr<DrmDataSource> makeDrmTpegFileSource(const std::string& path, std::string& err) {
+    std::vector<uint8_t> b;
+    err.clear();
+    auto s = readUpTo(u8file(path), 1024 * 1024, b) ? makeDrmTpegSource(b) : nullptr;
+    if (!s) err = "The TPEG file must have something in it and be at most 1 MB: it is not sent.";
+    return s;
 }
 
 std::vector<uint8_t> drmGenPng(int w, int h, int seed) {
