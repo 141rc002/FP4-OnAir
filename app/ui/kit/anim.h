@@ -38,6 +38,15 @@ int tick();
 // sectionOpen() returns whether the section's body is to be drawn: also while it slides shut.
 void sectionGap();
 bool sectionOpen(ImGuiID id, bool open);
+bool sectionIsOpen();            // the open state behind the last sectionOpen(): false from the click on, while the body still slides shut
+// A section whose open state the caller keeps (saved between runs): `header` draws it and returns whether its body is drawn, as this does.
+// Never keep that answer: it is still true in the frames the body slides shut, and forced on the header again it opens it for good (#1044).
+template <class Header> bool keptSection(bool& open, Header header) {
+    ImGui::SetNextItemOpen(open, ImGuiCond_Always);
+    const bool body = header();
+    open = sectionIsOpen();
+    return body;
+}
 
 void moving();                   // the caller moves something of its own: keep drawing
 bool busy();                     // something moved in the last frame

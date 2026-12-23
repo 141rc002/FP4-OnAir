@@ -44,6 +44,7 @@ std::unordered_set<ImGuiWindow*> gOwnFade;                         // fadeThisWi
 
 struct Section { float t = 0, h = 0; int frame = -1000; };
 std::unordered_map<ImGuiID, Section> gSection;
+bool gSectionIsOpen = false;                                       // sectionIsOpen()
 struct Pending { ImGuiID id; float startY, x, e; int clipDepth; };
 std::unordered_map<ImGuiWindow*, std::vector<Pending>> gPending;   // the sections still sliding in each window, innermost last
 
@@ -244,7 +245,10 @@ void sectionGap() {
     }
 }
 
+bool sectionIsOpen() { return gSectionIsOpen; }
+
 bool sectionOpen(ImGuiID id, bool open) {
+    gSectionIsOpen = open;
     ImGuiContext& g = *GImGui;
     ImGuiWindow* w = g.CurrentWindow;
     const int f = gTick;

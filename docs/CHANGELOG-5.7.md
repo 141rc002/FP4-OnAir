@@ -5,6 +5,7 @@
 ## Fixed first
 
 - **The window no longer blinks.** 5.6 redrew everything every few seconds, on every system.
+- **The panels on the left of the General receiver fold again.** Since 5.5 a click could open them but not close them.
 
 ## New
 
@@ -29,8 +30,8 @@
 - Hunt and the scanners take the radio's converter into account.
 - TETRA shows its SNR in the top bar.
 - DVB-T2: closing the receiver can no longer freeze OnAir.
-- DRM: TPEG frames are counted correctly.
+- DRM: TPEG frames are counted correctly, and the log names the station that is playing.
 
 ## Thanks
 
-PWxDev for the DRM website reader, Delta154 for the Russian translation, christofproft, perseus68-github, qmzz, xxj737, f-alex, el3ctr, sirevag, vgasparyan, hdphilip and ur5fan for their reports and requests, and everyone who reported bugs and asked for features on GitHub and Discord.
+PWxDev for the DRM website reader, Delta154 for the Russian translation, christofproft, perseus68-github, qmzz, xxj737, f-alex, el3ctr, sirevag, vgasparyan, hdphilip, ur8us and ur5fan for their reports and requests, and everyone who reported bugs and asked for features on GitHub and Discord.

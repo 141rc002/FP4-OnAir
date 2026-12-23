@@ -190,6 +190,7 @@ inline std::string drmSummary(const DrmTelemetry& t) {
     char b[320];
     if (t.mode < 0) { snprintf(b, sizeof b, "DRM: searching  level %.0f dBFS", t.levelDbfs); return b; }
     const char* lab = t.services.empty() ? "" : t.services[0].label.c_str();
+    for (const DrmService& s : t.services) if (s.shortId == t.serviceAudioSelected) lab = s.label.c_str();   // the one that is played (#951)
     snprintf(b, sizeof b, "DRM: mode %c %.1f kHz  state %d  SNR %.1f dB  CFO %+.1f Hz  FAC %llu/%llu  SDC %llu/%llu  audio ok %llu bad %llu  '%s'",
              t.modeName, t.bandwidthKhz, t.state, t.snrDb, t.cfoHz, (unsigned long long)t.facOk, (unsigned long long)t.facBad, (unsigned long long)t.sdcOk, (unsigned long long)t.sdcBad,
              (unsigned long long)t.blocksOk, (unsigned long long)t.blocksBad, lab);

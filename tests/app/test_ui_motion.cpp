@@ -157,6 +157,43 @@ int main() {
         ImGui::DestroyContext(own);
         ImGui::SetCurrentContext(main);
     }
+    // a section whose open state is kept by the app (the General receiver's sidebar): a click folds it, a click opens it. The state was once
+    // read from "is the body drawn", which stays true while it slides shut, so the section could never be folded (5.5, #1044)
+    for (const bool reduced : {false, true}) {
+        anim::setReduced(reduced);
+        bool kept = true, body = false;
+        ImVec2 head;
+        auto step = [&] {
+            io.DeltaTime = 1.f / 60; ImGui::NewFrame(); anim::frameBegin();
+            ImGui::SetNextWindowPos(ImVec2(0, 0)); ImGui::SetNextWindowSize(ImVec2(300, 300));
+            ImGui::Begin("kept", nullptr, ImGuiWindowFlags_NoDecoration);
+            body = anim::keptSection(kept, [&] {
+                anim::sectionGap();
+                const bool open = ImGui::CollapsingHeader("Status");
+                place(head);
+                return anim::sectionOpen(ImGui::GetItemID(), open);
+            });
+            if (body) for (int i = 0; i < 4; i++) ImGui::TextUnformatted("inside");
+            ImGui::End();
+            ImGui::Render(); anim::afterRender(ImGui::GetDrawData());
+        };
+        auto press = [&] {
+            io.AddMousePosEvent(head.x, head.y); step(); step();
+            io.AddMouseButtonEvent(0, true); step();
+            io.AddMouseButtonEvent(0, false); step();
+        };
+        for (int i = 0; i < 5; i++) step();
+        for (int round = 0; round < 2; round++) {
+            press();
+            CHECK(!kept, "kept section, reduced %d: a click folds it", (int)reduced);
+            CHECK(body == !reduced, "kept section, reduced %d: its body slides shut", (int)reduced);
+            for (int i = 0; i < 40; i++) step();
+            CHECK(!kept && !body, "kept section, reduced %d: and it stays folded", (int)reduced);
+            press();
+            for (int i = 0; i < 40; i++) step();
+            CHECK(kept && body, "kept section, reduced %d: another click opens it", (int)reduced);
+        }
+    }
     // Reduce motion
     anim::setReduced(true);
     frame(u);
