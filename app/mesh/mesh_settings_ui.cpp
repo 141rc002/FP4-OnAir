@@ -295,10 +295,15 @@ void loraSettings(App& a) {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip(tr("The region set in the Meshtastic app (Config > LoRa > Region). The channel slot follows from the region,\nthe modem preset and the channel name, as the firmware computes it. LORA_24 is 2.4 GHz LoRa (812.5 kHz and wider)."));
         ImGui::SetNextItemWidth(220 * gUi);
         if (ImGui::BeginCombo(tr("Modem preset##mtpre"), S.mtPreset.c_str())) {
-            for (const auto& p : presets) if (ImGui::Selectable(p.c_str(), p == S.mtPreset)) { S.mtPreset = p; ch = true; }
+            const std::string from = !S.mtRegion.empty() ? S.mtRegion : planRegionName(kPlans[effRegion(a)].rxRegion);
+            for (const auto& p : presets) if (dect2::meshtasticSlotHz(from, p) > 0 && ImGui::Selectable(p.c_str(), p == S.mtPreset)) { S.mtPreset = p; ch = true; }
             ImGui::EndCombo();
         }
         if (ch) {
+            // EU_866 and EU_N_868 take only their own presets: the first one of the new region when it has not the one picked before
+            const std::string now = !S.mtRegion.empty() ? S.mtRegion : planRegionName(kPlans[effRegion(a)].rxRegion);
+            if (dect2::meshtasticSlotHz(now, S.mtPreset) <= 0)
+                for (const auto& p : presets) if (dect2::meshtasticSlotHz(now, p) > 0) { S.mtPreset = p; break; }
             plat::prefs().setS("meshMtRegion", S.mtRegion);
             plat::prefs().setS("meshMtPreset", S.mtPreset);
             dect2::MeshLoraSettings s;
