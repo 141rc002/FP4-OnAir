@@ -229,7 +229,7 @@ public:
         std::vector<uint8_t> g = {0x40, 0x00};                    // data group type 0 (general data) with a CRC, no segment and no session field
         for (int f = 0; f < 2; f++) {
             const int len = 20 + 10 * f;
-            g.push_back(0xFF); g.push_back(0x00); g.push_back((uint8_t)len);       // TPEG transport frame: sync, length
+            for (const int v : {0xFF, 0x0F, 0, len, 0, 0, 0}) g.push_back((uint8_t)v);   // TPEG transport frame: sync word, length, header CRC (not checked), type
             for (int i = 0; i < len; i++) g.push_back((uint8_t)(n_ * 3 + i));
         }
         const uint16_t c = dab::crc16(g.data(), (int)g.size());

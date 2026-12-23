@@ -99,7 +99,9 @@ std::unique_ptr<DrmAudioSource> makeDrmXheFileSource(const std::string& path) {
 
 struct DrmTransmitter::Impl {
     DrmTxConfig cfg;
-    std::unique_ptr<DrmAudioSource> audio;
+    std::unique_ptr<DrmAudioSource> audio, audio2;
+    int lenB2 = 0, nAudio2 = 0, payload2 = 0;   // the second audio service: bytes of its logical frame, frames and bytes of its super frame
+    std::vector<uint8_t> secondHalf2;
     std::shared_ptr<const Layout> L;
     bool valid = false;
     int N = 0, G = 0;                         // useful part and guard in samples at 48 kHz (mode E: 192 kHz)
@@ -145,7 +147,7 @@ struct DrmTransmitter::Impl {
     int minuteOfDay0 = 0, mjd0 = 0;
     double elapsedSec = 0;
 
-    explicit Impl(const DrmTxConfig& c, std::unique_ptr<DrmAudioSource> a) : cfg(c), audio(std::move(a)) {
+    explicit Impl(const DrmTxConfig& c, std::unique_ptr<DrmAudioSource> a, std::unique_ptr<DrmAudioSource> a2) : cfg(c), audio(std::move(a)), audio2(std::move(a2)) {
         const int mode = cfg.mode;
         if (mode < 0 || mode > 4) return;
         modeE = mode == kModeE;
@@ -207,6 +209,17 @@ struct DrmTransmitter::Impl {
         };
         addData({cfg.dataApp, cfg.dataPackets, cfg.dataPacketLen, cfg.dataPacketId, cfg.dataSource, cfg.dataLabel}, true);
         for (const DrmMoreData& d : cfg.moreData) addData(d, false);
+        if (cfg.audio2.on) {   // the second audio stream takes its share of what is left, at the end of part B
+            const DrmSecondAudio& a2 = cfg.audio2;
+            if (data.size() > 2 || (a2.audioMode != 0 && a2.audioMode != 2) || a2.sharePercent < 1 || a2.sharePercent > 99) return;   // four services at most
+            for (uint32_t i = 0; i <= data.size(); i++) if (a2.serviceId == ((cfg.serviceId + i) & 0xFFFFFF)) return;
+            nAudio2 = aacNumFrames(modeE, a2.audioRateHz);
+            if (!nAudio2 || lenB <= textBytes) return;
+            lenB2 = std::min(4095, (lenA + lenB - textBytes) * a2.sharePercent / 100);
+            lenB -= lenB2;
+            payload2 = (modeE ? 2 : 1) * lenB2 - aacHeaderBytes(nAudio2) - nAudio2;
+            if (payload2 < nAudio2 * (a2.audioMode == 2 ? 14 : 8)) return;
+        }
         if (lenA > 4095 || lenB > 4095 || lenB < 40) return;
         // mode E: the audio super frame (200 ms) fills two logical frames (100 ms each), half of it in each
         halfBytes = lenA + lenB - textBytes;
@@ -351,6 +364,20 @@ struct DrmTransmitter::Impl {
             if (s.first && cfg.dataFirst) { std::vector<uint8_t> d; dataFrame(s, d); lf.insert(lf.begin(), d.begin(), d.end()); }   // stream 0 is the data service
             else dataFrame(s, lf);
         }
+        if (cfg.audio2.on) {
+            if (!modeE || pos % 2 == 0 || secondHalf2.empty()) {
+                std::vector<std::vector<uint8_t>> frames;
+                std::vector<uint8_t> crc, sup;
+                audio2->nextSuperFrame(nAudio2, payload2, frames, crc);
+                aacSuperFrameBuild(frames, crc, 0, (modeE ? 2 : 1) * lenB2, sup);
+                if (modeE) {
+                    secondHalf2.assign(sup.begin() + lenB2, sup.end());
+                    sup.resize((size_t)lenB2);
+                    if (pos % 2 == 1) { sup = secondHalf2; secondHalf2.clear(); }
+                }
+                lf.insert(lf.end(), sup.begin(), sup.end());
+            } else { lf.insert(lf.end(), secondHalf2.begin(), secondHalf2.end()); secondHalf2.clear(); }
+        }
         const int Lbits = mscCode->infoBits();
         std::vector<uint8_t> u((size_t)Lbits, 0), pr((size_t)Lbits);
         for (size_t i = 0; i < lf.size() && i * 8 < (size_t)Lbits; i++)
@@ -388,6 +415,8 @@ struct DrmTransmitter::Impl {
         for (size_t i = 0; i < data.size(); i++) { mx.stream[1 + i].lenA = 0; mx.stream[1 + i].lenB = data[i].len; }
         const bool df = dataIsFirst();   // the data service is short id 0 on stream 0, the audio service short id 1 on stream 1
         if (df) { mx.stream[0].lenA = 0; mx.stream[0].lenB = data[0].len; mx.stream[1].lenA = lenA; mx.stream[1].lenB = lenB; }
+        const int id2 = 1 + (int)data.size();   // short id and stream of the second audio service
+        if (cfg.audio2.on) { mx.nStreams = id2 + 1; mx.stream[id2].lenA = 0; mx.stream[id2].lenB = lenB2; }
         SdcAudio a;
         a.shortId = df ? 1 : 0; a.streamId = df ? 1 : 0; a.coding = cfg.audioCoding; a.sbr = cfg.audioSbr; a.mode = cfg.audioMode;
         a.rateCode = cfg.audioRateHz == 12000 ? 1 : cfg.audioRateHz == 24000 ? 3 : cfg.audioRateHz == 48000 ? 5 : 3; a.text = cfg.textMessage;
@@ -401,6 +430,15 @@ struct DrmTransmitter::Impl {
         sdcPutEntity(field, 0, 0, sdcEntityMux(mx));
         sdcPutEntity(field, 9, 0, sdcEntityAudio(a));
         std::vector<std::vector<uint8_t>> opt;       // optional entities, each is a complete entity
+        std::vector<uint8_t> audioEntity2;
+        if (cfg.audio2.on) {
+            SdcAudio b;
+            b.shortId = b.streamId = id2; b.coding = 0; b.mode = cfg.audio2.audioMode; b.rateCode = cfg.audio2.audioRateHz == 12000 ? 1 : 3; b.text = false;
+            std::vector<uint8_t> e;
+            sdcPutEntity(e, 9, 0, sdcEntityAudio(b)); audioEntity2 = e;
+            e.clear(); sdcPutEntity(e, 1, 0, sdcEntityLabel(id2, cfg.audio2.label.substr(0, 16))); opt.push_back(e);
+            if (cfg.sendLanguage) { e.clear(); sdcPutEntity(e, 12, 0, sdcEntityLang(id2, cfg.audio2.language3, cfg.audio2.country2)); opt.push_back(e); }
+        }
         for (size_t i = 0; i < data.size(); i++) {   // the first data service is in every block, the others take turns with the labels
             const DrmMoreData& d = data[i].d;
             SdcApp ap;
@@ -431,6 +469,12 @@ struct DrmTransmitter::Impl {
             opt.push_back(e);
         }
         for (const auto& x : cfg.extraEntities) { std::vector<uint8_t> e; sdcPutEntity(e, x.first, 0, x.second); opt.push_back(e); }
+        if (!audioEntity2.empty()) {   // the second audio service: in every block when the longest of the others still fits beside it, else in turn with them (6.4.7)
+            size_t longest = 0;
+            for (const auto& e : opt) longest = std::max(longest, e.size());
+            if ((int)(field.size() + audioEntity2.size() + longest) <= sdcFieldBytes) field.insert(field.end(), audioEntity2.begin(), audioEntity2.end());
+            else opt.insert(opt.begin(), audioEntity2);
+        }
         for (size_t i = 0; i < opt.size(); i++) {
             const auto& e = opt[((size_t)entityRotation + i) % opt.size()];
             if ((int)(field.size() + e.size()) <= sdcFieldBytes) field.insert(field.end(), e.begin(), e.end());
@@ -454,13 +498,27 @@ struct DrmTransmitter::Impl {
             fi.interleaver = cfg.longInterleave ? 0 : 1;
             fi.mscMode = modeE ? (cfg.mscQam == 16 ? 0 : 3) : (cfg.mscQam == 64 ? 0 : 3);
             fi.sdcMode = cfg.sdcMode;
-            fi.numServicesCode = 4 + (int)data.size();   // one audio service (and up to three data services)
+            fi.numServicesCode = (cfg.audio2.on ? 8 : 4) + (int)data.size();   // one audio service (and up to three data services)
             fi.svc[0].id = cfg.serviceId; fi.svc[0].shortId = 0; fi.svc[0].language = cfg.language; fi.svc[0].descriptor = cfg.programmeType;
             if (dataIsFirst()) fi.svc[0].shortId = 1;
             fi.svc[1] = fi.svc[0];                       // mode E carries two sets of service parameters: with one service both describe it
             const int nData = (int)data.size();
-            if (nData > 0) {                             // the blocks describe the services in turn; mode E: the sound in the first set, the data services in the second
-                const int turn = modeE ? 1 + (int)((sf * (uint64_t)L->frames + (uint64_t)f) % (uint64_t)nData) : nData == 1 ? f % 2 : (int)((sf * (uint64_t)L->frames + (uint64_t)f) % (uint64_t)(nData + 1));
+            const uint64_t block = sf * (uint64_t)L->frames + (uint64_t)f;
+            if (cfg.audio2.on) {                         // two audio services: the order of Table 20 (-1, -2: the audio services, 1, 2: the data services)
+                static const std::vector<int> one[3] = {{-1, -2}, {-1, -2, -1, -2, 1}, {-1, -2, -1, -2, 1, -1, -2, -1, -2, 2}};
+                static const std::vector<int> two[3] = {{-1, -2}, {-1, -2, 1, -1, -2, 1}, {-1, -2, -1, 1, -2, 2}};
+                const std::vector<int>& order = (modeE ? two : one)[nData];
+                const FacService first = fi.svc[0];
+                const uint64_t sets = modeE ? 2 : 1;
+                for (uint64_t k = 0; k < sets; k++) {
+                    const int who = order[(size_t)((block * sets + k) % order.size())];
+                    FacService& v = fi.svc[k];
+                    v = first;
+                    if (who == -2) { v.id = cfg.audio2.serviceId; v.shortId = 1 + nData; v.language = cfg.audio2.language; v.descriptor = cfg.audio2.programmeType; }
+                    if (who > 0) { v.id = (cfg.serviceId + (uint32_t)who) & 0xFFFFFF; v.shortId = dataIsFirst() && who == 1 ? 0 : who; v.data = true; v.descriptor = 0; v.language = 0; }
+                }
+            } else if (nData > 0) {                      // the blocks describe the services in turn; mode E: the sound in the first set, the data services in the second
+                const int turn = modeE ? 1 + (int)(block % (uint64_t)nData) : nData == 1 ? f % 2 : (int)(block % (uint64_t)(nData + 1));
                 if (turn > 0) {
                     FacService& ds = fi.svc[modeE ? 1 : 0];
                     ds.id = (cfg.serviceId + (uint32_t)turn) & 0xFFFFFF; ds.shortId = dataIsFirst() && turn == 1 ? 0 : turn; ds.data = true; ds.descriptor = 0; ds.language = 0;
@@ -528,11 +586,21 @@ struct DrmTransmitter::Impl {
     }
 };
 
-DrmTransmitter::DrmTransmitter(const DrmTxConfig& cfg, std::unique_ptr<DrmAudioSource> audio) {
+DrmTxConfig drmSecondAudioConfig(const DrmTxConfig& cfg) {
+    DrmTxConfig c;
+    c.mode = cfg.mode; c.audioRateHz = cfg.audio2.audioRateHz; c.audioMode = cfg.audio2.audioMode;
+    return c;
+}
+
+DrmTransmitter::DrmTransmitter(const DrmTxConfig& cfg, std::unique_ptr<DrmAudioSource> audio, std::unique_ptr<DrmAudioSource> audio2) {
     if (!audio && cfg.audioCoding == 3) audio = makeDrmXhePatternSource(cfg.seed);
     if (!audio) audio = makeDrmAacSource(cfg, 2);
     if (!audio) audio = std::make_unique<DrmPatternSource>(cfg.seed);
-    p_ = std::make_unique<Impl>(cfg, std::move(audio));
+    if (!audio2 && cfg.audio2.on) {
+        audio2 = makeDrmAacSource(drmSecondAudioConfig(cfg), 2);
+        if (!audio2) audio2 = std::make_unique<DrmPatternSource>(cfg.seed + 1);
+    }
+    p_ = std::make_unique<Impl>(cfg, std::move(audio), std::move(audio2));
 }
 bool drmSetHigherProtection(DrmTxConfig& tc, int level) {
     if (tc.audioCoding != 0 || tc.mode == kModeE) return false;
@@ -721,8 +789,8 @@ namespace {
 class DrmSynth : public ModeSynth {
 public:
     DrmSynth(const SynthConfig& sc, double rate) : DrmSynth(drmTxConfigFromSynth(sc), sc, rate) {}
-    DrmSynth(DrmTxConfig tc, const SynthConfig& sc, double rate, std::unique_ptr<DrmAudioSource> audio = nullptr) : sc_(sc), rate_(rate), rng_(4242) {
-        tx_ = std::make_unique<DrmTransmitter>(tc, audio ? std::move(audio) : drmAudioFromSynth(sc, tc));
+    DrmSynth(DrmTxConfig tc, const SynthConfig& sc, double rate, std::unique_ptr<DrmAudioSource> audio = nullptr, std::unique_ptr<DrmAudioSource> audio2 = nullptr) : sc_(sc), rate_(rate), rng_(4242) {
+        tx_ = std::make_unique<DrmTransmitter>(tc, audio ? std::move(audio) : drmAudioFromSynth(sc, tc), std::move(audio2));
         if (!tx_->ok()) {   // a combination with no room for the audio: the usual signal (mode B, 10 kHz, 64-QAM, protection 1) instead
             const std::string label = tc.label, text = tc.text;
             tc = DrmTxConfig{};
@@ -883,9 +951,9 @@ std::unique_ptr<ModeSynth> makeDrmSynth(const DrmTxConfig& tc, const SynthConfig
     return std::make_unique<DrmSynth>(tc, cfg, sampleRate);
 }
 
-std::unique_ptr<ModeSynth> makeDrmSynth(const DrmTxConfig& tc, const SynthConfig& cfg, double sampleRate, std::unique_ptr<DrmAudioSource> audio) {
+std::unique_ptr<ModeSynth> makeDrmSynth(const DrmTxConfig& tc, const SynthConfig& cfg, double sampleRate, std::unique_ptr<DrmAudioSource> audio, std::unique_ptr<DrmAudioSource> audio2) {
     if (sampleRate < 48000.0 || sampleRate > 40e6) return nullptr;
-    return std::make_unique<DrmSynth>(tc, cfg, sampleRate, std::move(audio));
+    return std::make_unique<DrmSynth>(tc, cfg, sampleRate, std::move(audio), std::move(audio2));
 }
 
 } // namespace dect2

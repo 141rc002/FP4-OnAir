@@ -59,6 +59,19 @@ std::shared_ptr<DrmDataSource> makeDrmJournalineSource(const std::string& text);
 // The content of a data service from what is on the disk: a picture or a folder of pictures (slide show, 0x002), a folder with an index.html or that page
 // itself (broadcast website, 0x003), a .txt file (Journaline, 0x44A). `app` is set to the user application. nullptr + err (plain words) when nothing can be sent.
 std::shared_ptr<DrmDataSource> makeDrmFileSource(const std::string& path, int& app, std::string& err);
+// One programme of the guide: UTC start (MJD and minute of the day), length, texts in UTF-8
+struct DrmGuideProgramme { int mjd = 0, startMin = 0, durationMin = 60; std::string title, description; };
+struct DrmGuideService { uint32_t serviceId = 0; std::string name; std::vector<DrmGuideProgramme> programmes; };
+// The list a user types, one programme per line: "20:00 60 Title | description" (UTC start, length in minutes). A line with a date (2026-12-24) sets the day of the
+// lines below it (before the first one: mjdToday). `bad` gets the numbers (from 1) of the lines that are not a programme.
+std::vector<DrmGuideProgramme> drmParseGuide(const std::string& text, int mjdToday, std::vector<int>& bad);
+// The programme guide (user application 0x007) as a MOT carousel in directory mode: binary service information and one binary schedule for each service
+// (TS 102 371, DRM service ids). nullptr when no service has a programme.
+std::shared_ptr<DrmDataSource> makeDrmEpgSource(const std::vector<DrmGuideService>& services);
+// TPEG (user application 0x004): the bytes of a file, over and over, in MSC data groups. A file made of TPEG transport frames (sync word FF 0F, 16 bit length,
+// header CRC, frame type) goes out with whole frames in each group, any other in pieces of 1024 bytes. nullptr + err when there is nothing to send.
+std::shared_ptr<DrmDataSource> makeDrmTpegSource(const std::vector<uint8_t>& stream);
+std::shared_ptr<DrmDataSource> makeDrmTpegFileSource(const std::string& path, std::string& err);
 // Text messages: `text` cut at | and at line ends, and a message over the 128 bytes that one can hold cut at a space (never inside a letter)
 std::vector<std::string> drmTextMessages(const std::string& text);
 // A PNG picture of w x h pixels (RGB, stored deflate) and the pixels it holds, for tests
@@ -76,6 +89,19 @@ struct DrmMoreData {
     int packetId = 1;
     std::shared_ptr<DrmDataSource> source;
     std::string label = "OnAir SDR Data 2";
+};
+
+// A second audio service (AAC, equal error protection, no text message) beside the first; its sound is the third argument of DrmTransmitter
+struct DrmSecondAudio {
+    bool on = false;
+    int sharePercent = 50;               // its part of the bytes that the data services leave for sound
+    std::string label = "OnAir SDR DRM 2";
+    uint32_t serviceId = 0xE12340;       // must differ from the first one and from the ids of the data services (the first one + 1, 2, 3)
+    int language = 5;
+    std::string language3 = "eng", country2 = "ae";
+    int programmeType = 10;
+    int audioMode = 0;                   // 0 mono, 2 stereo
+    int audioRateHz = 24000;             // 12000 or 24000 (mode E: 24000)
 };
 
 struct DrmTxConfig {
@@ -122,6 +148,7 @@ struct DrmTxConfig {
     std::string dataLabel = "OnAir SDR Data";
     bool dataFirst = false;              // the data service is short id 0 on stream 0 and the audio service short id 1 on stream 1 (equal error protection only)
     std::vector<DrmMoreData> moreData;   // short ids 2 and 3 on the streams after it (with a first data service: at most two)
+    DrmSecondAudio audio2;               // the last short id and stream; at most two data services beside it
 };
 
 // Unequal error protection: the start of every AAC frame (its side information and the low notes, 35 % of its bytes) goes to part A at protection level
@@ -174,9 +201,12 @@ std::unique_ptr<DrmAudioSource> makeDrmXheFileSource(const std::string& path);
 std::unique_ptr<DrmAudioSource> makeDrmXheListSource(std::vector<std::vector<uint8_t>> units);
 std::unique_ptr<DrmAudioSource> makeDrmXhePatternSource(uint32_t seed, int minBytes = 40, int maxBytes = 300);
 
+// The configuration to make the sound of the second audio service with: makeDrmAacPullSource(drmSecondAudioConfig(cfg), pull48k, level)
+DrmTxConfig drmSecondAudioConfig(const DrmTxConfig& cfg);
+
 class DrmTransmitter {
 public:
-    DrmTransmitter(const DrmTxConfig& cfg, std::unique_ptr<DrmAudioSource> audio);
+    DrmTransmitter(const DrmTxConfig& cfg, std::unique_ptr<DrmAudioSource> audio, std::unique_ptr<DrmAudioSource> audio2 = nullptr);   // audio2: DrmTxConfig::audio2 (nullptr: silence)
     ~DrmTransmitter();
     bool ok() const;                              // the configuration is valid
     const DrmTxConfig& config() const;
@@ -216,7 +246,7 @@ private:
 std::unique_ptr<ModeSynth> makeDrmSynth(const SynthConfig& cfg, double sampleRate);
 std::unique_ptr<ModeSynth> makeDrmSynth(const DrmTxConfig& tc, const SynthConfig& cfg, double sampleRate);
 // The same with the audio given (live sound, a file of xHE-AAC access units); nullptr audio: the test sound of the SynthConfig
-std::unique_ptr<ModeSynth> makeDrmSynth(const DrmTxConfig& tc, const SynthConfig& cfg, double sampleRate, std::unique_ptr<DrmAudioSource> audio);
+std::unique_ptr<ModeSynth> makeDrmSynth(const DrmTxConfig& tc, const SynthConfig& cfg, double sampleRate, std::unique_ptr<DrmAudioSource> audio, std::unique_ptr<DrmAudioSource> audio2 = nullptr);
 // The transmitter configuration and audio source that the synthetic source builds from a SynthConfig (the receiver tests build the same to know what was sent)
 DrmTxConfig drmTxConfigFromSynth(const SynthConfig& sc);
 std::unique_ptr<DrmAudioSource> drmAudioFromSynth(const SynthConfig& sc, const DrmTxConfig& tc);
