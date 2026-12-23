@@ -13,6 +13,7 @@
 #include "ui/kit/mode_frame.h"
 #include "ui/ui_common.h"
 #include "dmr_map.h"
+#include <cstring>
 #include <ctime>
 #include "dect2/trunkpool/tg_activity.h"
 #include "dect2/dmr/dmr_ambe.h"
@@ -144,6 +145,19 @@ ImU32 stateColour(int st) {
     }
 }
 
+// DmrSlot::keyNote in the user's language (the texts dmr_rx.cpp sets, listed here for the translation catalogs)
+static const char* keyNoteText(const char* note) {
+    static const char* const kNotes[] = {
+        N_("Encrypted: your DMR keys have another key ID"),
+        N_("Encrypted: no RC4 key of yours fits this call"),
+        N_("Encrypted: waiting for the key ID, several of your keys fit"),
+        N_("Encrypted: OnAir cannot decrypt this method"),
+        N_("Encrypted: waiting for the start value of the call"),
+    };
+    for (const char* n : kNotes) if (!std::strcmp(n, note)) return tr(n);
+    return note;
+}
+
 void slotCard(const App& a, int idx, float w, float h) {
     const DmrTelemetry& t = a.rx.dmr;
     const bool on = live(a);
@@ -162,7 +176,7 @@ void slotCard(const App& a, int idx, float w, float h) {
         ImGui::Dummy(ImVec2(tw, ImGui::GetTextLineHeight() + 4));
     }
     if (act && !s.lastBurst.empty()) { sameLineIf(ImGui::CalcTextSize(s.lastBurst.c_str()).x, 10 * gUi); ImGui::TextDisabled("%s", s.lastBurst.c_str()); }
-    if (act && *s.keyNote) ImGui::TextColored(pal::warnAmber(), "%s", tr(s.keyNote));   // an encrypted call: why it is not decrypted
+    if (act && *s.keyNote) ImGui::TextColored(pal::warnAmber(), "%s", keyNoteText(s.keyNote));   // an encrypted call: why it is not decrypted
     if (act && s.inCall) {
         // the identities and the length come from the call being logged for this slot
         const DmrCall* cur = nullptr;
