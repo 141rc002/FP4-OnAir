@@ -16725,3 +16725,6 @@ How far the sound carrier is from the picture carrier; Automatic: just above the
 Sound deviation	伴音频偏
 The sound carrier beside the picture. Automatic finds it and tells WFM from AM; its settings are under Raster and sync.	图像旁边的伴音载波。自动模式会找到它并区分 WFM 与 AM；其设置位于“光栅和同步”中。
 WFM: the transmitter's peak deviation of the sound; too low here is too loud	WFM：发射机伴音的峰值频偏；此处设得过低，声音会过大
+Show source files	显示源文件
+Waiting for a web page	等待接收网页
+Files received: %zu of %zu	已接收文件：%zu / %zu

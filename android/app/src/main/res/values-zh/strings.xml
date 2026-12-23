@@ -376,4 +376,10 @@
     <string name="spy_rate">IQ 流采样率</string>
     <string name="spy_rate_next">IQ 流采样率（下次启动）</string>
     <string name="spy_rate_actual">当前 IQ 流采样率</string>
+    <string name="drm_bws">广播网站</string>
+    <string name="drm_bws_open">打开离线网站</string>
+    <string name="drm_bws_waiting">等待接收网页</string>
+    <string name="drm_bws_home">首页</string>
+    <string name="drm_bws_close">关闭</string>
+    <string name="drm_bws_files">已接收 %1$d 个文件</string>
 </resources>

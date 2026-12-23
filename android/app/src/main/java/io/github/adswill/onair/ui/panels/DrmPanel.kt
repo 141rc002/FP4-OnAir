@@ -69,6 +69,7 @@ object DrmPanel : ModePanel {
             AlertLine(vm)
             ServiceList(vm)
             TextMessage(vm)
+            BroadcastWebsite(vm)
             ProgrammeGuide(vm)
             Spacer(Modifier.height(12.dp))
             SectionLabel(stringResource(R.string.drm_slideshow))

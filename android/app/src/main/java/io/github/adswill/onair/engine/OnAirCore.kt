@@ -80,6 +80,8 @@ class OnAirCore internal constructor() {
     fun hdrImage(port: Int, lot: Int): ByteArray = OnAirNative.nativeHdrImage(port, lot)
     /** DRM (#645): the newest slide show picture when it is newer than [lastSeq], else null. */
     fun drmSlide(lastSeq: Long): DrmSlide? = DrmSlide.parse(OnAirNative.nativeDrmSlide(lastSeq))
+    fun drmWebsite(previous: DrmWebsite?): DrmWebsite? =
+        DrmWebsite.parse(OnAirNative.nativeDrmWebsite(previous?.revision ?: -1L), previous)
     fun drmEpg(lastLogoHash: Long): DrmEpg? = DrmEpg.parse(OnAirNative.nativeDrmEpg(lastLogoHash))
     /** DRM services of the multiplex (#795 #516). */
     fun drmServices(): DrmServices = DrmServices.parse(OnAirNative.nativeDrmServices())

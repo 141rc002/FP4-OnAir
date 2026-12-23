@@ -607,6 +607,29 @@ FN(jbyteArray, nativeDrmSlide)(JNIEnv* e, jobject, jlong lastSeq) {
     if (a) e->SetByteArrayRegion(a, 0, (jsize)o.size(), reinterpret_cast<const jbyte*>(o.data()));
     return a;
 }
+// Empty means no BWS service. An unchanged snapshot sends just its revision.
+FN(jbyteArray, nativeDrmWebsite)(JNIEnv* e, jobject, jlong previous) {
+    dect2::DrmWebsite site;
+    if (!gB || !gB->eng.drm().website(site)) return e->NewByteArray(0);
+    std::vector<uint8_t> out;
+    auto put = [&](uint64_t n, int width) {
+        for (int i = 0; i < width; ++i) out.push_back((uint8_t)(n >> (8 * i)));
+    };
+    put(site.revision, 8);
+    if (site.revision != (uint64_t)previous) {
+        put(site.expected, 4);
+        put(site.files.size(), 4);
+        for (const auto& file : site.files) {
+            put(file.name.size(), 4);
+            put(file.bytes->size(), 4);
+            out.insert(out.end(), file.name.begin(), file.name.end());
+            out.insert(out.end(), file.bytes->begin(), file.bytes->end());
+        }
+    }
+    jbyteArray a = e->NewByteArray((jsize)out.size());
+    if (a) e->SetByteArrayRegion(a, 0, (jsize)out.size(), reinterpret_cast<const jbyte*>(out.data()));
+    return a;
+}
 // The playing service's DRM SPI snapshot, with the encoded MOT logo only when it changes.
 FN(jbyteArray, nativeDrmEpg)(JNIEnv* e, jobject, jlong lastLogoHash) {
     if (!gB) return e->NewByteArray(0);
