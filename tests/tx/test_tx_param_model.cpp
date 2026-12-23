@@ -28,6 +28,7 @@ static const char* sample(TxPField f, bool alt) {
     case TxPField::Grid: return alt ? "KN00" : "KO24";
     case TxPField::Text: return alt ? "TEST 456" : "HELLO 123";
     case TxPField::LoraHex: return alt ? "CA FE 00 FF" : "DE AD BE EF";
+    case TxPField::KeyedText: return alt ? "OTHER TEXT" : "KEYED TEXT";   // a row with a format of its own gives a testText
     case TxPField::Dest: return alt ? "SV1ABC" : "A61AB";
     case TxPField::Path: return alt ? "WIDE2-2" : "WIDE1-1";
     case TxPField::Name: return alt ? "TESTNAME" : "ONAIR";
@@ -138,6 +139,8 @@ static void checkTable(const TxModeSpec& m, const TxParamCtx& c, const std::vect
         if (!seen.insert(d.key).second) FAIL("%s: the key %s is declared twice", m.id, d.key);
         if (!d.label || !*d.label) FAIL("%s: %s has no label", m.id, d.key);
         if (!d.custom && !d.hidden && (!d.help || !*d.help)) FAIL("%s: %s has no help line", m.id, d.key);
+        if (d.field == TxPField::KeyedText && !d.custom && d.type != TxPType::Text && d.type != TxPType::File) FAIL("%s: %s has a text of its own but is not a text or file row", m.id, d.key);
+        if (d.multiline && d.field != TxPField::KeyedText && d.field != TxPField::LoraHex) FAIL("%s: %s is multi-line, but its text is shared", m.id, d.key);
         if (d.type == TxPType::Choice) {
             if (d.choices.empty()) FAIL("%s: %s is a choice without names", m.id, d.key);
             if (!d.values.empty() && d.values.size() != d.choices.size()) FAIL("%s: %s has %zu names and %zu values", m.id, d.key, d.choices.size(), d.values.size());

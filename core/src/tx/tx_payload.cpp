@@ -15,6 +15,7 @@
 #include "dect2/fpv/fpv_gen.h"
 #include "dect2/dab/dab_gen.h"
 #include "dect2/drm/drm_gen.h"
+#include "dect2/drm/drm_msg.h"
 #include "dect2/drm/drm_xhe_enc.h"
 #include "dect2/cquam/cquam_gen.h"
 #include "dect2/cquam/cquam_rx.h"
@@ -972,26 +973,104 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
         }
         std::string note;
         auto addNote = [&note](const std::string& t) { if (!t.empty()) note += (note.empty() ? "" : " ") + t; };
-        {   // the data services: the first file or folder, and the news pages
-            const int rate1 = std::max(1, (int)r.o("drm.dataRate", 4)), rate2 = std::max(1, (int)r.o("drm.newsRate", 2));
+        // The data services in the order they are sent in: slide show or website, news, guide, TPEG, second slide show (`extra`: the rows of "More data services")
+        struct DataRow { const char* what; DrmMoreData d; bool extra; };
+        std::vector<DataRow> rows;
+        {
+            const std::string label = r.network.empty() ? tc.label : r.network.substr(0, 16);
+            auto addRow = [&](const char* what, int app, int packets, std::shared_ptr<DrmDataSource> src, bool extra) {
+                DrmMoreData d;
+                d.app = app; d.packets = packets; d.label = label; d.source = std::move(src);
+                rows.push_back({what, std::move(d), extra});
+            };
             std::string err;
             int app = 0;
-            const std::string label = r.network.empty() ? tc.label : r.network.substr(0, 16);
             if (!r.path.empty()) {
-                if (auto src = makeDrmFileSource(r.path, app, err)) {
-                    tc.dataApp = app; tc.dataPackets = rate1; tc.dataLabel = label; tc.dataSource = src;
-                }
+                if (auto src = makeDrmFileSource(r.path, app, err)) addRow("the slide show or website", app, std::max(1, (int)r.o("drm.dataRate", 4)), src, false);
                 addNote(err);
             }
             if (!r.logo.empty()) {
                 auto src = makeDrmFileSource(r.logo, app, err);
-                if (src && app == 0x44A) {
-                    DrmMoreData d;
-                    d.app = app; d.packets = rate2; d.label = label; d.source = src;
-                    if (tc.dataApp) tc.moreData.push_back(d);
-                    else { tc.dataApp = app; tc.dataPackets = rate2; tc.dataLabel = label; tc.dataSource = src; }
+                if (src && app == 0x44A) { addRow("the news pages", app, std::max(1, (int)r.o("drm.newsRate", 2)), src, false); addNote(err); }
+                else addNote("The news pages must be a text file of at most 256 kB with something in it: they are not sent.");
+            }
+            if (r.o("drm.more", 0) > 0.5) {
+                const int packets = std::max(1, (int)r.o("drm.moreRate", 2));
+                const std::string guide = r.txt("drm.guide"), tpeg = r.txt("drm.tpeg"), second = r.txt("drm.slides2");
+                if (guide.find_first_not_of(" \t\r\n") != std::string::npos) {
+                    std::vector<int> bad;
+                    const auto list = drmParseGuide(guide, drm::dateToMjd(tc.year, tc.month, tc.day), bad);
+                    std::vector<std::string> lines(1);
+                    for (const char c : guide) { if (c == '\n') lines.emplace_back(); else if (c != '\r') lines.back() += c; }
+                    for (size_t i = 0; i < bad.size() && i < 3; i++)
+                        addNote("Line " + std::to_string(bad[i]) + " of the programme guide is not a programme: " + (bad[i] >= 1 && (size_t)bad[i] <= lines.size() ? lines[(size_t)bad[i] - 1] : std::string()) + ".");
+                    if (bad.size() > 3) addNote(std::to_string(bad.size() - 3) + " more lines of the programme guide are not programmes.");
+                    if (auto src = makeDrmEpgSource({{tc.serviceId, tc.label, list}})) addRow("the programme guide", 0x007, packets, src, true);
+                    else addNote("The programme guide has no programme: it is not sent.");
+                }
+                if (!tpeg.empty()) {
+                    err.clear();
+                    if (auto src = makeDrmTpegFileSource(tpeg, err)) addRow("the TPEG data", 0x004, packets, src, true);
                     addNote(err);
-                } else addNote("The news pages must be a text file of at most 256 kB with something in it: they are not sent.");
+                }
+                if (!second.empty()) {
+                    err.clear();
+                    if (auto src = makeDrmFileSource(second, app, err)) addRow("the second slide show or website", app, packets, src, true);
+                    addNote(err);
+                }
+            }
+        }
+        auto useRows = [&](DrmTxConfig& c, size_t most) {   // the first `most` of them into the configuration
+            c.dataApp = 0; c.dataSource = nullptr; c.moreData.clear();
+            for (size_t i = 0; i < rows.size() && i < most; i++) {
+                const DrmMoreData& d = rows[i].d;
+                if (i) c.moreData.push_back(d);
+                else { c.dataApp = d.app; c.dataPackets = d.packets; c.dataLabel = d.label; c.dataSource = d.source; }
+            }
+        };
+        bool station2 = r.o("drm.st2", 0) > 0.5;
+        if (station2) {
+            DrmSecondAudio& a2 = tc.audio2;
+            a2.on = true;
+            a2.sharePercent = std::max(1, std::min(99, (int)r.o("drm.st2share", 50)));
+            auto cut = [](std::string t, size_t n) {   // never inside a letter
+                if (t.size() > n) { while (n > 0 && ((unsigned char)t[n] & 0xC0) == 0x80) n--; t.resize(n); }
+                return t;
+            };
+            const std::string name = r.txt("drm.st2name");
+            a2.label = name.empty() ? cut(tc.label, 14) + " 2" : cut(name, 16);
+            a2.serviceId = (uint32_t)r.o("drm.st2sid", 0xE12340) & 0xFFFFFF;
+            if (a2.serviceId == 0 || ((a2.serviceId - tc.serviceId) & 0xFFFFFF) < 4) {   // the first station and its data services have these
+                a2.serviceId = (tc.serviceId + 4) & 0xFFFFFF;
+                if (a2.serviceId == 0) a2.serviceId = 1;
+                char id[8];
+                snprintf(id, sizeof id, "%06X", (unsigned)a2.serviceId);
+                addNote(std::string("The ID of the second station is taken by the first station or its data services: ") + id + " is sent.");
+            }
+            a2.language = tc.language; a2.language3 = tc.language3; a2.country2 = tc.country2; a2.programmeType = tc.programmeType;
+            a2.audioRateHz = tc.audioRateHz;
+            a2.audioMode = r.o("drm.st2stereo", 0) > 0.5 ? 2 : 0;
+            useRows(tc, 2);
+            if (a2.audioMode == 2 && !DrmTransmitter(tc, nullptr).ok()) {
+                a2.audioMode = 0;
+                if (DrmTransmitter(tc, nullptr).ok()) addNote("There is no room for stereo on the second station: its sound is mono.");
+            }
+            if (!DrmTransmitter(tc, nullptr).ok()) {
+                station2 = a2.on = false;
+                addNote("There is no room for the sound of the second station in this channel: it is left out. Choose a wider channel, slower data services or another share.");
+            }
+        }
+        {   // no more data services than a signal can have, and none of the extra ones when the sound has no room beside them
+            const size_t most = station2 ? 2 : 3;
+            while (rows.size() > most) {
+                addNote(std::string("Not sent: ") + rows.back().what + (station2 ? ". A signal with two stations has at most two data services." : ". A signal has at most three data services."));
+                rows.pop_back();
+            }
+            useRows(tc, most);
+            while (!rows.empty() && rows.back().extra && !DrmTransmitter(tc, nullptr).ok()) {
+                addNote(std::string("Not sent: ") + rows.back().what + ". There is no room for it beside the sound in this channel.");
+                rows.pop_back();
+                useRows(tc, most);
             }
         }
         std::unique_ptr<DrmAudioSource> audio;
@@ -1045,7 +1124,27 @@ std::unique_ptr<ModeSynth> makeTxPayloadSynth(const TxModeSpec& m, const TxReque
                                                  ": the usual signal (mode B, 10 kHz, 64-QAM) is sent. Choose a wider channel, 64-QAM or weaker protection.";
             return makeDrmSynth(tc, s, rate);   // DrmSynth falls back to the usual signal with the label and text
         }
-        return makeDrmSynth(tc, s, rate, std::move(audio));
+        std::unique_ptr<DrmAudioSource> audio2;
+        if (station2) {   // the second station: its file over and over, or the test melody
+            const DrmTxConfig c2 = drmSecondAudioConfig(tc);
+            const std::string file = r.txt("drm.st2file");
+            const int ch = tc.audio2.audioMode == 2 ? 2 : 1;
+            std::vector<float> pcm;
+            std::string err;
+            if (file.empty()) addNote("The second station has no sound file: it sends the test melody.");
+            else if (!drmDecodeSoundFile(file, ch, 600, pcm, err) || pcm.size() < (size_t)ch) addNote("The sound file of the second station cannot be used (" + err + "): it sends the test melody.");
+            else audio2 = makeDrmAacPullSource(c2, [pcm = std::move(pcm), ch, at = (size_t)0](float* st, int n) mutable {
+                for (int i = 0; i < n; i++) {
+                    st[2 * i] = pcm[at]; st[2 * i + 1] = pcm[at + (size_t)ch - 1];
+                    at += (size_t)ch;
+                    if (at + (size_t)ch > pcm.size()) at = 0;
+                }
+                return n;
+            });
+            if (!audio2) audio2 = makeDrmAacSource(c2, 0);
+            rw.fileNote = note;
+        }
+        return makeDrmSynth(tc, s, rate, std::move(audio), std::move(audio2));
     }
 
     if (m.stdMode == 109) {   // AM stereo (C-QUAM): the microphone or a file in stereo, or the left / right test tones
