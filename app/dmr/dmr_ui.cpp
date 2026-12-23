@@ -13,6 +13,7 @@
 #include "ui/kit/mode_frame.h"
 #include "ui/ui_common.h"
 #include "dmr_map.h"
+#include <cstring>
 #include <ctime>
 #include "dect2/trunkpool/tg_activity.h"
 #include "dect2/dmr/dmr_ambe.h"
@@ -144,6 +145,22 @@ ImU32 stateColour(int st) {
     }
 }
 
+#ifndef N_
+#define N_(s) s   // marks a text for the translation catalogs (as ui/learn_logic.h)
+#endif
+// DmrSlot::keyNote in the user's language (the texts dmr_rx.cpp sets, listed here for the translation catalogs)
+static const char* keyNoteText(const char* note) {
+    static const char* const kNotes[] = {
+        N_("Encrypted: your DMR keys have another key ID"),
+        N_("Encrypted: no RC4 key of yours fits this call"),
+        N_("Encrypted: waiting for the key ID, several of your keys fit"),
+        N_("Encrypted: OnAir cannot decrypt this method"),
+        N_("Encrypted: waiting for the start value of the call"),
+    };
+    for (const char* n : kNotes) if (!std::strcmp(n, note)) return tr(n);
+    return note;
+}
+
 void slotCard(const App& a, int idx, float w, float h) {
     const DmrTelemetry& t = a.rx.dmr;
     const bool on = live(a);
@@ -162,6 +179,7 @@ void slotCard(const App& a, int idx, float w, float h) {
         ImGui::Dummy(ImVec2(tw, ImGui::GetTextLineHeight() + 4));
     }
     if (act && !s.lastBurst.empty()) { sameLineIf(ImGui::CalcTextSize(s.lastBurst.c_str()).x, 10 * gUi); ImGui::TextDisabled("%s", s.lastBurst.c_str()); }
+    if (act && *s.keyNote) ImGui::TextColored(pal::warnAmber(), "%s", keyNoteText(s.keyNote));   // an encrypted call: why it is not decrypted
     if (act && s.inCall) {
         // the identities and the length come from the call being logged for this slot
         const DmrCall* cur = nullptr;
@@ -408,7 +426,7 @@ void callsView(App& a) {
         std::string vp;
         const bool plug = dect2::codec::pluginLoaded("ambe2", &vp);
         const bool mbe = plug || dect2::dmrAmbeAvailable(&vp);
-        if (mbe) helpHint(tr("Voice codec loaded"), plug ? tr("AMBE+2 plug-in. Encrypted calls are shown as ENC and not decoded.") : tr("AMBE+2 through the mbelib you installed. Encrypted calls are not decoded."));
+        if (mbe) helpHint(tr("Voice codec loaded"), plug ? tr("AMBE+2 plug-in. Encrypted calls are shown as ENC and decoded only with your own key.") : tr("AMBE+2 through the mbelib you installed. Encrypted calls are decoded only with your own key."));
         // missing: the codec banner at the top of the panel and the AMBE+2 chip already say it
         if (mbe) ImGui::TextDisabled("%s", tr(vp.c_str()));
         voiceKeysLink(a);   // encrypted DMR is detected and skipped (docs/KEYS.md); the Keys window explains what is supported

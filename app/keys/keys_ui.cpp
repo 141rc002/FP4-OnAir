@@ -236,7 +236,7 @@ void editDialog() {
     const std::string hp = f.hex.empty() ? std::string() : keyswin::hexProblem(alg, f.hex);
     if (!hp.empty()) ImGui::TextColored(pal::badRed(), "%s", hp.c_str());
     ImGui::SeparatorText(tr("Use this key for calls with (optional)"));
-    ImGui::TextDisabled("%s", tr("Leave blank to match any. A call that carries a key id uses only the keys with that id."));
+    ImGui::TextDisabled("%s", tr("Leave blank to match any. A call that carries a key ID uses only the keys with that ID; on DMR a key without an ID fits too."));
     text(tr("Key id##k"), f.keyId, 120);
     text(tr("Algorithm id (e.g. 0x84)##k"), f.algId, 120);
     text(tr("Talkgroup##k"), f.talkgroup, 120);
