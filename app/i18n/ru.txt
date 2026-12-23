@@ -7302,74 +7302,7 @@ Record TV	Записать ТВ
 Separate files	Отдельные файлы
 One file with both	Всё в одном файле
 Saves the picture and the sound you receive. The picture is MPEG-2 in an .mkv file; the sound is WAV or FLAC as chosen beside Record audio.	Сохраняет принимаемые изображение и звук. Изображение: MPEG-2 в файле .mkv; звук: WAV или FLAC, как выбрано рядом с «Записать звук».
-A P6 PPM is sent as the picture; any other or empty file uses the test picture. The callsign is stamped on it.	Картинка передаётся в формате P6 PPM; при другом формате или пустом поле уйдёт тестовая картинка. Поверх впечатывается позывной.
-A SAME header. ZCZC- is added when missing.	Заголовок SAME. Префикс ZCZC- добавляется автоматически, если его нет.
-ATSC 3.0 uses a ROUTE / fMP4 demo; a custom MPEG-TS is not the payload path.	ATSC 3.0 использует демо-поток ROUTE / fMP4; свой MPEG-TS сюда подать нельзя.
-AX.25 UI frame. Empty: the demo CubeSat cycle.	Кадр AX.25 UI. Если пусто - пойдёт тестовый цикл кубсата.
-Aircraft registration	Бортовой номер
-An RS41 with this serial. Empty: the demo sondes.	Радиозонд RS41 с этим серийником. Если пусто - пойдут тестовые зонды.
-Callsign / my ID	Позывной / мой ID
-Clears all previous data: the decoded lists of every mode (aircraft, ships, messages, pictures and so on), on every open receiver. The saved copy on disk is emptied too.	Очищает все накопленные данные: списки декодирования всех режимов (борты, суда, сообщения, картинки и т. д.) во всех открытых приёмниках. Сохранённая копия на диске тоже очищается.
-Code rate / MODCOD index	Кодовая скорость / индекс MODCOD
-Colour code	Цветовой код (CC)
-D2-MAC test scene (custom video is not wired into this analogue generator).	Тестовая сцена D2-MAC (своё видео к этому аналоговому генератору не подключено).
-Destination / ID	Получатель / ID
-Destination ID	ID получателя
-Empty: the demo 802.15.4 scene.	Если пусто - тестовая сцена 802.15.4.
-Empty: the demo FLARM scene. This ID is not packed into the unpublished newer protocol.	Если пусто - тестовая сцена FLARM. Этот ID не упаковывается в закрытый новый протокол.
-Empty: the demo LoRa / mesh scene.	Если пусто - тестовая сцена LoRa / mesh.
-Empty: the demo Mode S uplink scene.	Если пусто - тестовая сцена восходящего канала Mode S.
-Empty: the demo VDES scene.	Если пусто - тестовая сцена VDES.
 File to send	Файл для передачи
-ICAO address	Адрес ICAO
-Image (PNG / PPM)	Изображение (PNG / PPM)
-Image (PPM)	Изображение (PPM)
-Imported %zu memories, %zu skipped (duplicates or lines without a frequency).	Импортировано ячеек памяти: %zu, пропущено: %zu (дубликаты или строки без частоты).
-Morse identification, up to four letters.	Идентификация морзянкой, до четырёх букв.
-NAVTEX sends the text (ZCZC / NNNN are added when missing). DSC (when that service is selected) uses the MMSI.	NAVTEX передаёт текст (ZCZC / NNNN добавляются сами, если их нет). В режиме ЦИВ (DSC) используется MMSI.
-PAN / short address	PAN / короткий адрес
-PSK variant	Вариант PSK
-Payload text	Текст полезной нагрузки
-Power (dBm)	Мощность (дБм)
 Pre-emphasis	Предыскажения (Pre-emphasis)
-RFPI of the base station.	RFPI базовой станции.
-Radio text (RT)	Радиотекст (RT)
-Reads a memories CSV or JSON file, a plain list of 'frequency,name' lines (MHz), or an SDR++ Frequency Manager export. Memories already stored on the same frequency and mode are skipped.	Читает файл памяти CSV или JSON, простой список строк «частота,название» (МГц) или экспорт из SDR++ Frequency Manager. Ячейки с уже имеющейся частотой и режимом пропускаются.
-Receiver-style options (demo signal)	Настройки в стиле приёмника (демо-сигнал)
-Reverse (mark is the upper tone)	Инверсия (тон метки выше)
-SSTV mode	Режим SSTV
-Satellite standard	Спутниковый стандарт
-Serial / ID	Серийный номер / ID
-Station name (PS)	Название станции (PS)
-Symbol rate (Hz)	Символьная скорость (Гц)
-The file bytes go out as a HamDRM object with this callsign. Empty file: the test picture.	Байты файла уходят в эфир как объект HamDRM с этим позывным. Если файл не выбран - пойдёт тестовая картинка.
-The registration and free-text go on the air as an H1 / ACARS downlink. Empty: the demo traffic.	Бортовой номер и произвольный текст уходят в эфир как нисходящий пакет H1 / ACARS. Если пусто - пойдёт тестовый трафик.
-Timeslot	Таймслот
-Vessel name	Название судна
-test DJI DroneID scene (custom serial is not packed)	тестовая сцена DJI DroneID (свой серийник не упаковывается)
-test LRPT/HRIT scene (custom image not wired)	тестовая сцена LRPT/HRIT (своя картинка не подключена)
-test NCDXF-style beacon scene	тестовая сцена маяков в стиле NCDXF
-test downlink scene (this generator does not take a custom message)	тестовая сцена нисходящего канала (этот генератор не принимает свой текст)
-test weather-fax chart (custom image not wired)	тестовая карта метеофакса (своя картинка не подключена)
-Easy mode	Простой режим
-Easy mode (recommended)	Простой режим (рекомендуется)
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. The detailed tabs are one click away (Simple | Advanced above them).	Каждый режим открывается в упрощённом виде: спектр, кнопка «Старт» и главные органы управления. Подробные вкладки доступны в один клик (переключатель «Простой | Расширенный» сверху).
-Every mode opens its Simple view: the spectrum and one screen with a Start button and the key controls. Off: the detailed tabs.	Каждый режим открывается в упрощённом виде: спектр, кнопка «Старт» и главные органы управления. Выкл.: сразу подробные вкладки.
 Base stations	Базовые станции
-Channel options	Настройки канала
-Selected	Выбрано
-Vessels	Суда
 Share my radio	Поделиться приёмником
-Limits that protect your computer	Ограничения для защиты компьютера
-OnAir relay (recommended: no setup, no open ports)	Ретранслятор OnAir (рекомендуется: без настройки и проброса портов)
-No radio found. Plug in a radio and press Refresh on the Radio and range tab, or pick the test signal.	Приёмник не найден. Подключите SDR и нажмите «Обновить» во вкладке «Радио и диапазон», либо выберите тестовый сигнал.
-custom	свой
-default	по умолчанию
-How much spectrum the radio captures. Default is the mode's own width; click to set any width you like.	Ширина полосы обзора, которую захватывает приёмник. По умолчанию берётся родная ширина режима; нажмите, чтобы задать свою.
-Back to this mode's own bandwidth and sample rate. Your custom values stay saved for the next time you tick Custom.	Вернуться к родной полосе и частоте дискретизации режима. Ваши ручные значения сохранятся на случай, если снова выберете «Свой».
-Per system, set the parameters you want or leave them on Any. The list beside them shows the modes that carry the bitrate within the bandwidth at the C/N, the best first: the smallest bandwidth, then the most C/N margin. Satellite modes have a free symbol rate: their bandwidth is what the bitrate needs, their capacity what the whole bandwidth would carry. The thresholds are the ideal AWGN values of the standards (no implementation margin, phase noise or multipath): keep a few dB in hand. The DVB-T2 bitrate is the ideal cell capacity (P1/P2 symbols and signalling not deducted), so the real one is a few percent lower. DVB-T2 has a Profile: T2-Lite (EN 302 755 annex I, for simple mobile receivers) carries at most 4 Mbit/s a programme and adds the code rates 1/3 and 2/5, which have no C/N figure in the standards and are therefore never proposed.	Для каждой системы задайте нужные параметры или оставьте «Любой». В списке рядом показаны режимы, которые протащат этот битрейт в заданной полосе при данном C/N, лучшие сверху: сначала минимальная полоса, затем максимальный запас по C/N. У спутниковых режимов символьная скорость свободная: их полоса зависит от битрейта, а пропускная способность - от всей полосы. Пороги даны для идеального канала AWGN из стандартов (без учёта потерь реализации, фазового шума и многолучевости): держите в запасе пару дБ. Битрейт DVB-T2 - это идеальная ёмкость ячеек (без вычета символов P1/P2 и сигнализации), поэтому реальный на несколько процентов ниже. У DVB-T2 есть профиль T2-Lite (EN 302 755, прил. I, для простых мобильных приёмников): он тянет не более 4 Мбит/с на программу и добавляет кодовые скорости 1/3 и 2/5, для которых в стандартах нет порогов C/N, поэтому они не предлагаются.
-T2-Lite does not allow these parameters (EN 302 755 annex I): no 1K or 32K FFT, no PP8, 16 200-bit FEC frames only, no code rate 4/5 or 5/6, no 256-QAM with 2/3 or 3/4.	Профиль T2-Lite не поддерживает эти параметры (EN 302 755, прил. I): нет FFT 1K и 32K, нет PP8, только короткие кадры FEC 16 200 бит, нет скоростей кода 4/5 и 5/6, нет 256-QAM с 2/3 или 3/4.
-The modes that would carry it have no C/N figure in the standards (T2-Lite code rates 1/3 and 2/5: TS 102 831 tables 44 and 45 start at 1/2), so they are not proposed.	Для режимов, которые потянули бы это, в стандартах нет значений C/N (скорости T2-Lite 1/3 и 2/5: таблицы 44 и 45 в TS 102 831 начинаются с 1/2), поэтому они не предлагаются.
-T2-Lite carries at most 4 Mbit/s for a programme (EN 302 755 annex I.10): lower the bitrate, or choose T2-Base.	T2-Lite передаёт не более 4 Мбит/с на программу (EN 302 755, прил. I.10): снизьте битрейт или выберите T2-Base.
-A code rate of T2-Lite only (EN 302 755 annex I, table I.1): set the profile to T2-Lite or Any.	Эта кодовая скорость есть только в T2-Lite (EN 302 755, прил. I, табл. I.1): выберите профиль T2-Lite или «Любой».
-Enjoying OnAir? A star on GitHub helps others find it. Thank you!	Нравится OnAir? Звёздочка на GitHub поможет другим найти проект. Спасибо!
