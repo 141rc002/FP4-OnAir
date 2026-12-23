@@ -94,6 +94,7 @@ std::string keyOfReq(const dect2::TxRequest& r, const Studio& s, double rate) {
              r.function, r.serviceId, r.address, r.toneHz, r.lat, r.lon, (int)r.reverse, r.deviationHz, r.preemphUs, r.rdsPi, r.slot, r.colorCode, r.talkgroup, (int)r.analogVoice, r.audioSrc);
     std::string k = b;
     for (const auto& sv : r.services) k += sv + ",";
+    for (const auto& kv : r.texts) k += " " + kv.first + "=" + std::to_string(kv.second.size()) + ":" + kv.second;
     for (const auto& kv : r.opt) { snprintf(b, sizeof b, " %s=%.5f", kv.first.c_str(), kv.second); k += b; }
     for (int v : r.synth.modeOpt) k += " " + std::to_string(v);
     return k;

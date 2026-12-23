@@ -120,6 +120,7 @@ D G(D d, TxPGroup g) { d.group = g; return d; }
 D S(D d) { d.level = TxPLevel::Simple; return d; }
 D A(D d, TxPGroup g) { d.level = TxPLevel::Advanced; d.group = g; return d; }
 D FLD(D d, TxPField f) { d.field = f; return d; }
+D ML(D d) { d.multiline = true; return d; }
 D SET(D d, void (*f)(TxRequest&, double)) { d.set = f; return d; }
 D W(D d, const char* when) { d.when = when; return d; }
 D META(D d, const char* why) { d.meta = why; return d; }
@@ -689,6 +690,22 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
                        "only with a slide show or a website (tests/drm/test_drm_txdata.cpp)"), TxPGroup::Payload),
                 A(META(pick("drm.newsRate", "News pages: speed", "What the news pages take from the channel, in bit/s (DRM+: four times as much).", 1, {"900", "1800", "3600", "7200"}, 0, {1, 2, 4, 8}),
                        "only with news pages (tests/drm/test_drm_txdata.cpp)"), TxPGroup::Payload),
+                A(flag("drm.st2", "Second station", "A second station with its own name and sound in the same signal. The two share the bits for sound, so use a wide channel (18 or 20 kHz, or DRM+).", false), TxPGroup::Payload),
+                PROBE(TT(A(W(text("drm.st2name", "Second station: name", "Up to 16 characters. Empty: the name of the first station and a 2.", TxPField::KeyedText), "drm.st2=1"), TxPGroup::Payload), "SECOND"), 6),
+                A(W(META(FLD(file("drm.st2file", "Second station: sound file", "A WAV, MP3 or other sound file. It plays over and over (its first 10 minutes). Empty: the test melody."), TxPField::KeyedText),
+                         "a file of the test machine; tests/drm/test_drm_txservices.cpp sends one"), "drm.st2=1"), TxPGroup::Payload),
+                A(W(intr("drm.st2share", "Second station: share of the sound", "How much of the bits for sound the second station gets. The first station has the rest.", "%", 50, 10, 90), "drm.st2=1"), TxPGroup::Payload),
+                A(W(hexr("drm.st2sid", "Second station: ID", "The 24 bit service identifier of the second station. It must not be the ID of the first station or one of the three after it: the data services use those.", 0xE12340, 1, 0xFFFFFF, "%06X"), "drm.st2=1"), TxPGroup::Payload),
+                A(W(pick("drm.st2stereo", "Second station: channels", "Stereo needs more bits.", 0, {"mono", "stereo"}), "drm.st2=1"), TxPGroup::Payload),
+                META(A(flag("drm.more", "More data services", "A programme guide, TPEG traffic data and a second slide show or website. A signal has room for three data services, or two beside a second station.", false), TxPGroup::Payload),
+                     "only shows the rows below"),
+                TT(A(W(ML(text("drm.guide", "Programme guide", "One programme on each line: start (UTC), length in minutes, title, and after a | what it is about. Example: 20:00 60 Evening news | The day in the world. A line with a date (2026-12-24) sets the day of the lines below it; without one it is today.", TxPField::KeyedText)), "drm.more=1"), TxPGroup::Payload), "20:00 60 Evening news"),
+                A(W(META(FLD(file("drm.tpeg", "TPEG file", "A file of TPEG traffic data (at most 1 MB). It is sent over and over. Empty: no TPEG."), TxPField::KeyedText),
+                         "a file of the test machine; tests/drm/test_drm_txservices.cpp sends one"), "drm.more=1"), TxPGroup::Payload),
+                A(W(META(FLD(file("drm.slides2", "Second slide show or website", "A picture, a folder of pictures or a website, sent beside the first one. Empty: none."), TxPField::KeyedText),
+                         "a file of the test machine; tests/drm/test_drm_txservices.cpp sends one"), "drm.more=1"), TxPGroup::Payload),
+                A(W(META(pick("drm.moreRate", "Guide, TPEG, second slide show: speed", "What each of them takes from the channel, in bit/s (DRM+: four times as much).", 1, {"900", "1800", "3600", "7200"}, 0, {1, 2, 4, 8}),
+                         "only with one of the three services above (tests/drm/test_drm_txservices.cpp)"), "drm.more=1"), TxPGroup::Payload),
             });
         }
         else if (id == "cquam") {   // AM stereo: C-QUAM of the microphone or a file, or plain AM
@@ -1058,8 +1075,8 @@ std::vector<D> build(const TxModeSpec& m, const TxParamCtx& c) {
             META(S(G(pick("lora.payloadFormat", "Payload format", "Enter the frame payload as text or hexadecimal bytes.", 0,
                           {"Text", "HEX"}), TxPGroup::Payload)), "both formats can represent the same payload bytes"),
             W(text("loraraw.text", "Payload", "The bytes of one LoRa frame as text.", TxPField::Text), "lora.payloadFormat=0"),
-            W(text("loraraw.hex", "HEX Payload", "Up to 255 bytes as pairs of hex digits, for example 00 41 FF. Spaces and colons are optional.",
-                   TxPField::LoraHex), "lora.payloadFormat=1"),
+            W(ML(text("loraraw.hex", "HEX Payload", "Up to 255 bytes as pairs of hex digits, for example 00 41 FF. Spaces and colons are optional.",
+                   TxPField::LoraHex)), "lora.payloadFormat=1"),
             A(intr("lora.sf", "Spreading factor", "SF5 to SF12. Each step doubles the symbol duration.", "", 7, 5, 12), TxPGroup::Modulation),
             A(pick("lora.bwIdx", "Bandwidth", "The LoRa bandwidth.", 1, std::move(bandwidths)), TxPGroup::Modulation),
             A(pick("lora.cr", "Coding rate", "The forward error correction: 4/5 is the least, 4/8 the most.", 0, {"4/5", "4/6", "4/7", "4/8"}, 5), TxPGroup::Modulation),
@@ -1320,6 +1337,7 @@ void txParamApply(const TxParamDef& d, double v, const std::string& txt, TxReque
         case TxPField::Name: r.name = txt; break;
         case TxPField::Logo: r.logo = txt; break;
         case TxPField::Network: r.network = txt; break;
+        case TxPField::KeyedText: if (txt.empty()) r.texts.erase(d.key); else r.texts[d.key] = txt; break;
         default: break;
         }
         return;
@@ -1407,6 +1425,10 @@ void txParamsSanitize(const TxModeSpec& m, const TxParamCtx& ctx, TxRequest& r) 
     if (!has(TxPField::Name)) r.name.clear();
     if (!has(TxPField::Logo)) r.logo.clear();
     if (!has(TxPField::Network)) r.network.clear();
+    for (auto it = r.texts.begin(); it != r.texts.end();) {
+        const TxParamDef* d = txParamFind(rows, it->first);
+        if (d && d->field == TxPField::KeyedText) ++it; else it = r.texts.erase(it);
+    }
     if (!has(TxPField::Address)) r.address = 0;
     if (!has(TxPField::Lat)) r.lat = 0;
     if (!has(TxPField::Lon)) r.lon = 0;
