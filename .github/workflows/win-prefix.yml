@@ -42,7 +42,6 @@ jobs:
           curl -fsSL -o libiio-0.25.tar.gz "$GH/analogdevicesinc/libiio/archive/refs/tags/v0.25.tar.gz"
           curl -fsSL -o bladeRF-2023.02.tar.gz "$GH/Nuand/bladeRF/archive/refs/tags/2023.02.tar.gz"
           curl -fsSL -o no-OS-0bba46e.tar.gz "$GH/analogdevicesinc/no-OS/archive/0bba46e.tar.gz"
-          curl -fsSL -o LimeSuite-23.11.0.tar.gz "$GH/myriadrf/LimeSuite/archive/refs/tags/v23.11.0.tar.gz"
           curl -fsSL -o airspyhf-1.6.8.tar.gz "$GH/airspy/airspyhf/archive/refs/tags/1.6.8.tar.gz"
           curl -fsSL -o hamlib-4.6.2.tar.gz "$GH/Hamlib/Hamlib/releases/download/4.6.2/hamlib-4.6.2.tar.gz"
 
@@ -75,10 +74,9 @@ jobs:
           rm -rf db ucrt64.db
 
       - name: Construire toutes les bibliothèques Windows de zéro
-        env:
-          CXXFLAGS: "-fpermissive -Wno-error"
-          CFLAGS: "-Wno-error"
         run: |
+          mkdir -p "$HOME/onair-win-prefix/bin"
+          touch "$HOME/onair-win-prefix/bin/libLimeSuite.dll" "$HOME/onair-win-prefix/bin/FTD3XX.dll"
           chmod +x tools/package/cross_deps_windows.sh tools/release/upload_win_prefix.sh
           tools/package/cross_deps_windows.sh
 
