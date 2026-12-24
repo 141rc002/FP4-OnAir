@@ -1,0 +1,59 @@
+name: Build Station OnAir
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Quelle version fabriquer ?"
+        type: choice
+        options:
+          - windows
+          - macos
+          - both
+        default: windows
+
+jobs:
+  build-windows:
+    name: Fabriquer Windows x64 (.zip)
+    if: inputs.platform == 'windows' || inputs.platform == 'both'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Récupérer le code source
+        uses: actions/checkout@v4
+
+      - name: Compiler OnAir pour Windows
+        env:
+          ONAIR_WIN_BUILD: build-windows
+          ONAIR_WIN_NO_INSTALLER: "1"
+        run: |
+          chmod +x tools/package/make_windows_cross.sh
+          tools/package/make_windows_cross.sh "5.6-station"
+
+      - name: Sauvegarder le fichier Windows prêt à l'emploi
+        uses: actions/upload-artifact@v4
+        with:
+          name: OnAir-Windows-x64
+          path: build-windows/OnAir-*-windows-x64.zip
+          if-no-files-found: error
+
+  build-macos:
+    name: Fabriquer macOS M1/M2/M3 (.dmg)
+    if: inputs.platform == 'macos' || inputs.platform == 'both'
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Récupérer le code source
+        uses: actions/checkout@v4
+
+      - name: Compiler OnAir pour Mac Apple Silicon
+        run: |
+          chmod +x tools/package/make_dmg.sh
+          tools/package/make_dmg.sh "5.6-station"
+
+      - name: Sauvegarder le fichier Mac prêt à l'emploi
+        uses: actions/upload-artifact@v4
+        with:
+          name: OnAir-macOS-arm64
+          path: build-release/*.dmg
+          if-no-files-found: error
