@@ -22,8 +22,12 @@ jobs:
     timeout-minutes: 120
     steps:
       - name: Télécharger le code source
-        run: |
-          git clone --depth 1 -b "${{ github.ref_name }}" "https://x-access-token:${{ github.token }}@github.com{{ github.repository }}.git" .
+        uses: actions/checkout@v4
+
+      - name: Préparer les outils Windows
+        uses: ./.github/actions/release-setup
+        with:
+          plat: windows
 
       - name: Compiler OnAir pour Windows
         env:
@@ -47,13 +51,18 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Télécharger le code source
-        run: |
-          git clone --depth 1 -b "${{ github.ref_name }}" "https://x-access-token:${{ github.token }}@github.com{{ github.repository }}.git" .
+        uses: actions/checkout@v4
+
+      - name: Préparer les outils macOS
+        uses: ./.github/actions/release-setup
+        with:
+          plat: macos
+          arch: arm64
 
       - name: Compiler OnAir pour Mac Apple Silicon
         run: |
           chmod +x tools/package/make_dmg.sh
-          tools/package/make_dmg.sh "5.6-station"
+          FFMPEG_PREFIX="$HOME/ffmpeg" tools/package/make_dmg.sh "5.6-station"
 
       - name: Publier le fichier Mac dans Releases
         env:
