@@ -58,14 +58,14 @@ jobs:
           python3 - << 'EOF'
           import glob, os, subprocess
           repo = os.environ["REPO"]
-          wanted = {"gcc","gcc-libs","libwinpthread","libusb","boost-libs","python","openssl","bzip2","expat","libffi","mpdecimal","ncurses","readline","sqlite3","tcl","tk","xz","zlib","zstd","ca-certificates","libtasn1","p11-kit"}
+          wanted = {"libwinpthread","libusb","boost-libs","python","openssl","bzip2","expat","libffi","mpdecimal","ncurses","readline","sqlite3","tcl","tk","xz","zlib","zstd","ca-certificates","libtasn1","p11-kit"}
           found = {}
           for desc in glob.glob("db/*/desc"):
               txt = open(desc, errors="ignore").read().splitlines()
               name = txt[txt.index("%NAME%")+1] if "%NAME%" in txt else ""
               fn = txt[txt.index("%FILENAME%")+1] if "%FILENAME%" in txt else ""
               short = name.replace("mingw-w64-ucrt-x86_64-", "")
-              if (short in wanted or "uhd" in short or "usrp" in short) and fn:
+              if (short in wanted or "uhd" in short or "usrp" in short or "gcc" in short or "stdc++" in short) and fn:
                   found[short] = fn
           print("Paquets trouvés:", len(found), sorted(found.keys()), flush=True)
           for k, fn in sorted(found.items()):
