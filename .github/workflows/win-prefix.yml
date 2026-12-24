@@ -28,8 +28,8 @@ jobs:
           mkdir -p build-windows-deps/src/msys2
           cd build-windows-deps/src
           GH="https://github.com"
-          FF="https://ffmpeg.org"
-          GN="https://gnome.org"
+          FF="https://ffmpeg.org""/releases"
+          GN="https://gnome.org""/sources/libxml2/2.12"
           curl -fsSL -o libusb-1.0.27.tar.bz2 "$GH/libusb/libusb/releases/download/v1.0.27/libusb-1.0.27.tar.bz2"
           curl -fsSL -o openssl-3.5.10.tar.gz "$GH/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz"
           curl -fsSL -o glfw-3.4.zip "$GH/glfw/glfw/releases/download/3.4/glfw-3.4.zip"
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -eu
           cd build-windows-deps/src/msys2
-          REPO="https://msys2.org"
+          REPO="https://msys2.org""/mingw/ucrt64"
           curl -fsSL "$REPO/ucrt64.db.tar.gz" -o ucrt64.db.tar.gz
           mkdir db && tar xzf ucrt64.db.tar.gz -C db
           get_pkg() {
