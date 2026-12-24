@@ -18,7 +18,9 @@ jobs:
 
       - name: Installer les outils de compilation Windows sur Linux
         run: |
-          tools/release/retry.sh brew install cmake ninja pkg-config nasm mingw-w64 xz
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+          tools/release/retry.sh brew install cmake ninja pkg-config nasm mingw-w64 xz zstd p7zip
 
       - name: Construire toutes les bibliothèques Windows de zéro
         run: |
