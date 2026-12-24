@@ -50,7 +50,8 @@ jobs:
         run: |
           set -e
           cd build-windows-deps/src/msys2
-          REPO="https://mirror.""msys2.org""/mingw/ucrt64"
+                 HOST_MSYS="https://msys2.org"
+       REPO="$HOST_MSYS/mingw/ucrt64"
           curl -fsSL "$REPO/ucrt64.db.tar.gz" -o ucrt64.db.tar.gz
           mkdir -p db && tar xzf ucrt64.db.tar.gz -C db
           for pkg in uhd gcc-libs libwinpthread libusb boost-libs python openssl bzip2 expat libffi mpdecimal ncurses readline sqlite3 tcl tk xz zlib zstd ca-certificates libtasn1 p11-kit; do
