@@ -1,77 +1,15 @@
-name: Windows prefix
-
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  prefix:
-    name: Windows dependency prefix
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Installer les outils de compilation Windows sur Linux
-        run: |
-          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
-          tools/release/retry.sh brew install cmake ninja pkg-config nasm mingw-w64 xz zstd p7zip
-
-      - name: Télécharger toutes les archives sources officielles
-        run: |
-          set -eu
-          mkdir -p build-windows-deps/src/msys2
-          cd build-windows-deps/src
-          GH="https://github.com"
-          FF="https://ffmpeg.org""/releases"
-          GN="https://download."+"gnome.org/sources/libxml2/2.12"
-          GN="https://download.""gnome.org/sources/libxml2/2.12"
-          curl -fsSL -o libusb-1.0.27.tar.bz2 "$GH/libusb/libusb/releases/download/v1.0.27/libusb-1.0.27.tar.bz2"
-          curl -fsSL -o openssl-3.5.10.tar.gz "$GH/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz"
-          curl -fsSL -o glfw-3.4.zip "$GH/glfw/glfw/releases/download/3.4/glfw-3.4.zip"
-          curl -fsSL -o hackrf-2024.02.1.tar.xz "$GH/greatscottgadgets/hackrf/releases/download/v2024.02.1/hackrf-2024.02.1.tar.xz"
-          curl -fsSL -o ffmpeg-8.0.tar.xz "$FF/ffmpeg-8.0.tar.xz"
-          curl -fsSL -o airspyone_host-1.0.10.tar.gz "$GH/airspy/airspyone_host/archive/refs/tags/v1.0.10.tar.gz"
-          curl -fsSL -o soapysdr-0.8.1.tar.gz "$GH/pothosware/SoapySDR/archive/refs/tags/soapy-sdr-0.8.1.tar.gz"
-          curl -fsSL -o soapyremote-0.5.3.tar.gz "$GH/pothosware/SoapyRemote/archive/refs/tags/soapy-remote-0.5.3.tar.gz"
-          curl -fsSL -o libxml2-2.12.9.tar.xz "$GN/libxml2-2.12.9.tar.xz"
-          curl -fsSL -o libiio-0.25.tar.gz "$GH/analogdevicesinc/libiio/archive/refs/tags/v0.25.tar.gz"
-          curl -fsSL -o bladeRF-2023.02.tar.gz "$GH/Nuand/bladeRF/archive/refs/tags/2023.02.tar.gz"
-          curl -fsSL -o no-OS-0bba46e.tar.gz "$GH/analogdevicesinc/no-OS/archive/0bba46e.tar.gz"
-          curl -fsSL -o LimeSuite-23.11.0.tar.gz "$GH/myriadrf/LimeSuite/archive/refs/tags/v23.11.0.tar.gz"
-          curl -fsSL -o airspyhf-1.6.8.tar.gz "$GH/airspy/airspyhf/archive/refs/tags/1.6.8.tar.gz"
-          curl -fsSL -o hamlib-4.6.2.tar.gz "$GH/Hamlib/Hamlib/releases/download/4.6.2/hamlib-4.6.2.tar.gz"
-
       - name: Télécharger les paquets MSYS2 UCRT64 (UHD et runtime C++)
         run: |
-          set -eu
+          set -e
           cd build-windows-deps/src/msys2
           REPO="https://mirror.""msys2.org""/mingw/ucrt64"
-          [ -n "$f" ] && curl -fsSL "$REPO/$f" -o "$f" || true
-          mkdir db && tar xzf ucrt64.db.tar.gz -C db
-          get_pkg() {
-            local f=$(grep -A1 "^%FILENAME%$" db/"$1"-*/desc 2>/dev/null | tail -n1 || true)
-            if [ -z "$f" ]; then
-              f=$(ls -d db/"$1"-[0-9]* 2>/dev/null | head -n1 | xargs -I{} grep -A1 "^%FILENAME%$" {}/desc | tail -n1)
+          curl -fsSL "$REPO/ucrt64.db.tar.gz" -o ucrt64.db.tar.gz
+          mkdir -p db && tar xzf ucrt64.db.tar.gz -C db
+          for pkg in uhd gcc-libs libwinpthread libusb boost-libs python openssl bzip2 expat libffi mpdecimal ncurses readline sqlite3 tcl tk xz zlib zstd ca-certificates libtasn1 p11-kit; do
+            f=$(awk '/%FILENAME%/{getline; print}' db/mingw-w64-ucrt-x86_64-"$pkg"-[0-9]*/desc 2>/dev/null | head -n 1 || true)
+            if [ -n "$f" ]; then
+              echo "Téléchargement de $f"
+              curl -fsSL "$REPO/$f" -o "$f"
             fi
-            echo "Téléchargement de $f"
-            curl -fsSL "$REPO/$f" -o "$f"
-          }
-          for pkg in mingw-w64-ucrt-x86_64-uhd mingw-w64-ucrt-x86_64-gcc-libs mingw-w64-ucrt-x86_64-libwinpthread mingw-w64-ucrt-x86_64-libusb mingw-w64-ucrt-x86_64-boost-libs mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-openssl mingw-w64-ucrt-x86_64-bzip2 mingw-w64-ucrt-x86_64-expat mingw-w64-ucrt-x86_64-libffi mingw-w64-ucrt-x86_64-mpdecimal mingw-w64-ucrt-x86_64-ncurses mingw-w64-ucrt-x86_64-readline mingw-w64-ucrt-x86_64-sqlite3 mingw-w64-ucrt-x86_64-tcl mingw-w64-ucrt-x86_64-tk mingw-w64-ucrt-x86_64-xz mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-zstd mingw-w64-ucrt-x86_64-ca-certificates mingw-w64-ucrt-x86_64-libtasn1 mingw-w64-ucrt-x86_64-p11-kit; do
-            get_pkg "$pkg" || true
           done
           rm -rf db ucrt64.db.tar.gz
-
-      - name: Construire toutes les bibliothèques Windows de zéro
-        run: |
-          chmod +x tools/package/cross_deps_windows.sh tools/release/upload_win_prefix.sh
-          tools/package/cross_deps_windows.sh
-
-      - name: Sauvegarder la boîte à outils dans votre dépôt
-        run: |
-          tools/release/upload_win_prefix.sh
