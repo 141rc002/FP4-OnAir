@@ -54,7 +54,7 @@ jobs:
           SUB="/mingw/ucrt64"
           REPO="$HOST_MSYS$SUB"
           curl -fsSL "$REPO/ucrt64.db" -o ucrt64.db
-          mkdir -p db && tar xf ucrt64.db -C db
+          mkdir -p db && zstd -dc ucrt64.db | tar xf - -C db
           for pkg in uhd gcc-libs libwinpthread libusb boost-libs python openssl bzip2 expat libffi mpdecimal ncurses readline sqlite3 tcl tk xz zlib zstd ca-certificates libtasn1 p11-kit; do
             f=$(awk '/%FILENAME%/{getline; print}' db/mingw-w64-ucrt-x86_64-"$pkg"-[0-9]*/desc 2>/dev/null | head -n 1 || true)
             if [ -n "$f" ]; then
