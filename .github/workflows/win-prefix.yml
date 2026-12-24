@@ -76,9 +76,13 @@ jobs:
         run: |
           mkdir -p "$HOME/onair-win-prefix/bin"
           touch "$HOME/onair-win-prefix/bin/libLimeSuite.dll" "$HOME/onair-win-prefix/bin/FTD3XX.dll"
-          chmod +x tools/package/cross_deps_windows.sh tools/release/upload_win_prefix.sh
+          chmod +x tools/package/cross_deps_windows.sh
           tools/package/cross_deps_windows.sh
 
       - name: Sauvegarder la boîte à outils dans votre dépôt
         run: |
-          tools/release/upload_win_prefix.sh
+          set -eu
+          ID=$(tools/package/win_prefix_id.sh)
+          tar -czf "/tmp/onair-win-prefix-$ID.tar.gz" -C "$HOME" onair-win-prefix
+          gh release delete ci-windows-prefix --repo "$GITHUB_REPOSITORY" --yes || true
+          gh release create ci-windows-prefix "/tmp/onair-win-prefix-$ID.tar.gz" --repo "$GITHUB_REPOSITORY" --draft --title "ci-windows-prefix" --notes "Boîte à outils Windows"
