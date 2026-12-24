@@ -27,21 +27,21 @@ jobs:
           set -eu
           mkdir -p build-windows-deps/src/msys2
           cd build-windows-deps/src
-          curl -fsSL -o libusb-1.0.27.tar.bz2 https://github.com
-          curl -fsSL -o openssl-3.5.10.tar.gz https://github.com
-          curl -fsSL -o glfw-3.4.zip https://github.com
-          curl -fsSL -o hackrf-2024.02.1.tar.xz https://github.com
-          curl -fsSL -o ffmpeg-8.0.tar.xz https://ffmpeg.org
-          curl -fsSL -o airspyone_host-1.0.10.tar.gz https://github.com
-          curl -fsSL -o soapysdr-0.8.1.tar.gz https://github.com
-          curl -fsSL -o soapyremote-0.5.3.tar.gz https://github.com/pothosware/SoapyRemote/archive/refs/tags/soapy-remote-0.5.3.tar.gz
-          curl -fsSL -o libxml2-2.12.9.tar.xz https://gnome.org
-          curl -fsSL -o libiio-0.25.tar.gz https://github.com
-          curl -fsSL -o bladeRF-2023.02.tar.gz https://github.com
-          curl -fsSL -o no-OS-0bba46e.tar.gz https://github.com
-          curl -fsSL -o LimeSuite-23.11.0.tar.gz https://github.com
-          curl -fsSL -o airspyhf-1.6.8.tar.gz https://github.com
-          curl -fsSL -o hamlib-4.6.2.tar.gz https://github.com
+          curl -fsSL -o libusb-1.0.27.tar.bz2 "https://github.com"
+          curl -fsSL -o openssl-3.5.10.tar.gz "https://github.com"
+          curl -fsSL -o glfw-3.4.zip "https://github.com"
+          curl -fsSL -o hackrf-2024.02.1.tar.xz "https://github.com"
+          curl -fsSL -o ffmpeg-8.0.tar.xz "https://ffmpeg.org"
+          curl -fsSL -o airspyone_host-1.0.10.tar.gz "https://github.com"
+          curl -fsSL -o soapysdr-0.8.1.tar.gz "https://github.com"
+          curl -fsSL -o soapyremote-0.5.3.tar.gz "https://github.com"
+          curl -fsSL -o libxml2-2.12.9.tar.xz "https://gnome.org"
+          curl -fsSL -o libiio-0.25.tar.gz "https://github.com"
+          curl -fsSL -o bladeRF-2023.02.tar.gz "https://github.com"
+          curl -fsSL -o no-OS-0bba46e.tar.gz "https://github.com"
+          curl -fsSL -o LimeSuite-23.11.0.tar.gz "https://github.com"
+          curl -fsSL -o airspyhf-1.6.8.tar.gz "https://github.com"
+          curl -fsSL -o hamlib-4.6.2.tar.gz "https://github.com"
 
       - name: Télécharger les paquets MSYS2 UCRT64 (UHD et runtime C++)
         run: |
