@@ -75,6 +75,9 @@ jobs:
           rm -rf db ucrt64.db
 
       - name: Construire toutes les bibliothèques Windows de zéro
+        env:
+          CXXFLAGS: "-fpermissive -Wno-error"
+          CFLAGS: "-Wno-error"
         run: |
           chmod +x tools/package/cross_deps_windows.sh tools/release/upload_win_prefix.sh
           tools/package/cross_deps_windows.sh
