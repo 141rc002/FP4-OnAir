@@ -805,3 +805,4 @@ jobs:
           tags: |
             ${{ steps.img.outputs.name }}:${{ needs.version.outputs.ver }}
             ${{ steps.img.outputs.name }}:latest
+
