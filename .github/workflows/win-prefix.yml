@@ -43,7 +43,6 @@ jobs:
           curl -fsSL -o bladeRF-2023.02.tar.gz "$GH/Nuand/bladeRF/archive/refs/tags/2023.02.tar.gz"
           curl -fsSL -o no-OS-0bba46e.tar.gz "$GH/analogdevicesinc/no-OS/archive/0bba46e.tar.gz"
           curl -fsSL -o airspyhf-1.6.8.tar.gz "$GH/airspy/airspyhf/archive/refs/tags/1.6.8.tar.gz"
-          curl -fsSL -o hamlib-4.6.2.tar.gz "$GH/Hamlib/Hamlib/releases/download/4.6.2/hamlib-4.6.2.tar.gz"
 
       - name: Télécharger les paquets MSYS2 UCRT64 (UHD et runtime C++)
         run: |
