@@ -52,7 +52,7 @@ jobs:
           set -eu
           cd build-windows-deps/src/msys2
           REPO="https://mirror.""msys2.org""/mingw/ucrt64"
-          curl -fsSL "$REPO/ucrt64.db.tar.gz" -o ucrt64.db.tar.gz
+          [ -n "$f" ] && curl -fsSL "$REPO/$f" -o "$f" || true
           mkdir db && tar xzf ucrt64.db.tar.gz -C db
           get_pkg() {
             local f=$(grep -A1 "^%FILENAME%$" db/"$1"-*/desc 2>/dev/null | tail -n1 || true)
