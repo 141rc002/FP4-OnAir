@@ -48,21 +48,34 @@ jobs:
 
       - name: Télécharger les paquets MSYS2 UCRT64 (UHD et runtime C++)
         run: |
-          set -e
+          set -eu
           cd build-windows-deps/src/msys2
           HOST_MSYS="https://mirror.""msys2.org"
           SUB="/mingw/ucrt64"
           REPO="$HOST_MSYS$SUB"
           curl -fsSL "$REPO/ucrt64.db" -o ucrt64.db
           mkdir -p db && zstd -dc ucrt64.db | tar xf - -C db
-          for pkg in uhd gcc-libs libwinpthread libusb boost-libs python openssl bzip2 expat libffi mpdecimal ncurses readline sqlite3 tcl tk xz zlib zstd ca-certificates libtasn1 p11-kit; do
-            f=$(awk '/%FILENAME%/{getline; print}' db/mingw-w64-ucrt-x86_64-"$pkg"-[0-9]*/desc 2>/dev/null | head -n 1 || true)
-            if [ -n "$f" ]; then
-              echo "Téléchargement de $f"
-              curl -fsSL "$REPO/$f" -o "$f"
-            fi
-          done
+          python3 - << 'EOF'
+          import glob, os, subprocess
+          repo = os.environ.get("REPO")
+          wanted = {"uhd","gcc-libs","libwinpthread","libusb","boost-libs","python","openssl","bzip2","expat","libffi","mpdecimal","ncurses","readline","sqlite3","tcl","tk","xz","zlib","zstd","ca-certificates","libtasn1","p11-kit"}
+          found = {}
+          for desc in glob.glob("db/*/desc"):
+              txt = open(desc, errors="ignore").read().splitlines()
+              name = txt[txt.index("%NAME%")+1] if "%NAME%" in txt else ""
+              fn = txt[txt.index("%FILENAME%")+1] if "%FILENAME%" in txt else ""
+              short = name.replace("mingw-w64-ucrt-x86_64-", "")
+              if short in wanted and fn:
+                  found[short] = fn
+          print("Paquets trouvés:", len(found), sorted(found.keys()))
+          assert "uhd" in found, "uhd introuvable dans ucrt64.db"
+          for k, fn in sorted(found.items()):
+              print("Téléchargement:", fn, flush=True)
+              subprocess.run(["curl", "-fsSL", f"{repo}/{fn}", "-o", fn], check=True)
+          EOF
           rm -rf db ucrt64.db
+        env:
+          REPO: "https://msys2.org"
 
       - name: Construire toutes les bibliothèques Windows de zéro
         run: |
