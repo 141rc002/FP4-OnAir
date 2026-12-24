@@ -1,3 +1,51 @@
+name: Windows prefix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prefix:
+    name: Windows dependency prefix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer les outils de compilation Windows sur Linux
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+          tools/release/retry.sh brew install cmake ninja pkg-config nasm mingw-w64 xz zstd p7zip
+
+      - name: Télécharger toutes les archives sources officielles
+        run: |
+          set -eu
+          mkdir -p build-windows-deps/src/msys2
+          cd build-windows-deps/src
+          GH="https://github.com"
+          FF="https://ffmpeg.org""/releases"
+          GN="https://download.""gnome.org""/sources/libxml2/2.12"
+          curl -fsSL -o libusb-1.0.27.tar.bz2 "$GH/libusb/libusb/releases/download/v1.0.27/libusb-1.0.27.tar.bz2"
+          curl -fsSL -o openssl-3.5.10.tar.gz "$GH/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz"
+          curl -fsSL -o glfw-3.4.zip "$GH/glfw/glfw/releases/download/3.4/glfw-3.4.zip"
+          curl -fsSL -o hackrf-2024.02.1.tar.xz "$GH/greatscottgadgets/hackrf/releases/download/v2024.02.1/hackrf-2024.02.1.tar.xz"
+          curl -fsSL -o ffmpeg-8.0.tar.xz "$FF/ffmpeg-8.0.tar.xz"
+          curl -fsSL -o airspyone_host-1.0.10.tar.gz "$GH/airspy/airspyone_host/archive/refs/tags/v1.0.10.tar.gz"
+          curl -fsSL -o soapysdr-0.8.1.tar.gz "$GH/pothosware/SoapySDR/archive/refs/tags/soapy-sdr-0.8.1.tar.gz"
+          curl -fsSL -o soapyremote-0.5.3.tar.gz "$GH/pothosware/SoapyRemote/archive/refs/tags/soapy-remote-0.5.3.tar.gz"
+          curl -fsSL -o libxml2-2.12.9.tar.xz "$GN/libxml2-2.12.9.tar.xz"
+          curl -fsSL -o libiio-0.25.tar.gz "$GH/analogdevicesinc/libiio/archive/refs/tags/v0.25.tar.gz"
+          curl -fsSL -o bladeRF-2023.02.tar.gz "$GH/Nuand/bladeRF/archive/refs/tags/2023.02.tar.gz"
+          curl -fsSL -o no-OS-0bba46e.tar.gz "$GH/analogdevicesinc/no-OS/archive/0bba46e.tar.gz"
+          curl -fsSL -o LimeSuite-23.11.0.tar.gz "$GH/myriadrf/LimeSuite/archive/refs/tags/v23.11.0.tar.gz"
+          curl -fsSL -o airspyhf-1.6.8.tar.gz "$GH/airspy/airspyhf/archive/refs/tags/1.6.8.tar.gz"
+          curl -fsSL -o hamlib-4.6.2.tar.gz "$GH/Hamlib/Hamlib/releases/download/4.6.2/hamlib-4.6.2.tar.gz"
+
       - name: Télécharger les paquets MSYS2 UCRT64 (UHD et runtime C++)
         run: |
           set -e
@@ -13,3 +61,12 @@
             fi
           done
           rm -rf db ucrt64.db.tar.gz
+
+      - name: Construire toutes les bibliothèques Windows de zéro
+        run: |
+          chmod +x tools/package/cross_deps_windows.sh tools/release/upload_win_prefix.sh
+          tools/package/cross_deps_windows.sh
+
+      - name: Sauvegarder la boîte à outils dans votre dépôt
+        run: |
+          tools/release/upload_win_prefix.sh
