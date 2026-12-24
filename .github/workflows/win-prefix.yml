@@ -51,7 +51,7 @@ jobs:
         run: |
           set -eu
           cd build-windows-deps/src/msys2
-          REPO="https://repo.""msys2.org/mingw/ucrt64"
+          REPO="https://repo.""msys2.org""/mingw/ucrt64"
           curl -fsSL "$REPO/ucrt64.db.tar.gz" -o ucrt64.db.tar.gz
           mkdir db && tar xzf ucrt64.db.tar.gz -C db
           get_pkg() {
