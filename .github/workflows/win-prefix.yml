@@ -10,23 +10,17 @@ jobs:
   prefix:
     name: Windows dependency prefix
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Installer les outils de compilation Windows sur Linux
+      - name: Récupérer la boîte à outils officielle de OnAir-SDR
         run: |
-          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
-          tools/release/retry.sh brew install cmake ninja pkg-config nasm mingw-w64 xz zstd p7zip
-
-      - name: Construire toutes les bibliothèques Windows de zéro
-        run: |
-          chmod +x tools/package/cross_deps_windows.sh tools/release/upload_win_prefix.sh
-          tools/package/cross_deps_windows.sh
-
-      - name: Sauvegarder la boîte à outils dans votre dépôt
-        run: |
-          tools/release/upload_win_prefix.sh
+          set -eu
+          mkdir -p "$RUNNER_TEMP/pfx"
+          gh release download ci-windows-prefix --repo adswill/OnAir-SDR -D "$RUNNER_TEMP/pfx"
+          ls -la "$RUNNER_TEMP/pfx"
+          gh release delete ci-windows-prefix --yes || true
+          gh release create ci-windows-prefix "$RUNNER_TEMP/pfx"/* --draft --title "ci-windows-prefix" --notes "Copie depuis adswill/OnAir-SDR"
