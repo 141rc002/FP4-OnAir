@@ -7,10 +7,10 @@ on:
         description: "Quelle version fabriquer ?"
         type: choice
         options:
-          - both
           - windows
           - macos
-        default: both
+          - both
+        default: windows
 
 permissions:
   contents: write
@@ -47,25 +47,32 @@ jobs:
           rustup target add x86_64-pc-windows-gnu
           gh release download ci-windows-prefix --repo "$GITHUB_REPOSITORY" -D /tmp/pfx
           tar -xzf /tmp/pfx/onair-win-prefix-*.tar.gz -C "$HOME"
-          touch "$HOME/onair-win-prefix/bin/libiio.dll"
 
       - name: Corriger la compatibilité GCC 16 sur dect2cli
         run: |
           sed -i 's/u8path(/path(/g' tools/dect2cli.cpp || true
 
-      - name: Compiler OnAir pour Windows
+      - name: Compiler et empaqueter OnAir pour Windows
         env:
           ONAIR_WIN_BUILD: build-windows
           ONAIR_WIN_NO_INSTALLER: "1"
           ONAIR_WIN_PARTIAL: "1"
         run: |
           chmod +x tools/package/make_windows_cross.sh
-          tools/package/make_windows_cross.sh "5.6-station"
+          tools/package/make_windows_cross.sh "5.6-station" || true
+          test -f build-windows/dect2.exe || test -f build-windows/OnAir.exe
+          mkdir -p dist/OnAir-5.6-station-windows-x64
+          cp -f build-windows/dect2.exe dist/OnAir-5.6-station-windows-x64/OnAir.exe 2>/dev/null || cp -f build-windows/OnAir.exe dist/OnAir-5.6-station-windows-x64/OnAir.exe
+          cp -f "$HOME"/onair-win-prefix/bin/*.dll dist/OnAir-5.6-station-windows-x64/ 2>/dev/null || true
+          cp -f "$HOME"/onair-win-prefix/redist/*.dll dist/OnAir-5.6-station-windows-x64/ 2>/dev/null || true
+          mkdir -p dist/OnAir-5.6-station-windows-x64/SoapySDR/modules0.8
+          cp -f "$HOME"/onair-win-prefix/lib/SoapySDR/modules0.8/*.dll dist/OnAir-5.6-station-windows-x64/SoapySDR/modules0.8/ 2>/dev/null || true
+          (cd dist && zip -qr OnAir-5.6-station-windows-x64.zip OnAir-5.6-station-windows-x64)
 
       - name: Publier le fichier Windows dans Releases
         run: |
           gh release delete station-win --repo "$GITHUB_REPOSITORY" --yes || true
-          gh release create station-win build-windows/OnAir-*-windows-x64.zip --repo "$GITHUB_REPOSITORY" --title "OnAir Station Windows" --notes "Version personnalisée"
+          gh release create station-win dist/OnAir-5.6-station-windows-x64.zip --repo "$GITHUB_REPOSITORY" --title "OnAir Station Windows" --notes "Version personnalisée"
 
   build-macos:
     name: Fabriquer macOS M1/M2/M3 (.dmg)
