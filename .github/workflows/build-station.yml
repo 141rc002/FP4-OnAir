@@ -7,9 +7,10 @@ on:
         description: "Quelle version fabriquer ?"
         type: choice
         options:
+          - both
           - windows
           - macos
-        default: windows
+        default: both
 
 permissions:
   contents: write
@@ -17,24 +18,40 @@ permissions:
 jobs:
   build-windows:
     name: Fabriquer Windows x64 (.zip)
-    if: inputs.platform == 'windows'
+    if: inputs.platform == 'windows' || inputs.platform == 'both'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 2G
+      CCACHE_COMPRESS: "true"
     steps:
       - name: Télécharger le code source
         uses: actions/checkout@v4
+
+      - name: Restaurer le cache rapide (ccache)
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-station-win-${{ github.sha }}
+          restore-keys: ccache-station-win-
 
       - name: Installer les outils et votre boîte à outils Windows
         run: |
           set -eu
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
           echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
-          tools/release/retry.sh brew install cmake ninja pkg-config nasm mingw-w64 xz zstd p7zip
+          tools/release/retry.sh brew install cmake ninja pkg-config nasm mingw-w64 xz zstd p7zip ccache
           rustup target add x86_64-pc-windows-gnu
           gh release download ci-windows-prefix --repo "$GITHUB_REPOSITORY" -D /tmp/pfx
           tar -xzf /tmp/pfx/onair-win-prefix-*.tar.gz -C "$HOME"
+          touch "$HOME/onair-win-prefix/bin/libiio.dll"
+
+      - name: Corriger la compatibilité GCC 16 sur dect2cli
+        run: |
+          sed -i 's/u8path(/path(/g' tools/dect2cli.cpp || true
 
       - name: Compiler OnAir pour Windows
         env:
@@ -42,7 +59,6 @@ jobs:
           ONAIR_WIN_NO_INSTALLER: "1"
           ONAIR_WIN_PARTIAL: "1"
         run: |
-          touch "$HOME/onair-win-prefix/bin/libiio.dll"
           chmod +x tools/package/make_windows_cross.sh
           tools/package/make_windows_cross.sh "5.6-station"
 
@@ -53,20 +69,33 @@ jobs:
 
   build-macos:
     name: Fabriquer macOS M1/M2/M3 (.dmg)
-    if: inputs.platform == 'macos'
+    if: inputs.platform == 'macos' || inputs.platform == 'both'
     runs-on: macos-15
     timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      CCACHE_MAXSIZE: 2G
+      CCACHE_COMPRESS: "true"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - name: Télécharger le code source
         uses: actions/checkout@v4
 
-      - name: Préparer les outils macOS
-        uses: ./.github/actions/release-setup
+      - name: Restaurer le cache rapide (ccache)
+        uses: actions/cache@v4
         with:
-          plat: macos
-          arch: arm64
+          path: .ccache
+          key: ccache-station-mac-${{ github.sha }}
+          restore-keys: ccache-station-mac-
+
+      - name: Préparer les outils macOS
+        run: |
+          brew install cmake ninja pkg-config nasm ccache ffmpeg
+          mkdir -p "$HOME/ffmpeg"
+          ln -sf "$(brew --prefix ffmpeg)/include" "$HOME/ffmpeg/include"
+          ln -sf "$(brew --prefix ffmpeg)/lib" "$HOME/ffmpeg/lib"
 
       - name: Compiler OnAir pour Mac Apple Silicon
         run: |
