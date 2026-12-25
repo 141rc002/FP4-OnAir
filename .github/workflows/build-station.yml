@@ -20,14 +20,20 @@ jobs:
     if: inputs.platform == 'windows'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Télécharger le code source
         uses: actions/checkout@v4
 
-      - name: Préparer les outils Windows
-        uses: ./.github/actions/release-setup
-        with:
-          plat: windows
+      - name: Installer les outils et votre boîte à outils Windows
+        run: |
+          set -eu
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+          tools/release/retry.sh brew install cmake ninja pkg-config nasm mingw-w64 xz zstd p7zip
+          gh release download ci-windows-prefix --repo "$GITHUB_REPOSITORY" -D /tmp/pfx
+          tar -xzf /tmp/pfx/onair-win-prefix-*.tar.gz -C "$HOME"
 
       - name: Compiler OnAir pour Windows
         env:
@@ -38,17 +44,17 @@ jobs:
           tools/package/make_windows_cross.sh "5.6-station"
 
       - name: Publier le fichier Windows dans Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete station-win --yes || true
-          gh release create station-win build-windows/OnAir-*-windows-x64.zip --title "OnAir Station Windows" --notes "Version personnalisée"
+          gh release delete station-win --repo "$GITHUB_REPOSITORY" --yes || true
+          gh release create station-win build-windows/OnAir-*-windows-x64.zip --repo "$GITHUB_REPOSITORY" --title "OnAir Station Windows" --notes "Version personnalisée"
 
   build-macos:
     name: Fabriquer macOS M1/M2/M3 (.dmg)
     if: inputs.platform == 'macos'
     runs-on: macos-15
     timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Télécharger le code source
         uses: actions/checkout@v4
@@ -65,8 +71,6 @@ jobs:
           FFMPEG_PREFIX="$HOME/ffmpeg" tools/package/make_dmg.sh "5.6-station"
 
       - name: Publier le fichier Mac dans Releases
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete station-mac --yes || true
-          gh release create station-mac build-release/*.dmg --title "OnAir Station macOS" --notes "Version personnalisée"
+          gh release delete station-mac --repo "$GITHUB_REPOSITORY" --yes || true
+          gh release create station-mac build-release/*.dmg --repo "$GITHUB_REPOSITORY" --title "OnAir Station macOS" --notes "Version personnalisée"
