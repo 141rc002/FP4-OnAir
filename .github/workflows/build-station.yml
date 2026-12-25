@@ -1,4 +1,4 @@
-name: Build Station OnAir
+name: Build FP4-OnAir
 
 on:
   workflow_dispatch:
@@ -9,7 +9,6 @@ on:
         options:
           - windows
           - macos
-          - both
         default: windows
 
 permissions:
@@ -17,8 +16,8 @@ permissions:
 
 jobs:
   build-windows:
-    name: Fabriquer Windows x64 (.zip)
-    if: inputs.platform == 'windows' || inputs.platform == 'both'
+    name: Fabriquer FP4-OnAir Windows x64 (.zip)
+    if: inputs.platform == 'windows'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -52,31 +51,33 @@ jobs:
         run: |
           sed -i 's/u8path(/path(/g' tools/dect2cli.cpp || true
 
-      - name: Compiler et empaqueter OnAir pour Windows
+      - name: Compiler et empaqueter FP4-OnAir pour Windows
         env:
           ONAIR_WIN_BUILD: build-windows
           ONAIR_WIN_NO_INSTALLER: "1"
           ONAIR_WIN_PARTIAL: "1"
         run: |
           chmod +x tools/package/make_windows_cross.sh
-          tools/package/make_windows_cross.sh "5.6-station" || true
+          tools/package/make_windows_cross.sh "5.6-FP4" || true
           test -f build-windows/dect2.exe || test -f build-windows/OnAir.exe
-          mkdir -p dist/OnAir-5.6-station-windows-x64
-          cp -f build-windows/dect2.exe dist/OnAir-5.6-station-windows-x64/OnAir.exe 2>/dev/null || cp -f build-windows/OnAir.exe dist/OnAir-5.6-station-windows-x64/OnAir.exe
-          cp -f "$HOME"/onair-win-prefix/bin/*.dll dist/OnAir-5.6-station-windows-x64/ 2>/dev/null || true
-          cp -f "$HOME"/onair-win-prefix/redist/*.dll dist/OnAir-5.6-station-windows-x64/ 2>/dev/null || true
-          mkdir -p dist/OnAir-5.6-station-windows-x64/SoapySDR/modules0.8
-          cp -f "$HOME"/onair-win-prefix/lib/SoapySDR/modules0.8/*.dll dist/OnAir-5.6-station-windows-x64/SoapySDR/modules0.8/ 2>/dev/null || true
-          (cd dist && zip -qr OnAir-5.6-station-windows-x64.zip OnAir-5.6-station-windows-x64)
+          DEST=dist/FP4-OnAir-windows-x64
+          mkdir -p "$DEST"
+          cp -f build-windows/dect2.exe "$DEST/FP4-OnAir.exe" 2>/dev/null || cp -f build-windows/OnAir.exe "$DEST/FP4-OnAir.exe"
+          cp -f "$HOME"/onair-win-prefix/redist/*.dll "$DEST/" 2>/dev/null || true
+          cp -f "$HOME"/onair-win-prefix/bin/*.dll "$DEST/" 2>/dev/null || true
+          find /home/linuxbrew/.linuxbrew -path "*x86_64-w64-mingw32*" \( -name "libstdc++-6.dll" -o -name "libgcc_s_seh-1.dll" -o -name "libwinpthread-1.dll" \) -exec cp -f {} "$DEST/" \;
+          mkdir -p "$DEST/SoapySDR/modules0.8"
+          cp -f "$HOME"/onair-win-prefix/lib/SoapySDR/modules0.8/*.dll "$DEST/SoapySDR/modules0.8/" 2>/dev/null || true
+          (cd dist && zip -qr FP4-OnAir-windows-x64.zip FP4-OnAir-windows-x64)
 
-      - name: Publier le fichier Windows dans Releases
+      - name: Publier FP4-OnAir Windows dans Releases
         run: |
           gh release delete station-win --repo "$GITHUB_REPOSITORY" --yes || true
-          gh release create station-win dist/OnAir-5.6-station-windows-x64.zip --repo "$GITHUB_REPOSITORY" --title "OnAir Station Windows" --notes "Version personnalisée"
+          gh release create station-win dist/FP4-OnAir-windows-x64.zip --repo "$GITHUB_REPOSITORY" --title "FP4-OnAir Windows" --notes "Version personnalisée FP4"
 
   build-macos:
-    name: Fabriquer macOS M1/M2/M3 (.dmg)
-    if: inputs.platform == 'macos' || inputs.platform == 'both'
+    name: Fabriquer FP4-OnAir macOS (.dmg)
+    if: inputs.platform == 'macos'
     runs-on: macos-15
     timeout-minutes: 90
     env:
@@ -104,12 +105,12 @@ jobs:
           ln -sf "$(brew --prefix ffmpeg)/include" "$HOME/ffmpeg/include"
           ln -sf "$(brew --prefix ffmpeg)/lib" "$HOME/ffmpeg/lib"
 
-      - name: Compiler OnAir pour Mac Apple Silicon
+      - name: Compiler FP4-OnAir pour Mac Apple Silicon
         run: |
           chmod +x tools/package/make_dmg.sh
-          FFMPEG_PREFIX="$HOME/ffmpeg" tools/package/make_dmg.sh "5.6-station"
+          FFMPEG_PREFIX="$HOME/ffmpeg" tools/package/make_dmg.sh "5.6-FP4"
 
-      - name: Publier le fichier Mac dans Releases
+      - name: Publier FP4-OnAir Mac dans Releases
         run: |
           gh release delete station-mac --repo "$GITHUB_REPOSITORY" --yes || true
-          gh release create station-mac build-release/*.dmg --repo "$GITHUB_REPOSITORY" --title "OnAir Station macOS" --notes "Version personnalisée"
+          gh release create station-mac build-release/*.dmg --repo "$GITHUB_REPOSITORY" --title "FP4-OnAir macOS" --notes "Version personnalisée FP4"
