@@ -39,6 +39,7 @@ jobs:
         env:
           ONAIR_WIN_BUILD: build-windows
           ONAIR_WIN_NO_INSTALLER: "1"
+          ONAIR_WIN_PARTIAL: "1"
         run: |
           chmod +x tools/package/make_windows_cross.sh
           tools/package/make_windows_cross.sh "5.6-station"
