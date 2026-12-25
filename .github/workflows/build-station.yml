@@ -37,6 +37,81 @@ jobs:
           key: ccache-station-win-${{ github.sha }}
           restore-keys: ccache-station-win-
 
+      - name: Appliquer le thème bleu/jaune/vert, le nom FP4-OnAir et l'icône
+        run: |
+          python3 - << 'EOF'
+          import struct, zlib
+
+          # 1. Thème bleu haute lisibilité avec textes vert menthe, jaune or et cyan
+          with open("app/ui/palette_data.h", "r", encoding="utf-8") as f:
+              p = f.read()
+          replacements = [
+              ("bg = c8(22, 22, 22)", "bg = c8(12, 24, 44)"),
+              ("rail = c8(28, 28, 28)", "rail = c8(18, 36, 66)"),
+              ("head = c8(40, 40, 40)", "head = c8(26, 52, 92)"),
+              ("edge = c8(51, 51, 51)", "edge = c8(45, 85, 140)"),
+              ("ctlEdge = c8(59, 59, 59)", "ctlEdge = c8(75, 130, 195)"),
+              ("text = c8(214, 214, 214)", "text = c8(125, 249, 175)"),
+              ("dim = c8(160, 160, 160)", "dim = c8(140, 215, 255)"),
+              ("bright = c8(240, 240, 240)", "bright = c8(255, 225, 90)"),
+              ("accent = c8(79, 151, 212)", "accent = c8(255, 200, 40)"),
+              ("select = c8(35, 73, 107)", "select = c8(28, 78, 145)"),
+              ("frame = c8(38, 38, 38)", "frame = c8(22, 45, 82)"),
+              ("button = c8(48, 48, 48)", "button = c8(30, 62, 110)"),
+              ("plotBg = c8(16, 16, 16)", "plotBg = c8(8, 16, 32)"),
+          ]
+          for old, new in replacements:
+              p = p.replace(old, new)
+          with open("app/ui/palette_data.h", "w", encoding="utf-8") as f:
+              f.write(p)
+
+          # 2. Titre de fenêtre FP4-OnAir
+          with open("app/main_window.cpp", "r", encoding="utf-8") as f:
+              mw = f.read()
+          mw = mw.replace('"OnAir SDR"', '"FP4-OnAir"').replace('"OnAir"', '"FP4-OnAir"')
+          with open("app/main_window.cpp", "w", encoding="utf-8") as f:
+              f.write(mw)
+
+          # 3. Icône personnalisée FP4 (64x64 RGBA PNG encapsulé dans ICO)
+          W, H = 64, 64
+          pixels = bytearray(W * H * 4)
+          glyphs = {
+              "F": ["11111","10000","11110","10000","10000","10000","10000"],
+              "P": ["11110","10001","10001","11110","10000","10000","10000"],
+              "4": ["10010","10010","10010","11111","00010","00010","00010"],
+          }
+          for y in range(H):
+              for x in range(W):
+                  dx, dy = x - 31.5, y - 31.5
+                  d2 = dx*dx + dy*dy
+                  idx = (y * W + x) * 4
+                  if d2 <= 30*30:
+                      if d2 >= 26*26:
+                          pixels[idx:idx+4] = bytes([255, 210, 50, 255])
+                      else:
+                          pixels[idx:idx+4] = bytes([12, 28, 58, 255])
+                  else:
+                      pixels[idx:idx+4] = bytes([0, 0, 0, 0])
+          for ci, ch in enumerate("FP4"):
+              ox, oy = 11 + ci * 15, 22
+              for gy, row in enumerate(glyphs[ch]):
+                  for gx, bit in enumerate(row):
+                      if bit == "1":
+                          for py in range(3):
+                              for px in range(3):
+                                  xx, yy = ox + gx*2 + px, oy + gy*3 + py
+                                  if 0 <= xx < W and 0 <= yy < H:
+                                      i = (yy * W + xx) * 4
+                                      pixels[i:i+4] = bytes([125, 252, 165, 255])
+          raw = b"".join(b"\x00" + bytes(pixels[y*W*4:(y+1)*W*4]) for y in range(H))
+          def chunk(t, d):
+              return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+          ico = struct.pack("<HHH", 0, 1, 1) + struct.pack("<BBBBHHII", W, H, 0, 0, 1, 32, len(png), 22) + png
+          with open("packaging/windows/OnAir.ico", "wb") as f:
+              f.write(ico)
+          EOF
+
       - name: Installer les outils et votre boîte à outils Windows
         run: |
           set -eu
@@ -65,6 +140,7 @@ jobs:
           cp -f build-windows/dect2.exe "$DEST/FP4-OnAir.exe" 2>/dev/null || cp -f build-windows/OnAir.exe "$DEST/FP4-OnAir.exe"
           cp -f "$HOME"/onair-win-prefix/redist/*.dll "$DEST/" 2>/dev/null || true
           cp -f "$HOME"/onair-win-prefix/bin/*.dll "$DEST/" 2>/dev/null || true
+          rm -f "$DEST/libLimeSuite.dll" "$DEST/FTD3XX.dll"
           find /home/linuxbrew/.linuxbrew -path "*x86_64-w64-mingw32*" \( -name "libstdc++-6.dll" -o -name "libgcc_s_seh-1.dll" -o -name "libwinpthread-1.dll" \) -exec cp -f {} "$DEST/" \;
           mkdir -p "$DEST/SoapySDR/modules0.8"
           cp -f "$HOME"/onair-win-prefix/lib/SoapySDR/modules0.8/*.dll "$DEST/SoapySDR/modules0.8/" 2>/dev/null || true
@@ -73,7 +149,7 @@ jobs:
       - name: Publier FP4-OnAir Windows dans Releases
         run: |
           gh release delete station-win --repo "$GITHUB_REPOSITORY" --yes || true
-          gh release create station-win dist/FP4-OnAir-windows-x64.zip --repo "$GITHUB_REPOSITORY" --title "FP4-OnAir Windows" --notes "Version personnalisée FP4"
+          gh release create station-win dist/FP4-OnAir-windows-x64.zip --repo "$GITHUB_REPOSITORY" --title "FP4-OnAir Windows" --notes "Version personnalisée FP4-OnAir (thème bleu haute lisibilité)"
 
   build-macos:
     name: Fabriquer FP4-OnAir macOS (.dmg)
