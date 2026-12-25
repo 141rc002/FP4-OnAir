@@ -7,9 +7,9 @@ on:
         description: "Quelle version fabriquer ?"
         type: choice
         options:
-          - windows
           - macos
-        default: windows
+          - windows
+        default: macos
 
 permissions:
   contents: write
@@ -42,7 +42,6 @@ jobs:
           python3 - << 'EOF'
           import struct, zlib
 
-          # 1. Thème bleu haute lisibilité avec textes vert menthe, jaune or et cyan
           with open("app/ui/palette_data.h", "r", encoding="utf-8") as f:
               p = f.read()
           replacements = [
@@ -65,14 +64,12 @@ jobs:
           with open("app/ui/palette_data.h", "w", encoding="utf-8") as f:
               f.write(p)
 
-          # 2. Titre de fenêtre FP4-OnAir
           with open("app/main_window.cpp", "r", encoding="utf-8") as f:
               mw = f.read()
           mw = mw.replace('"OnAir SDR"', '"FP4-OnAir"').replace('"OnAir"', '"FP4-OnAir"')
           with open("app/main_window.cpp", "w", encoding="utf-8") as f:
               f.write(mw)
 
-          # 3. Icône personnalisée FP4 (64x64 RGBA PNG encapsulé dans ICO)
           W, H = 64, 64
           pixels = bytearray(W * H * 4)
           glyphs = {
@@ -149,7 +146,7 @@ jobs:
       - name: Publier FP4-OnAir Windows dans Releases
         run: |
           gh release delete station-win --repo "$GITHUB_REPOSITORY" --yes || true
-          gh release create station-win dist/FP4-OnAir-windows-x64.zip --repo "$GITHUB_REPOSITORY" --title "FP4-OnAir Windows" --notes "Version personnalisée FP4-OnAir (thème bleu haute lisibilité)"
+          gh release create station-win dist/FP4-OnAir-windows-x64.zip --repo "$GITHUB_REPOSITORY" --title "FP4-OnAir Windows" --notes "Version personnalisée FP4-OnAir"
 
   build-macos:
     name: Fabriquer FP4-OnAir macOS (.dmg)
@@ -174,9 +171,41 @@ jobs:
           key: ccache-station-mac-${{ github.sha }}
           restore-keys: ccache-station-mac-
 
+      - name: Appliquer le thème bleu/jaune/vert et le nom FP4-OnAir
+        run: |
+          python3 - << 'EOF'
+          with open("app/ui/palette_data.h", "r", encoding="utf-8") as f:
+              p = f.read()
+          replacements = [
+              ("bg = c8(22, 22, 22)", "bg = c8(12, 24, 44)"),
+              ("rail = c8(28, 28, 28)", "rail = c8(18, 36, 66)"),
+              ("head = c8(40, 40, 40)", "head = c8(26, 52, 92)"),
+              ("edge = c8(51, 51, 51)", "edge = c8(45, 85, 140)"),
+              ("ctlEdge = c8(59, 59, 59)", "ctlEdge = c8(75, 130, 195)"),
+              ("text = c8(214, 214, 214)", "text = c8(125, 249, 175)"),
+              ("dim = c8(160, 160, 160)", "dim = c8(140, 215, 255)"),
+              ("bright = c8(240, 240, 240)", "bright = c8(255, 225, 90)"),
+              ("accent = c8(79, 151, 212)", "accent = c8(255, 200, 40)"),
+              ("select = c8(35, 73, 107)", "select = c8(28, 78, 145)"),
+              ("frame = c8(38, 38, 38)", "frame = c8(22, 45, 82)"),
+              ("button = c8(48, 48, 48)", "button = c8(30, 62, 110)"),
+              ("plotBg = c8(16, 16, 16)", "plotBg = c8(8, 16, 32)"),
+          ]
+          for old, new in replacements:
+              p = p.replace(old, new)
+          with open("app/ui/palette_data.h", "w", encoding="utf-8") as f:
+              f.write(p)
+
+          with open("app/main_window.cpp", "r", encoding="utf-8") as f:
+              mw = f.read()
+          mw = mw.replace('"OnAir SDR"', '"FP4-OnAir"').replace('"OnAir"', '"FP4-OnAir"')
+          with open("app/main_window.cpp", "w", encoding="utf-8") as f:
+              f.write(mw)
+          EOF
+
       - name: Préparer les outils macOS
         run: |
-          brew install cmake ninja pkg-config nasm ccache ffmpeg
+          brew install cmake ninja pkg-config nasm ccache ffmpeg librtlsdr airspy hackrf soapysdr
           mkdir -p "$HOME/ffmpeg"
           ln -sf "$(brew --prefix ffmpeg)/include" "$HOME/ffmpeg/include"
           ln -sf "$(brew --prefix ffmpeg)/lib" "$HOME/ffmpeg/lib"
@@ -189,4 +218,4 @@ jobs:
       - name: Publier FP4-OnAir Mac dans Releases
         run: |
           gh release delete station-mac --repo "$GITHUB_REPOSITORY" --yes || true
-          gh release create station-mac build-release/*.dmg --repo "$GITHUB_REPOSITORY" --title "FP4-OnAir macOS" --notes "Version personnalisée FP4"
+          gh release create station-mac build-release/*.dmg --repo "$GITHUB_REPOSITORY" --title "FP4-OnAir macOS" --notes "Version personnalisée FP4-OnAir"
